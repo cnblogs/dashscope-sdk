@@ -760,6 +760,16 @@ public class DashScopeClientCore : IDashScopeClient
     }
 
     /// <inheritdoc />
+    public async Task<DashScopeTemporaryApiKey> CreateTemporaryApiKeyAsync(
+        int? expireInSeconds = null,
+        CancellationToken cancellationToken = default)
+    {
+        var queryString = new QueryStringBuilder().Add(expireInSeconds, "expire_in_seconds");
+        var request = BuildRequest(HttpMethod.Post, ApiLinks.Tokens + queryString.Build());
+        return (await SendAsync<DashScopeTemporaryApiKey>(request, cancellationToken))!;
+    }
+
+    /// <inheritdoc />
     public async Task<string> UploadTemporaryFileAsync(
         string modelId,
         Stream fileStream,

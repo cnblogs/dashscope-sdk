@@ -1,0 +1,2 @@
+POST https://dashscope.aliyuncs.com/api/v1/tokens
+Authorization: Bearer <redacted>
