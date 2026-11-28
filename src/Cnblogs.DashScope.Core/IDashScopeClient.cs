@@ -943,4 +943,28 @@ public interface IDashScopeClient
     Task<DashScopeModelList> ListModelsAsync(
         ModelListQuery? query = null,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Create a temporary API key that inherits all the permissions of the key signing the
+    /// request, for calling the models from an untrusted environment (browser, mobile app)
+    /// without exposing the permanent key, see
+    /// https://docs.bailian.console.aliyun.com/zh/model-studio/generate-temporary-api-key.
+    /// A temporary key cannot be revoked, it stops working once it expired.
+    /// </summary>
+    /// <param name="expireInSeconds">The time to live of the key in seconds, between 1 and 1800.
+    /// When it is null the service defaults to 60 seconds.</param>
+    /// <param name="cancellationToken">The <see cref="CancellationToken"/> to use.</param>
+    /// <returns>The temporary key and the Unix timestamp (in seconds) of its expiration.</returns>
+    /// <exception cref="DashScopeException">Throws when the request fails, e.g. an out of
+    /// range time to live or an invalid API key.</exception>
+    /// <example>
+    /// <code>
+    /// var temporaryApiKey = await client.CreateTemporaryApiKeyAsync(1800);
+    /// // hand the token to the untrusted client, it stops working after 30 minutes
+    /// var token = temporaryApiKey.Token;
+    /// </code>
+    /// </example>
+    Task<DashScopeTemporaryApiKey> CreateTemporaryApiKeyAsync(
+        int? expireInSeconds = null,
+        CancellationToken cancellationToken = default);
 }

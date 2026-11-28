@@ -323,6 +323,7 @@ Client level configuration also applies to the WebSocket API (e.g. CosyVoice), w
 - [Omni-Modal Translation (Qwen-MT-Uni)](#omni-modal-translation-qwen-mt-uni) - qwen-mt-uni. For translating texts, documents, images and audio
 - [Decision Model (System One)](#decision-model-system-one) - decision-model. For classification, yes/no judgement and scoring with a single forward pass, without generating text
 - [Model List](#model-list) - Query the models of Bailian: capabilities, modalities, features, prices and token limits
+- [Temporary API Key](#temporary-api-key) - A short-lived key for calling the models from an untrusted environment (browser, mobile app) without exposing the permanent key
 
 
 ## Text Generation
@@ -3976,3 +3977,15 @@ Console.WriteLine($"{qwen.Name} takes up to {qwen.ModelInfo.MaxInputTokens} inpu
 See [Snapshot Files](./test/Cnblogs.DashScope.Tests.Shared/Utils/Snapshots.cs) for API parameter examples.
 
 Review [Tests](./test) for comprehensive usage examples.
+
+## Temporary API Key
+
+Create a short-lived API key with `CreateTemporaryApiKeyAsync` (`POST /api/v1/tokens`) to call the models from an untrusted environment (browser, mobile app) without exposing the permanent key. The temporary key inherits all the permissions of the key signing the request, it cannot be revoked and stops working once it expired:
+
+```csharp
+var temporaryApiKey = await client.CreateTemporaryApiKeyAsync();     // expires in 60 seconds
+var temporaryApiKey = await client.CreateTemporaryApiKeyAsync(1800); // time to live in seconds, at most 1800
+Console.WriteLine($"{temporaryApiKey.Token} expires at {temporaryApiKey.ExpiresAt}"); // Unix timestamp, in seconds
+```
+
+Hand the `Token` to the untrusted client through your own backend, see [the Bailian documentation](https://docs.bailian.console.aliyun.com/zh/model-studio/generate-temporary-api-key) for the usage scenarios.

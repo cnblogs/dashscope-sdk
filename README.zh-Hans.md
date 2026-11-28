@@ -334,6 +334,7 @@ var completion = await client.GetTextCompletionAsync(new ModelRequest<TextGenera
 - [全模态翻译（Qwen-MT-Uni）](#全模态翻译qwen-mt-uni) - qwen-mt-uni，翻译文本、文档、图片和音频
 - [决策模型（System One）](#决策模型system-one) - decision-model，一次前向计算完成分类、是否判断和评分，不生成文本
 - [模型列表](#模型列表) - 查询百炼的模型：能力、模态、特性、价格和 Token 上限
+- [临时 API Key](#临时-api-key) - 短期临时的 Key，在浏览器、移动 App 等不可信环境调用模型时避免暴露永久 API Key
 
 ## 文本生成
 
@@ -5868,3 +5869,15 @@ Console.WriteLine($"{qwen.Name} 最多输入 {qwen.ModelInfo.MaxInputTokens} 个
 查看 [快照文件](./test/Cnblogs.DashScope.Tests.Shared/Utils/Snapshots.cs) 获得 API 调用参数示例.
 
 查看 [测试](./test) 获得更多 API 使用示例。
+
+## 临时 API Key
+
+用 `CreateTemporaryApiKeyAsync`（`POST /api/v1/tokens`）生成短期的临时 API Key，在浏览器、移动 App 等不可信环境中调用模型服务，避免永久 API Key 泄露。临时 Key 继承签发它的 API Key 的全部权限，不能提前删除或吊销，到期后自动失效：
+
+```csharp
+var temporaryApiKey = await client.CreateTemporaryApiKeyAsync();     // 60 秒后过期
+var temporaryApiKey = await client.CreateTemporaryApiKeyAsync(1800); // 有效期（秒），最大 1800
+Console.WriteLine($"{temporaryApiKey.Token} 将于 {temporaryApiKey.ExpiresAt} 过期"); // UNIX 时间戳，单位秒
+```
+
+通过自己的后端把 `Token` 下发给不可信的客户端，使用场景参见[百炼文档](https://docs.bailian.console.aliyun.com/zh/model-studio/generate-temporary-api-key)。
