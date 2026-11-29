@@ -1,0 +1,24 @@
+{
+  "model": "qwen3-8b",
+  "training_type": "sft",
+  "training_file_ids": [],
+  "training_datasets": [
+    {
+      "data_source_type": "file_id",
+      "file_id": "00000000-0000-0000-0000-000000000000"
+    }
+  ],
+  "validation_datasets": [
+    {
+      "data_source_type": "file_id",
+      "file_id": "00000000-0000-0000-0000-000000000001"
+    }
+  ],
+  "hyper_parameters": {
+    "n_epochs": 1,
+    "batch_size": 8,
+    "max_length": 2048,
+    "learning_rate": "1.6e-5"
+  },
+  "finetuned_output_suffix": "sdktest"
+}

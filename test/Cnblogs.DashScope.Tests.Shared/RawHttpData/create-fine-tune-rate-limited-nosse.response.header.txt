@@ -1,0 +1,6 @@
+HTTP/1.1 429 Too Many Requests
+Vary: Accept-Encoding
+Date: Sun, 29 Nov 2026 07:54:23 GMT
+Server: istio-envoy
+Transfer-Encoding: chunked
+Content-Type: application/json; charset=UTF-8

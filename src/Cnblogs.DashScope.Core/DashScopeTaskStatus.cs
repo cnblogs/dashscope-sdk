@@ -38,5 +38,15 @@ public enum DashScopeTaskStatus
     /// Task has been canceled. Tasks can only be canceled while pending,
     /// otherwise the cancel request fails with UnsupportedOperation.
     /// </summary>
-    Canceled = 6
+    Canceled = 6,
+
+    /// <summary>
+    /// Task is waiting for a free slot to run. Fine-tune jobs only, one job of an account runs at a time.
+    /// </summary>
+    Queuing = 7,
+
+    /// <summary>
+    /// A cancel was requested and the task is stopping. Fine-tune jobs only.
+    /// </summary>
+    Canceling = 8
 }

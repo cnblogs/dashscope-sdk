@@ -1,0 +1,1 @@
+{"request_id":"73af3d7f-4ce3-9de9-a611-df2c654f7bb2","output":{"total":5,"logs":["2026-11-21 17:37:44,578 - INFO - The job is queuing.","2026-11-21 17:37:44,639 - INFO - job dequeued, start to fine-tune","2026-11-21 17:42:12,823 - INFO - finetune-job succeeded","2026-11-21 17:42:13,241 - INFO - training usage 1","2026-11-21 17:42:13,306 - INFO - ##FT_COMPLETE##"]}}

@@ -1,0 +1,18 @@
+{
+  "model": "qwen3-8b",
+  "training_type": "sft",
+  "training_file_ids": [],
+  "training_datasets": [
+    {
+      "data_source_type": "file_id",
+      "file_id": "e19f1c02-7571-412e-8da6-91bdf672af67"
+    }
+  ],
+  "hyper_parameters": {
+    "n_epochs": 2,
+    "batch_size": 8,
+    "max_length": 2048
+  },
+  "job_name": "sdk-text-sft",
+  "finetuned_output_suffix": "sdkcnb"
+}

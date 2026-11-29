@@ -1,0 +1,1 @@
+{"request_id":"9e22eabf-5232-93f8-a43e-29a57360369d","message":"Hyper parameters: batch_size need to be in range [64, 32768].","code":"InvalidParameter"}
