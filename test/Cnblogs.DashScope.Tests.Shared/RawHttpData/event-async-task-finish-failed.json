@@ -1,0 +1,39 @@
+{
+  "data": {
+    "start_time": "2026-11-29 14:55:51",
+    "user_api_unique_key": "apikey:v1:aigc:image-generation:generation:wanx-style-repaint-v1",
+    "task_status": "FAILED",
+    "output_result": {
+      "model": "wanx-style-repaint-v1",
+      "output": {
+        "task_id": "1a8956b4-29fd-4772-9152-68256b8099fe",
+        "task_status": "FAILED",
+        "submit_time": "2026-11-29 14:55:51.260",
+        "scheduled_time": "2026-11-29 14:55:51.311",
+        "end_time": "2026-11-29 14:55:51.691",
+        "code": "InvalidURL",
+        "message": "The request URL is invalid, make sure the url is correct and is an image"
+      },
+      "usage": {
+        "image_num": 0
+      }
+    },
+    "contain_result": true,
+    "end_time": "2026-11-29 14:55:51",
+    "task_id": "1a8956b4-29fd-4772-9152-68256b8099fe",
+    "region": "cn-beijing",
+    "request_id": "2c6fd0be-c619-92b5-bcfd-5f1a12aa8b7e",
+    "api_key_id": "67516"
+  },
+  "id": "68483a16-9106-4358-b598-d9eb9e34d3d9",
+  "source": "acs.dashscope",
+  "specversion": "1.0",
+  "type": "dashscope:System:AsyncTaskFinish",
+  "datacontenttype": "application/json;charset=utf-8",
+  "time": "2026-11-29T06:55:51.717Z",
+  "aliyunaccountid": "xxxxx",
+  "aliyunpublishtime": "2026-11-29T06:55:51.756Z",
+  "aliyuneventbusname": "default",
+  "aliyunregionid": "cn-beijing",
+  "aliyunoriginalaccountid": "xxxxx"
+}

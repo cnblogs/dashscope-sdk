@@ -1,0 +1,56 @@
+{
+  "data": {
+    "start_time": "2026-11-29 14:54:06",
+    "user_api_unique_key": "apikey:v1:aigc:image-generation:generation:wan2.6-t2i",
+    "task_status": "SUCCEEDED",
+    "output_result": {
+      "model": "wan2.6-t2i",
+      "output": {
+        "task_id": "221a1fcd-669c-4848-8798-cb20308e84f1",
+        "task_status": "SUCCEEDED",
+        "submit_time": "2026-11-29 14:54:06.894",
+        "scheduled_time": "2026-11-29 14:54:06.972",
+        "end_time": "2026-11-29 14:54:14.161",
+        "finished": true,
+        "choices": [
+          {
+            "finish_reason": "stop",
+            "message": {
+              "role": "assistant",
+              "content": [
+                {
+                  "image": "https://dashscope-a717.oss-accelerate.aliyuncs.com/1d/93/20261129/64cfb8a4/a374047aa6794660baefca91c4fb1e81-fm5VR8To_a2b2a2a9bb88.png?Expires=1796021653&OSSAccessKeyId=LTAI5tPxpiCM2hjmWrFXrym1&Signature=kxh%2FI3PKS6uHVFpaUG0jluusYp0%3D",
+                  "type": "image"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "usage": {
+        "size": "1280*1280",
+        "total_tokens": 0,
+        "image_count": 1,
+        "output_tokens": 0,
+        "input_tokens": 0
+      }
+    },
+    "contain_result": true,
+    "end_time": "2026-11-29 14:54:14",
+    "task_id": "221a1fcd-669c-4848-8798-cb20308e84f1",
+    "region": "cn-beijing",
+    "request_id": "504f5028-a500-9693-9199-6069c3b2f0e1",
+    "api_key_id": "67516"
+  },
+  "id": "91c1ef13-00db-496b-970a-e13b63a50f8d",
+  "source": "acs.dashscope",
+  "specversion": "1.0",
+  "type": "dashscope:System:AsyncTaskFinish",
+  "datacontenttype": "application/json;charset=utf-8",
+  "time": "2026-11-29T06:54:14.184Z",
+  "aliyunaccountid": "xxxxx",
+  "aliyunpublishtime": "2026-11-29T06:54:14.223Z",
+  "aliyuneventbusname": "default",
+  "aliyunregionid": "cn-beijing",
+  "aliyunoriginalaccountid": "xxxxx"
+}
