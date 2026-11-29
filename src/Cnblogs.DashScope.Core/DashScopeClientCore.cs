@@ -770,6 +770,77 @@ public class DashScopeClientCore : IDashScopeClient
     }
 
     /// <inheritdoc />
+    public async Task<DashScopeModelLimitList> ListModelLimitsAsync(
+        ModelLimitsQuery? query = null,
+        CancellationToken cancellationToken = default)
+    {
+        var queryString = BuildModelLimitsQuery(query);
+        var request = BuildRequest(HttpMethod.Get, ApiLinks.ModelLimits + queryString);
+        var response = await SendAsync<ModelLimitsEnvelope<DashScopeModelQuotaPage>>(request, cancellationToken);
+        if (response == null || response.Success == false || response.Output == null)
+        {
+            // the service rejects an invalid parameter with status 200 and success false,
+            // surface it like every other failure to keep the error detail
+            var error = new DashScopeError
+            {
+                Code = response?.Code ?? string.Empty,
+                Message = response?.Message ?? string.Empty,
+                RequestId = response?.RequestId ?? string.Empty
+            };
+            throw new DashScopeException(
+                request.RequestUri?.ToString(),
+                (int)HttpStatusCode.OK,
+                error,
+                string.IsNullOrEmpty(error.Message) ? "Failed to list the model limits." : error.Message);
+        }
+
+        return new DashScopeModelLimitList(response.RequestId ?? string.Empty, response.Output);
+    }
+
+    /// <inheritdoc />
+    public async Task<DashScopeModelLimitsUpdateResult> UpdateModelLimitsAsync(
+        IReadOnlyList<DashScopeUpdateModelLimit> limits,
+        CancellationToken cancellationToken = default)
+    {
+        var request = BuildRequest(HttpMethod.Post, ApiLinks.ModelLimits, new UpdateModelLimitsRequest(limits));
+        var response = await SendAsync<ModelLimitsEnvelope<object>>(request, cancellationToken);
+        if (response == null || response.Success == false)
+        {
+            var error = new DashScopeError
+            {
+                Code = response?.Code ?? string.Empty,
+                Message = response?.Message ?? string.Empty,
+                RequestId = response?.RequestId ?? string.Empty
+            };
+            throw new DashScopeException(
+                request.RequestUri?.ToString(),
+                (int)HttpStatusCode.OK,
+                error,
+                string.IsNullOrEmpty(error.Message) ? "Failed to update the model limits." : error.Message);
+        }
+
+        return new DashScopeModelLimitsUpdateResult(response.RequestId ?? string.Empty);
+    }
+
+    /// <summary>
+    /// Builds the query string of the model limits request, a filter that is not set is not sent.
+    /// </summary>
+    private static string BuildModelLimitsQuery(ModelLimitsQuery? query)
+    {
+        if (query == null)
+        {
+            return string.Empty;
+        }
+
+        return new QueryStringBuilder()
+            .Add(query.Name, "name")
+            .Add(query.Model, "model")
+            .Add(query.PageNo, "page_no")
+            .Add(query.PageSize, "page_size")
+            .Build();
+    }
+
+    /// <inheritdoc />
     public async Task<HappyOysterResponse<HappyOysterWorldBuildStatus>> HappyOysterCreateWorldAsync(
         HappyOysterMode mode,
         HappyOysterCreateWorldInput input,

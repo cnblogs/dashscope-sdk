@@ -1,0 +1,2 @@
+GET https://dashscope.aliyuncs.com/api/v1/models/limits?model=wan2.6-i2v-flash
+Authorization: Bearer <redacted>

@@ -70,6 +70,8 @@ dotnet test Cnblogs.DashScope.Sdk.sln --no-build --nologo     # Sdk.UnitTests ×
 - 脚本按 `request.header.txt` 里记录的 URL 原样重放。
 - 任务查询只在 24h 保留期内有效；每次轮询返回新 request id，重放后需同步 `ResponseModel` 的 `RequestId`。
 
+**需要指定业务空间的用例**（如 `update-model-limits-*`）：模型限流接口的业务空间由 API Key 决定，workspace 域名和 `X-DashScope-WorkSpace` 请求头都不切换业务空间，默认业务空间不可更新。成功用例要用子业务空间的 Key（`-ApiKey`）并按固定顺序回放（用默认 Key 重跑会拿拒绝响应覆盖成功抓包），默认业务空间的拒绝用例用默认 Key；顺序和原因见 CONTRIBUTING「刷新 RawHttpData 快照」。
+
 **WebSocket 用例**（`socket-{group}.{message}.json`）：
 1. 手写 `run-task` / `continue-task` / `finish-task` 三个请求消息。
 2. `pwsh scripts/Update-Snapshots.ps1 -Socket -Case <group>` 跑完整会话，服务端事件按原始报文写回 `socket-{group}.{event}.json`，音频写 `socket-{group}.audio.<format>`。

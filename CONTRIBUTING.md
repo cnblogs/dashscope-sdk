@@ -86,6 +86,14 @@ The script resolves the placeholder from `-WorkspaceId` or `$env:DASHSCOPE_WORKS
 
 GET cases (e.g. `get-task-*` task queries) have no `.request.body.json`; the script replays the recorded URL as-is. Task queries only work within the task retention window (24h), and each poll returns a fresh request id, so replaying a task query case also means syncing the `RequestId` of its `ResponseModel`.
 
+The model limits cases (`list-model-limits-*`, `update-model-limits-*`) pick the workspace from the API key: neither the workspace domain nor the `X-DashScope-WorkSpace` header switches it, so a `{WorkspaceId}` request line is of no use there. The update is rejected for the default workspace of an API key, so capture the successful update cases with a key created in a sub workspace (`-ApiKey`) and replay them in one run, in this order - the usage limit only rejection needs a model without a request limit, the `with-workspace-limit` lookup needs the overlay:
+
+```bash
+pwsh scripts/Update-Snapshots.ps1 -ApiKey <sub workspace key> -RedactAuth -Case update-model-limits-usage-limit-only-nosse,update-model-limits-nosse,list-model-limits-with-workspace-limit-nosse,update-model-limits-delete-nosse
+```
+
+`update-model-limits-default-workspace-nosse` and the other `list-model-limits-*` lookups replay with the plain `$env:DASHSCOPE_API_KEY`, their answers carry the default workspace.
+
 ## Refreshing socket snapshots
 
 Websocket cases (`socket-<group>.<message>.json`, e.g. the speech synthesizer) are replayed with the same script plus `-Socket`. The three request messages (`run-task`, `continue-task`, `finish-task`) are hand-maintained; the script connects to `wss://dashscope.aliyuncs.com/api-ws/v1/inference/`, drives one live session with them, and writes the captured server events verbatim as `socket-<group>.<event>.json` plus the audio stream as `socket-<group>.audio.<format>` (format taken from the run-task parameters). Afterwards, sync the typed `SocketMessageSnapshot` models in `Snapshots.SocketRequests.cs` with the captured values, same as the HTTP flow above.
@@ -187,6 +195,14 @@ POST https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/audio/tt
 脚本从 `-WorkspaceId` 或 `$env:DASHSCOPE_WORKSPACE_ID` 解析占位符（业务空间须与 API Key 同地域），并在重新生成 `request.header.txt` 时写回占位符，确保提交的夹具中不包含真实的 workspace 子域名。
 
 GET 用例（如 `get-task-*` 任务查询）没有 `.request.body.json`，脚本会按记录的 URL 原样重放。任务查询只在任务保留期（24 小时）内有效，且每次轮询都会返回新的 request id，因此重放任务查询用例后同样需要同步其 `ResponseModel` 的 `RequestId`。
+
+模型限流用例（`list-model-limits-*`、`update-model-limits-*`）的业务空间由 API Key 决定：workspace 域名和 `X-DashScope-WorkSpace` 请求头都不会切换业务空间，`{WorkspaceId}` 请求行对这些接口不起作用。API Key 所属默认业务空间的更新会被拒绝，因此成功的更新用例要用子业务空间里创建的 Key（`-ApiKey`）抓取，并在一次运行里按下面的顺序回放 —— 只设用量限制的拒绝需要模型没有请求限制，`with-workspace-limit` 查询需要先完成覆盖：
+
+```bash
+pwsh scripts/Update-Snapshots.ps1 -ApiKey <子业务空间的 Key> -RedactAuth -Case update-model-limits-usage-limit-only-nosse,update-model-limits-nosse,list-model-limits-with-workspace-limit-nosse,update-model-limits-delete-nosse
+```
+
+`update-model-limits-default-workspace-nosse` 和其余 `list-model-limits-*` 查询用普通的 `$env:DASHSCOPE_API_KEY` 回放，它们的响应里是默认业务空间。
 
 ## 刷新 socket 快照
 

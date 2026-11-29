@@ -1,0 +1,1 @@
+{"code":"10110400","message":"Current operation is denied: Cannot set TPM without QPM for model qwen-plus: no existing QPM limit, please set QPM first","success":false,"output":null,"request_id":"e37c30fa-b768-951c-813f-35ac01654363"}
