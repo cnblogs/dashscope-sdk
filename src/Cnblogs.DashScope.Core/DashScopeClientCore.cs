@@ -1231,7 +1231,7 @@ public class DashScopeClientCore : IDashScopeClient
         string? reason = null,
         CancellationToken cancellationToken = default)
     {
-        var queryString = new QueryStringBuilder().Add(reason, "reason").Build();
+        var queryString = new QueryStringBuilder().Add(reason).Build();
         var request = BuildRequest(
             HttpMethod.Delete,
             $"{ApiLinks.Deployments}/{deployedModel}/capacity-instances/{instanceId}{queryString}");
