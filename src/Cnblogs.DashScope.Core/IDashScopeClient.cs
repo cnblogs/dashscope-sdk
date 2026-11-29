@@ -1418,6 +1418,472 @@ public interface IDashScopeClient
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// List the models a deployment can be created from via
+    /// <c>GET /api/v1/deployments/models</c>, one page per call, see
+    /// https://docs.bailian.console.aliyun.com/zh/model-studio/model-deployment-api-reference.
+    /// </summary>
+    /// <remarks>
+    /// Ask for version <c>v1.0</c> to get the plans of every model with their deployment
+    /// templates. The catalog changes over time. With <c>plan=dtu</c> the DTU purchase templates
+    /// of the models are answered instead of the catalog.
+    /// </remarks>
+    /// <param name="query">The filters and the page to return, every member is optional. When it
+    /// is null the first page of 50 base models without their plans is returned.</param>
+    /// <param name="cancellationToken">The <see cref="CancellationToken"/> to use.</param>
+    /// <returns>The page: the models with their plans and templates, and the paging.</returns>
+    /// <exception cref="DashScopeException">Throws when the request fails, e.g. a parameter is
+    /// rejected.</exception>
+    /// <example>
+    /// <code>
+    /// var catalog = await client.ListDeployableModelsAsync(
+    ///     new DeployableModelsQuery { ModelSource = "custom", Version = "v1.0" });
+    /// var deploySpec = catalog.Output.Models[0].Plans![0].Templates![0].DeploySpec;
+    /// </code>
+    /// </example>
+    Task<DashScopeDeployableModelList> ListDeployableModelsAsync(
+        DeployableModelsQuery? query = null,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Create a deployment via <c>POST /api/v1/deployments</c>, see
+    /// https://docs.bailian.console.aliyun.com/zh/model-studio/create-deployment-api. The plan
+    /// decides what is created and how it is billed: a model unit deployment is billed by the
+    /// hour it runs, a LoRA deployment is free, and a throughput reservation (<c>plan</c>
+    /// <c>ptu</c>) buys input and output throughput under its own model code.
+    /// </summary>
+    /// <remarks>
+    /// A deployment is created asynchronously: poll <see cref="GetDeploymentAsync"/> until the
+    /// status is <c>RUNNING</c>. Only the Beijing region (cn-beijing) serves the model unit and
+    /// the DTU plans. A DTU deployment needs the workspace domain of its workspace instead of the
+    /// shared domain, and its request has to be signed with a key of that workspace.
+    ///
+    /// The model unit plan needs the model unit commodity of the account to be activated (status
+    /// 403 <c>AccessDenied</c>, <c>Commodity not opened</c>, before) and its
+    /// <see cref="DashScopeCreateDeploymentRequest.DeploySpec"/>: the creation was refused with
+    /// <c>No access to model ... under plan 'mu'</c> as long as it carried the
+    /// <see cref="DashScopeCreateDeploymentRequest.TemplateId"/> the documentation recommends.
+    /// </remarks>
+    /// <param name="input">The deployment to create.</param>
+    /// <param name="cancellationToken">The <see cref="CancellationToken"/> to use.</param>
+    /// <returns>The deployment in its initial status.</returns>
+    /// <exception cref="DashScopeException">Throws when the request fails, e.g. the model cannot
+    /// be deployed, the commodity is not activated or the suffix is taken (409 Conflict).</exception>
+    /// <example>
+    /// <code>
+    /// var deployment = await client.CreateDeploymentAsync(new DashScopeCreateDeploymentRequest
+    /// {
+    ///     ModelName = "text-embedding-v4",
+    ///     Plan = "mu",
+    ///     DeploySpec = "MU5",
+    ///     Capacity = 1
+    /// });
+    /// </code>
+    /// </example>
+    Task<DashScopeDeployment> CreateDeploymentAsync(
+        DashScopeCreateDeploymentRequest input,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Query a deployment via <c>GET /api/v1/deployments/{deployedModel}</c>. It is ready to be
+    /// called once its status is <c>RUNNING</c>, which takes about 5 to 10 minutes after it was
+    /// created.
+    /// </summary>
+    /// <param name="deployedModel">The model code of the deployment.</param>
+    /// <param name="cancellationToken">The <see cref="CancellationToken"/> to use.</param>
+    /// <returns>The deployment.</returns>
+    /// <exception cref="DashScopeException">Throws when the request fails, e.g. the deployment
+    /// does not exist (404 NotFound).</exception>
+    /// <example>
+    /// <code>
+    /// var deployment = await client.GetDeploymentAsync(deployment.Output.DeployedModel);
+    /// </code>
+    /// </example>
+    Task<DashScopeDeployment> GetDeploymentAsync(
+        string deployedModel,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// List the deployments via <c>GET /api/v1/deployments</c>, one page per call.
+    /// </summary>
+    /// <param name="query">The filter and the page to return, every member is optional. When it
+    /// is null the first page of 10 deployments is returned.</param>
+    /// <param name="cancellationToken">The <see cref="CancellationToken"/> to use.</param>
+    /// <returns>The page: the total number of matching deployments, the page index and the
+    /// deployments.</returns>
+    /// <exception cref="DashScopeException">Throws when the request fails, e.g. a parameter is
+    /// rejected.</exception>
+    /// <example>
+    /// <code>
+    /// // the throughput reservations only
+    /// var page = await client.ListDeploymentsAsync(new DeploymentsQuery { Plan = "ptu" });
+    /// </code>
+    /// </example>
+    Task<DashScopeDeploymentList> ListDeploymentsAsync(
+        DeploymentsQuery? query = null,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Scale a deployment via <c>PUT /api/v1/deployments/{deployedModel}/scale</c>. The capacity
+    /// is the value after the change. A model unit deployment may only be scaled while it is
+    /// running or scaling, a throughput reservation scales one of its capacity instances. The
+    /// change is asynchronous, poll <see cref="GetDeploymentAsync"/> to see it finish.
+    /// </summary>
+    /// <param name="deployedModel">The model code of the deployment.</param>
+    /// <param name="input">The capacity after the change.</param>
+    /// <param name="cancellationToken">The <see cref="CancellationToken"/> to use.</param>
+    /// <returns>The deployment, in the scaling status for a model unit deployment. For a
+    /// throughput reservation the id of the capacity operation is in
+    /// <see cref="DashScopeDeploymentOutput.OperationId"/>.</returns>
+    /// <exception cref="DashScopeException">Throws when the request fails, e.g. the deployment is
+    /// not in a scalable status (<c>UnsupportedOperation</c>), the capacity is not a multiple of
+    /// the base capacity, or the region holds no spare unit (<c>StockLimit</c>, status
+    /// 429).</exception>
+    /// <example>
+    /// <code>
+    /// await client.ScaleDeploymentAsync(model, new DashScopeScaleDeploymentRequest { Capacity = 2 });
+    /// </code>
+    /// </example>
+    Task<DashScopeDeployment> ScaleDeploymentAsync(
+        string deployedModel,
+        DashScopeScaleDeploymentRequest input,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Update a deployment via <c>PUT /api/v1/deployments/{deployedModel}/update</c>. A model
+    /// unit deployment changes its rate limits; a DTU deployment switches to another fine-tuned
+    /// model of the same base model, which publishes the new model without a pause.
+    /// </summary>
+    /// <param name="deployedModel">The model code of the deployment.</param>
+    /// <param name="input">The changes: the rate limits, or the model of a DTU deployment.</param>
+    /// <param name="cancellationToken">The <see cref="CancellationToken"/> to use.</param>
+    /// <returns>The deployment.</returns>
+    /// <exception cref="DashScopeException">Throws when the request fails, e.g. the deployment
+    /// does not support the change or the plan does not allow it.</exception>
+    /// <example>
+    /// <code>
+    /// await client.UpdateDeploymentAsync(model, new DashScopeUpdateDeploymentRequest { RpmLimit = 1000, TpmLimit = 200 });
+    /// </code>
+    /// </example>
+    Task<DashScopeDeployment> UpdateDeploymentAsync(
+        string deployedModel,
+        DashScopeUpdateDeploymentRequest input,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Change the rate limits of a deployment via
+    /// <c>PUT /api/v1/deployments/{deployedModel}/config</c>. The documentation reserves it for
+    /// the DTU plan, a running model unit deployment accepted it as well. The deployment has to
+    /// be running and idle. Both limits are required; the bought throughput is not changed.
+    /// </summary>
+    /// <param name="deployedModel">The model code of the deployment.</param>
+    /// <param name="input">The new rate limits.</param>
+    /// <param name="cancellationToken">The <see cref="CancellationToken"/> to use.</param>
+    /// <returns>The deployment.</returns>
+    /// <exception cref="DashScopeException">Throws when the request fails, e.g. the plan does not
+    /// support it (a LoRA deployment answered an internal error).</exception>
+    /// <example>
+    /// <code>
+    /// await client.UpdateDeploymentConfigAsync(model, new DashScopeUpdateDeploymentConfigRequest
+    /// {
+    ///     QpmLimit = 600,
+    ///     TpmLimit = 100000
+    /// });
+    /// </code>
+    /// </example>
+    Task<DashScopeDeployment> UpdateDeploymentConfigAsync(
+        string deployedModel,
+        DashScopeUpdateDeploymentConfigRequest input,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Stop a model unit deployment via <c>POST /api/v1/deployments/{deployedModel}/stop</c>.
+    /// The model cannot be called and is not billed any more once it stopped; start it again with
+    /// <see cref="StartDeploymentAsync"/>. Only the model unit plan supports it.
+    /// </summary>
+    /// <param name="deployedModel">The model code of the deployment.</param>
+    /// <param name="cancellationToken">The <see cref="CancellationToken"/> to use.</param>
+    /// <returns>The deployment, in the stopping status.</returns>
+    /// <exception cref="DashScopeException">Throws when the request fails, e.g. the deployment is
+    /// of another plan (<c>UnsupportedOperation</c>) or not running (<c>OperationDenied</c>).</exception>
+    /// <example>
+    /// <code>
+    /// await client.StopDeploymentAsync(model);
+    /// </code>
+    /// </example>
+    Task<DashScopeDeployment> StopDeploymentAsync(
+        string deployedModel,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Start a stopped model unit deployment via
+    /// <c>POST /api/v1/deployments/{deployedModel}/start</c>. It is billed again once it runs.
+    /// </summary>
+    /// <param name="deployedModel">The model code of the deployment.</param>
+    /// <param name="cancellationToken">The <see cref="CancellationToken"/> to use.</param>
+    /// <returns>The deployment, in the starting status.</returns>
+    /// <exception cref="DashScopeException">Throws when the request fails, e.g. the deployment is
+    /// not stopped.</exception>
+    /// <example>
+    /// <code>
+    /// await client.StartDeploymentAsync(model);
+    /// </code>
+    /// </example>
+    Task<DashScopeDeployment> StartDeploymentAsync(
+        string deployedModel,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Delete a deployment via <c>DELETE /api/v1/deployments/{deployedModel}</c>. The model code
+    /// cannot be called any more, the change cannot be undone. The documentation wants a model
+    /// unit deployment stopped first, the live API accepted the deletion of a running one; a
+    /// throughput reservation has to have released every capacity instance.
+    /// </summary>
+    /// <param name="deployedModel">The model code of the deployment.</param>
+    /// <param name="cancellationToken">The <see cref="CancellationToken"/> to use.</param>
+    /// <returns>The deployment, in the deleting status.</returns>
+    /// <exception cref="DashScopeException">Throws when the request fails, e.g. a throughput
+    /// reservation still holds a capacity instance (<c>OperationDenied</c>) or the deployment
+    /// does not exist (404 NotFound).</exception>
+    /// <example>
+    /// <code>
+    /// await client.DeleteDeploymentAsync(model);
+    /// </code>
+    /// </example>
+    Task<DashScopeDeployment> DeleteDeploymentAsync(
+        string deployedModel,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Add a capacity instance to a throughput reservation via
+    /// <c>POST /api/v1/deployments/{deployedModel}/capacity-instances</c>, see
+    /// https://docs.bailian.console.aliyun.com/zh/model-studio/throughput-reservation-api. The
+    /// model code keeps serving the traffic, the new capacity is added to it. The purchase is
+    /// billed from the moment it succeeds.
+    /// </summary>
+    /// <remarks>
+    /// A model code holds one undeleted post-paid instance at the most; a second one is answered
+    /// with <c>POSTPAID_INSTANCE_ALREADY_EXISTS</c>. Poll the returned operation with
+    /// <see cref="GetCapacityOperationAsync"/>.
+    /// </remarks>
+    /// <param name="deployedModel">The model code of the throughput reservation.</param>
+    /// <param name="input">How the instance is paid and the throughput it buys.</param>
+    /// <param name="cancellationToken">The <see cref="CancellationToken"/> to use.</param>
+    /// <returns>The capacity operation.</returns>
+    /// <exception cref="DashScopeException">Throws when the request fails, e.g. the account is
+    /// not ready to buy (403 <c>BILLING_ACCOUNT_NOT_READY</c>).</exception>
+    /// <example>
+    /// <code>
+    /// var operation = await client.AddCapacityInstanceAsync(model, new DashScopeAddCapacityInstanceRequest
+    /// {
+    ///     BillingMethod = "POST_PAY",
+    ///     PtuCapacity = new DashScopePtuCapacity(200000, 20000)
+    /// });
+    /// </code>
+    /// </example>
+    Task<DashScopeCapacityOperation> AddCapacityInstanceAsync(
+        string deployedModel,
+        DashScopeAddCapacityInstanceRequest input,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// List the capacity instances of a throughput reservation via
+    /// <c>GET /api/v1/deployments/{deployedModel}/capacity-instances</c>, one page per call. The
+    /// deleted instances are listed too.
+    /// </summary>
+    /// <param name="deployedModel">The model code of the throughput reservation.</param>
+    /// <param name="query">The filters and the page to return, every member is optional. When it
+    /// is null the first page of 20 instances including the deleted ones is returned.</param>
+    /// <param name="cancellationToken">The <see cref="CancellationToken"/> to use.</param>
+    /// <returns>The page.</returns>
+    /// <exception cref="DashScopeException">Throws when the request fails, e.g. the model code
+    /// does not exist (404 <c>MODEL_CODE_NOT_FOUND</c>).</exception>
+    /// <example>
+    /// <code>
+    /// var page = await client.ListCapacityInstancesAsync(model, new CapacityInstancesQuery { IncludeDeleted = false });
+    /// </code>
+    /// </example>
+    Task<DashScopeCapacityInstanceList> ListCapacityInstancesAsync(
+        string deployedModel,
+        CapacityInstancesQuery? query = null,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Query a capacity instance of a throughput reservation via
+    /// <c>GET /api/v1/deployments/{deployedModel}/capacity-instances/{instanceId}</c>. A released
+    /// instance is answered too. Read the <c>Can...</c> members before an operation to learn
+    /// whether the instance allows it.
+    /// </summary>
+    /// <param name="deployedModel">The model code of the throughput reservation.</param>
+    /// <param name="instanceId">The id of the capacity instance.</param>
+    /// <param name="cancellationToken">The <see cref="CancellationToken"/> to use.</param>
+    /// <returns>The capacity instance.</returns>
+    /// <exception cref="DashScopeException">Throws when the request fails, e.g. the model code or
+    /// the instance does not exist (404).</exception>
+    /// <example>
+    /// <code>
+    /// var instance = await client.GetCapacityInstanceAsync(model, instanceId);
+    /// </code>
+    /// </example>
+    Task<DashScopeCapacityInstance> GetCapacityInstanceAsync(
+        string deployedModel,
+        string instanceId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Scale a capacity instance of a throughput reservation via
+    /// <c>PUT /api/v1/deployments/{deployedModel}/capacity-instances/{instanceId}/scale</c>. The
+    /// capacity is the value after the change, not a delta and not the total of the model code.
+    /// </summary>
+    /// <param name="deployedModel">The model code of the throughput reservation.</param>
+    /// <param name="instanceId">The id of the capacity instance.</param>
+    /// <param name="input">The throughput after the change.</param>
+    /// <param name="cancellationToken">The <see cref="CancellationToken"/> to use.</param>
+    /// <returns>The capacity operation.</returns>
+    /// <exception cref="DashScopeException">Throws when the request fails, e.g. the instance
+    /// cannot be scaled in its status (<c>CAPACITY_INSTANCE_OPERATION_UNSUPPORTED</c>) or another
+    /// operation is running (409 <c>CAPACITY_INSTANCE_OPERATION_CONFLICT</c>).</exception>
+    /// <example>
+    /// <code>
+    /// var operation = await client.ScaleCapacityInstanceAsync(model, instanceId, new DashScopeScaleCapacityInstanceRequest
+    /// {
+    ///     PtuCapacity = new DashScopePtuCapacity(210000, 21000)
+    /// });
+    /// </code>
+    /// </example>
+    Task<DashScopeCapacityOperation> ScaleCapacityInstanceAsync(
+        string deployedModel,
+        string instanceId,
+        DashScopeScaleCapacityInstanceRequest input,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Renew a pre-paid capacity instance of a throughput reservation via
+    /// <c>PUT /api/v1/deployments/{deployedModel}/capacity-instances/{instanceId}/renew</c>. The
+    /// throughput may change with the renewal.
+    /// </summary>
+    /// <param name="deployedModel">The model code of the throughput reservation.</param>
+    /// <param name="instanceId">The id of the capacity instance.</param>
+    /// <param name="input">The renewal settings and the optional new throughput.</param>
+    /// <param name="cancellationToken">The <see cref="CancellationToken"/> to use.</param>
+    /// <returns>The capacity operation.</returns>
+    /// <exception cref="DashScopeException">Throws when the request fails, e.g. a post-paid
+    /// instance cannot be renewed (<c>CAPACITY_INSTANCE_OPERATION_UNSUPPORTED</c>).</exception>
+    /// <example>
+    /// <code>
+    /// var operation = await client.RenewCapacityInstanceAsync(model, instanceId, new DashScopeRenewCapacityInstanceRequest
+    /// {
+    ///     PrePaidInfo = new DashScopePrePaidInfo { Duration = 30, AutoRenewal = false }
+    /// });
+    /// </code>
+    /// </example>
+    Task<DashScopeCapacityOperation> RenewCapacityInstanceAsync(
+        string deployedModel,
+        string instanceId,
+        DashScopeRenewCapacityInstanceRequest input,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Release a capacity instance of a throughput reservation via
+    /// <c>DELETE /api/v1/deployments/{deployedModel}/capacity-instances/{instanceId}</c>. A
+    /// post-paid instance stops being billed once it is released. A pre-paid instance has to be
+    /// unsubscribed through the billing flow first, the release is answered with
+    /// <c>PREPAID_UNSUBSCRIBE_REQUIRED</c> until then.
+    /// </summary>
+    /// <remarks>
+    /// The release is asynchronous: it may queue behind the other operations of the model code.
+    /// It is done once the operation succeeded and the instance answers <c>deleted</c>.
+    /// </remarks>
+    /// <param name="deployedModel">The model code of the throughput reservation.</param>
+    /// <param name="instanceId">The id of the capacity instance.</param>
+    /// <param name="reason">Why the instance is released, optional.</param>
+    /// <param name="cancellationToken">The <see cref="CancellationToken"/> to use.</param>
+    /// <returns>The capacity operation.</returns>
+    /// <exception cref="DashScopeException">Throws when the request fails, e.g. the instance is
+    /// not allowed to be released.</exception>
+    /// <example>
+    /// <code>
+    /// var operation = await client.DeleteCapacityInstanceAsync(model, instanceId);
+    /// </code>
+    /// </example>
+    Task<DashScopeCapacityOperation> DeleteCapacityInstanceAsync(
+        string deployedModel,
+        string instanceId,
+        string? reason = null,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Query a capacity operation of a throughput reservation via
+    /// <c>GET /api/v1/deployments/{deployedModel}/capacity-operations/{operationId}</c>. Poll it
+    /// until its status is <c>SUCCEEDED</c> or <c>FAILED</c>.
+    /// </summary>
+    /// <param name="deployedModel">The model code of the throughput reservation the operation was
+    /// started on.</param>
+    /// <param name="operationId">The id of the operation, as a write answered it.</param>
+    /// <param name="cancellationToken">The <see cref="CancellationToken"/> to use.</param>
+    /// <returns>The capacity operation.</returns>
+    /// <exception cref="DashScopeException">Throws when the request fails, e.g. the operation is
+    /// unknown (404 <c>CAPACITY_OPERATION_NOT_FOUND</c>). An id with letters in it may be answered
+    /// with status 500 <c>InternalError</c> instead.</exception>
+    /// <example>
+    /// <code>
+    /// var operation = await client.GetCapacityOperationAsync(model, operationId);
+    /// </code>
+    /// </example>
+    Task<DashScopeCapacityOperation> GetCapacityOperationAsync(
+        string deployedModel,
+        string operationId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Renew a throughput reservation via <c>PUT /api/v1/deployments/{deployedModel}/renew</c>.
+    /// This is the older route: it scales or renews through the model code, an instance id is
+    /// needed once the reservation holds several undeleted instances. Prefer
+    /// <see cref="RenewCapacityInstanceAsync"/>.
+    /// </summary>
+    /// <param name="deployedModel">The model code of the throughput reservation.</param>
+    /// <param name="input">The instance to renew when it is not unique, and the renewal
+    /// settings.</param>
+    /// <param name="cancellationToken">The <see cref="CancellationToken"/> to use.</param>
+    /// <returns>The deployment, the id of the capacity operation is in
+    /// <see cref="DashScopeDeploymentOutput.OperationId"/>.</returns>
+    /// <exception cref="DashScopeException">Throws when the request fails, e.g. several instances
+    /// exist and none was specified (<c>CAPACITY_INSTANCE_REQUIRED</c>).</exception>
+    /// <example>
+    /// <code>
+    /// await client.RenewThroughputReservationAsync(model, new DashScopeRenewCapacityInstanceRequest
+    /// {
+    ///     PrePaidInfo = new DashScopePrePaidInfo { Duration = 30, AutoRenewal = false }
+    /// });
+    /// </code>
+    /// </example>
+    Task<DashScopeDeployment> RenewThroughputReservationAsync(
+        string deployedModel,
+        DashScopeRenewCapacityInstanceRequest input,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Change the overflow strategy of a throughput reservation via
+    /// <c>PUT /api/v1/deployments/{deployedModel}/update-overflowstrategy</c>.
+    /// </summary>
+    /// <param name="deployedModel">The model code of the throughput reservation.</param>
+    /// <param name="overflowStrategy"><c>enable</c> lets the traffic beyond the reserved
+    /// throughput overflow into the pay per token billing, <c>disable</c> answers it with 429.
+    /// Lower case only.</param>
+    /// <param name="cancellationToken">The <see cref="CancellationToken"/> to use.</param>
+    /// <returns>The deployment.</returns>
+    /// <exception cref="DashScopeException">Throws when the request fails, e.g. the model code
+    /// does not exist.</exception>
+    /// <example>
+    /// <code>
+    /// await client.UpdateOverflowStrategyAsync(model, "disable");
+    /// </code>
+    /// </example>
+    Task<DashScopeDeployment> UpdateOverflowStrategyAsync(
+        string deployedModel,
+        string overflowStrategy,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Create a HappyOyster world via <c>POST /api/v2/apps/happyoyster-1.0-{mode}/openapi/v1/worlds</c>,
     /// see https://docs.bailian.console.aliyun.com/zh/model-studio/happyoyster-overview.
     /// HappyOyster is the interactive world model of Bailian: a prompt and a first frame make a

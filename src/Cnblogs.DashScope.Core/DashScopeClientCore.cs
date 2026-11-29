@@ -387,26 +387,22 @@ public class DashScopeClientCore : IDashScopeClient
         FineTuneJobsQuery? query = null,
         CancellationToken cancellationToken = default)
     {
-        var queryString = BuildFineTuneJobsQuery(query);
-        var request = BuildRequest(HttpMethod.Get, ApiLinks.FineTunes + queryString);
-        return (await SendAsync<DashScopeFineTuneJobList>(request, cancellationToken))!;
-    }
-
-    /// <summary>
-    /// Builds the query string of the fine-tune jobs request, a filter that is not set is not sent.
-    /// </summary>
-    private static string BuildFineTuneJobsQuery(FineTuneJobsQuery? query)
-    {
+        string? queryString;
         if (query == null)
         {
-            return string.Empty;
+            queryString = string.Empty;
+        }
+        else
+        {
+            queryString = new QueryStringBuilder()
+                .Add(query.Model, "model")
+                .Add(query.PageNo, "page_no")
+                .Add(query.PageSize, "page_size")
+                .Build();
         }
 
-        return new QueryStringBuilder()
-            .Add(query.Model, "model")
-            .Add(query.PageNo, "page_no")
-            .Add(query.PageSize, "page_size")
-            .Build();
+        var request = BuildRequest(HttpMethod.Get, ApiLinks.FineTunes + queryString);
+        return (await SendAsync<DashScopeFineTuneJobList>(request, cancellationToken))!;
     }
 
     /// <inheritdoc />
@@ -939,7 +935,21 @@ public class DashScopeClientCore : IDashScopeClient
         ModelLimitsQuery? query = null,
         CancellationToken cancellationToken = default)
     {
-        var queryString = BuildModelLimitsQuery(query);
+        string? queryString;
+        if (query == null)
+        {
+            queryString = string.Empty;
+        }
+        else
+        {
+            queryString = new QueryStringBuilder()
+                .Add(query.Name, "name")
+                .Add(query.Model, "model")
+                .Add(query.PageNo, "page_no")
+                .Add(query.PageSize, "page_size")
+                .Build();
+        }
+
         var request = BuildRequest(HttpMethod.Get, ApiLinks.ModelLimits + queryString);
         var envelope = await SendModelManagementAsync<DashScopeModelQuotaPage>(
             request,
@@ -963,30 +973,28 @@ public class DashScopeClientCore : IDashScopeClient
         return new DashScopeModelLimitsUpdateResult(envelope.RequestId ?? string.Empty);
     }
 
-    /// <summary>
-    /// Builds the query string of the model limits request, a filter that is not set is not sent.
-    /// </summary>
-    private static string BuildModelLimitsQuery(ModelLimitsQuery? query)
-    {
-        if (query == null)
-        {
-            return string.Empty;
-        }
-
-        return new QueryStringBuilder()
-            .Add(query.Name, "name")
-            .Add(query.Model, "model")
-            .Add(query.PageNo, "page_no")
-            .Add(query.PageSize, "page_size")
-            .Build();
-    }
-
     /// <inheritdoc />
     public async Task<DashScopeModelPermissionList> ListModelPermissionsAsync(
         ModelPermissionsQuery? query = null,
         CancellationToken cancellationToken = default)
     {
-        var queryString = BuildModelPermissionsQuery(query);
+        string? queryString;
+        if (query == null)
+        {
+            queryString = string.Empty;
+        }
+        else
+        {
+            queryString = new QueryStringBuilder()
+                .Add(query.Name, "name")
+                .Add(query.Model, "model")
+                .Add(query.PageNo, "page_no")
+                .Add(query.PageSize, "page_size")
+                .Add(query.AuthorizationScope, "authorization_scope")
+                .Add(query.Action, "action")
+                .Build();
+        }
+
         var request = BuildRequest(HttpMethod.Get, ApiLinks.ModelPermissions + queryString);
         var envelope = await SendModelManagementAsync<DashScopeModelPermissionPage>(
             request,
@@ -1014,24 +1022,255 @@ public class DashScopeClientCore : IDashScopeClient
         return new DashScopeModelPermissionsUpdateResult(envelope.RequestId ?? string.Empty);
     }
 
-    /// <summary>
-    /// Builds the query string of the model permissions request, a filter that is not set is not sent.
-    /// </summary>
-    private static string BuildModelPermissionsQuery(ModelPermissionsQuery? query)
+    /// <inheritdoc />
+    public async Task<DashScopeDeployableModelList> ListDeployableModelsAsync(
+        DeployableModelsQuery? query = null,
+        CancellationToken cancellationToken = default)
     {
+        string? queryString;
         if (query == null)
         {
-            return string.Empty;
+            queryString = string.Empty;
+        }
+        else
+        {
+            queryString = new QueryStringBuilder()
+                .Add(query.PageNo, "page_no")
+                .Add(query.PageSize, "page_size")
+                .Add(query.ModelSource, "model_source")
+                .Add(query.Version, "version")
+                .Add(query.Plan, "plan")
+                .Build();
         }
 
-        return new QueryStringBuilder()
-            .Add(query.Name, "name")
-            .Add(query.Model, "model")
-            .Add(query.PageNo, "page_no")
-            .Add(query.PageSize, "page_size")
-            .Add(query.AuthorizationScope, "authorization_scope")
-            .Add(query.Action, "action")
-            .Build();
+        var request = BuildRequest(HttpMethod.Get, ApiLinks.Deployments + "/models" + queryString);
+        return (await SendAsync<DashScopeDeployableModelList>(request, cancellationToken))!;
+    }
+
+    /// <inheritdoc />
+    public async Task<DashScopeDeployment> CreateDeploymentAsync(
+        DashScopeCreateDeploymentRequest input,
+        CancellationToken cancellationToken = default)
+    {
+        var request = BuildRequest(HttpMethod.Post, ApiLinks.Deployments, input);
+        return (await SendAsync<DashScopeDeployment>(request, cancellationToken))!;
+    }
+
+    /// <inheritdoc />
+    public async Task<DashScopeDeployment> GetDeploymentAsync(
+        string deployedModel,
+        CancellationToken cancellationToken = default)
+    {
+        var request = BuildRequest(HttpMethod.Get, $"{ApiLinks.Deployments}/{deployedModel}");
+        return (await SendAsync<DashScopeDeployment>(request, cancellationToken))!;
+    }
+
+    /// <inheritdoc />
+    public async Task<DashScopeDeploymentList> ListDeploymentsAsync(
+        DeploymentsQuery? query = null,
+        CancellationToken cancellationToken = default)
+    {
+        string? queryString;
+        if (query == null)
+        {
+            queryString = string.Empty;
+        }
+        else
+        {
+            queryString = new QueryStringBuilder()
+                .Add(query.PageNo, "page_no")
+                .Add(query.PageSize, "page_size")
+                .Add(query.Plan, "plan")
+                .Build();
+        }
+
+        var request = BuildRequest(HttpMethod.Get, ApiLinks.Deployments + queryString);
+        return (await SendAsync<DashScopeDeploymentList>(request, cancellationToken))!;
+    }
+
+    /// <inheritdoc />
+    public async Task<DashScopeDeployment> ScaleDeploymentAsync(
+        string deployedModel,
+        DashScopeScaleDeploymentRequest input,
+        CancellationToken cancellationToken = default)
+    {
+        var request = BuildRequest(HttpMethod.Put, $"{ApiLinks.Deployments}/{deployedModel}/scale", input);
+        return (await SendAsync<DashScopeDeployment>(request, cancellationToken))!;
+    }
+
+    /// <inheritdoc />
+    public async Task<DashScopeDeployment> UpdateDeploymentAsync(
+        string deployedModel,
+        DashScopeUpdateDeploymentRequest input,
+        CancellationToken cancellationToken = default)
+    {
+        var request = BuildRequest(HttpMethod.Put, $"{ApiLinks.Deployments}/{deployedModel}/update", input);
+        return (await SendAsync<DashScopeDeployment>(request, cancellationToken))!;
+    }
+
+    /// <inheritdoc />
+    public async Task<DashScopeDeployment> UpdateDeploymentConfigAsync(
+        string deployedModel,
+        DashScopeUpdateDeploymentConfigRequest input,
+        CancellationToken cancellationToken = default)
+    {
+        var request = BuildRequest(HttpMethod.Put, $"{ApiLinks.Deployments}/{deployedModel}/config", input);
+        return (await SendAsync<DashScopeDeployment>(request, cancellationToken))!;
+    }
+
+    /// <inheritdoc />
+    public async Task<DashScopeDeployment> StopDeploymentAsync(
+        string deployedModel,
+        CancellationToken cancellationToken = default)
+    {
+        var request = BuildRequest(HttpMethod.Post, $"{ApiLinks.Deployments}/{deployedModel}/stop");
+        return (await SendAsync<DashScopeDeployment>(request, cancellationToken))!;
+    }
+
+    /// <inheritdoc />
+    public async Task<DashScopeDeployment> StartDeploymentAsync(
+        string deployedModel,
+        CancellationToken cancellationToken = default)
+    {
+        var request = BuildRequest(HttpMethod.Post, $"{ApiLinks.Deployments}/{deployedModel}/start");
+        return (await SendAsync<DashScopeDeployment>(request, cancellationToken))!;
+    }
+
+    /// <inheritdoc />
+    public async Task<DashScopeDeployment> DeleteDeploymentAsync(
+        string deployedModel,
+        CancellationToken cancellationToken = default)
+    {
+        var request = BuildRequest(HttpMethod.Delete, $"{ApiLinks.Deployments}/{deployedModel}");
+        return (await SendAsync<DashScopeDeployment>(request, cancellationToken))!;
+    }
+
+    /// <inheritdoc />
+    public async Task<DashScopeCapacityOperation> AddCapacityInstanceAsync(
+        string deployedModel,
+        DashScopeAddCapacityInstanceRequest input,
+        CancellationToken cancellationToken = default)
+    {
+        var request = BuildRequest(HttpMethod.Post, $"{ApiLinks.Deployments}/{deployedModel}/capacity-instances", input);
+        return (await SendAsync<DashScopeCapacityOperation>(request, cancellationToken))!;
+    }
+
+    /// <inheritdoc />
+    public async Task<DashScopeCapacityInstanceList> ListCapacityInstancesAsync(
+        string deployedModel,
+        CapacityInstancesQuery? query = null,
+        CancellationToken cancellationToken = default)
+    {
+        string? queryString;
+        if (query == null)
+        {
+            queryString = string.Empty;
+        }
+        else
+        {
+            // the status and the charge type filters are comma separated lists
+            queryString = new QueryStringBuilder()
+                .Add(query.PageNo, "page_no")
+                .Add(query.PageSize, "page_size")
+                .Add(query.IncludeDeleted, "include_deleted")
+                .Add(query.Statuses == null ? null : string.Join(",", query.Statuses), "statuses")
+                .Add(query.ChargeTypes == null ? null : string.Join(",", query.ChargeTypes), "charge_types")
+                .Build();
+        }
+
+        var request = BuildRequest(
+            HttpMethod.Get,
+            $"{ApiLinks.Deployments}/{deployedModel}/capacity-instances{queryString}");
+        return (await SendAsync<DashScopeCapacityInstanceList>(request, cancellationToken))!;
+    }
+
+    /// <inheritdoc />
+    public async Task<DashScopeCapacityInstance> GetCapacityInstanceAsync(
+        string deployedModel,
+        string instanceId,
+        CancellationToken cancellationToken = default)
+    {
+        var request = BuildRequest(
+            HttpMethod.Get,
+            $"{ApiLinks.Deployments}/{deployedModel}/capacity-instances/{instanceId}");
+        return (await SendAsync<DashScopeCapacityInstance>(request, cancellationToken))!;
+    }
+
+    /// <inheritdoc />
+    public async Task<DashScopeCapacityOperation> ScaleCapacityInstanceAsync(
+        string deployedModel,
+        string instanceId,
+        DashScopeScaleCapacityInstanceRequest input,
+        CancellationToken cancellationToken = default)
+    {
+        var request = BuildRequest(
+            HttpMethod.Put,
+            $"{ApiLinks.Deployments}/{deployedModel}/capacity-instances/{instanceId}/scale",
+            input);
+        return (await SendAsync<DashScopeCapacityOperation>(request, cancellationToken))!;
+    }
+
+    /// <inheritdoc />
+    public async Task<DashScopeCapacityOperation> RenewCapacityInstanceAsync(
+        string deployedModel,
+        string instanceId,
+        DashScopeRenewCapacityInstanceRequest input,
+        CancellationToken cancellationToken = default)
+    {
+        var request = BuildRequest(
+            HttpMethod.Put,
+            $"{ApiLinks.Deployments}/{deployedModel}/capacity-instances/{instanceId}/renew",
+            input);
+        return (await SendAsync<DashScopeCapacityOperation>(request, cancellationToken))!;
+    }
+
+    /// <inheritdoc />
+    public async Task<DashScopeCapacityOperation> DeleteCapacityInstanceAsync(
+        string deployedModel,
+        string instanceId,
+        string? reason = null,
+        CancellationToken cancellationToken = default)
+    {
+        var queryString = new QueryStringBuilder().Add(reason).Build();
+        var request = BuildRequest(
+            HttpMethod.Delete,
+            $"{ApiLinks.Deployments}/{deployedModel}/capacity-instances/{instanceId}{queryString}");
+        return (await SendAsync<DashScopeCapacityOperation>(request, cancellationToken))!;
+    }
+
+    /// <inheritdoc />
+    public async Task<DashScopeCapacityOperation> GetCapacityOperationAsync(
+        string deployedModel,
+        string operationId,
+        CancellationToken cancellationToken = default)
+    {
+        var request = BuildRequest(
+            HttpMethod.Get,
+            $"{ApiLinks.Deployments}/{deployedModel}/capacity-operations/{operationId}");
+        return (await SendAsync<DashScopeCapacityOperation>(request, cancellationToken))!;
+    }
+
+    /// <inheritdoc />
+    public async Task<DashScopeDeployment> RenewThroughputReservationAsync(
+        string deployedModel,
+        DashScopeRenewCapacityInstanceRequest input,
+        CancellationToken cancellationToken = default)
+    {
+        var request = BuildRequest(HttpMethod.Put, $"{ApiLinks.Deployments}/{deployedModel}/renew", input);
+        return (await SendAsync<DashScopeDeployment>(request, cancellationToken))!;
+    }
+
+    /// <inheritdoc />
+    public async Task<DashScopeDeployment> UpdateOverflowStrategyAsync(
+        string deployedModel,
+        string overflowStrategy,
+        CancellationToken cancellationToken = default)
+    {
+        var request = BuildRequest(
+            HttpMethod.Put,
+            $"{ApiLinks.Deployments}/{deployedModel}/update-overflowstrategy",
+            new UpdateOverflowStrategyRequest(overflowStrategy));
+        return (await SendAsync<DashScopeDeployment>(request, cancellationToken))!;
     }
 
     /// <inheritdoc />
@@ -1315,7 +1554,32 @@ public class DashScopeClientCore : IDashScopeClient
         ModelListQuery? query = null,
         CancellationToken cancellationToken = default)
     {
-        var request = BuildRequest(HttpMethod.Get, ApiLinks.Models + BuildModelListQuery(query));
+        string? queryString;
+        if (query == null)
+        {
+            queryString = string.Empty;
+        }
+        else
+        {
+            queryString = new QueryStringBuilder()
+                .Add(query.Name, "name")
+                .Add(query.Model, "model")
+                .Add(query.Language, "language")
+                .Add(query.PageNo, "page_no")
+                .Add(query.PageSize, "page_size")
+                .AddValues("providers", query.Providers)
+                .AddValues("inference_providers", query.InferenceProviders)
+                .AddValues("capabilities", query.Capabilities)
+                .AddValues("features", query.Features)
+                .Add(query.ContextWindow, "context_window")
+                .Add(query.ServiceSite, "service_site")
+                .AddValues("supports", query.Supports)
+                .AddValues("deployment_methods", query.DeploymentMethods)
+                .AddValues("deployment_ptu_service_tiers", query.DeploymentPtuServiceTiers)
+                .Build();
+        }
+
+        var request = BuildRequest(HttpMethod.Get, ApiLinks.Models + queryString);
         var response = await SendAsync<ModelListEnvelope>(request, cancellationToken);
         if (response == null || response.Success == false || response.Output == null)
         {
@@ -1335,34 +1599,6 @@ public class DashScopeClientCore : IDashScopeClient
         }
 
         return new DashScopeModelList(response.RequestId ?? string.Empty, response.Output);
-    }
-
-    /// <summary>
-    /// Builds the query string of the model list request, a filter that is not set is not sent.
-    /// </summary>
-    private static string BuildModelListQuery(ModelListQuery? query)
-    {
-        if (query == null)
-        {
-            return string.Empty;
-        }
-
-        return new QueryStringBuilder()
-            .Add(query.Name, "name")
-            .Add(query.Model, "model")
-            .Add(query.Language, "language")
-            .Add(query.PageNo, "page_no")
-            .Add(query.PageSize, "page_size")
-            .AddValues("providers", query.Providers)
-            .AddValues("inference_providers", query.InferenceProviders)
-            .AddValues("capabilities", query.Capabilities)
-            .AddValues("features", query.Features)
-            .Add(query.ContextWindow, "context_window")
-            .Add(query.ServiceSite, "service_site")
-            .AddValues("supports", query.Supports)
-            .AddValues("deployment_methods", query.DeploymentMethods)
-            .AddValues("deployment_ptu_service_tiers", query.DeploymentPtuServiceTiers)
-            .Build();
     }
 
     private static StringContent GetFormDataStringContent(string value, string key)

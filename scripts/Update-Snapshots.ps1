@@ -121,6 +121,14 @@
     Keep the chunks outside the audio as they are, and only the first and the last chunk of
     each run of consecutive audio chunks, with the base64 payload replaced by "<base64>".
 
+.PARAMETER Yes
+    HTTP cases only: replay the expensive cases without asking. A case whose name starts with
+    one of create-fine-tune-text, create-fine-tune-image, create-model-compression-job,
+    create-deployment-mu, start-deployment-mu, scale-deployment-mu,
+    create-throughput-reservation, add-capacity-instance, scale-capacity-instance,
+    scale-throughput-reservation or renew- creates a billed resource every time it is
+    replayed, so the script asks first.
+
 .EXAMPLE
 pwsh ./scripts/Update-Snapshots.ps1 -Case openai-compatible-livetranslate-sse -RedactAuth -TrimAudioDeltas
 
@@ -171,7 +179,9 @@ param(
 
     [string]$Model,
 
-    [switch]$TrimAudioDeltas
+    [switch]$TrimAudioDeltas,
+
+    [switch]$Yes
 )
 
 $ErrorActionPreference = 'Stop'
@@ -330,6 +340,41 @@ function Resolve-Cases {
     }
     if ($Case -and $Case.Count) { return ,$Case }
     return ,(Select-CasesInteractive)
+}
+
+# Replaying one of these cases creates a resource that is billed for more than a call: a
+# training job, a deployment billed by the hour it runs, or a purchased capacity. Every replay
+# creates the resource anew, so the script asks before it replays one (pass -Yes to skip the
+# question). The lookups, the deletions and the rejections cost nothing and are not listed.
+# The cost is what the capture caused.
+$paidCases = @(
+    @{ Pattern = '^create-fine-tune-(text|image)'; Cost = 'a fine-tune job on a small dataset (about 0.15 CNY for a text job, about 4 CNY for the image job)' },
+    @{ Pattern = '^create-model-compression-job'; Cost = 'a compression job (free while the promotion lasts)' },
+    @{ Pattern = '^create-deployment-mu'; Cost = 'a model unit deployment billed by the hour it runs (MU5: 21 CNY/h), stop and delete it afterwards' },
+    @{ Pattern = '^start-deployment-mu'; Cost = 'restarts the hourly billing of a model unit deployment' },
+    @{ Pattern = '^scale-deployment-mu'; Cost = 'scales a model unit deployment, the extra units are billed' },
+    @{ Pattern = '^create-throughput-reservation'; Cost = 'a post-paid capacity billed from its creation (13 CNY/h at the minimum capacity), release and delete it afterwards' },
+    @{ Pattern = '^(add-capacity-instance|scale-capacity-instance|scale-throughput-reservation|renew-)'; Cost = 'buys or changes a purchased capacity' }
+)
+
+function Confirm-PaidCases {
+    param([string[]]$Cases)
+
+    $kept = @()
+    foreach ($c in $Cases) {
+        $paid = $paidCases | Where-Object { $c -match $_.Pattern } | Select-Object -First 1
+        if (-not $paid -or $Yes) { $kept += $c; continue }
+        Write-Host ""
+        Write-Host "$c creates a billed resource: $($paid.Cost)" -ForegroundColor Yellow
+        $answer = Read-Host "Replay it? The resource is created again [y/N]"
+        if ($answer -match '^(y|yes)$') {
+            $kept += $c
+        }
+        else {
+            Write-Host "  skipped $c" -ForegroundColor Yellow
+        }
+    }
+    return ,$kept
 }
 
 # the {WorkspaceId} placeholder of a websocket uri resolves like the one of the request lines
@@ -1297,9 +1342,14 @@ try {
         foreach ($g in $groups) { Invoke-RefreshSocketGroup -Group $g }
     }
     else {
-        $cases = Resolve-Cases
-        Write-Host "Refreshing $($cases.Count) case(s) against live DashScope API..." -ForegroundColor Cyan
-        foreach ($c in $cases) { Invoke-RefreshCase -Name $c }
+        $cases = Confirm-PaidCases -Cases (Resolve-Cases)
+        if (-not $cases -or $cases.Count -eq 0) {
+            Write-Host "Nothing to replay." -ForegroundColor Yellow
+        }
+        else {
+            Write-Host "Refreshing $($cases.Count) case(s) against live DashScope API..." -ForegroundColor Cyan
+            foreach ($c in $cases) { Invoke-RefreshCase -Name $c }
+        }
     }
     Write-Host "Done." -ForegroundColor Green
 }

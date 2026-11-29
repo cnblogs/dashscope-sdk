@@ -321,6 +321,8 @@ Client level configuration also applies to the WebSocket API (e.g. CosyVoice), w
 - [Multimodal Embedding](#multimodal-embedding) - tongyi-embedding-vision-plus/flash, qwen3-vl-embedding, qwen2.5-vl-embedding, multimodal-embedding-v1. For embedding texts, images and videos into one vector space
 - [Text Rerank](#text-rerank) - qwen3-rerank, qwen3.7-text-rerank, gte-rerank-v2, qwen3-vl-rerank. For refining the documents recalled by a vector search
 - [Omni-Modal Translation (Qwen-MT-Uni)](#omni-modal-translation-qwen-mt-uni) - qwen-mt-uni. For translating texts, documents, images and audio
+- [Model Deployment](#model-deployment) - Publish a model as an online service: the catalog of deployable models, the model unit, LoRA, preset and dedicated throughput plans, scale, rate limits, stop, start and delete
+- [Throughput Reservation](#throughput-reservation) - Buy input and output throughput for a model under its own model code: capacity instances, scaling, renewal, release and the overflow strategy
 - [Decision Model (System One)](#decision-model-system-one) - decision-model. For classification, yes/no judgement and scoring with a single forward pass, without generating text
 - [Model List](#model-list) - Query the models of Bailian: capabilities, modalities, features, prices and token limits
 - [Checkpoints](#checkpoints) - The checkpoints of a fine-tune job: list them, export one as a deployable model, read the validation previews of the image and video models
@@ -3950,6 +3952,96 @@ Console.WriteLine($"{answers["severity"].Score:F2}");                 // the pro
 ```
 
 The fields of an answer depend on the type of the question: a `choice` answer carries `Choice`, `Confidence` and `Probabilities`, a `noul` answer carries `Noul` only, a `score` answer carries `Score`, `Confidence`, `Legend` (the level index to level description map) and `Probabilities`. A request takes at most 16 questions, a `choice` question at most 255 options and a `score` question 2-255 levels. Although the endpoint lives under `/compatible-mode`, a failed request throws a `DashScopeException` with the usual DashScope error detail.
+
+## Model Deployment
+
+`CreateDeploymentAsync` (`POST /api/v1/deployments`) publishes a model as an online service. The `Plan` decides how it is served and billed: `mu` (model units, billed by the hour the deployment runs), `lora` (the shared LoRA deployment of an efficiently tuned model: the deployment is free, the calls are billed by their tokens), `ptu` (a throughput reservation, see [Throughput Reservation](#throughput-reservation)), `ptu_v2` (preset throughput) and `dtu` (dedicated throughput, pre-paid). Ask the catalog for the models and their templates first:
+
+```csharp
+var catalog = await client.ListDeployableModelsAsync(
+    new DeployableModelsQuery { ModelSource = "custom", Version = "v1.0" });
+
+// a model unit deployment takes the deploy spec of its catalog template (a LoRA deployment of
+// a tuned model takes plan "lora" and capacity 1 instead, and is free)
+var deployment = await client.CreateDeploymentAsync(new DashScopeCreateDeploymentRequest
+{
+    ModelName = "text-embedding-v4",
+    Plan = "mu",
+    DeploySpec = "MU5",
+    Capacity = 1
+});
+
+// a deployment takes 5 to 10 minutes, poll it until it runs
+DashScopeDeployment running;
+do
+{
+    await Task.Delay(TimeSpan.FromSeconds(30));
+    running = await client.GetDeploymentAsync(deployment.Output.DeployedModel);
+} while (running.Output.Status is "PENDING" or "DEPLOYING" or "STARTING");
+Console.WriteLine(running.Output.DeployedModel); // the model code to call
+```
+
+- One request type serves every plan, the members a plan needs are documented on the properties. A model unit deployment takes `DeploySpec` and `Capacity` (or the prefill and decode capacities of a PD separated template); the DTU plan takes a stock keeping unit, a template code and the throughput; a video generation model tuned with LoRA takes `AigcConfig`.
+- The catalog answers every plan of a model with its templates. A model unit template is answered once per charge type it can be bought with, and names its nodes (`unified`, or `prefill` and `decode`) with the model unit type and the base capacity, which `Capacity` has to be a multiple of. The DTU templates name the stock keeping unit, the purchase range of the throughput (`Max` zero means nothing can be bought) and the standard workload instead.
+- Pass the `DeploySpec` of the catalog template for a model unit deployment, e.g. `MU5`. The documentation calls `TemplateId` the replacement of a deprecated `deploy_spec`, but the live API refused every creation that carried `TemplateId`, see below.
+- Manage a model unit deployment with `ScaleDeploymentAsync` (the capacity after the change, a running deployment only), `UpdateDeploymentAsync` (the rate limits of a model unit deployment, or the model a DTU deployment serves), `UpdateDeploymentConfigAsync` (the rate limits, documented for the DTU deployments), `StopDeploymentAsync`, `StartDeploymentAsync` and `DeleteDeploymentAsync` (the documentation wants a model unit deployment stopped first, the live API deleted a running one). Every route answers the deployment in its new status.
+
+What the live API answered when tested:
+
+- Creating a model unit deployment through the API was refused before the account activated the model unit commodity, with status 403 `AccessDenied` (`Commodity not opened: Service not activated : sfm_modelunits_public_cn`). After the activation and its agreement the creation was still refused as long as the request carried `TemplateId`: `No access to model '<model>' under plan 'mu'`, a message that blames the model although every model answered it, with and without the charge type, the display name and the suffix, while the console created a deployment of one of them. With `DeploySpec` the same request was accepted, with or without `ChargeType`. The creation case was captured on a deployment created through the API afterwards; the lifecycle cases below on the one the console created before that was found, an embedding model on one MU5.
+- The deployment took ten minutes from its creation to `RUNNING`. The capacity is answered on the deployment and once more per node in `MuCapacity`; nothing is ready before it runs.
+- Both rate limit routes work on a running model unit deployment and change the limits at once: `UpdateDeploymentAsync` takes the request limit as `RpmLimit` and the service answers it as `QpmLimit`; `UpdateDeploymentConfigAsync` changes the limits too, although the documentation reserves it for the DTU deployments.
+- Scaling a running deployment to two units was refused with status 429 `StockLimit` (`Deployments insufficient resource`) on the first deployment, the region held no spare unit then. On a second one, created through the API an hour later, the same request was accepted: answered with the `SCALING` status and the capacity of 2 while one unit was ready, and running with both units nine minutes later. A stopped deployment cannot be scaled at all (`UnsupportedOperation`, `Service is not running, cannot scale`).
+- Stopping is answered with the `STOPPING` status and takes about a minute and a half; the stopped deployment answers a capacity of 0 and is not billed. Starting puts the capacity back at once (`STARTING`) and the deployment runs again four minutes later. Deleting the running deployment was accepted, although the documentation allows the deletion of a stopped or failed one only.
+- The change routes of a LoRA deployment reject the plan: stopping and scaling with status 400 `UnsupportedOperation`, the rate limit routes (`/update` and `/config`) with status 500 `InternalError`.
+- A LoRA deployment is created in the pending status; the lookup rounds the times to seconds and answers an empty throughput tier, unlike the creation. The deployment stayed pending for almost three hours without ever running; deleting it in that status was accepted and answered with the deleting status.
+- An unknown model code is answered with status 404 `NotFound` (`Not found.`), the capacity routes of the throughput reservations with `MODEL_CODE_NOT_FOUND` instead.
+
+## Throughput Reservation
+
+A throughput reservation buys input and output throughput for a base model under its own model code: the calls within the reserved throughput are not billed, what exceeds it follows the overflow strategy. It shares the routes of the deployments, so it is created with `CreateDeploymentAsync` and `Plan = "ptu"`, and it is billed from its creation.
+
+```csharp
+var reservation = await client.CreateDeploymentAsync(new DashScopeCreateDeploymentRequest
+{
+    ModelName = "qwen3.7-flash-2026-07-15",
+    Plan = "ptu",
+    ServiceTier = "ptu_fast",
+    ChargeType = "post_paid",
+    PtuCapacity = new DashScopePtuCapacity(200000, 20000) // the minimum: 200 kTPM in, 20 kTPM out
+});
+var code = reservation.Output.DeployedModel;    // call the model with this code
+var instance = reservation.Output.InstanceId;   // the capacity instance the throughput was bought as
+var operation = reservation.Output.OperationId; // the purchase, poll it
+
+// wait until the purchase finished, the reservation runs then
+DashScopeCapacityOperation finished;
+do
+{
+    await Task.Delay(TimeSpan.FromSeconds(30));
+    finished = await client.GetCapacityOperationAsync(code, operation!);
+} while (finished.Output.OperationStatus == "PROCESSING");
+
+// release the instance: it stops the billing. The reservation has to be stopped and deleted afterwards.
+await client.DeleteCapacityInstanceAsync(code, instance!, reason: "done");
+```
+
+- The capacity is counted in tokens a minute, with a minimum of 200,000 input and 20,000 output in steps of 10,000 and 1,000, although the documentation calls the unit kTPM: `200` is rejected.
+- The post-paid fast tier is billed per minute from the creation until the instance is released. The standard tier and the 8 hours window are pre-paid only.
+- `ListCapacityInstancesAsync` and `GetCapacityInstanceAsync` answer the instance with its effective, configured and target capacity and the operations it allows right now (`CanScale`, `CanRenew`, `CanDelete`). A released instance stays readable with `Deleted` true.
+- The writes on a capacity instance (adding, scaling, renewing, releasing) answer a `DashScopeCapacityOperation`; poll it with `GetCapacityOperationAsync` until its status is `SUCCEEDED` or `FAILED`.
+- `ScaleDeploymentAsync` and `RenewThroughputReservationAsync` are the older way to scale or renew through the model code; prefer the instance routes.
+- `UpdateOverflowStrategyAsync` decides what happens to the traffic beyond the reserved throughput: `enable` bills it by the tokens, `disable` answers it with 429.
+
+What the live API answered when tested:
+
+- The reservation is billed from its creation but only ran thirteen minutes later. The creation operation is `PROCESSING` until then, and the lookup rounds the times to seconds while the creation answered them with milliseconds.
+- The overflow strategy may only be changed once the reservation runs (400 `InvalidParameter` before). The response differs from the lookup: the plan is answered as `ptu_v2` and the capacity under the member names of the quota.
+- The account may not buy more capacity: scaling the instance up and adding an instance were rejected with status 429 `QuotaLimit` (`Deployments quota limit`), a minute later as well. A post-paid instance cannot be renewed, on the instance route and on the reservation route alike (400 `CAPACITY_INSTANCE_OPERATION_UNSUPPORTED`), and scaling it below the minimum is rejected with `InvalidParameter` (`Capacity instance target violates PTUv2 capacity constraints`).
+- An operation id with letters in it is not rejected as unknown but fails with status 500 `InternalError`, as the documentation warns.
+- The release succeeded at once and the model code stopped with it, but the first deletion of the stopped code did not finish: two minutes later the code was running again with no capacity left, and the deletion was rejected (`Model Code must be STOPPED before deletion`). The stop route, documented for the model unit deployments only, stopped the code again, and the second deletion went through three minutes later.
+
+The reservation of the capture cost about 13.4 CNY an hour at the minimum capacity; its fifteen minutes of capacity cost about 3.4 CNY.
 
 ## Model List
 

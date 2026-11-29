@@ -1,0 +1,2 @@
+POST https://dashscope.aliyuncs.com/api/v1/deployments/qwen3-8b-d387a33bff5c/stop
+Authorization: Bearer <redacted>

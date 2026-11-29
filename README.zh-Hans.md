@@ -332,6 +332,8 @@ var completion = await client.GetTextCompletionAsync(new ModelRequest<TextGenera
 - [多模态向量](#多模态向量) - tongyi-embedding-vision-plus/flash、qwen3-vl-embedding、qwen2.5-vl-embedding、multimodal-embedding-v1，把文本、图片和视频向量化到同一向量空间
 - [文本排序](#文本排序) - qwen3-rerank、qwen3.7-text-rerank、gte-rerank-v2、qwen3-vl-rerank，用于对向量召回的文档精排
 - [全模态翻译（Qwen-MT-Uni）](#全模态翻译qwen-mt-uni) - qwen-mt-uni，翻译文本、文档、图片和音频
+- [模型部署](#模型部署) - 把模型发布为在线服务：可部署模型目录、模型单元、LoRA、预置吞吐和独占吞吐方案，以及扩缩容、限流、停止、启动和删除
+- [吞吐预留](#吞吐预留) - 为模型购买专属模型代码下的输入输出吞吐量：容量实例、扩缩容、续订、释放和溢出策略
 - [决策模型（System One）](#决策模型system-one) - decision-model，一次前向计算完成分类、是否判断和评分，不生成文本
 - [模型列表](#模型列表) - 查询百炼的模型：能力、模态、特性、价格和 Token 上限
 - [Checkpoint](#checkpoint) - 调优任务的 checkpoint：列举、导出为可部署模型、读取图像和视频模型的验证预览
@@ -5842,6 +5844,94 @@ Console.WriteLine($"{answers["severity"].Score:F2}");                 // 概率�
 ```
 
 答案包含的字段取决于问题类型：`choice` 答案有 `Choice`、`Confidence` 和 `Probabilities`，`noul` 答案只有 `Noul`，`score` 答案有 `Score`、`Confidence`、`Legend`（等级索引到等级描述的映射）和 `Probabilities`。一次请求最多 16 个问题，`choice` 问题最多 255 个选项，`score` 问题 2-255 个等级。虽然接口位于 `/compatible-mode` 路径下，请求失败时抛出的 `DashScopeException` 带的是 DashScope 常规的错误详情。
+
+## 模型部署
+
+`CreateDeploymentAsync`（`POST /api/v1/deployments`）把模型发布为在线服务。`Plan` 决定服务方式和计费方式：`mu`（模型单元，按部署运行的小时数计费）、`lora`（高效微调模型的共享 LoRA 部署：部署免费，调用按 Token 计费）、`ptu`（吞吐预留，见[吞吐预留](#吞吐预留)）、`ptu_v2`（预置吞吐）和 `dtu`（独占吞吐，预付费）。先查目录，拿到可部署的模型和它们的部署模板：
+
+```csharp
+var catalog = await client.ListDeployableModelsAsync(
+    new DeployableModelsQuery { ModelSource = "custom", Version = "v1.0" });
+// 模型单元部署传目录模板的 DeploySpec（调优模型的 LoRA 部署则传 plan "lora" 和 capacity 1，且免费）
+var deployment = await client.CreateDeploymentAsync(new DashScopeCreateDeploymentRequest
+{
+    ModelName = "text-embedding-v4",
+    Plan = "mu",
+    DeploySpec = "MU5",
+    Capacity = 1
+});
+
+// 部署需要 5 到 10 分钟，轮询到运行状态
+DashScopeDeployment running;
+do
+{
+    await Task.Delay(TimeSpan.FromSeconds(30));
+    running = await client.GetDeploymentAsync(deployment.Output.DeployedModel);
+} while (running.Output.Status is "PENDING" or "DEPLOYING" or "STARTING");
+Console.WriteLine(running.Output.DeployedModel); // 调用时使用的模型代码
+```
+
+- 一个请求类型覆盖全部方案，各方案需要的成员在属性上说明。模型单元部署需要 `DeploySpec` 和 `Capacity`（PD 分离模板则是 prefill 和 decode 容量）；DTU 方案需要 SKU、模板代码和吞吐量；用 LoRA 调优的视频生成模型需要 `AigcConfig`。
+- 目录返回每个模型的全部方案及其模板。模型单元模板按可购买的计费类型各返回一份，并以节点（`unified`，或 `prefill` 和 `decode`）给出模型单元类型和基础容量，`Capacity` 必须是它的整数倍。DTU 模板给出的则是 SKU、可购买的吞吐量范围（`Max` 为 0 表示买不了）和标准工况。
+- 模型单元部署传目录模板的 `DeploySpec`，例如 `MU5`。文档把 `TemplateId` 说成是已废弃的 `deploy_spec` 的替代，但真机上带 `TemplateId` 的创建全部被拒，见下文。
+- 用 `ScaleDeploymentAsync`（扩缩容后的容量，仅限运行中的部署）、`UpdateDeploymentAsync`（模型单元部署的限流，或 DTU 部署提供服务的模型）、`UpdateDeploymentConfigAsync`（限流，文档写的是 DTU 部署用）、`StopDeploymentAsync`、`StartDeploymentAsync` 和 `DeleteDeploymentAsync`（文档要求模型单元部署先停止，真机上运行中的部署也能删除）管理模型单元部署。每个路由都返回新状态下的部署。
+
+真机验证结果：
+
+- 通过 API 创建模型单元部署，在账号开通模型单元商品之前被拒绝：403 `AccessDenied`（`Commodity not opened: Service not activated : sfm_modelunits_public_cn`）。开通并同意协议之后，只要请求里带着 `TemplateId`，仍然被拒绝：`No access to model '<模型>' under plan 'mu'`——这条消息把责任推给模型，但试过的每个模型都是同样的回应，带不带付费方式、展示名和后缀都一样，而控制台却能创建其中一个模型的部署。换成 `DeploySpec` 后同一个请求被接受，带不带 `ChargeType` 都可以。创建成功的用例抓在之后通过 API 创建的部署上；下面的生命周期用例抓在发现这一点之前由控制台创建的部署上：一个 embedding 模型，MU5 × 1。
+- 部署从创建到 `RUNNING` 用了十分钟。容量在部署上返回一次，又在 `MuCapacity` 里按节点返回一次；运行之前都没有就绪的容量。
+- 两个限流路由在运行中的模型单元部署上都能用，并且立即生效：`UpdateDeploymentAsync` 用 `RpmLimit` 传入请求数上限，服务端回显为 `QpmLimit`；`UpdateDeploymentConfigAsync` 也能改限流，尽管文档说它是给 DTU 部署用的。
+- 第一次把运行中的部署扩容到 2 个单元被拒绝，返回 429 `StockLimit`（`Deployments insufficient resource`），当时地域里没有多余的单元。一小时后在通过 API 创建的另一个部署上，同样的请求被接受：返回 `SCALING` 状态，容量为 2、就绪为 1，九分钟后两个单元都就绪并恢复运行。已停止的部署完全不能扩缩容（`UnsupportedOperation`，`Service is not running, cannot scale`）。
+- 停止请求返回 `STOPPING` 状态，大约一分半钟后变为已停止，容量变为 0 且不再计费。启动会立刻把容量放回去（`STARTING`），四分钟后部署重新运行。删除运行中的部署被接受，尽管文档只允许删除已停止或失败的部署。
+- LoRA 部署的各个变更路由都拒绝该方案：停止和扩缩容返回 400 `UnsupportedOperation`，限流路由（`/update` 和 `/config`）返回 500 `InternalError`。
+- LoRA 部署创建后处于待处理状态；查询把时间取整到秒，并返回一个空的吞吐档位，和创建响应不同。该部署在近三个小时里一直是待处理状态、从未运行；在这个状态下删除被接受，返回删除中状态。
+- 模型代码不存在时返回 404 `NotFound`（`Not found.`），吞吐预留的容量类路由则返回 `MODEL_CODE_NOT_FOUND`。
+
+## 吞吐预留
+
+吞吐预留为基础模型购买输入和输出吞吐量，通过专属的模型代码调用：预留容量内的调用不计费，超出部分按溢出策略处理。它和部署共用路由，所以用 `CreateDeploymentAsync` 加 `Plan = "ptu"` 创建，并从创建时开始计费。
+
+```csharp
+var reservation = await client.CreateDeploymentAsync(new DashScopeCreateDeploymentRequest
+{
+    ModelName = "qwen3.7-flash-2026-07-15",
+    Plan = "ptu",
+    ServiceTier = "ptu_fast",
+    ChargeType = "post_paid",
+    PtuCapacity = new DashScopePtuCapacity(200000, 20000) // 最小容量：输入 200 kTPM，输出 20 kTPM
+});
+var code = reservation.Output.DeployedModel;    // 用这个代码调用模型
+var instance = reservation.Output.InstanceId;   // 购买吞吐的容量实例
+var operation = reservation.Output.OperationId; // 购买操作，需要轮询
+
+// 等购买完成，之后预留进入运行状态
+DashScopeCapacityOperation finished;
+do
+{
+    await Task.Delay(TimeSpan.FromSeconds(30));
+    finished = await client.GetCapacityOperationAsync(code, operation!);
+} while (finished.Output.OperationStatus == "PROCESSING");
+
+// 释放实例即停止计费。之后还需要停止并删除预留本身。
+await client.DeleteCapacityInstanceAsync(code, instance!, reason: "done");
+```
+
+- 容量按每分钟 Token 数计，最小输入 200,000、输出 20,000，步长分别为 10,000 和 1,000，而文档把单位叫作 kTPM：传 `200` 会被拒绝。
+- 后付费高速档从创建起按分钟计费，直到实例被释放。标速档和 8 小时时段仅支持预付费。
+- `ListCapacityInstancesAsync` 和 `GetCapacityInstanceAsync` 返回实例的生效容量、配置容量、目标容量，以及它当前允许的操作（`CanScale`、`CanRenew`、`CanDelete`）。已释放的实例仍可查询，`Deleted` 为 true。
+- 对容量实例的写操作（叠加、扩缩容、续订、释放）返回 `DashScopeCapacityOperation`，用 `GetCapacityOperationAsync` 轮询到 `SUCCEEDED` 或 `FAILED`。
+- `ScaleDeploymentAsync` 和 `RenewThroughputReservationAsync` 是通过模型代码扩缩容或续订的旧方式，优先使用实例路由。
+- `UpdateOverflowStrategyAsync` 决定超出预留容量的流量如何处理：`enable` 按 Token 计费，`disable` 返回 429。
+
+真机验证结果：
+
+- 预留从创建起计费，但 13 分钟后才进入运行状态。在此之前创建操作一直是 `PROCESSING`；查询把时间取整到秒，而创建响应带毫秒。
+- 溢出策略只能在预留运行后修改（之前返回 400 `InvalidParameter`）。它的响应和查询不同：`plan` 返回的是 `ptu_v2`，容量用的是配额的成员名。
+- 账号不能购买更多容量：对实例扩容和叠加实例都被返回 429 `QuotaLimit`（`Deployments quota limit`），一分钟后仍然如此。后付费实例不能续订，实例路由和预留路由一样（400 `CAPACITY_INSTANCE_OPERATION_UNSUPPORTED`）；降到最小容量以下被返回 `InvalidParameter`（`Capacity instance target violates PTUv2 capacity constraints`）。
+- 含字母的操作 id 不会被当作不存在拒绝，而是返回 500 `InternalError`，和文档的提醒一致。
+- 释放立即成功，模型代码随之停止，但第一次删除已停止的代码没有完成：两分钟后代码带着零容量回到运行状态，删除被拒绝（`Model Code must be STOPPED before deletion`）。文档里只对模型单元部署提到的停止路由把它重新停掉，三分钟后第二次删除成功。
+
+抓包用的预留在最小容量下约每小时 13.4 元，十五分钟的容量花费约 3.4 元。
 
 ## 模型列表
 

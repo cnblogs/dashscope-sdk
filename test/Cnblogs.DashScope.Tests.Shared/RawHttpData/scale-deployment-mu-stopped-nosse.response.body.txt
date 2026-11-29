@@ -1,0 +1,1 @@
+{"request_id":"4780137f-5f9c-9b11-8773-86c97e17000e","message":"Service is not running, cannot scale","code":"UnsupportedOperation"}

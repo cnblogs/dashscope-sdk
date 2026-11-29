@@ -1,0 +1,3 @@
+PUT https://dashscope.aliyuncs.com/api/v1/deployments/qwen3-8b-d387a33bff5c/scale
+Authorization: Bearer <redacted>
+Content-Type: application/json

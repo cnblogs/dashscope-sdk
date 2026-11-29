@@ -1,0 +1,1 @@
+{"request_id":"c464798a-441d-96c3-a6d3-42ab8d8985e0","message":"No access to model &#39;text-embedding-v4&#39; under plan &#39;mu&#39;","code":"AccessDenied"}
