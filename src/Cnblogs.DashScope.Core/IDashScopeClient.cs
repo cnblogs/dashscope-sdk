@@ -533,6 +533,115 @@ public interface IDashScopeClient
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// List the checkpoints of a fine-tune job via
+    /// <c>GET /api/v1/fine-tunes/{jobId}/checkpoints</c>, see
+    /// https://docs.bailian.console.aliyun.com/zh/model-studio/list-checkpoints-api. A
+    /// checkpoint is a snapshot of the model parameters saved while the job trained; the
+    /// checkpoint the job published as its tuned model is one of them.
+    /// </summary>
+    /// <remarks>
+    /// The list is ordered by step, the highest first. Unlike the job lookup, an unknown job is
+    /// answered with status 200 and the <c>NotFound</c> code; it is thrown like the other
+    /// failures.
+    /// </remarks>
+    /// <param name="jobId">The id of the job.</param>
+    /// <param name="cancellationToken">The <see cref="CancellationToken"/> to use.</param>
+    /// <returns>The checkpoints, empty while the job has not saved one yet.</returns>
+    /// <exception cref="DashScopeException">Throws when the request fails, e.g. the job does not
+    /// exist. The detail is in <see cref="DashScopeException.Error"/>.</exception>
+    /// <example>
+    /// <code>
+    /// var checkpoints = await client.ListFineTuneJobCheckpointsAsync(job.Output.JobId);
+    /// var deployable = checkpoints.Output.Where(c => c.Status == "SUCCEEDED").Select(c => c.ModelName);
+    /// </code>
+    /// </example>
+    Task<DashScopeFineTuneCheckpointList> ListFineTuneJobCheckpointsAsync(
+        string jobId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Export a checkpoint of a fine-tune job as a deployable model via
+    /// <c>GET /api/v1/fine-tunes/{jobId}/export/{checkpoint}</c>.
+    /// </summary>
+    /// <remarks>
+    /// The export runs in the background: poll <see cref="ListFineTuneJobCheckpointsAsync"/>
+    /// until the checkpoint is in the succeeded status, then deploy the
+    /// <see cref="DashScopeFineTuneCheckpoint.ModelName"/> the list answers.
+    /// <paramref name="modelName"/> only names the model in the console.
+    /// </remarks>
+    /// <param name="jobId">The id of the job.</param>
+    /// <param name="checkpoint">The name of the checkpoint, e.g. <c>checkpoint-160</c>, from
+    /// <see cref="ListFineTuneJobCheckpointsAsync"/>.</param>
+    /// <param name="modelName">The name of the exported model as the console shows it. It has
+    /// to be unique.</param>
+    /// <param name="cancellationToken">The <see cref="CancellationToken"/> to use.</param>
+    /// <returns>Whether the export request was accepted.</returns>
+    /// <exception cref="DashScopeException">Throws when the request fails, e.g. the job or the
+    /// checkpoint does not exist (answered with status 200 and the <c>NotFound</c> code).</exception>
+    /// <example>
+    /// <code>
+    /// await client.ExportFineTuneJobCheckpointAsync(job.Output.JobId, "checkpoint-1", "my-tuned-model");
+    /// </code>
+    /// </example>
+    Task<DashScopeFineTuneCheckpointExport> ExportFineTuneJobCheckpointAsync(
+        string jobId,
+        string checkpoint,
+        string modelName,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// List the checkpoints of an image or video generation job that produced a preview for
+    /// the validation dataset via <c>GET /api/v1/fine-tunes/{jobId}/validation-results</c>.
+    /// The checkpoints that failed the validation are left out.
+    /// </summary>
+    /// <remarks>
+    /// The list is empty until the job finished. The text generation and speech synthesis
+    /// models have no validation previews.
+    /// </remarks>
+    /// <param name="jobId">The id of the job.</param>
+    /// <param name="cancellationToken">The <see cref="CancellationToken"/> to use.</param>
+    /// <returns>The checkpoints that produced a preview.</returns>
+    /// <exception cref="DashScopeException">Throws when the request fails, e.g. the job does not
+    /// exist (404 NotFound).</exception>
+    /// <example>
+    /// <code>
+    /// var results = await client.ListFineTuneJobValidationResultsAsync(job.Output.JobId);
+    /// </code>
+    /// </example>
+    Task<DashScopeFineTuneValidationResultList> ListFineTuneJobValidationResultsAsync(
+        string jobId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Get the previews a checkpoint of an image or video generation job generated for the
+    /// validation dataset via
+    /// <c>GET /api/v1/fine-tunes/{jobId}/validation-details/{checkpoint}</c>, one page per call.
+    /// The urls of the previews expire 24 hours after they were generated.
+    /// </summary>
+    /// <param name="jobId">The id of the job.</param>
+    /// <param name="checkpoint">The name of the checkpoint, from
+    /// <see cref="ListFineTuneJobValidationResultsAsync"/>.</param>
+    /// <param name="pageNo">The page to return, starting from 1. When it is null the first page
+    /// is returned.</param>
+    /// <param name="pageSize">The number of validation data per page. When it is null the
+    /// service returns 10.</param>
+    /// <param name="cancellationToken">The <see cref="CancellationToken"/> to use.</param>
+    /// <returns>The page: the previews and the paging.</returns>
+    /// <exception cref="DashScopeException">Throws when the request fails, e.g. the job or the
+    /// checkpoint does not exist.</exception>
+    /// <example>
+    /// <code>
+    /// var details = await client.GetFineTuneJobValidationDetailsAsync(job.Output.JobId, "checkpoint-160");
+    /// </code>
+    /// </example>
+    Task<DashScopeFineTuneValidationDetails> GetFineTuneJobValidationDetailsAsync(
+        string jobId,
+        string checkpoint,
+        int? pageNo = null,
+        int? pageSize = null,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Query the status of an image-to-image synthesis task.
     /// </summary>
     /// <param name="taskId">The id of the task.</param>

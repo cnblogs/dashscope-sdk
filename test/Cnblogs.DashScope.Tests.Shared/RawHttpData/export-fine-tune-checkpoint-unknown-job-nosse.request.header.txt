@@ -1,0 +1,2 @@
+GET https://dashscope.aliyuncs.com/api/v1/fine-tunes/ft-000000000000-0000/export/checkpoint-1?model_name=sdk-export
+Authorization: Bearer <redacted>

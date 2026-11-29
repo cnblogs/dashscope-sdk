@@ -416,7 +416,7 @@ public class DashScopeClientCore : IDashScopeClient
         int? line = null,
         CancellationToken cancellationToken = default)
     {
-        var queryString = new QueryStringBuilder().Add(offset, "offset").Add(line, "line").Build();
+        var queryString = new QueryStringBuilder().Add(offset).Add(line).Build();
         var request = BuildRequest(HttpMethod.Get, $"{ApiLinks.FineTunes}/{jobId}/logs{queryString}");
         return (await SendAsync<DashScopeFineTuneJobLogs>(request, cancellationToken))!;
     }
@@ -437,6 +437,63 @@ public class DashScopeClientCore : IDashScopeClient
     {
         var request = BuildRequest(HttpMethod.Delete, $"{ApiLinks.FineTunes}/{jobId}");
         return (await SendAsync<DashScopeFineTuneJobActionResult>(request, cancellationToken))!;
+    }
+
+    /// <inheritdoc />
+    public async Task<DashScopeFineTuneCheckpointList> ListFineTuneJobCheckpointsAsync(
+        string jobId,
+        CancellationToken cancellationToken = default)
+    {
+        var request = BuildRequest(HttpMethod.Get, $"{ApiLinks.FineTunes}/{jobId}/checkpoints");
+        // an unknown job is answered with status 200 and a code, like a model management failure
+        var envelope = await SendModelManagementAsync<List<DashScopeFineTuneCheckpoint>>(
+            request,
+            "Failed to list the checkpoints of the fine-tune job.",
+            requiresOutput: true,
+            cancellationToken);
+        return new DashScopeFineTuneCheckpointList(envelope.RequestId ?? string.Empty, envelope.Output!);
+    }
+
+    /// <inheritdoc />
+    public async Task<DashScopeFineTuneCheckpointExport> ExportFineTuneJobCheckpointAsync(
+        string jobId,
+        string checkpoint,
+        string modelName,
+        CancellationToken cancellationToken = default)
+    {
+        var queryString = new QueryStringBuilder().Add(modelName, "model_name").Build();
+        var request = BuildRequest(HttpMethod.Get, $"{ApiLinks.FineTunes}/{jobId}/export/{checkpoint}{queryString}");
+        // an unknown job or checkpoint is answered with status 200 and a code as well
+        var envelope = await SendModelManagementAsync<bool?>(
+            request,
+            "Failed to export the checkpoint.",
+            requiresOutput: true,
+            cancellationToken);
+        return new DashScopeFineTuneCheckpointExport(envelope.RequestId ?? string.Empty, envelope.Output ?? false);
+    }
+
+    /// <inheritdoc />
+    public async Task<DashScopeFineTuneValidationResultList> ListFineTuneJobValidationResultsAsync(
+        string jobId,
+        CancellationToken cancellationToken = default)
+    {
+        var request = BuildRequest(HttpMethod.Get, $"{ApiLinks.FineTunes}/{jobId}/validation-results");
+        return (await SendAsync<DashScopeFineTuneValidationResultList>(request, cancellationToken))!;
+    }
+
+    /// <inheritdoc />
+    public async Task<DashScopeFineTuneValidationDetails> GetFineTuneJobValidationDetailsAsync(
+        string jobId,
+        string checkpoint,
+        int? pageNo = null,
+        int? pageSize = null,
+        CancellationToken cancellationToken = default)
+    {
+        var queryString = new QueryStringBuilder().Add(pageNo, "page_no").Add(pageSize, "page_size").Build();
+        var request = BuildRequest(
+            HttpMethod.Get,
+            $"{ApiLinks.FineTunes}/{jobId}/validation-details/{checkpoint}{queryString}");
+        return (await SendAsync<DashScopeFineTuneValidationDetails>(request, cancellationToken))!;
     }
 
     /// <inheritdoc />
@@ -1406,14 +1463,14 @@ public class DashScopeClientCore : IDashScopeClient
     /// Send a model management request (<c>models/limits</c>, <c>models/permissions</c>) and read
     /// its envelope. The service answers a business failure (an invalid parameter, an unknown
     /// model, ...) with status 200 and <c>success</c> false, it is thrown like the gateway
-    /// failures to keep the error detail.
+    /// failures to keep the error detail. The fine-tune checkpoint routes answer an unknown job
+    /// with status 200 and a <c>code</c> in the same envelope, without the <c>success</c> member.
     /// </summary>
     private async Task<ModelManagementEnvelope<TOutput>> SendModelManagementAsync<TOutput>(
         HttpRequestMessage message,
         string failureMessage,
         bool requiresOutput,
         CancellationToken cancellationToken)
-        where TOutput : class
     {
         var envelope = await SendAsync<ModelManagementEnvelope<TOutput>>(message, cancellationToken);
         if (envelope == null || envelope.Success == false || (requiresOutput && envelope.Output == null))

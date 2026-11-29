@@ -6,7 +6,11 @@ namespace Cnblogs.DashScope.Core.Internals;
 
 internal class DashScopeDateTimeConvertor : JsonConverter<DateTime>
 {
-    private static readonly string[] DateTimeFormats = { "yyyy-MM-dd HH:mm:ss.fff", "yyyy-MM-dd HH:mm:ss.FFF" };
+    // the space separated form of the task APIs, and the ISO form of the checkpoint and deployment APIs
+    private static readonly string[] DateTimeFormats =
+    {
+        "yyyy-MM-dd HH:mm:ss.fff", "yyyy-MM-dd HH:mm:ss.FFF", "yyyy-MM-ddTHH:mm:ss.fff", "yyyy-MM-ddTHH:mm:ss.FFF"
+    };
 
     /// <inheritdoc />
     public override DateTime Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
@@ -25,7 +29,10 @@ internal class DashScopeDateTimeConvertor : JsonConverter<DateTime>
             }
         }
 
-        throw new JsonException($"Failed to parse task date, value: {date}");
+        // a time zone offset is dropped instead of being converted, the wall clock time is kept
+        return DateTimeOffset.TryParse(date, CultureInfo.InvariantCulture, DateTimeStyles.None, out var offsetTime)
+            ? offsetTime.DateTime
+            : throw new JsonException($"Failed to parse task date, value: {date}");
     }
 
     /// <inheritdoc />
