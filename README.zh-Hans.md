@@ -335,6 +335,7 @@ var completion = await client.GetTextCompletionAsync(new ModelRequest<TextGenera
 - [决策模型（System One）](#决策模型system-one) - decision-model，一次前向计算完成分类、是否判断和评分，不生成文本
 - [模型列表](#模型列表) - 查询百炼的模型：能力、模态、特性、价格和 Token 上限
 - [临时 API Key](#临时-api-key) - 短期临时的 Key，在浏览器、移动 App 等不可信环境调用模型时避免暴露永久 API Key
+- [异步任务回调（EventBridge）](#异步任务回调eventbridge) - 在 HTTP 回调 URL 上接收 `dashscope:System:AsyncTaskFinish` 事件，代替轮询任务
 - [HappyOyster（世界模型）](#happyoyster世界模型) - 交互式世界模型：创建和管理 World、签发体验 ticket、查询 Travel 并获取视频产物
 
 ## 文本生成
@@ -5970,6 +5971,52 @@ Console.WriteLine($"{temporaryApiKey.Token} 将于 {temporaryApiKey.ExpiresAt} �
 ```
 
 通过自己的后端把 `Token` 下发给不可信的客户端，使用场景参见[百炼文档](https://docs.bailian.console.aliyun.com/zh/model-studio/generate-temporary-api-key)。
+
+## 异步任务回调（EventBridge）
+
+用 `Get*TaskAsync` 轮询任务，每一轮都要消耗一次请求，而且任务查询接口限流 20 QPS。百炼会把每一个处理完的异步任务（无论成功还是失败）上报到事件总线 EventBridge，由 EventBridge 把 `dashscope:System:AsyncTaskFinish` 事件推送到你配置的 HTTP 回调 URL，参见[百炼文档](https://docs.bailian.console.aliyun.com/zh/model-studio/async-task-api)。用 `DashScopeAsyncTaskFinishEvent` 解析回调的请求体：
+
+```csharp
+// ASP.NET Core Minimal API，事件用默认的 JSON 选项即可绑定（Deserialize 需要 using System.Text.Json）
+app.MapPost("/dashscope/task-callback", async (DashScopeAsyncTaskFinishEvent @event, IDashScopeClient client) =>
+{
+    // 同一个 URL 上可能还会收到其他事件
+    if (@event.Type != "dashscope:System:AsyncTaskFinish")
+    {
+        return Results.BadRequest();
+    }
+
+    var task = @event.Data;
+    ImageGenerationOutput output;
+    if (task.ContainResult)
+    {
+        // 事件里已经带着任务查询的结果，按创建任务的模型 API 对应的 Get*TaskAsync 方法的响应类型读取
+        output = task.OutputResult!.Value
+            .Deserialize<ModelResponse<ImageGenerationOutput, MultimodalTokenUsage>>(DashScopeDefaults.SerializationOptions)!.Output;
+    }
+    else
+    {
+        // 只查询一次而不必轮询，用创建任务的模型 API 对应的方法
+        output = (await client.GetImageGenerationTaskAsync(task.TaskId)).Output;
+    }
+
+    Console.WriteLine($"{task.TaskId} 的状态是 {output.TaskStatus}，模型 API {task.UserApiUniqueKey}");
+    Console.WriteLine(output.TaskStatus == DashScopeTaskStatus.Failed
+        ? $"Task failed: {output.Code} {output.Message}"
+        : $"Image URL: {output.Choices?[0].Message.Content[0].Image}");
+    return Results.Ok();
+});
+```
+
+- 在任务所在地域的 EventBridge 控制台（`cn-beijing` 的 `default` 总线）里创建一次事件规则即可：事件源 `acs.dashscope`，事件类型 `dashscope:System:AsyncTaskFinish`，事件目标选 HTTP、填你的 URL、Body 选「完整事件」。事件模式可以按 `data.user_api_unique_key` 过滤，例如后缀 `:wan2.6-t2i` 表示只转发该模型的事件。
+- `Data.TaskId` 就是创建任务时返回的 `Output.TaskId`，`Data.UserApiUniqueKey` 以模型名结尾。`Data.TaskStatus` 表明任务是 `Succeeded` 还是 `Failed`，失败任务的错误码和错误信息在 output 的 `Code` 和 `Message` 里。
+- 每个成员都显式标注了 wire 字段名，因此事件可以用 ASP.NET Core 模型绑定的默认 `JsonSerializerOptions` 直接绑定，也可以用 `request.ReadFromJsonAsync<DashScopeAsyncTaskFinishEvent>()` 或 `JsonSerializer.Deserialize<DashScopeAsyncTaskFinishEvent>(json, DashScopeDefaults.SerializationOptions)` 读取。
+
+真机验证结果：
+
+- 无论任务成功还是失败，事件都带着任务的结果（`ContainResult` 为 true，`OutputResult` 里是任务查询的 `output` 和 `usage`，不含 `request_id`）。文档中也有不带结果的事件，读取 `OutputResult` 前请先判断 `ContainResult`。
+- `OutputResult` 要用 `DashScopeDefaults.SerializationOptions` 读取：各个 output 类型依赖它的 snake_case 命名策略，用默认选项读出来的成员都是空的。
+- `Time` 和 `AliyunPublishTime` 是 UTC 的 RFC 3339 时间戳，`Data.StartTime` 和 `Data.EndTime` 是不带时区的北京时间。
 
 ## HappyOyster（世界模型）
 

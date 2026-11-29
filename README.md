@@ -324,6 +324,7 @@ Client level configuration also applies to the WebSocket API (e.g. CosyVoice), w
 - [Decision Model (System One)](#decision-model-system-one) - decision-model. For classification, yes/no judgement and scoring with a single forward pass, without generating text
 - [Model List](#model-list) - Query the models of Bailian: capabilities, modalities, features, prices and token limits
 - [Temporary API Key](#temporary-api-key) - A short-lived key for calling the models from an untrusted environment (browser, mobile app) without exposing the permanent key
+- [Async Task Callback (EventBridge)](#async-task-callback-eventbridge) - Receive the `dashscope:System:AsyncTaskFinish` event on an HTTP callback url instead of polling a task
 - [HappyOyster (World Model)](#happyoyster-world-model) - The interactive world model: create and manage worlds, hand out travel tickets, follow the travels and fetch their videos
 
 
@@ -4078,6 +4079,53 @@ Console.WriteLine($"{temporaryApiKey.Token} expires at {temporaryApiKey.ExpiresA
 ```
 
 Hand the `Token` to the untrusted client through your own backend, see [the Bailian documentation](https://docs.bailian.console.aliyun.com/zh/model-studio/generate-temporary-api-key) for the usage scenarios.
+
+## Async Task Callback (EventBridge)
+
+Polling a task with the `Get*TaskAsync` methods costs a request per round, and the task query API is throttled at 20 QPS. Bailian reports every finished asynchronous task to EventBridge, whether it succeeded or failed, and EventBridge pushes a `dashscope:System:AsyncTaskFinish` event to the HTTP callback url you configure, see [the Bailian documentation](https://docs.bailian.console.aliyun.com/zh/model-studio/async-task-api). `DashScopeAsyncTaskFinishEvent` maps the body of the callback:
+
+```csharp
+// ASP.NET Core minimal API, the event binds with the default JSON options (Deserialize needs using System.Text.Json)
+app.MapPost("/dashscope/task-callback", async (DashScopeAsyncTaskFinishEvent @event, IDashScopeClient client) =>
+{
+    // other events may be routed to the same url
+    if (@event.Type != "dashscope:System:AsyncTaskFinish")
+    {
+        return Results.BadRequest();
+    }
+
+    var task = @event.Data;
+    ImageGenerationOutput output;
+    if (task.ContainResult)
+    {
+        // the event carries the result of the task query already, read it as the response type of
+        // the Get*TaskAsync method of the model api the task was created with
+        output = task.OutputResult!.Value
+            .Deserialize<ModelResponse<ImageGenerationOutput, MultimodalTokenUsage>>(DashScopeDefaults.SerializationOptions)!.Output;
+    }
+    else
+    {
+        // query once instead of polling, with the method of the model api the task was created with
+        output = (await client.GetImageGenerationTaskAsync(task.TaskId)).Output;
+    }
+
+    Console.WriteLine($"{task.TaskId} is {output.TaskStatus}, model api {task.UserApiUniqueKey}");
+    Console.WriteLine(output.TaskStatus == DashScopeTaskStatus.Failed
+        ? $"Task failed: {output.Code} {output.Message}"
+        : $"Image URL: {output.Choices?[0].Message.Content[0].Image}");
+    return Results.Ok();
+});
+```
+
+- Create the event rule once in the EventBridge console of the region the tasks run in (the bus `default` of `cn-beijing`): event source `acs.dashscope`, event type `dashscope:System:AsyncTaskFinish`, and an HTTP event target with your url and the full event as the body. The pattern may filter by `data.user_api_unique_key`, e.g. the suffix `:wan2.6-t2i` only forwards the events of that model.
+- `Data.TaskId` is the `Output.TaskId` the creation of the task returned, `Data.UserApiUniqueKey` ends with the model name. `Data.TaskStatus` tells whether the task `Succeeded` or `Failed`, a failed task carries its error code and message in `Code` and `Message` of the output.
+- Every member carries its wire name, so the event binds with the default `JsonSerializerOptions` of ASP.NET Core model binding, and reads with `request.ReadFromJsonAsync<DashScopeAsyncTaskFinishEvent>()` or `JsonSerializer.Deserialize<DashScopeAsyncTaskFinishEvent>(json, DashScopeDefaults.SerializationOptions)`.
+
+What the live events answered when tested:
+
+- The events carried the result of the task for both a succeeded and a failed one (`ContainResult` is true, `OutputResult` holds the `output` and `usage` of the task query without its `request_id`). The documentation shows events without a result too, so check `ContainResult` before reading `OutputResult`.
+- `OutputResult` has to be read with `DashScopeDefaults.SerializationOptions`: the output types rely on its snake case naming policy, the default options would leave their members empty.
+- `Time` and `AliyunPublishTime` are RFC 3339 timestamps in UTC, `Data.StartTime` and `Data.EndTime` are Beijing times without an offset.
 
 ## HappyOyster (World Model)
 
