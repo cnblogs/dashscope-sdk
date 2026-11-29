@@ -1,0 +1,1 @@
+{"request_id":"77838ce3-6fb3-92da-83b6-7fee138c781c","message":"Capacity instance target violates PTUv2 capacity constraints","code":"InvalidParameter"}

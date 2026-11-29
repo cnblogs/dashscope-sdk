@@ -1,0 +1,1 @@
+{"model_name":"text-embedding-v4","plan":"mu","deploy_spec":"MU5","capacity":1,"charge_type":"post_paid","name":"sdk-mu5"}

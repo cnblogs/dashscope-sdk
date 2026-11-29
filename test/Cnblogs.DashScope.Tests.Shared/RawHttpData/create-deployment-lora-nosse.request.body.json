@@ -1,0 +1,6 @@
+{
+  "model_name": "qwen3-8b-ft-202611291620-3f11",
+  "plan": "lora",
+  "capacity": 1,
+  "name": "sdk-text-lora"
+}

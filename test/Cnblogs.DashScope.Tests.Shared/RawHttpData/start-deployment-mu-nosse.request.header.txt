@@ -1,0 +1,2 @@
+POST https://dashscope.aliyuncs.com/api/v1/deployments/text-embedding-v4-068d46098c9b-1129/start
+Authorization: Bearer <redacted>

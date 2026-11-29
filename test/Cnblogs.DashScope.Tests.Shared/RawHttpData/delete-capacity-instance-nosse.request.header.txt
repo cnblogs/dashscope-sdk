@@ -1,0 +1,2 @@
+DELETE https://dashscope.aliyuncs.com/api/v1/deployments/qwen3.7-flash-2026-07-15-4e04bf3c9867/capacity-instances/sfm_deployment_public_cn4e04bf3c9867?reason=sdk-test
+Authorization: Bearer <redacted>

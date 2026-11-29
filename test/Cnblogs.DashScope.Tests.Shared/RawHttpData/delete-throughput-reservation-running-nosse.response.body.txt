@@ -1,0 +1,1 @@
+{"request_id":"41597c66-74e7-92a1-a477-6a322f24a00e","message":"Model Code must be STOPPED before deletion","code":"CAPACITY_INSTANCE_OPERATION_UNSUPPORTED"}

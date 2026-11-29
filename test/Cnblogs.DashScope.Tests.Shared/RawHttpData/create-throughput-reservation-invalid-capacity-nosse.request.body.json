@@ -1,0 +1,1 @@
+{"model_name":"qwen3.7-flash-2026-07-15","plan":"ptu","service_tier":"ptu_fast","charge_type":"post_paid","name":"sdk-ptu","ptu_capacity":{"input_tpm":200,"output_tpm":20}}
