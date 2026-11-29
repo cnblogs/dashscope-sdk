@@ -5912,6 +5912,53 @@ await client.UpdateModelLimitsAsync([new DashScopeUpdateModelLimit("qwen-plus", 
 
 查看 [测试](./test) 获得更多 API 使用示例。
 
+## 模型授权
+
+用 `ListModelPermissionsAsync`（`GET /api/v1/models/permissions`）查询业务空间的模型授权。默认范围列出业务空间可授权的全部模型，`AuthorizationScope = "AUTHORIZED"` 只列出已授权的：
+
+```csharp
+var page = await client.ListModelPermissionsAsync(new ModelPermissionsQuery
+{
+    AuthorizationScope = "AUTHORIZED",
+    Name = "qwen"
+});
+foreach (var permission in page.Output.Permissions)
+{
+    Console.WriteLine($"{permission.Model} ({permission.Name}): inference={permission.Permissions.Inference}");
+}
+```
+
+- `ModelPermissionsQuery` 的筛选条件都是可选的，不设置就不会发送：`Name`（模糊匹配模型名称和 ID）、`Model`（精确匹配）、`AuthorizationScope`（默认 `AUTHORIZABLE`）和 `Action`（默认 `INFERENCE`，只在已授权范围下生效）。分页默认第 1 页、每页 20 个，`PageSize` 最大 200。
+- 已授权的模型 `Permissions.Inference` 为 `true`。业务空间被授权微调或部署该模型时，`FineTune`、`Deploy` 为 `true`，否则为 null。
+
+用 `UpdateModelPermissionsAsync`（`POST /api/v1/models/permissions`）更新授权，每次调用最多 20 个模型。不设置的字段保持当前授权不变：
+
+```csharp
+// 授权 qwen-plus 的推理和微调
+await client.UpdateModelPermissionsAsync(
+    [new DashScopeUpdateModelPermission("qwen-plus", Inference: true, FineTune: true)]);
+
+// 再取消推理授权
+await client.UpdateModelPermissionsAsync([new DashScopeUpdateModelPermission("qwen-plus", Inference: false)]);
+
+// 一键授权：业务空间的全部推理模型，包括之后新增的
+await client.UpdateModelPermissionsAsync(accessAllEntities: "OPEN");
+```
+
+- `accessAllEntities` 是一键授权开关：`OPEN` 授权全部推理模型（包括之后新增的），`CLOSE` 关闭开关并清空业务空间的所有推理授权，`KEEP`（默认）保持逐模型授权的行为。开关打开期间，逐模型的 `Inference` 修改会被接受但不生效，需要先关闭。
+- `FineTune` 发送时写作 `finetune`，查询结果里则是 `fine_tune`，SDK 已映射好两边的名字。
+- 更新被拒绝时（未知模型、参数为空）虽然服务端返回的是 200，SDK 仍会抛出 `DashScopeException`，详情在 `DashScopeException.Error` 里。短时间内连续更新会被限流，返回 429（`Throttling.RateQuota`），稍后重试即可。
+
+真机验证结果：
+
+- 两个接口都只接受子业务空间的 API Key。默认业务空间的 Key 会被拒绝，返回 200 和 `Invalid request parameter: workspaceId`（code `10110400`），查询也一样。业务空间由 API Key 决定：workspace 域名（`DashScopeOptions.WorkspaceId`）和 `X-DashScope-WorkSpace` 请求头都不会切换业务空间。
+- 未知模型被拒绝时 code 是 `10110438`，消息为 `Model is not authorized for this workspace: <模型>`，和文档失败示例里的 `InvalidParameter` 不一致。
+- 取消 `FineTune` 或 `Deploy` 授权后，查询结果里的该权限回到 `null`，和从未授予时一样。
+
+查看 [快照文件](./test/Cnblogs.DashScope.Tests.Shared/Utils/Snapshots.cs) 获得 API 调用参数示例。
+
+查看 [测试](./test) 获得更多 API 使用示例。
+
 ## 临时 API Key
 
 用 `CreateTemporaryApiKeyAsync`（`POST /api/v1/tokens`）生成短期的临时 API Key，在浏览器、移动 App 等不可信环境中调用模型服务，避免永久 API Key 泄露。临时 Key 继承签发它的 API Key 的全部权限，不能提前删除或吊销，到期后自动失效：

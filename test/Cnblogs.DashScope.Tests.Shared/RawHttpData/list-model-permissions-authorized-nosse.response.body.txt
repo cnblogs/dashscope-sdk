@@ -1,0 +1,1 @@
+{"code":null,"message":null,"success":true,"output":{"total":1,"page_no":1,"page_size":20,"permissions":[{"model":"qwen-plus","name":"Qwen-Plus","permissions":{"inference":true,"fine_tune":null,"deploy":null}}]},"request_id":"e844be37-19fb-997e-90b8-6077988ef9a7"}

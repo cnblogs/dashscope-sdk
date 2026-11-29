@@ -86,13 +86,23 @@ The script resolves the placeholder from `-WorkspaceId` or `$env:DASHSCOPE_WORKS
 
 GET cases (e.g. `get-task-*` task queries) have no `.request.body.json`; the script replays the recorded URL as-is. Task queries only work within the task retention window (24h), and each poll returns a fresh request id, so replaying a task query case also means syncing the `RequestId` of its `ResponseModel`.
 
-The model limits cases (`list-model-limits-*`, `update-model-limits-*`) pick the workspace from the API key: neither the workspace domain nor the `X-DashScope-WorkSpace` header switches it, so a `{WorkspaceId}` request line is of no use there. The update is rejected for the default workspace of an API key, so capture the successful update cases with a key created in a sub workspace (`-ApiKey`) and replay them in one run, in this order - the usage limit only rejection needs a model without a request limit, the `with-workspace-limit` lookup needs the overlay:
+The model management cases (`list-model-limits-*`, `update-model-limits-*`, `list-model-permissions-*`, `update-model-permissions-*`) pick the workspace from the API key: neither the workspace domain nor the `X-DashScope-WorkSpace` header switches it, so a `{WorkspaceId}` request line is of no use there. The default workspace of an API key cannot update the limits and cannot read or update the permissions at all, capture the other cases with a key created in a sub workspace (`-ApiKey`).
+
+The cases of an endpoint are one ordered flow, replay them in this order:
 
 ```bash
+# model limits: the usage limit only rejection needs a model without a request limit, the with-workspace-limit lookup needs the overlay
 pwsh scripts/Update-Snapshots.ps1 -ApiKey <sub workspace key> -RedactAuth -Case update-model-limits-usage-limit-only-nosse,update-model-limits-nosse,list-model-limits-with-workspace-limit-nosse,update-model-limits-delete-nosse
+
+# model permissions: the first two lookups are taken with the one click authorization on, CLOSE turns it off, the per model changes only take effect then, OPEN turns it on again
+pwsh scripts/Update-Snapshots.ps1 -ApiKey <sub workspace key> -RedactAuth -Case list-model-permissions-nosse,list-model-permissions-by-name-nosse,update-model-permissions-close-nosse
+pwsh scripts/Update-Snapshots.ps1 -ApiKey <sub workspace key> -RedactAuth -Case update-model-permissions-nosse,list-model-permissions-authorized-nosse,update-model-permissions-fine-tune-nosse,list-model-permissions-fine-tune-nosse,update-model-permissions-revoke-fine-tune-nosse,update-model-permissions-revoke-nosse,list-model-permissions-not-authorized-nosse,update-model-permissions-unknown-model-nosse
+pwsh scripts/Update-Snapshots.ps1 -ApiKey <sub workspace key> -RedactAuth -Case update-model-permissions-open-nosse
 ```
 
-`update-model-limits-default-workspace-nosse` and the other `list-model-limits-*` lookups replay with the plain `$env:DASHSCOPE_API_KEY`, their answers carry the default workspace.
+The update route of the permissions is rate limited (a burst of updates was once answered with 429 `Throttling.RateQuota`, a retry 20 seconds later succeeded), leave a few seconds between the three groups and re-run a case that answered 429. Until the last group ran, the sub workspace has no inference authorization left, so finish the flow.
+
+`update-model-limits-default-workspace-nosse`, `list-model-permissions-default-workspace-nosse` and the other `list-model-limits-*` lookups replay with the plain `$env:DASHSCOPE_API_KEY`: the rejections because the default workspace is rejected, the lookups because the limits of the default workspace can be read.
 
 ## Refreshing socket snapshots
 
@@ -196,13 +206,23 @@ POST https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/audio/tt
 
 GET 用例（如 `get-task-*` 任务查询）没有 `.request.body.json`，脚本会按记录的 URL 原样重放。任务查询只在任务保留期（24 小时）内有效，且每次轮询都会返回新的 request id，因此重放任务查询用例后同样需要同步其 `ResponseModel` 的 `RequestId`。
 
-模型限流用例（`list-model-limits-*`、`update-model-limits-*`）的业务空间由 API Key 决定：workspace 域名和 `X-DashScope-WorkSpace` 请求头都不会切换业务空间，`{WorkspaceId}` 请求行对这些接口不起作用。API Key 所属默认业务空间的更新会被拒绝，因此成功的更新用例要用子业务空间里创建的 Key（`-ApiKey`）抓取，并在一次运行里按下面的顺序回放 —— 只设用量限制的拒绝需要模型没有请求限制，`with-workspace-limit` 查询需要先完成覆盖：
+模型管理用例（`list-model-limits-*`、`update-model-limits-*`、`list-model-permissions-*`、`update-model-permissions-*`）的业务空间由 API Key 决定：workspace 域名和 `X-DashScope-WorkSpace` 请求头都不会切换业务空间，`{WorkspaceId}` 请求行对这些接口不起作用。API Key 所属默认业务空间不能更新限流，模型授权的查询和更新则完全不被接受，其余用例都要用子业务空间里创建的 Key（`-ApiKey`）抓取。
+
+每个接口的用例是一条有序流程，按下面的顺序回放：
 
 ```bash
+# 模型限流：只设用量限制的拒绝需要模型没有请求限制，with-workspace-limit 查询需要先完成覆盖
 pwsh scripts/Update-Snapshots.ps1 -ApiKey <子业务空间的 Key> -RedactAuth -Case update-model-limits-usage-limit-only-nosse,update-model-limits-nosse,list-model-limits-with-workspace-limit-nosse,update-model-limits-delete-nosse
+
+# 模型授权：前两个查询是在一键授权打开时抓的，CLOSE 关闭它，逐模型的修改从此才生效，OPEN 重新打开
+pwsh scripts/Update-Snapshots.ps1 -ApiKey <子业务空间的 Key> -RedactAuth -Case list-model-permissions-nosse,list-model-permissions-by-name-nosse,update-model-permissions-close-nosse
+pwsh scripts/Update-Snapshots.ps1 -ApiKey <子业务空间的 Key> -RedactAuth -Case update-model-permissions-nosse,list-model-permissions-authorized-nosse,update-model-permissions-fine-tune-nosse,list-model-permissions-fine-tune-nosse,update-model-permissions-revoke-fine-tune-nosse,update-model-permissions-revoke-nosse,list-model-permissions-not-authorized-nosse,update-model-permissions-unknown-model-nosse
+pwsh scripts/Update-Snapshots.ps1 -ApiKey <子业务空间的 Key> -RedactAuth -Case update-model-permissions-open-nosse
 ```
 
-`update-model-limits-default-workspace-nosse` 和其余 `list-model-limits-*` 查询用普通的 `$env:DASHSCOPE_API_KEY` 回放，它们的响应里是默认业务空间。
+模型授权的更新接口有限流（连续更新遇到过一次 429 `Throttling.RateQuota`，20 秒后重试成功），三组之间隔几秒再跑，返回 429 的用例单独重跑。最后一组跑完之前，子业务空间处于没有任何推理授权的状态，请把流程跑完。
+
+`update-model-limits-default-workspace-nosse`、`list-model-permissions-default-workspace-nosse` 和其余 `list-model-limits-*` 查询用普通的 `$env:DASHSCOPE_API_KEY` 回放：拒绝用例正是因为默认业务空间被拒绝，查询用例则是因为默认业务空间的限流可以读取。
 
 ## 刷新 socket 快照
 

@@ -70,7 +70,7 @@ dotnet test Cnblogs.DashScope.Sdk.sln --no-build --nologo     # Sdk.UnitTests ×
 - 脚本按 `request.header.txt` 里记录的 URL 原样重放。
 - 任务查询只在 24h 保留期内有效；每次轮询返回新 request id，重放后需同步 `ResponseModel` 的 `RequestId`。
 
-**需要指定业务空间的用例**（如 `update-model-limits-*`）：模型限流接口的业务空间由 API Key 决定，workspace 域名和 `X-DashScope-WorkSpace` 请求头都不切换业务空间，默认业务空间不可更新。成功用例要用子业务空间的 Key（`-ApiKey`）并按固定顺序回放（用默认 Key 重跑会拿拒绝响应覆盖成功抓包），默认业务空间的拒绝用例用默认 Key；顺序和原因见 CONTRIBUTING「刷新 RawHttpData 快照」。
+**需要子业务空间 Key 的用例**（`update-model-limits-*`、`*-model-permissions-*`）：模型管理接口的业务空间由 API Key 决定，workspace 域名和 `X-DashScope-WorkSpace` 请求头都不切换业务空间。默认业务空间不能更新限流，模型授权连查询都被拒绝。除「默认业务空间被拒绝」的用例外，都要用子业务空间的 Key（`-ApiKey`）并按固定顺序回放（用默认 Key 重跑会拿拒绝响应覆盖成功抓包；模型授权的流程中途停在一键授权关闭的状态）；顺序、限流和原因见 CONTRIBUTING「刷新 RawHttpData 快照」。
 
 **WebSocket 用例**（`socket-{group}.{message}.json`）：
 1. 手写 `run-task` / `continue-task` / `finish-task` 三个请求消息。

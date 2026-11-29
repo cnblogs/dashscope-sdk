@@ -776,25 +776,12 @@ public class DashScopeClientCore : IDashScopeClient
     {
         var queryString = BuildModelLimitsQuery(query);
         var request = BuildRequest(HttpMethod.Get, ApiLinks.ModelLimits + queryString);
-        var response = await SendAsync<ModelLimitsEnvelope<DashScopeModelQuotaPage>>(request, cancellationToken);
-        if (response == null || response.Success == false || response.Output == null)
-        {
-            // the service rejects an invalid parameter with status 200 and success false,
-            // surface it like every other failure to keep the error detail
-            var error = new DashScopeError
-            {
-                Code = response?.Code ?? string.Empty,
-                Message = response?.Message ?? string.Empty,
-                RequestId = response?.RequestId ?? string.Empty
-            };
-            throw new DashScopeException(
-                request.RequestUri?.ToString(),
-                (int)HttpStatusCode.OK,
-                error,
-                string.IsNullOrEmpty(error.Message) ? "Failed to list the model limits." : error.Message);
-        }
-
-        return new DashScopeModelLimitList(response.RequestId ?? string.Empty, response.Output);
+        var envelope = await SendModelManagementAsync<DashScopeModelQuotaPage>(
+            request,
+            "Failed to list the model limits.",
+            requiresOutput: true,
+            cancellationToken);
+        return new DashScopeModelLimitList(envelope.RequestId ?? string.Empty, envelope.Output!);
     }
 
     /// <inheritdoc />
@@ -803,23 +790,12 @@ public class DashScopeClientCore : IDashScopeClient
         CancellationToken cancellationToken = default)
     {
         var request = BuildRequest(HttpMethod.Post, ApiLinks.ModelLimits, new UpdateModelLimitsRequest(limits));
-        var response = await SendAsync<ModelLimitsEnvelope<object>>(request, cancellationToken);
-        if (response == null || response.Success == false)
-        {
-            var error = new DashScopeError
-            {
-                Code = response?.Code ?? string.Empty,
-                Message = response?.Message ?? string.Empty,
-                RequestId = response?.RequestId ?? string.Empty
-            };
-            throw new DashScopeException(
-                request.RequestUri?.ToString(),
-                (int)HttpStatusCode.OK,
-                error,
-                string.IsNullOrEmpty(error.Message) ? "Failed to update the model limits." : error.Message);
-        }
-
-        return new DashScopeModelLimitsUpdateResult(response.RequestId ?? string.Empty);
+        var envelope = await SendModelManagementAsync<object>(
+            request,
+            "Failed to update the model limits.",
+            requiresOutput: false,
+            cancellationToken);
+        return new DashScopeModelLimitsUpdateResult(envelope.RequestId ?? string.Empty);
     }
 
     /// <summary>
@@ -837,6 +813,59 @@ public class DashScopeClientCore : IDashScopeClient
             .Add(query.Model, "model")
             .Add(query.PageNo, "page_no")
             .Add(query.PageSize, "page_size")
+            .Build();
+    }
+
+    /// <inheritdoc />
+    public async Task<DashScopeModelPermissionList> ListModelPermissionsAsync(
+        ModelPermissionsQuery? query = null,
+        CancellationToken cancellationToken = default)
+    {
+        var queryString = BuildModelPermissionsQuery(query);
+        var request = BuildRequest(HttpMethod.Get, ApiLinks.ModelPermissions + queryString);
+        var envelope = await SendModelManagementAsync<DashScopeModelPermissionPage>(
+            request,
+            "Failed to list the model permissions.",
+            requiresOutput: true,
+            cancellationToken);
+        return new DashScopeModelPermissionList(envelope.RequestId ?? string.Empty, envelope.Output!);
+    }
+
+    /// <inheritdoc />
+    public async Task<DashScopeModelPermissionsUpdateResult> UpdateModelPermissionsAsync(
+        IReadOnlyList<DashScopeUpdateModelPermission>? models = null,
+        string? accessAllEntities = null,
+        CancellationToken cancellationToken = default)
+    {
+        var request = BuildRequest(
+            HttpMethod.Post,
+            ApiLinks.ModelPermissions,
+            new UpdateModelPermissionsRequest(models, accessAllEntities));
+        var envelope = await SendModelManagementAsync<object>(
+            request,
+            "Failed to update the model permissions.",
+            requiresOutput: false,
+            cancellationToken);
+        return new DashScopeModelPermissionsUpdateResult(envelope.RequestId ?? string.Empty);
+    }
+
+    /// <summary>
+    /// Builds the query string of the model permissions request, a filter that is not set is not sent.
+    /// </summary>
+    private static string BuildModelPermissionsQuery(ModelPermissionsQuery? query)
+    {
+        if (query == null)
+        {
+            return string.Empty;
+        }
+
+        return new QueryStringBuilder()
+            .Add(query.Name, "name")
+            .Add(query.Model, "model")
+            .Add(query.PageNo, "page_no")
+            .Add(query.PageSize, "page_size")
+            .Add(query.AuthorizationScope, "authorization_scope")
+            .Add(query.Action, "action")
             .Build();
     }
 
@@ -1314,6 +1343,38 @@ public class DashScopeClientCore : IDashScopeClient
         return await response.Content.ReadFromJsonAsync<TResponse>(
             DashScopeDefaults.SerializationOptions,
             cancellationToken);
+    }
+
+    /// <summary>
+    /// Send a model management request (<c>models/limits</c>, <c>models/permissions</c>) and read
+    /// its envelope. The service answers a business failure (an invalid parameter, an unknown
+    /// model, ...) with status 200 and <c>success</c> false, it is thrown like the gateway
+    /// failures to keep the error detail.
+    /// </summary>
+    private async Task<ModelManagementEnvelope<TOutput>> SendModelManagementAsync<TOutput>(
+        HttpRequestMessage message,
+        string failureMessage,
+        bool requiresOutput,
+        CancellationToken cancellationToken)
+        where TOutput : class
+    {
+        var envelope = await SendAsync<ModelManagementEnvelope<TOutput>>(message, cancellationToken);
+        if (envelope == null || envelope.Success == false || (requiresOutput && envelope.Output == null))
+        {
+            var error = new DashScopeError
+            {
+                Code = envelope?.Code ?? string.Empty,
+                Message = envelope?.Message ?? string.Empty,
+                RequestId = envelope?.RequestId ?? string.Empty
+            };
+            throw new DashScopeException(
+                message.RequestUri?.ToString(),
+                (int)HttpStatusCode.OK,
+                error,
+                string.IsNullOrEmpty(error.Message) ? failureMessage : error.Message);
+        }
+
+        return envelope;
     }
 
     /// <summary>
