@@ -1,0 +1,1 @@
+{"request_id":"df32a33a-c4e5-9526-923a-bb44cb0d28a3","message":"Base model quantization is not supported, only custom (fine-tuned) models are supported: qwen3-8b","code":"InvalidParameter"}

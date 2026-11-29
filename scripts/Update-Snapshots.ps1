@@ -44,9 +44,9 @@
 
 .PARAMETER WorkspaceId
     Resolves the {WorkspaceId} placeholder of workspace domain request lines
-    ({WorkspaceId}.{region}.maas.aliyuncs.com). Defaults to $env:DASHSCOPE_WORKSPACE_ID.
-    The placeholder is written back into request.header.txt, so committed fixtures
-    never carry the real workspace subdomain.
+    ({WorkspaceId}.{region}.maas.aliyuncs.com) and of X-DashScope-WorkSpace header values.
+    Defaults to $env:DASHSCOPE_WORKSPACE_ID. The placeholder is written back into
+    request.header.txt, so committed fixtures never carry the real workspace id.
 
 .PARAMETER DataDir
     RawHttpData directory. Defaults to test/Cnblogs.DashScope.Tests.Shared/RawHttpData
@@ -260,6 +260,30 @@ function Get-RedactedUrl {
         return $Url -replace "(?<=^https?://)$([regex]::Escape($WorkspaceId))\.", '{WorkspaceId}.'
     }
     return $Url
+}
+
+# The X-DashScope-WorkSpace header of a case keeps the {WorkspaceId} placeholder too: some
+# routes (the model compression) only answer the models of the workspace the header names,
+# even for the default business space of the key.
+function Resolve-WorkspacePlaceholder {
+    param([string]$Value)
+
+    if ($Value.Contains('{WorkspaceId}')) {
+        if (-not $WorkspaceId) {
+            throw "Header value '$Value' contains the {WorkspaceId} placeholder. Set `$env:DASHSCOPE_WORKSPACE_ID or pass -WorkspaceId."
+        }
+        return $Value.Replace('{WorkspaceId}', $WorkspaceId)
+    }
+    return $Value
+}
+
+function Get-RedactedHeaderValue {
+    param([string]$Value)
+
+    if ($WorkspaceId) {
+        return $Value.Replace($WorkspaceId, '{WorkspaceId}')
+    }
+    return $Value
 }
 
 function Parse-RequestHeader {
@@ -711,7 +735,7 @@ function Invoke-RefreshCase {
     foreach ($k in $parsed.Headers.Keys) {
         if ($skipHeaders -contains $k.ToLower()) { continue }
         if ($k -ieq 'content-type') { $contentType = $parsed.Headers[$k]; continue }
-        $forwardHeaders[$k] = $parsed.Headers[$k]
+        $forwardHeaders[$k] = Resolve-WorkspacePlaceholder $parsed.Headers[$k]
     }
 
     if ($hasBody) {
@@ -738,7 +762,7 @@ function Invoke-RefreshCase {
     $reqLines.Add("$method $(Get-RedactedUrl $url)")
     $reqLines.Add("Authorization: $authValue")
     if ($contentType) { $reqLines.Add("Content-Type: $contentType") }
-    foreach ($k in $forwardHeaders.Keys) { $reqLines.Add("${k}: " + $forwardHeaders[$k]) }
+    foreach ($k in $forwardHeaders.Keys) { $reqLines.Add("${k}: " + (Get-RedactedHeaderValue $forwardHeaders[$k])) }
     [System.IO.File]::WriteAllLines($reqHeaderPath, $reqLines, (New-Object System.Text.UTF8Encoding $false))
 
     # --- write response.header.txt ---

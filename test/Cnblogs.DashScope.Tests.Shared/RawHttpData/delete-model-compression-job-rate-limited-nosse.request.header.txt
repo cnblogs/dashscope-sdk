@@ -1,0 +1,2 @@
+DELETE https://dashscope.aliyuncs.com/api/v1/fine-tunes/compress/jobs/quant-000000000000-0000
+Authorization: Bearer <redacted>

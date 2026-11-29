@@ -19,6 +19,7 @@ internal static class ApiLinks
     public const string FaceDetect = "services/aigc/image2video/face-detect";
     public const string FaceDetection = "services/vision/facedetection/detect";
     public const string FineTunes = "fine-tunes";
+    public const string ModelCompression = "fine-tunes/compress";
     public const string ImageGeneration = "services/aigc/image-generation/generation";
     public const string BackgroundGeneration = "services/aigc/background-generation/generation/";
     public const string Tasks = "tasks/";

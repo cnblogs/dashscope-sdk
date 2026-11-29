@@ -1,0 +1,1 @@
+{"request_id":"a5461ca2-6c6f-9fd0-ad03-4da04519e1ff","message":"The fine-tune job can not be deleted because it is not succeeded,failed or canceled.","code":"UnsupportedOperation"}

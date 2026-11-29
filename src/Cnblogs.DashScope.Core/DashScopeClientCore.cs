@@ -365,6 +365,100 @@ public class DashScopeClientCore : IDashScopeClient
     }
 
     /// <inheritdoc />
+    public async Task<DashScopeModelCompressionTemplateList> ListModelCompressionTemplatesAsync(
+        string? model = null,
+        string? lang = null,
+        CancellationToken cancellationToken = default)
+    {
+        var queryString = new QueryStringBuilder().Add(model).Add(lang).Build();
+        var request = BuildRequest(HttpMethod.Get, ApiLinks.ModelCompression + "/templates" + queryString);
+        return (await SendAsync<DashScopeModelCompressionTemplateList>(request, cancellationToken))!;
+    }
+
+    /// <inheritdoc />
+    public async Task<DashScopeModelCompressionJob> CreateModelCompressionJobAsync(
+        DashScopeCreateModelCompressionJobRequest input,
+        CancellationToken cancellationToken = default)
+    {
+        var request = BuildRequest(HttpMethod.Post, ApiLinks.ModelCompression + "/jobs", input);
+        return (await SendAsync<DashScopeModelCompressionJob>(request, cancellationToken))!;
+    }
+
+    /// <inheritdoc />
+    public async Task<DashScopeModelCompressionJobList> ListModelCompressionJobsAsync(
+        ModelCompressionJobsQuery? query = null,
+        CancellationToken cancellationToken = default)
+    {
+        string? queryString;
+        if (query == null)
+        {
+            queryString = string.Empty;
+        }
+        else
+        {
+            queryString = new QueryStringBuilder()
+                .Add(query.Status, "status")
+                .Add(query.Model, "model")
+                .Add(query.TemplateId, "template_id")
+                .Add(query.QuantSpec, "quant_spec")
+                .Add(query.QuantMethod, "quant_method")
+                .Add(query.StartTime, "start_time")
+                .Add(query.EndTime, "end_time")
+                .Add(query.JobName, "job_name")
+                .Add(query.JobId, "job_id")
+                .Add(query.SearchKey, "search_key")
+                .Add(query.SelectKey, "select_key")
+                .Add(query.SortBy, "sort_by")
+                .Add(query.SortOrder, "sort_order")
+                .Add(query.PageNo, "page_no")
+                .Add(query.PageSize, "page_size")
+                .Build();
+        }
+
+        var request = BuildRequest(HttpMethod.Get, ApiLinks.ModelCompression + "/jobs" + queryString);
+        return (await SendAsync<DashScopeModelCompressionJobList>(request, cancellationToken))!;
+    }
+
+    /// <inheritdoc />
+    public async Task<DashScopeModelCompressionJob> GetModelCompressionJobAsync(
+        string jobId,
+        CancellationToken cancellationToken = default)
+    {
+        var request = BuildRequest(HttpMethod.Get, $"{ApiLinks.ModelCompression}/jobs/{jobId}");
+        return (await SendAsync<DashScopeModelCompressionJob>(request, cancellationToken))!;
+    }
+
+    /// <inheritdoc />
+    public async Task<DashScopeFineTuneJobLogs> GetModelCompressionJobLogsAsync(
+        string jobId,
+        int? offset = null,
+        int? line = null,
+        CancellationToken cancellationToken = default)
+    {
+        var queryString = new QueryStringBuilder().Add(offset).Add(line).Build();
+        var request = BuildRequest(HttpMethod.Get, $"{ApiLinks.ModelCompression}/jobs/{jobId}/logs{queryString}");
+        return (await SendAsync<DashScopeFineTuneJobLogs>(request, cancellationToken))!;
+    }
+
+    /// <inheritdoc />
+    public async Task<DashScopeModelCompressionJobActionResult> CancelModelCompressionJobAsync(
+        string jobId,
+        CancellationToken cancellationToken = default)
+    {
+        var request = BuildRequest(HttpMethod.Post, $"{ApiLinks.ModelCompression}/jobs/{jobId}/cancel");
+        return (await SendAsync<DashScopeModelCompressionJobActionResult>(request, cancellationToken))!;
+    }
+
+    /// <inheritdoc />
+    public async Task<DashScopeModelCompressionJobActionResult> DeleteModelCompressionJobAsync(
+        string jobId,
+        CancellationToken cancellationToken = default)
+    {
+        var request = BuildRequest(HttpMethod.Delete, $"{ApiLinks.ModelCompression}/jobs/{jobId}");
+        return (await SendAsync<DashScopeModelCompressionJobActionResult>(request, cancellationToken))!;
+    }
+
+    /// <inheritdoc />
     public async Task<DashScopeFineTuneJob> CreateFineTuneJobAsync(
         DashScopeCreateFineTuneJobRequest input,
         CancellationToken cancellationToken = default)
