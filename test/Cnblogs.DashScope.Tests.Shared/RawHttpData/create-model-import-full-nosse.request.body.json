@@ -1,0 +1,10 @@
+{
+  "model_name": "qwen3-8b",
+  "display_name": "sdk-import-full",
+  "source": "oss",
+  "weight_type": "full",
+  "storage_info": {
+    "bucket_name": "ike-dashscope",
+    "object_key": "models/qwen3-8b-lora/"
+  }
+}

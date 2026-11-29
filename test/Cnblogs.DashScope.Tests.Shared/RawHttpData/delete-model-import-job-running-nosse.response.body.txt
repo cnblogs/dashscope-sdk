@@ -1,0 +1,1 @@
+{"request_id":"837b60ea-b1ca-9064-bcc3-4158ac50f689","message":"Only jobs in SUCCESS or FAILED status can be deleted, current status: RUNNING","code":"OperationDenied"}

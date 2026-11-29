@@ -26,6 +26,7 @@ internal static class ApiLinks
     public const string Tokenizer = "tokenizer";
     public const string Tokens = "tokens";
     public const string Models = "models";
+    public const string CustomModelImports = "custom_models/import";
     public const string ModelLimits = "models/limits";
     public const string ModelPermissions = "models/permissions";
     public static string Files(string? id = null) => string.IsNullOrWhiteSpace(id) ? "files" : $"files/{id}";

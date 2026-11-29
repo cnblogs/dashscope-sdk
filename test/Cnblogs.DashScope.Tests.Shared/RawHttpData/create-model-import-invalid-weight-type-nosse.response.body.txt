@@ -1,0 +1,1 @@
+{"request_id":"6a260551-e54b-9bf2-8640-ed82334baf0d","message":"Invalid weight type","code":"InvalidParameter"}

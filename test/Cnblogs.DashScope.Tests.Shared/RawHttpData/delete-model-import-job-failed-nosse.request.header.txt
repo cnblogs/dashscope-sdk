@@ -1,0 +1,2 @@
+DELETE https://dashscope.aliyuncs.com/api/v1/custom_models/import/9822497f-6a5a-4e1e-84a4-17c6d6065b13
+Authorization: Bearer <redacted>
