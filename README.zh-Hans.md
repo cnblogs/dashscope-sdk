@@ -334,6 +334,7 @@ var completion = await client.GetTextCompletionAsync(new ModelRequest<TextGenera
 - [全模态翻译（Qwen-MT-Uni）](#全模态翻译qwen-mt-uni) - qwen-mt-uni，翻译文本、文档、图片和音频
 - [决策模型（System One）](#决策模型system-one) - decision-model，一次前向计算完成分类、是否判断和评分，不生成文本
 - [模型列表](#模型列表) - 查询百炼的模型：能力、模态、特性、价格和 Token 上限
+- [模型调优](#模型调优) - 创建和管理文本、图像、视频、语音模型的调优任务：数据集、超参数、训练日志、取消和删除
 - [临时 API Key](#临时-api-key) - 短期临时的 Key，在浏览器、移动 App 等不可信环境调用模型时避免暴露永久 API Key
 - [异步任务回调（EventBridge）](#异步任务回调eventbridge) - 在 HTTP 回调 URL 上接收 `dashscope:System:AsyncTaskFinish` 事件，代替轮询任务
 - [HappyOyster（世界模型）](#happyoyster世界模型) - 交互式世界模型：创建和管理 World、签发体验 ticket、查询 Travel 并获取视频产物
@@ -5959,6 +5960,65 @@ await client.UpdateModelPermissionsAsync(accessAllEntities: "OPEN");
 查看 [快照文件](./test/Cnblogs.DashScope.Tests.Shared/Utils/Snapshots.cs) 获得 API 调用参数示例。
 
 查看 [测试](./test) 获得更多 API 使用示例。
+
+## 模型调优
+
+`CreateFineTuneJobAsync`（`POST /api/v1/fine-tunes`）创建调优任务。该端点服务于文本生成、图像生成、视频生成和语音生成模型的微调，以及 facechain 人物写真模型（参见[人物写真（FaceChain）](#人物写真facechain)）。训练按消耗的 Token 计费，且仅华北2（北京）地域提供该 API。文本生成和语音合成模型通过 `TrainingDatasets` 传入数据集，图像生成、视频生成模型和 facechain 则通过 `TrainingFileIds` 传入文件 id 或 URL。请先用 `UploadFilesAsync` 以 `fine-tune` 用途上传训练文件：
+
+```csharp
+var job = await client.CreateFineTuneJobAsync(new DashScopeCreateFineTuneJobRequest
+{
+    Model = "qwen3-8b",
+    TrainingType = "sft",
+    TrainingDatasets = [new DashScopeFineTuneDataset("file_id", FileId: fileId)],
+    HyperParameters = new Dictionary<string, object?>
+    {
+        ["n_epochs"] = 1, ["batch_size"] = 32, ["max_length"] = 8192, ["learning_rate"] = "1.6e-5"
+    },
+    FinetunedOutputSuffix = "suffix"
+});
+```
+
+- `TrainingDatasets` 的每一项要么是已上传的文件（`DataSourceType = "file_id"` 加 `FileId`），要么是 OSS Bucket 的路径（`DataSourceType = "oss_mount"` 加 `MountStorage`：地域、Bucket 和文件路径）。`ValidationDatasets` 结构相同，不传时服务端会自行切分训练数据。
+- `TrainingType` 是调优方法：`cpt`、`sft`、`efficient_sft`、`dpo_full` 或 `dpo_lora`。
+- `HyperParameters` 的键取决于模型和调优方法，[文档](https://docs.bailian.console.aliyun.com/zh/model-studio/create-fine-tuning-job-api)里有列表。值会原样发送，文档里标注为字符串的参数请传字符串（如 `learning_rate`）。文本生成模型的 `n_epochs`、`batch_size` 和 `max_length` 必填，它们决定训练费用。
+
+管理任务：
+
+```csharp
+// 轮询到任务离开待开始、排队和运行状态
+DashScopeFineTuneJob finished;
+do
+{
+    await Task.Delay(TimeSpan.FromSeconds(30));
+    finished = await client.GetFineTuneJobAsync(job.Output.JobId);
+} while (finished.Output.Status is DashScopeTaskStatus.Pending or DashScopeTaskStatus.Queuing or DashScopeTaskStatus.Running);
+Console.WriteLine($"调优后的模型: {finished.Output.FinetunedOutput}，消耗 Token: {finished.Output.Usage}");
+
+// 训练日志：从第 `offset + 1` 行起读取 `line` 行，最多 1000 行，默认 100 行
+var log = await client.GetFineTuneJobLogsAsync(job.Output.JobId, offset: 0, line: 100);
+Console.WriteLine($"共 {log.Output.Total} 行，读取到 {log.Output.Logs.Count} 行");
+
+// 账号下的调优任务，按基础模型过滤并分页
+var page = await client.ListFineTuneJobsAsync(new FineTuneJobsQuery { Model = "qwen3-8b", PageNo = 1, PageSize = 10 });
+
+// 取消运行中的任务（已消耗的 Token 仍会计费），再删除任务记录
+await client.CancelFineTuneJobAsync(job.Output.JobId);
+await client.DeleteFineTuneJobAsync(job.Output.JobId);
+```
+
+- 基于数据集创建的任务，`TrainingDatasets` 和 `ValidationDatasets` 返回创建时传入的数据集，`TrainingFileIds` 是旧版字段，对这类任务为空。任务成功后 `FinetunedOutput` 是调优后模型的 ID，`Usage` 是消耗的 Token 数。
+- `CancelFineTuneJobAsync` 和 `DeleteFineTuneJobAsync` 不带请求体，操作被接受时结果的 `Output.Status` 为 `success`。
+- 训练日志在任务结束后仍可读取：一个 facechain 任务的日志在它成功八天后依然能读到。
+
+真机验证结果：
+
+- 数据集文件不存在时，创建任务即被拒绝，返回 400 `InvalidParameter` 和 `Retrieve file <文件 id> failed cause File not found.`。训练不会开始，也不计费。
+- 创建路由有限流：一秒内连发的第 7 个请求被返回 429 `Throttling.RateQuota`（`Route requests rate limit exceeded, please try again later.`），响应体里没有 request id。约两分钟后同一请求正常通过。
+- 任务 id 不存在时，查询、取消和删除路由都返回 404 `NotFound`（`job <id> not found.`）。
+- 账号下有两个 facechain 任务时，列表按最新的在前返回。
+
+查看 [快照文件](./test/Cnblogs.DashScope.Tests.Shared/Utils/Snapshots.FineTunes.cs) 获得 API 调用参数示例。
 
 ## 临时 API Key
 

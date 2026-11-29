@@ -383,6 +383,63 @@ public class DashScopeClientCore : IDashScopeClient
     }
 
     /// <inheritdoc />
+    public async Task<DashScopeFineTuneJobList> ListFineTuneJobsAsync(
+        FineTuneJobsQuery? query = null,
+        CancellationToken cancellationToken = default)
+    {
+        var queryString = BuildFineTuneJobsQuery(query);
+        var request = BuildRequest(HttpMethod.Get, ApiLinks.FineTunes + queryString);
+        return (await SendAsync<DashScopeFineTuneJobList>(request, cancellationToken))!;
+    }
+
+    /// <summary>
+    /// Builds the query string of the fine-tune jobs request, a filter that is not set is not sent.
+    /// </summary>
+    private static string BuildFineTuneJobsQuery(FineTuneJobsQuery? query)
+    {
+        if (query == null)
+        {
+            return string.Empty;
+        }
+
+        return new QueryStringBuilder()
+            .Add(query.Model, "model")
+            .Add(query.PageNo, "page_no")
+            .Add(query.PageSize, "page_size")
+            .Build();
+    }
+
+    /// <inheritdoc />
+    public async Task<DashScopeFineTuneJobLogs> GetFineTuneJobLogsAsync(
+        string jobId,
+        int? offset = null,
+        int? line = null,
+        CancellationToken cancellationToken = default)
+    {
+        var queryString = new QueryStringBuilder().Add(offset, "offset").Add(line, "line").Build();
+        var request = BuildRequest(HttpMethod.Get, $"{ApiLinks.FineTunes}/{jobId}/logs{queryString}");
+        return (await SendAsync<DashScopeFineTuneJobLogs>(request, cancellationToken))!;
+    }
+
+    /// <inheritdoc />
+    public async Task<DashScopeFineTuneJobActionResult> CancelFineTuneJobAsync(
+        string jobId,
+        CancellationToken cancellationToken = default)
+    {
+        var request = BuildRequest(HttpMethod.Post, $"{ApiLinks.FineTunes}/{jobId}/cancel");
+        return (await SendAsync<DashScopeFineTuneJobActionResult>(request, cancellationToken))!;
+    }
+
+    /// <inheritdoc />
+    public async Task<DashScopeFineTuneJobActionResult> DeleteFineTuneJobAsync(
+        string jobId,
+        CancellationToken cancellationToken = default)
+    {
+        var request = BuildRequest(HttpMethod.Delete, $"{ApiLinks.FineTunes}/{jobId}");
+        return (await SendAsync<DashScopeFineTuneJobActionResult>(request, cancellationToken))!;
+    }
+
+    /// <inheritdoc />
     public Task<DashScopeTask<ImageGenerationOutput, MultimodalTokenUsage>> GetImageGenerationTaskAsync(
         string taskId,
         CancellationToken cancellationToken = default)

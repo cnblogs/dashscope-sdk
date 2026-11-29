@@ -5,7 +5,8 @@ namespace Cnblogs.DashScope.Core;
 
 /// <summary>
 /// Represents a fine-tune job created via <see cref="IDashScopeClient.CreateFineTuneJobAsync"/>,
-/// queryable via <see cref="IDashScopeClient.GetFineTuneJobAsync"/>.
+/// queryable via <see cref="IDashScopeClient.GetFineTuneJobAsync"/> and listed by
+/// <see cref="IDashScopeClient.ListFineTuneJobsAsync"/>.
 /// </summary>
 /// <param name="RequestId">The unique id of this request.</param>
 /// <param name="Output">The fine-tune job details.</param>
@@ -48,24 +49,28 @@ public record DashScopeFineTuneJobOutput
     public string? BaseModel { get; set; }
 
     /// <summary>
-    /// The training files of the job.
+    /// The training files of the job. A legacy member: a job created with
+    /// <see cref="DashScopeCreateFineTuneJobRequest.TrainingDatasets"/> answers it as an empty
+    /// array.
     /// </summary>
     public List<string>? TrainingFileIds { get; set; }
 
     /// <summary>
-    /// The validation files of the job, empty when there is none.
+    /// The validation files of the job, empty when there is none. A legacy member like
+    /// <see cref="TrainingFileIds"/>.
     /// </summary>
     public List<string>? ValidationFileIds { get; set; }
 
     /// <summary>
-    /// The training datasets of the job.
+    /// The training datasets of the job, empty when the job was trained on
+    /// <see cref="TrainingFileIds"/> instead.
     /// </summary>
-    public List<string>? TrainingDatasets { get; set; }
+    public List<DashScopeFineTuneDataset>? TrainingDatasets { get; set; }
 
     /// <summary>
-    /// The validation datasets of the job.
+    /// The validation datasets of the job, empty when there is none.
     /// </summary>
-    public List<string>? ValidationDatasets { get; set; }
+    public List<DashScopeFineTuneDataset>? ValidationDatasets { get; set; }
 
     /// <summary>
     /// The evaluation datasets of the job.

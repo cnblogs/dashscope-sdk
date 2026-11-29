@@ -84,7 +84,9 @@ POST https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/audio/tt
 
 The script resolves the placeholder from `-WorkspaceId` or `$env:DASHSCOPE_WORKSPACE_ID` (the workspace must belong to the API key's region) and writes the placeholder back when regenerating `request.header.txt`, so committed fixtures never carry the real workspace subdomain.
 
-GET cases (e.g. `get-task-*` task queries) have no `.request.body.json`; the script replays the recorded URL as-is. Task queries only work within the task retention window (24h), and each poll returns a fresh request id, so replaying a task query case also means syncing the `RequestId` of its `ResponseModel`.
+A case without a `.request.body.json` is replayed without a body whatever its method: the GET cases (e.g. `get-task-*` task queries) and the bodyless `POST`/`DELETE` cases (e.g. `cancel-fine-tune-unknown-nosse`, `delete-fine-tune-unknown-nosse`). The script replays the recorded URL as-is. Task queries only work within the task retention window (24h), and each poll returns a fresh request id, so replaying a task query case also means syncing the `RequestId` of its `ResponseModel`.
+
+The fine-tune cases `list-fine-tunes-*`, `get-fine-tune-logs*`, `get-fine-tune-unknown-nosse`, `cancel-fine-tune-unknown-nosse`, `delete-fine-tune-unknown-nosse` and `create-fine-tune-unknown-dataset-nosse` cost nothing to replay as long as the facechain job `ft-202611211737-8a9a` exists: the lists and the logs read it, the `*-unknown*` cases address a job that does not exist, and `create-fine-tune-unknown-dataset-nosse` names a dataset file that does not exist, so the service rejects the job before any training starts. `create-fine-tune-nosse` is not one of them, it trains a facechain portrait model and is billed per run. The `fine-tunes` routes are rate limited: seven requests within a second were answered with 429 `Throttling.RateQuota` on the seventh (kept as `create-fine-tune-rate-limited-nosse`), about two minutes later the same request went through. Replay the cases of these routes in batches of a few with a pause in between, and re-run a case that answered 429.
 
 The model management cases (`list-model-limits-*`, `update-model-limits-*`, `list-model-permissions-*`, `update-model-permissions-*`) pick the workspace from the API key: neither the workspace domain nor the `X-DashScope-WorkSpace` header switches it, so a `{WorkspaceId}` request line is of no use there. The default workspace of an API key cannot update the limits and cannot read or update the permissions at all, capture the other cases with a key created in a sub workspace (`-ApiKey`).
 
@@ -204,7 +206,9 @@ POST https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/audio/tt
 
 脚本从 `-WorkspaceId` 或 `$env:DASHSCOPE_WORKSPACE_ID` 解析占位符（业务空间须与 API Key 同地域），并在重新生成 `request.header.txt` 时写回占位符，确保提交的夹具中不包含真实的 workspace 子域名。
 
-GET 用例（如 `get-task-*` 任务查询）没有 `.request.body.json`，脚本会按记录的 URL 原样重放。任务查询只在任务保留期（24 小时）内有效，且每次轮询都会返回新的 request id，因此重放任务查询用例后同样需要同步其 `ResponseModel` 的 `RequestId`。
+没有 `.request.body.json` 的用例不论是什么方法都不带请求体重放：GET 用例（如 `get-task-*` 任务查询）和不带 body 的 `POST`/`DELETE` 用例（如 `cancel-fine-tune-unknown-nosse`、`delete-fine-tune-unknown-nosse`）。脚本会按记录的 URL 原样重放。任务查询只在任务保留期（24 小时）内有效，且每次轮询都会返回新的 request id，因此重放任务查询用例后同样需要同步其 `ResponseModel` 的 `RequestId`。
+
+调优用例 `list-fine-tunes-*`、`get-fine-tune-logs*`、`get-fine-tune-unknown-nosse`、`cancel-fine-tune-unknown-nosse`、`delete-fine-tune-unknown-nosse` 和 `create-fine-tune-unknown-dataset-nosse` 只要 facechain 任务 `ft-202611211737-8a9a` 还在，重放就不产生费用：列举和日志读取的是它，`*-unknown*` 用例访问的是不存在的任务，`create-fine-tune-unknown-dataset-nosse` 指向的数据集文件不存在，服务端会在训练开始前拒绝创建任务。`create-fine-tune-nosse` 不在此列，它会真实训练一个 facechain 人物写真模型并按次计费。`fine-tunes` 相关路由有限流：一秒内连发 7 个请求，第 7 个被返回 429 `Throttling.RateQuota`（已留存为 `create-fine-tune-rate-limited-nosse`），约两分钟后同一请求正常通过。这些路由的用例请分批、每批几个并稍作间隔地回放，返回 429 的用例单独重跑。
 
 模型管理用例（`list-model-limits-*`、`update-model-limits-*`、`list-model-permissions-*`、`update-model-permissions-*`）的业务空间由 API Key 决定：workspace 域名和 `X-DashScope-WorkSpace` 请求头都不会切换业务空间，`{WorkspaceId}` 请求行对这些接口不起作用。API Key 所属默认业务空间不能更新限流，模型授权的查询和更新则完全不被接受，其余用例都要用子业务空间里创建的 Key（`-ApiKey`）抓取。
 

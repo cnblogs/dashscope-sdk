@@ -10,10 +10,12 @@
     re-sends it to the live DashScope API and regenerates the other three so the
     fixtures stay consistent with what the SDK actually sends/expects.
 
-    GET cases (e.g. get-task-*) have no .request.body.json; their URL is replayed
-    as-is from request.header.txt. Note that task queries only work within the
-    task retention window (24h), and each poll returns a fresh request id, so
-    replaying a GET task case means syncing the ResponseModel request id again.
+    Cases without a .request.body.json are replayed without a body and their URL
+    is replayed as-is from request.header.txt: the GET cases (e.g. get-task-*)
+    and the bodyless POST/DELETE cases (e.g. a fine-tune job cancel). Note that
+    task queries only work within the task retention window (24h), and each poll
+    returns a fresh request id, so replaying a GET task case means syncing the
+    ResponseModel request id again.
 
     Authorization is taken ONLY from $env:DASHSCOPE_API_KEY (or -ApiKey), never
     from the stale token inside the existing request.header.txt.
@@ -319,7 +321,7 @@ function Select-CasesInteractive {
 
 function Resolve-Cases {
     if ($All) {
-        # every case has a .request.header.txt (GET cases have no body file)
+        # every case has a .request.header.txt (GET and bodyless POST/DELETE cases have no body file)
         $all = @(Get-ChildItem -LiteralPath $DataDir -Filter '*.request.header.txt' |
                 ForEach-Object { $_.BaseName -replace '\.request\.header$', '' } |
                 Sort-Object -Unique)
@@ -653,10 +655,8 @@ function Invoke-RefreshCase {
     $url = Get-AbsoluteUrl -RequestLine $parsed.RequestLine -Headers $parsed.Headers
 
     $hasBody = Test-Path $bodyPath
-    if ($hasBody -eq $false -and $method -ne 'GET') {
-        Write-Host "  [skip] $Name : no .request.body.json (only GET is supported without body)" -ForegroundColor Yellow
-        return
-    }
+    # a case without a body file is replayed without a body: GET, and a bodyless
+    # POST/DELETE such as a fine-tune job cancel or deletion
 
     # build outgoing request
     $req = [System.Net.Http.HttpRequestMessage]::new([System.Net.Http.HttpMethod]::new($method), $url)

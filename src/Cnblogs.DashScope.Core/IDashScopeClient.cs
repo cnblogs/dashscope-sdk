@@ -401,14 +401,39 @@ public interface IDashScopeClient
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Create a fine-tune job (e.g. model facechain-finetune, which trains a personalized
-    /// portrait model from 1~10 face images). Poll <see cref="GetFineTuneJobAsync"/> until
-    /// the job succeeds and use <see cref="DashScopeFineTuneJobOutput.FinetunedOutput"/>
-    /// as the model of subsequent inference calls.
+    /// Create a fine-tune job via <c>POST /api/v1/fine-tunes</c>, see
+    /// https://docs.bailian.console.aliyun.com/zh/model-studio/create-fine-tuning-job-api.
+    /// The endpoint serves the fine-tuning of text generation, image generation, video generation
+    /// and speech synthesis models, and the facechain portrait model (which trains a personalized
+    /// portrait model from 1~10 face images passed as
+    /// <see cref="DashScopeCreateFineTuneJobRequest.TrainingFileIds"/>). Training is billed by
+    /// the tokens it consumes. Poll <see cref="GetFineTuneJobAsync"/> until the job succeeds and
+    /// use <see cref="DashScopeFineTuneJobOutput.FinetunedOutput"/> as the model of subsequent
+    /// inference calls.
     /// </summary>
+    /// <remarks>
+    /// The text generation and speech synthesis models take their datasets as
+    /// <see cref="DashScopeCreateFineTuneJobRequest.TrainingDatasets"/>, the image and video
+    /// generation models and facechain take file ids or urls in
+    /// <see cref="DashScopeCreateFineTuneJobRequest.TrainingFileIds"/>. The API is served in the
+    /// Beijing region (cn-beijing) only.
+    /// </remarks>
     /// <param name="input">The request describing the job.</param>
     /// <param name="cancellationToken">The cancellation token to use.</param>
     /// <returns>The created job.</returns>
+    /// <exception cref="DashScopeException">Throws when the request fails, e.g. a dataset file
+    /// does not exist (400 InvalidParameter).</exception>
+    /// <example>
+    /// <code>
+    /// var job = await client.CreateFineTuneJobAsync(new DashScopeCreateFineTuneJobRequest
+    /// {
+    ///     Model = "qwen3-8b",
+    ///     TrainingType = "sft",
+    ///     TrainingDatasets = [new DashScopeFineTuneDataset("file_id", FileId: fileId)],
+    ///     HyperParameters = new Dictionary&lt;string, object?&gt; { ["n_epochs"] = 1, ["batch_size"] = 32, ["max_length"] = 8192 }
+    /// });
+    /// </code>
+    /// </example>
     Task<DashScopeFineTuneJob> CreateFineTuneJobAsync(
         DashScopeCreateFineTuneJobRequest input,
         CancellationToken cancellationToken = default);
@@ -420,6 +445,90 @@ public interface IDashScopeClient
     /// <param name="cancellationToken">The cancellation token to use.</param>
     /// <returns>The job details.</returns>
     Task<DashScopeFineTuneJob> GetFineTuneJobAsync(
+        string jobId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// List the fine-tune jobs of the account via <c>GET /api/v1/fine-tunes</c>, one page per
+    /// call, see https://docs.bailian.console.aliyun.com/zh/model-studio/get-fine-tuning-job-api.
+    /// </summary>
+    /// <param name="query">The filter and the page to return, every member is optional. When it is
+    /// null the first page of 10 jobs is returned.</param>
+    /// <param name="cancellationToken">The <see cref="CancellationToken"/> to use.</param>
+    /// <returns>The page: the total number of matching jobs, the page index and the jobs.</returns>
+    /// <exception cref="DashScopeException">Throws when the request fails, e.g. a paging parameter
+    /// is rejected.</exception>
+    /// <example>
+    /// <code>
+    /// var page = await client.ListFineTuneJobsAsync(new FineTuneJobsQuery { Model = "qwen3-8b" });
+    /// var job = page.Output.Jobs[0];
+    /// </code>
+    /// </example>
+    Task<DashScopeFineTuneJobList> ListFineTuneJobsAsync(
+        FineTuneJobsQuery? query = null,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Read the training log of a fine-tune job via <c>GET /api/v1/fine-tunes/{jobId}/logs</c>.
+    /// </summary>
+    /// <param name="jobId">The id of the job.</param>
+    /// <param name="offset">The number of lines to skip, the read starts at line
+    /// <c>offset + 1</c>. When it is null no line is skipped.</param>
+    /// <param name="line">The number of lines to read, at most 1000. When it is null the service
+    /// reads 100 lines.</param>
+    /// <param name="cancellationToken">The <see cref="CancellationToken"/> to use.</param>
+    /// <returns>The lines read and the total number of lines the log holds, empty when the
+    /// offset is beyond the end of the log.</returns>
+    /// <exception cref="DashScopeException">Throws when the request fails, e.g. the job does not
+    /// exist (404 NotFound).</exception>
+    /// <example>
+    /// <code>
+    /// var log = await client.GetFineTuneJobLogsAsync(job.Output.JobId);
+    /// foreach (var line in log.Output.Logs)
+    /// {
+    ///     Console.WriteLine(line);
+    /// }
+    /// </code>
+    /// </example>
+    Task<DashScopeFineTuneJobLogs> GetFineTuneJobLogsAsync(
+        string jobId,
+        int? offset = null,
+        int? line = null,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Cancel a fine-tune job via <c>POST /api/v1/fine-tunes/{jobId}/cancel</c>. The job goes
+    /// through the canceling state and ends up canceled, poll <see cref="GetFineTuneJobAsync"/> to
+    /// see it. The tokens the training consumed before the cancel are still billed.
+    /// </summary>
+    /// <param name="jobId">The id of the job.</param>
+    /// <param name="cancellationToken">The <see cref="CancellationToken"/> to use.</param>
+    /// <returns>The outcome of the cancel.</returns>
+    /// <exception cref="DashScopeException">Throws when the request fails, e.g. the job does not
+    /// exist (404 NotFound) or already finished (400 UnsupportedOperation).</exception>
+    /// <example>
+    /// <code>
+    /// await client.CancelFineTuneJobAsync(job.Output.JobId);
+    /// </code>
+    /// </example>
+    Task<DashScopeFineTuneJobActionResult> CancelFineTuneJobAsync(
+        string jobId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Delete the record of a fine-tune job via <c>DELETE /api/v1/fine-tunes/{jobId}</c>.
+    /// </summary>
+    /// <param name="jobId">The id of the job.</param>
+    /// <param name="cancellationToken">The <see cref="CancellationToken"/> to use.</param>
+    /// <returns>The outcome of the deletion.</returns>
+    /// <exception cref="DashScopeException">Throws when the request fails, e.g. the job does not
+    /// exist (404 NotFound).</exception>
+    /// <example>
+    /// <code>
+    /// await client.DeleteFineTuneJobAsync(job.Output.JobId);
+    /// </code>
+    /// </example>
+    Task<DashScopeFineTuneJobActionResult> DeleteFineTuneJobAsync(
         string jobId,
         CancellationToken cancellationToken = default);
 
