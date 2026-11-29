@@ -324,6 +324,7 @@ Client level configuration also applies to the WebSocket API (e.g. CosyVoice), w
 - [Decision Model (System One)](#decision-model-system-one) - decision-model. For classification, yes/no judgement and scoring with a single forward pass, without generating text
 - [Model List](#model-list) - Query the models of Bailian: capabilities, modalities, features, prices and token limits
 - [Temporary API Key](#temporary-api-key) - A short-lived key for calling the models from an untrusted environment (browser, mobile app) without exposing the permanent key
+- [HappyOyster (World Model)](#happyoyster-world-model) - The interactive world model: create and manage worlds, hand out travel tickets, follow the travels and fetch their videos
 
 
 ## Text Generation
@@ -3989,3 +3990,55 @@ Console.WriteLine($"{temporaryApiKey.Token} expires at {temporaryApiKey.ExpiresA
 ```
 
 Hand the `Token` to the untrusted client through your own backend, see [the Bailian documentation](https://docs.bailian.console.aliyun.com/zh/model-studio/generate-temporary-api-key) for the usage scenarios.
+
+## HappyOyster (World Model)
+
+HappyOyster is the interactive world model of Bailian: a prompt and a first frame make a digital world that is experienced as a real-time video stream. It has three experience modes, each one an independent deployment with the same Open API: `Adventure` (world exploration, driven by direction / view / action commands), `Directing` (real-time directing, a prompt or a structured script driven by text instructions, with pause / rewind / resume) and `Acting` (role acting, a portrait first frame driven by text instructions, with pause / resume). See [the Bailian documentation](https://docs.bailian.console.aliyun.com/zh/model-studio/happyoyster-overview).
+
+The Open API is the server half of a split architecture: your backend manages the worlds and hands out the credentials, the real-time experience itself is up to the client SDKs of Alibaba (Android, iOS, Web). The SDK wraps this server half, every `HappyOyster*` method takes the `HappyOysterMode` as its first argument:
+
+```csharp
+// the API is only served on the workspace domain, in the region of the API key
+var client = new DashScopeClient("your-api-key", workspaceId: "your-workspace-id");
+
+// 1. create a world, it is built in the background
+var world = await client.HappyOysterCreateWorldAsync(HappyOysterMode.Adventure, new HappyOysterCreateWorldInput
+{
+    Perspective = "third_person",
+    Prompt = "A rider on a black snowmobile heading for snowy mountains",
+    FirstFrameImage = new HappyOysterImage { Url = "https://example.com/first-frame.png" }
+});
+
+// 2. poll the build status every 3-5 seconds until the world is ready
+var status = world.Data;
+while (status.Status == "generating")
+{
+    await Task.Delay(TimeSpan.FromSeconds(3));
+    status = (await client.HappyOysterGetWorldBuildStatusAsync(HappyOysterMode.Adventure, status.EncryptedWorldId)).Data;
+}
+
+// 3. exchange the ready world for a one-time ticket (valid for 30 minutes) and hand it to the
+//    client together with a temporary API key, the client SDK starts the travel with them
+var ticket = (await client.HappyOysterGetTravelCredentialAsync(HappyOysterMode.Adventure, status.EncryptedWorldId)).Data.Ticket;
+var temporaryApiKey = (await client.CreateTemporaryApiKeyAsync(1800)).Token;
+
+// 4. follow the travels of the world and fetch the videos once a travel completed
+var travels = await client.HappyOysterListTravelsAsync(HappyOysterMode.Adventure, encryptedWorldId: status.EncryptedWorldId);
+var travel = await client.HappyOysterGetTravelStatusAsync(HappyOysterMode.Adventure, travels.Data.Items[0].EncryptedTravelId);
+var artifacts = await client.HappyOysterGetTravelArtifactsAsync(HappyOysterMode.Adventure, travels.Data.Items[0].EncryptedTravelId);
+// poll while artifacts.Data.ComposeStatus is not ready
+var deliveryUrl = artifacts.Data.Video.WithInstructionAndWatermark.Url;
+
+// 5. clean up
+await client.HappyOysterDeleteWorldAsync(HappyOysterMode.Adventure, status.EncryptedWorldId);
+```
+
+Besides that, worlds can be listed with a build status filter (`HappyOysterListWorldsAsync`) and read in full (`HappyOysterGetWorldDetailAsync`), and a travel can be ended from the server (`HappyOysterEndTravelAsync`). `HappyOysterCreateWorldInput` carries the parameters of the three modes, which ones are required depends on the mode (see the XML documentation). The calls the client SDKs make with the ticket and the temporary key - entering the travel, sending instructions, pause / resume / rewind, updating the script - are not wrapped.
+
+What the live API answered when tested:
+
+- The API is only served on the workspace domain, create the client with a `WorkspaceId` (see [Workspace and Region](#workspace-and-region)); the shared domain answers `400 UnsupportedDomain`. `Adventure` is served in cn-beijing, ap-southeast-1 and us-east-1, `Directing` and `Acting` in ap-southeast-1 and us-east-1 only, the gateway of cn-beijing answers `403 AccessDenied` for them.
+- The response of every call is wrapped in the standard envelope (`request_id` + `output`), the documentation shows the business envelope alone. A business failure comes with status 200: an invalid parameter (`400000`), an unknown or deleted world (`403001`), a travel that is not completed (`404000`) etc. throw a `DashScopeException`, the business code is in `Error.Code`.
+- An encrypted id that does not decrypt (malformed or tampered) is rejected with `400000 invalid encryptedWorldId` / `invalid encryptedTravelId`; the detail of a deleted world answered `403001`.
+- The documentation allows a temporary API key for the build status and the travel status, but the gateway rejected the temporary keys with `401 InvalidApiToken` when tested. Use the main key for the `HappyOyster*` calls and leave the temporary key to the client SDK.
+- In the capture, a travel that was entered but never played ended by itself after about 17 seconds (`completed`, 13 billed seconds), and ending the ended travel again returned its final state. Some fields of the responses are not documented: `billingDurationSec` on the travel list items and the videos, `resolution` on the build status / the world list items / the travel status / the artifacts, `mediaId` on the images.

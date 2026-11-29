@@ -335,6 +335,7 @@ var completion = await client.GetTextCompletionAsync(new ModelRequest<TextGenera
 - [决策模型（System One）](#决策模型system-one) - decision-model，一次前向计算完成分类、是否判断和评分，不生成文本
 - [模型列表](#模型列表) - 查询百炼的模型：能力、模态、特性、价格和 Token 上限
 - [临时 API Key](#临时-api-key) - 短期临时的 Key，在浏览器、移动 App 等不可信环境调用模型时避免暴露永久 API Key
+- [HappyOyster（世界模型）](#happyoyster世界模型) - 交互式世界模型：创建和管理 World、签发体验 ticket、查询 Travel 并获取视频产物
 
 ## 文本生成
 
@@ -5881,3 +5882,55 @@ Console.WriteLine($"{temporaryApiKey.Token} 将于 {temporaryApiKey.ExpiresAt} �
 ```
 
 通过自己的后端把 `Token` 下发给不可信的客户端，使用场景参见[百炼文档](https://docs.bailian.console.aliyun.com/zh/model-studio/generate-temporary-api-key)。
+
+## HappyOyster（世界模型）
+
+HappyOyster 是百炼的实时交互式世界模型：输入一段 Prompt 和一张首帧图，生成一个可以实时演绎、探索和互动的数字世界，输出为实时视频流。它有三种体验模式，各自独立部署但 Open API 相同：世界探索 `Adventure`（用方向 / 视角 / 动作指令探索）、实时导演 `Directing`（由 Prompt 或结构化剧本生成剧情，用文本指令驱动，支持暂停 / 回溯 / 恢复）和角色演绎 `Acting`（竖屏首帧，用文本指令驱动，支持暂停 / 恢复）。参见[百炼文档](https://docs.bailian.console.aliyun.com/zh/model-studio/happyoyster-overview)。
+
+Open API 是「服务端 + 客户端」分离架构中的服务端部分：你的后端管理 World 并下发凭证，实时体验本身由阿里提供的客户端 SDK（Android、iOS、Web）完成。本 SDK 封装的就是这部分服务端能力，每个 `HappyOyster*` 方法的第一个参数都是 `HappyOysterMode`：
+
+```csharp
+// 该 API 只在 workspace 域名提供，业务空间须与 API Key 同地域
+var client = new DashScopeClient("your-api-key", workspaceId: "your-workspace-id");
+
+// 1. 创建 World，World 在后台构建
+var world = await client.HappyOysterCreateWorldAsync(HappyOysterMode.Adventure, new HappyOysterCreateWorldInput
+{
+    Perspective = "third_person",
+    Prompt = "A rider on a black snowmobile heading for snowy mountains",
+    FirstFrameImage = new HappyOysterImage { Url = "https://example.com/first-frame.png" }
+});
+
+// 2. 每隔 3-5 秒轮询构建状态，直到 World 就绪
+var status = world.Data;
+while (status.Status == "generating")
+{
+    await Task.Delay(TimeSpan.FromSeconds(3));
+    status = (await client.HappyOysterGetWorldBuildStatusAsync(HappyOysterMode.Adventure, status.EncryptedWorldId)).Data;
+}
+
+// 3. 用就绪的 World 换取一次性 ticket（30 分钟有效），连同临时 API Key 一起下发给客户端，
+//    客户端 SDK 用它们开始 Travel
+var ticket = (await client.HappyOysterGetTravelCredentialAsync(HappyOysterMode.Adventure, status.EncryptedWorldId)).Data.Ticket;
+var temporaryApiKey = (await client.CreateTemporaryApiKeyAsync(1800)).Token;
+
+// 4. 跟踪该 World 的 Travel，Travel 结束后获取视频产物
+var travels = await client.HappyOysterListTravelsAsync(HappyOysterMode.Adventure, encryptedWorldId: status.EncryptedWorldId);
+var travel = await client.HappyOysterGetTravelStatusAsync(HappyOysterMode.Adventure, travels.Data.Items[0].EncryptedTravelId);
+var artifacts = await client.HappyOysterGetTravelArtifactsAsync(HappyOysterMode.Adventure, travels.Data.Items[0].EncryptedTravelId);
+// artifacts.Data.ComposeStatus 不是 ready 时继续轮询
+var deliveryUrl = artifacts.Data.Video.WithInstructionAndWatermark.Url;
+
+// 5. 清理
+await client.HappyOysterDeleteWorldAsync(HappyOysterMode.Adventure, status.EncryptedWorldId);
+```
+
+此外还可以分页列出 World 并按构建状态筛选（`HappyOysterListWorldsAsync`）、查询 World 的完整定义（`HappyOysterGetWorldDetailAsync`），以及在服务端结束 Travel（`HappyOysterEndTravelAsync`）。`HappyOysterCreateWorldInput` 承载三种模式的创建参数，哪些必选取决于模式（见 XML 注释）。客户端 SDK 用 ticket 和临时 Key 发起的调用——进房、发送指令、暂停 / 恢复 / 回溯、更新剧本——没有封装。
+
+真机测试时服务端的实际表现：
+
+- 该 API 只在 workspace 域名提供，创建客户端时需要配置 `WorkspaceId`（参见[工作空间与地域](#工作空间与地域)），共享域名返回 `400 UnsupportedDomain`。`Adventure` 在 cn-beijing、ap-southeast-1 和 us-east-1 提供，`Directing` 和 `Acting` 只在 ap-southeast-1 和 us-east-1 提供，cn-beijing 的网关对它们返回 `403 AccessDenied`。
+- 每个调用的响应都包在标准信封里（`request_id` + `output`），文档只展示了里面的业务信封。业务失败同样返回 HTTP 200：参数无效（`400000`）、World 不存在或已删除（`403001`）、Travel 尚未结束（`404000`）等都会抛出 `DashScopeException`，业务码在 `Error.Code` 里。
+- 无法解密的加密 ID（格式错误或被篡改）返回 `400000 invalid encryptedWorldId` / `invalid encryptedTravelId`；已删除 World 的详情返回 `403001`。
+- 文档允许查询 World 构建状态和查询 Travel 状态使用临时 API Key，但实测临时 Key 一律被网关以 `401 InvalidApiToken` 拒绝。`HappyOyster*` 调用请使用主 API Key，临时 Key 留给客户端 SDK。
+- 抓包时，进房后始终没人播放的 Travel 在约 17 秒后自行结束（`completed`，计费 13 秒），对已结束的 Travel 再次调用结束接口会原样返回它的最终状态。响应里有一些文档未记载的字段：Travel 列表项和视频上的 `billingDurationSec`，World 构建状态 / World 列表项 / Travel 状态 / 产物上的 `resolution`，图片上的 `mediaId`。

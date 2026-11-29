@@ -1,0 +1,1 @@
+{"request_id":"0c4eb782-7252-9665-8b82-64eb53cdbe66","output":{"code":0,"message":null,"data":{"encryptedTravelId":"GmLRTp19vAvvn0tI54DO483VW0cjhxDJzx6SaOeErWrvYWx9jdVEIlPMdelwsS6b","status":"completed","errorCode":null,"errorMessage":null,"actualRewindToSec":null,"resumedAtSec":null,"endedAt":"2026-11-29T03:29:09Z","durationSec":12}}}

@@ -32,4 +32,9 @@ internal static class ApiLinks
     public const string ChatCompletionsCompatible = "/compatible-mode/v1/chat/completions";
     public const string SystemOneCompatible = "/compatible-mode/v1/systemone";
     public static string Application(string applicationId) => $"apps/{applicationId}/completion";
+
+    // the Open API of HappyOyster lives under /api/v2, the path is absolute because the base
+    // address of the client ends with /api/v1/
+    public static string HappyOyster(HappyOysterMode mode, string resource)
+        => $"/api/v2/apps/happyoyster-1.0-{mode.ToString().ToLowerInvariant()}/openapi/v1/{resource}";
 }

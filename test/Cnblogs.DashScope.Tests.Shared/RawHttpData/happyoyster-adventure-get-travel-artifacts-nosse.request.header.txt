@@ -1,0 +1,2 @@
+GET https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v2/apps/happyoyster-1.0-adventure/openapi/v1/travels/artifacts?encryptedTravelId=GmLRTp19vAvvn0tI54DO483VW0cjhxDJzx6SaOeErWrvYWx9jdVEIlPMdelwsS6b
+Authorization: Bearer <redacted>

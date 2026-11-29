@@ -1,0 +1,1 @@
+{"request_id":"e404b1b0-cff8-9beb-b559-6e4659d5df3e","output":{"code":0,"message":null,"data":{"encryptedWorldId":"GmLRTp19vAvvn0tI54DO45PfYDD8oIEAiFdEIsPYJpseXZFiVk889HrvHtCxWWeB","deleted":true}}}

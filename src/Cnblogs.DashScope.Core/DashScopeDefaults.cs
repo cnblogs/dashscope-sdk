@@ -48,6 +48,18 @@ public static class DashScopeDefaults
             Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
         };
 
+    /// <summary>
+    /// Json serializer options of the HappyOyster Open API, whose wire format is camelCase
+    /// instead of the snake case of the model APIs.
+    /// </summary>
+    internal static readonly JsonSerializerOptions HappyOysterSerializationOptions =
+        new()
+        {
+            DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+            PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+            Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+        };
+
     private static string WorkspaceBaseDomain(string? workspaceId, string? regionId = null)
     {
         regionId ??= DefaultRegionId;
