@@ -3979,6 +3979,94 @@ See [Snapshot Files](./test/Cnblogs.DashScope.Tests.Shared/Utils/Snapshots.cs) f
 
 Review [Tests](./test) for comprehensive usage examples.
 
+## Model Rate Limits
+
+Query the rate limit quotas of the models with `ListModelLimitsAsync` (`GET /api/v1/models/limits`). Every row carries the account level limit of the model (`ModelLimit`, the upper bound shared by every workspace of the account) and its workspace level limit (`WorkspaceLimit`, null when none was set):
+
+```csharp
+var page = await client.ListModelLimitsAsync(new ModelLimitsQuery { Model = "wan2.6-i2v-flash" });
+var quota = page.Output.Quotas[0];
+Console.WriteLine($"{quota.Model}: {quota.ModelLimit.RequestLimit} requests / {quota.ModelLimit.RequestLimitPeriod}s");
+```
+
+- Every filter of `ModelLimitsQuery` is optional and is not sent when it is left unset: `Name` (fuzzy), `Model` (exact) and the paging, `PageSize` defaults to 20. A page beyond the last one is an empty page, not an error.
+- A `RequestLimit` of 5 with a `RequestLimitPeriod` of 1 means 5 requests per second, 60 with 60 means 60 requests per minute (QPM). A null `UsageLimit` means no usage limit, `UsageLimitField` (e.g. `total_tokens`) tells what is limited, `UsageLimitPeriod` is its period in seconds (TPM).
+- The asynchronous models carry `AsyncUserQueueLimit` and `AsyncUserConcurrencyLimit` for their task queues.
+- A rejected parameter (e.g. `PageNo = 0`) throws a `DashScopeException` although the service answers with status 200, the detail is in `DashScopeException.Error`.
+
+Update the workspace level limits (QPM/TPM) with `UpdateModelLimitsAsync` (`POST /api/v1/models/limits`), 1 to 200 models per call. An overlay (the default) only changes the given members, a deletion clears every workspace level limit of the model:
+
+```csharp
+// set QPM=60 and TPM=100000 in one overlay
+await client.UpdateModelLimitsAsync(
+    [new DashScopeUpdateModelLimit("qwen-plus", RequestLimit: 60, UsageLimit: 100000)]);
+
+// remove the workspace level limits of a model again
+await client.UpdateModelLimitsAsync([new DashScopeUpdateModelLimit("qwen-plus", "DELETE")]);
+```
+
+- A member left null is not changed by an overlay, every member has to be left unset for a deletion.
+- The service rejects a usage limit for a model without a request limit, set both in one overlay or delete the limits first, see the [TPM exemption section](https://docs.bailian.console.aliyun.com/zh/model-studio/update-model-rate-limits) of the documentation. The workspace limits of a model may not exceed its account level limit in total.
+- A rejected update throws a `DashScopeException` although the service answers with status 200, the detail is in `DashScopeException.Error`.
+
+What the live API answered when tested:
+
+- Both endpoints are served on the shared domain although the documentation only lists the workspace domain. The workspace is the one the API key belongs to: neither the workspace domain (`DashScopeOptions.WorkspaceId`) nor the `X-DashScope-WorkSpace` header switches it for these endpoints, use a key that was created in the workspace to read or update its limits.
+- An update with a key of the default workspace is rejected with status 200 and `Invalid request parameter: workspaceId` (code `10110400`) currently, a key of a sub workspace is accepted.
+- After an overlay the list answers the new limits in `WorkspaceLimit`, the service fills `UsageLimitField` in (`total_tokens`). A usage limit without a request limit is rejected with status 200, code `10110400` and a `Current operation is denied: Cannot set TPM without QPM ...` message, not the `InvalidParameter` code of the failure example in the documentation.
+- Every rejection is wired as a `DashScopeException`, the fixtures document both.
+
+See [Snapshot Files](./test/Cnblogs.DashScope.Tests.Shared/Utils/Snapshots.cs) for API parameter examples.
+
+Review [Tests](./test) for comprehensive usage examples.
+
+## Model Permissions
+
+Query the model authorizations of the workspace with `ListModelPermissionsAsync` (`GET /api/v1/models/permissions`). The default scope lists every model the workspace may authorize, `AuthorizationScope = "AUTHORIZED"` only the ones it is authorized for:
+
+```csharp
+var page = await client.ListModelPermissionsAsync(new ModelPermissionsQuery
+{
+    AuthorizationScope = "AUTHORIZED",
+    Name = "qwen"
+});
+foreach (var permission in page.Output.Permissions)
+{
+    Console.WriteLine($"{permission.Model} ({permission.Name}): inference={permission.Permissions.Inference}");
+}
+```
+
+- Every filter of `ModelPermissionsQuery` is optional and is not sent when it is left unset: `Name` (fuzzy, matches the model names and ids), `Model` (exact), `AuthorizationScope` (`AUTHORIZABLE` by default) and `Action` (`INFERENCE` by default, only used with the authorized scope). The paging defaults to page 1 of 20 models, `PageSize` is at most 200.
+- `Permissions.Inference` is `true` for an authorized model. `FineTune` and `Deploy` are `true` when the workspace is authorized to fine tune or deploy the model, null when it is not.
+
+Update the authorizations with `UpdateModelPermissionsAsync` (`POST /api/v1/models/permissions`), up to 20 models per call. A member left null keeps the current authorization:
+
+```csharp
+// authorize qwen-plus for inference and fine tuning
+await client.UpdateModelPermissionsAsync(
+    [new DashScopeUpdateModelPermission("qwen-plus", Inference: true, FineTune: true)]);
+
+// revoke the inference authorization again
+await client.UpdateModelPermissionsAsync([new DashScopeUpdateModelPermission("qwen-plus", Inference: false)]);
+
+// one click authorization: every inference model of the workspace, including the ones added later
+await client.UpdateModelPermissionsAsync(accessAllEntities: "OPEN");
+```
+
+- `accessAllEntities` is the one click authorization switch: `OPEN` authorizes every inference model (including the ones added later), `CLOSE` turns it off and clears every inference authorization of the workspace, `KEEP` (the default) keeps the per model behavior. While it is on, the per model `Inference` changes are accepted but have no effect, turn it off first.
+- `FineTune` is sent as `finetune` while the list answers it as `fine_tune`, the SDK maps both.
+- A rejected update (an unknown model, empty parameters) throws a `DashScopeException` although the service answers with status 200, the detail is in `DashScopeException.Error`. A series of updates within a short time is throttled with status 429 (`Throttling.RateQuota`), wait and retry.
+
+What the live API answered when tested:
+
+- Both endpoints only accept a key of a sub workspace. The default workspace of an API key is rejected with status 200 and `Invalid request parameter: workspaceId` (code `10110400`), the query too. The workspace is the one the API key belongs to: neither the workspace domain (`DashScopeOptions.WorkspaceId`) nor the `X-DashScope-WorkSpace` header switches it.
+- An unknown model is rejected with code `10110438` and `Model is not authorized for this workspace: <model>`, not the `InvalidParameter` code of the failure example in the documentation.
+- A revoked `FineTune` or `Deploy` permission is answered as `null` by the list again, as if it was never granted.
+
+See [Snapshot Files](./test/Cnblogs.DashScope.Tests.Shared/Utils/Snapshots.cs) for API parameter examples.
+
+Review [Tests](./test) for comprehensive usage examples.
+
 ## Temporary API Key
 
 Create a short-lived API key with `CreateTemporaryApiKeyAsync` (`POST /api/v1/tokens`) to call the models from an untrusted environment (browser, mobile app) without exposing the permanent key. The temporary key inherits all the permissions of the key signing the request, it cannot be revoked and stops working once it expired:

@@ -5871,6 +5871,94 @@ Console.WriteLine($"{qwen.Name} 最多输入 {qwen.ModelInfo.MaxInputTokens} 个
 
 查看 [测试](./test) 获得更多 API 使用示例。
 
+## 模型限流
+
+用 `ListModelLimitsAsync`（`GET /api/v1/models/limits`）查询模型的限流配额。每一行带有模型的账号级别限流（`ModelLimit`，账号下所有业务空间共享的总上限）和业务空间级别限流（`WorkspaceLimit`，未设置时为 null）：
+
+```csharp
+var page = await client.ListModelLimitsAsync(new ModelLimitsQuery { Model = "wan2.6-i2v-flash" });
+var quota = page.Output.Quotas[0];
+Console.WriteLine($"{quota.Model}: 每 {quota.ModelLimit.RequestLimitPeriod} 秒最多 {quota.ModelLimit.RequestLimit} 次请求");
+```
+
+- `ModelLimitsQuery` 的筛选条件都是可选的，不设置就不会发送：`Name`（模糊匹配）、`Model`（精确匹配）和分页参数，`PageSize` 默认 20。翻到最后一页之后返回空页，不会报错。
+- `RequestLimit` 为 5、`RequestLimitPeriod` 为 1 表示每秒最多 5 次请求；60 配 60 表示每分钟最多 60 次（QPM）。`UsageLimit` 为 null 表示没有用量限制，`UsageLimitField`（如 `total_tokens`）说明限制的是什么用量，`UsageLimitPeriod` 是用量周期（秒）（TPM）。
+- 异步模型带有任务队列限制：`AsyncUserQueueLimit`（最大排队数）和 `AsyncUserConcurrencyLimit`（最大并发数）。
+- 参数被拒绝时（如 `PageNo = 0`）虽然服务端返回的是 200，SDK 仍会抛出 `DashScopeException`，详情在 `DashScopeException.Error` 里。
+
+用 `UpdateModelLimitsAsync`（`POST /api/v1/models/limits`）更新业务空间级别的限流（QPM/TPM），每次调用 1~200 个模型。合并覆盖（默认）只改动传入的字段，删除会清掉模型的所有业务空间级别限流：
+
+```csharp
+// 一次覆盖同时设置 QPM=60、TPM=100000
+await client.UpdateModelLimitsAsync(
+    [new DashScopeUpdateModelLimit("qwen-plus", RequestLimit: 60, UsageLimit: 100000)]);
+
+// 删除模型的业务空间级别限流
+await client.UpdateModelLimitsAsync([new DashScopeUpdateModelLimit("qwen-plus", "DELETE")]);
+```
+
+- 覆盖时不设置的字段保持当前值不变，删除时所有限流字段必须留空。
+- 服务端会拒绝给没有请求限流的模型单独设置用量限制，请一次覆盖同时设置两者，或者先删除限流，参见文档的 [TPM 豁免场景](https://docs.bailian.console.aliyun.com/zh/model-studio/update-model-rate-limits)。模型的业务空间限流总和不能超过它的账号级别上限。
+- 更新被拒绝时虽然服务端返回的是 200，SDK 仍会抛出 `DashScopeException`，详情在 `DashScopeException.Error` 里。
+
+真机验证结果：
+
+- 虽然文档只列了 workspace 域名，但两个接口在共享域名上同样可用。业务空间由 API Key 决定：workspace 域名（`DashScopeOptions.WorkspaceId`）和 `X-DashScope-WorkSpace` 请求头都不会让这两个接口切换业务空间，要读写哪个业务空间的限流，就使用在该业务空间里创建的 API Key。
+- 目前用默认业务空间的 API Key 更新会被拒绝，服务端返回 200 和 `Invalid request parameter: workspaceId`（code `10110400`）；子业务空间的 API Key 可以正常更新。
+- 覆盖之后再查询，新的限流会出现在 `WorkspaceLimit` 里，`UsageLimitField` 由服务端补全（`total_tokens`）。只设置用量限制而不设置请求限制也会被拒绝：返回 200、code `10110400`，消息为 `Current operation is denied: Cannot set TPM without QPM ...`，和文档失败示例里的 `InvalidParameter` 不一致。
+- 两种拒绝都已按 `DashScopeException` 处理，夹具里都有记录。
+
+查看 [快照文件](./test/Cnblogs.DashScope.Tests.Shared/Utils/Snapshots.cs) 获得 API 调用参数示例.
+
+查看 [测试](./test) 获得更多 API 使用示例。
+
+## 模型授权
+
+用 `ListModelPermissionsAsync`（`GET /api/v1/models/permissions`）查询业务空间的模型授权。默认范围列出业务空间可授权的全部模型，`AuthorizationScope = "AUTHORIZED"` 只列出已授权的：
+
+```csharp
+var page = await client.ListModelPermissionsAsync(new ModelPermissionsQuery
+{
+    AuthorizationScope = "AUTHORIZED",
+    Name = "qwen"
+});
+foreach (var permission in page.Output.Permissions)
+{
+    Console.WriteLine($"{permission.Model} ({permission.Name}): inference={permission.Permissions.Inference}");
+}
+```
+
+- `ModelPermissionsQuery` 的筛选条件都是可选的，不设置就不会发送：`Name`（模糊匹配模型名称和 ID）、`Model`（精确匹配）、`AuthorizationScope`（默认 `AUTHORIZABLE`）和 `Action`（默认 `INFERENCE`，只在已授权范围下生效）。分页默认第 1 页、每页 20 个，`PageSize` 最大 200。
+- 已授权的模型 `Permissions.Inference` 为 `true`。业务空间被授权微调或部署该模型时，`FineTune`、`Deploy` 为 `true`，否则为 null。
+
+用 `UpdateModelPermissionsAsync`（`POST /api/v1/models/permissions`）更新授权，每次调用最多 20 个模型。不设置的字段保持当前授权不变：
+
+```csharp
+// 授权 qwen-plus 的推理和微调
+await client.UpdateModelPermissionsAsync(
+    [new DashScopeUpdateModelPermission("qwen-plus", Inference: true, FineTune: true)]);
+
+// 再取消推理授权
+await client.UpdateModelPermissionsAsync([new DashScopeUpdateModelPermission("qwen-plus", Inference: false)]);
+
+// 一键授权：业务空间的全部推理模型，包括之后新增的
+await client.UpdateModelPermissionsAsync(accessAllEntities: "OPEN");
+```
+
+- `accessAllEntities` 是一键授权开关：`OPEN` 授权全部推理模型（包括之后新增的），`CLOSE` 关闭开关并清空业务空间的所有推理授权，`KEEP`（默认）保持逐模型授权的行为。开关打开期间，逐模型的 `Inference` 修改会被接受但不生效，需要先关闭。
+- `FineTune` 发送时写作 `finetune`，查询结果里则是 `fine_tune`，SDK 已映射好两边的名字。
+- 更新被拒绝时（未知模型、参数为空）虽然服务端返回的是 200，SDK 仍会抛出 `DashScopeException`，详情在 `DashScopeException.Error` 里。短时间内连续更新会被限流，返回 429（`Throttling.RateQuota`），稍后重试即可。
+
+真机验证结果：
+
+- 两个接口都只接受子业务空间的 API Key。默认业务空间的 Key 会被拒绝，返回 200 和 `Invalid request parameter: workspaceId`（code `10110400`），查询也一样。业务空间由 API Key 决定：workspace 域名（`DashScopeOptions.WorkspaceId`）和 `X-DashScope-WorkSpace` 请求头都不会切换业务空间。
+- 未知模型被拒绝时 code 是 `10110438`，消息为 `Model is not authorized for this workspace: <模型>`，和文档失败示例里的 `InvalidParameter` 不一致。
+- 取消 `FineTune` 或 `Deploy` 授权后，查询结果里的该权限回到 `null`，和从未授予时一样。
+
+查看 [快照文件](./test/Cnblogs.DashScope.Tests.Shared/Utils/Snapshots.cs) 获得 API 调用参数示例。
+
+查看 [测试](./test) 获得更多 API 使用示例。
+
 ## 临时 API Key
 
 用 `CreateTemporaryApiKeyAsync`（`POST /api/v1/tokens`）生成短期的临时 API Key，在浏览器、移动 App 等不可信环境中调用模型服务，避免永久 API Key 泄露。临时 Key 继承签发它的 API Key 的全部权限，不能提前删除或吊销，到期后自动失效：

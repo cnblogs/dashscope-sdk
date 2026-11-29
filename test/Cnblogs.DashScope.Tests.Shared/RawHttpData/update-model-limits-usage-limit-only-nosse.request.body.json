@@ -1,0 +1,1 @@
+{"models":[{"model":"qwen-plus","operation_type":"OVERLAY","usage_limit":100000,"usage_limit_period":60}]}

@@ -969,6 +969,143 @@ public interface IDashScopeClient
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// List the rate limit quotas of the models via <c>GET /api/v1/models/limits</c>, one page per
+    /// call. Every row carries the account level limit of the model (<c>model_limit</c>, the upper
+    /// bound shared by every workspace of the account) and its workspace level limit
+    /// (<c>workspace_limit</c>, null when none was set), see
+    /// https://docs.bailian.console.aliyun.com/zh/model-studio/list-quotas.
+    /// </summary>
+    /// <remarks>
+    /// The quotas are the ones of the workspace the API key belongs to. Neither the workspace
+    /// domain (<see cref="DashScopeOptions.WorkspaceId"/>) nor the <c>X-DashScope-WorkSpace</c>
+    /// header switches the workspace for this API, use a key that was created in the workspace
+    /// to read its quotas.
+    /// </remarks>
+    /// <param name="query">The filters and the page to return, every member is optional. When it is
+    /// null the first page of 20 quotas is returned.</param>
+    /// <param name="cancellationToken">The <see cref="CancellationToken"/> to use.</param>
+    /// <returns>The page: the total number of matching models, the page index and the quotas.</returns>
+    /// <exception cref="DashScopeException">Throws when the request fails, e.g. a paging parameter
+    /// is rejected. The service answers with status 200 and <c>success</c> false in that case, the
+    /// detail is in <see cref="DashScopeException.Error"/>.</exception>
+    /// <example>
+    /// <code>
+    /// var page = await client.ListModelLimitsAsync(new ModelLimitsQuery { Model = "qwen-plus" });
+    /// var quota = page.Output.Quotas[0];
+    /// </code>
+    /// </example>
+    Task<DashScopeModelLimitList> ListModelLimitsAsync(
+        ModelLimitsQuery? query = null,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Update the workspace level rate limits (QPM/TPM) of the models via
+    /// <c>POST /api/v1/models/limits</c>, up to 200 models per call, see
+    /// https://docs.bailian.console.aliyun.com/zh/model-studio/update-model-rate-limits.
+    /// The workspace limits of every model may not exceed its account level limit
+    /// (<see cref="DashScopeModelQuota.ModelLimit"/>) in total.
+    /// </summary>
+    /// <remarks>
+    /// An overlay (the default operation) only changes the given members, the others keep their
+    /// current values; setting a usage limit for a model without a request limit is rejected, set
+    /// both in one overlay or delete the limits first. A deletion clears every workspace level
+    /// limit of the model and requires every limit member of the item to be unset. The limits of
+    /// the workspace the API key belongs to are updated, neither the workspace domain
+    /// (<see cref="DashScopeOptions.WorkspaceId"/>) nor the <c>X-DashScope-WorkSpace</c> header
+    /// switches the workspace for this API, use a key that was created in the workspace to
+    /// update. An update with a key of the default workspace is rejected currently, the service
+    /// answers 200 and <c>Invalid request parameter: workspaceId</c> for it.
+    /// </remarks>
+    /// <param name="limits">The per model updates, 1 to 200 items.</param>
+    /// <param name="cancellationToken">The <see cref="CancellationToken"/> to use.</param>
+    /// <returns>The request id, query <see cref="ListModelLimitsAsync"/> for the new limits.</returns>
+    /// <exception cref="DashScopeException">Throws when the request fails, e.g. a limit exceeds
+    /// the account level one. The service answers with status 200 and <c>success</c> false in that
+    /// case, the detail is in <see cref="DashScopeException.Error"/>.</exception>
+    /// <example>
+    /// <code>
+    /// await client.UpdateModelLimitsAsync(
+    ///     [new DashScopeUpdateModelLimit("qwen-plus", RequestLimit: 60, UsageLimit: 100000)]);
+    /// var limits = await client.ListModelLimitsAsync(new ModelLimitsQuery { Model = "qwen-plus" });
+    /// </code>
+    /// </example>
+    Task<DashScopeModelLimitsUpdateResult> UpdateModelLimitsAsync(
+        IReadOnlyList<DashScopeUpdateModelLimit> limits,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// List the model authorizations of the workspace via <c>GET /api/v1/models/permissions</c>,
+    /// one page per call, see
+    /// https://docs.bailian.console.aliyun.com/zh/model-studio/list-model-permissions.
+    /// </summary>
+    /// <remarks>
+    /// The workspace is the one the API key belongs to, and it has to be a sub workspace: the
+    /// default workspace of an API key is rejected (status 200 and
+    /// <c>Invalid request parameter: workspaceId</c>). Neither the workspace domain
+    /// (<see cref="DashScopeOptions.WorkspaceId"/>) nor the <c>X-DashScope-WorkSpace</c> header
+    /// switches the workspace for this API.
+    /// </remarks>
+    /// <param name="query">The filters and the page to return, every member is optional. When it
+    /// is null the first page of 20 authorizable models is returned.</param>
+    /// <param name="cancellationToken">The <see cref="CancellationToken"/> to use.</param>
+    /// <returns>The page: the total number of matching models, the page index and the authorizations.</returns>
+    /// <exception cref="DashScopeException">Throws when the request fails, e.g. a filter value is
+    /// rejected or the API key belongs to the default workspace. The service answers with status
+    /// 200 and <c>success</c> false in that case, the detail is in
+    /// <see cref="DashScopeException.Error"/>.</exception>
+    /// <example>
+    /// <code>
+    /// var page = await client.ListModelPermissionsAsync(
+    ///     new ModelPermissionsQuery { AuthorizationScope = "AUTHORIZED" });
+    /// var authorized = page.Output.Permissions.Select(p => p.Model);
+    /// </code>
+    /// </example>
+    Task<DashScopeModelPermissionList> ListModelPermissionsAsync(
+        ModelPermissionsQuery? query = null,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Update the model authorizations (inference / fine tuning / deployment) of the workspace
+    /// via <c>POST /api/v1/models/permissions</c>, see
+    /// https://docs.bailian.console.aliyun.com/zh/model-studio/update-model-permissions.
+    /// </summary>
+    /// <remarks>
+    /// Per model (the default): up to 20 <paramref name="models"/> items, a member left null
+    /// keeps the current authorization. One click: <paramref name="accessAllEntities"/> set to
+    /// <c>OPEN</c> authorizes the workspace for every inference model (including the ones added
+    /// later), <c>CLOSE</c> turns it off and clears every inference authorization of the
+    /// workspace, <c>KEEP</c> keeps the per model behavior. While the one click authorization
+    /// is on, the per model <see cref="DashScopeUpdateModelPermission.Inference"/> changes are
+    /// accepted but have no effect, turn it off first. The workspace is the one the API key
+    /// belongs to and has to be a sub workspace, like <see cref="ListModelPermissionsAsync"/>.
+    /// </remarks>
+    /// <param name="models">The per model updates, 1 to 20 items. Required unless
+    /// <paramref name="accessAllEntities"/> is <c>OPEN</c> or <c>CLOSE</c>.</param>
+    /// <param name="accessAllEntities">The one click authorization switch: <c>OPEN</c>,
+    /// <c>CLOSE</c> or <c>KEEP</c>. Not sent when it is null.</param>
+    /// <param name="cancellationToken">The <see cref="CancellationToken"/> to use.</param>
+    /// <returns>The request id, query <see cref="ListModelPermissionsAsync"/> for the new authorizations.</returns>
+    /// <exception cref="DashScopeException">Throws when the request fails, e.g. a model is
+    /// unknown or both parameters are empty. The service answers with status 200 and
+    /// <c>success</c> false in that case, the detail is in <see cref="DashScopeException.Error"/>.
+    /// The route is rate limited as well, a series of updates within a short time is answered
+    /// with status 429 (<c>Throttling.RateQuota</c>), wait and retry.</exception>
+    /// <example>
+    /// <code>
+    /// // authorize qwen-plus for inference and fine tuning
+    /// await client.UpdateModelPermissionsAsync(
+    ///     [new DashScopeUpdateModelPermission("qwen-plus", Inference: true, FineTune: true)]);
+    ///
+    /// // turn the one click authorization on
+    /// await client.UpdateModelPermissionsAsync(accessAllEntities: "OPEN");
+    /// </code>
+    /// </example>
+    Task<DashScopeModelPermissionsUpdateResult> UpdateModelPermissionsAsync(
+        IReadOnlyList<DashScopeUpdateModelPermission>? models = null,
+        string? accessAllEntities = null,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Create a HappyOyster world via <c>POST /api/v2/apps/happyoyster-1.0-{mode}/openapi/v1/worlds</c>,
     /// see https://docs.bailian.console.aliyun.com/zh/model-studio/happyoyster-overview.
     /// HappyOyster is the interactive world model of Bailian: a prompt and a first frame make a
