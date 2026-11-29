@@ -1,0 +1,24 @@
+{
+  "model": "qwen-image-2.0",
+  "training_type": "efficient_sft",
+  "training_file_ids": [
+    "7ed05ae9-fd84-40bb-9e8f-a62bf8a5d09e"
+  ],
+  "validation_file_ids": [
+    "7a0e86ae-a534-48a3-b7e0-4235d52ca54e"
+  ],
+  "hyper_parameters": {
+    "n_epochs": 2,
+    "eval_epochs": 1,
+    "batch_size": 8,
+    "learning_rate": 5E-05,
+    "generation_type": "t2i",
+    "max_pixels": "1k",
+    "val_img_size": "1k",
+    "gradient_clip": 0.5,
+    "weight_decay": 0.02,
+    "lora_rank": 32,
+    "save_total_limit": 10
+  },
+  "job_name": "sdk-image-lora"
+}

@@ -5980,19 +5980,22 @@ var job = await client.CreateFineTuneJobAsync(new DashScopeCreateFineTuneJobRequ
 ```
 
 - `TrainingDatasets` 的每一项要么是已上传的文件（`DataSourceType = "file_id"` 加 `FileId`），要么是 OSS Bucket 的路径（`DataSourceType = "oss_mount"` 加 `MountStorage`：地域、Bucket 和文件路径）。`ValidationDatasets` 结构相同，不传时服务端会自行切分训练数据。
+- 图像生成和视频生成模型的数据集是两个 zip（训练集和验证集），通过 `TrainingFileIds` 和 `ValidationFileIds` 传入文件 id。
 - `TrainingType` 是调优方法：`cpt`、`sft`、`efficient_sft`、`dpo_full` 或 `dpo_lora`。
 - `HyperParameters` 的键取决于模型和调优方法，[文档](https://docs.bailian.console.aliyun.com/zh/model-studio/create-fine-tuning-job-api)里有列表。值会原样发送，文档里标注为字符串的参数请传字符串（如 `learning_rate`）。文本生成模型的 `n_epochs`、`batch_size` 和 `max_length` 必填，它们决定训练费用。
+- `JobName` 是任务名，`FinetunedOutputSuffix` 会出现在调优后模型的 ID 里（`qwen3-8b-sdkcnb-ft-202611291620-0c17`）。
 
 管理任务：
 
 ```csharp
-// 轮询到任务离开待开始、排队和运行状态
+// 轮询到任务离开待开始、排队、运行和取消中状态
 DashScopeFineTuneJob finished;
 do
 {
     await Task.Delay(TimeSpan.FromSeconds(30));
     finished = await client.GetFineTuneJobAsync(job.Output.JobId);
-} while (finished.Output.Status is DashScopeTaskStatus.Pending or DashScopeTaskStatus.Queuing or DashScopeTaskStatus.Running);
+} while (finished.Output.Status is DashScopeTaskStatus.Pending or DashScopeTaskStatus.Queuing
+         or DashScopeTaskStatus.Running or DashScopeTaskStatus.Canceling);
 Console.WriteLine($"调优后的模型: {finished.Output.FinetunedOutput}，消耗 Token: {finished.Output.Usage}");
 
 // 训练日志：从第 `offset + 1` 行起读取 `line` 行，最多 1000 行，默认 100 行
@@ -6007,7 +6010,8 @@ await client.CancelFineTuneJobAsync(job.Output.JobId);
 await client.DeleteFineTuneJobAsync(job.Output.JobId);
 ```
 
-- 基于数据集创建的任务，`TrainingDatasets` 和 `ValidationDatasets` 返回创建时传入的数据集，`TrainingFileIds` 是旧版字段，对这类任务为空。任务成功后 `FinetunedOutput` 是调优后模型的 ID，`Usage` 是消耗的 Token 数。
+- 任务创建时是 `Pending`，几秒后变为 `Running`，最终为 `Succeeded`、`Failed` 或 `Canceled`，取消会经过 `Canceling`。任务成功后 `FinetunedOutput` 是调优后模型的 ID，`Usage` 是消耗的 Token 数。
+- 服务端按创建时传入的数据集回显：基于数据集的任务放在 `TrainingDatasets` 和 `ValidationDatasets`，基于图像的任务放在 `TrainingFileIds` 和 `ValidationFileIds`，每个数据集项带有 `declaredMountSource` false。
 - `CancelFineTuneJobAsync` 和 `DeleteFineTuneJobAsync` 不带请求体，操作被接受时结果的 `Output.Status` 为 `success`。
 - 训练日志在任务结束后仍可读取：一个 facechain 任务的日志在它成功八天后依然能读到。
 
@@ -6016,7 +6020,14 @@ await client.DeleteFineTuneJobAsync(job.Output.JobId);
 - 数据集文件不存在时，创建任务即被拒绝，返回 400 `InvalidParameter` 和 `Retrieve file <文件 id> failed cause File not found.`。训练不会开始，也不计费。
 - 创建路由有限流：一秒内连发的第 7 个请求被返回 429 `Throttling.RateQuota`（`Route requests rate limit exceeded, please try again later.`），响应体里没有 request id。约两分钟后同一请求正常通过。
 - 任务 id 不存在时，查询、取消和删除路由都返回 404 `NotFound`（`job <id> not found.`）。
-- 账号下有两个 facechain 任务时，列表按最新的在前返回。
+- 同一账号的任务并行运行：第一个任务运行期间创建的第二个任务几秒后也是运行状态，从未观察到排队状态。
+- 列表按最新的在前返回。运行中的任务带有一直在变的预估结束时间和已保存的 checkpoint 数；`Usage` 和最终的结束时间只在终态出现。
+- 小任务的时间几乎都花在平台开销上：数据预处理约 2.5 分钟，训练 16 秒（LoRA，8,055 Token）或 3 分钟（全参 SFT，两轮，16,860 Token），然后是模型转换。两个任务分别在创建后 34 分钟和 50 分钟成功，图像任务（24 张图、两轮、198,912 Token）用了 37 分钟。qwen3.5-flash 的全参任务（一轮、一步、5,349 Token）数据预处理之后训练了 9 分钟，同样在创建后 50 分钟成功。数据预处理完成前日志是空的。
+- 任务回显的超参里带有实际使用的学习率（qwen3-8b 的 `sft` 为 `1e-5`，`efficient_sft` 为 `3e-4`），浮点数按服务端自己的写法回显：`5E-05` 回显为 `5.0E-5`。
+- `MaxOutputCnt` 在 LoRA 任务运行期间是 2，成功后变为 1。
+- 超参的合法范围因模型而异：qwen3.5-flash-2026-02-23 拒绝 `batch_size` 为 8，返回 400 `InvalidParameter`（`Hyper parameters: batch_size need to be in range [64, 32768].`），并且比 qwen3-8b 多回显了两个默认值 `modality` 和 `reasoning_mode`；查询任务时还会多回显 `is_vl`（`false`），并且始终没有 `start_time`。该模型不支持 LoRA：`efficient_sft` 被返回 `InvalidParameter`（`unsupported model qwen3.5-flash-2026-02-23`），不会创建任务。
+- 只有运行中的任务能取消，已结束的任务返回 400 `UnsupportedOperation`。取消中的状态持续了约 3 分钟；在训练开始前取消则不消耗 Token。
+- 已取消的任务可以删除：它立刻从列表里消失、checkpoint 被清空，但一分钟后按 id 仍然能查到。
 
 查看 [快照文件](./test/Cnblogs.DashScope.Tests.Shared/Utils/Snapshots.FineTunes.cs) 获得 API 调用参数示例。
 

@@ -1,0 +1,18 @@
+{
+  "model": "qwen3-8b",
+  "training_type": "efficient_sft",
+  "training_file_ids": [],
+  "training_datasets": [
+    {
+      "data_source_type": "file_id",
+      "file_id": "e19f1c02-7571-412e-8da6-91bdf672af67"
+    }
+  ],
+  "hyper_parameters": {
+    "n_epochs": 1,
+    "batch_size": 8,
+    "max_length": 2048,
+    "lora_rank": 16
+  },
+  "job_name": "sdk-text-lora"
+}

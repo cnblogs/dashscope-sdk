@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Cnblogs.DashScope.Core;
 
 /// <summary>
@@ -14,7 +16,10 @@ namespace Cnblogs.DashScope.Core;
 /// is <c>file_id</c>.</param>
 /// <param name="MountStorage">The OSS location to mount, required when
 /// <paramref name="DataSourceType"/> is <c>oss_mount</c>.</param>
+/// <param name="DeclaredMountSource">Answered by the service only: whether the dataset was declared
+/// as a mounted source. Its wire name is camelCase unlike every other member, null in a request.</param>
 public record DashScopeFineTuneDataset(
     string DataSourceType,
     string? FileId = null,
-    DashScopeMountStorage? MountStorage = null);
+    DashScopeMountStorage? MountStorage = null,
+    [property: JsonPropertyName("declaredMountSource")] bool? DeclaredMountSource = null);

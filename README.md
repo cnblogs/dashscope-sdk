@@ -4088,19 +4088,22 @@ var job = await client.CreateFineTuneJobAsync(new DashScopeCreateFineTuneJobRequ
 ```
 
 - An item of `TrainingDatasets` is either an uploaded file (`DataSourceType = "file_id"` with `FileId`) or a path of an OSS bucket (`DataSourceType = "oss_mount"` with `MountStorage`: region, bucket and file path). `ValidationDatasets` has the same structure, the service splits the training data itself when it is left out.
+- The image and video generation models take their datasets as zips, one holding the training set and one the validation set, by their file ids in `TrainingFileIds` and `ValidationFileIds`.
 - `TrainingType` is the tuning method: `cpt`, `sft`, `efficient_sft`, `dpo_full` or `dpo_lora`.
 - The keys of `HyperParameters` depend on the model and the tuning method, the [documentation](https://docs.bailian.console.aliyun.com/zh/model-studio/create-fine-tuning-job-api) lists them. The values are sent as they are, so pass a parameter documented as a string as a string (such as `learning_rate`). For the text generation models `n_epochs`, `batch_size` and `max_length` are required, they decide the cost.
+- `JobName` names the job, `FinetunedOutputSuffix` ends up in the id of the tuned model (`qwen3-8b-sdkcnb-ft-202611291620-0c17`).
 
 Manage the job:
 
 ```csharp
-// poll until it leaves the pending, queuing and running states
+// poll until it leaves the pending, queuing, running and canceling states
 DashScopeFineTuneJob finished;
 do
 {
     await Task.Delay(TimeSpan.FromSeconds(30));
     finished = await client.GetFineTuneJobAsync(job.Output.JobId);
-} while (finished.Output.Status is DashScopeTaskStatus.Pending or DashScopeTaskStatus.Queuing or DashScopeTaskStatus.Running);
+} while (finished.Output.Status is DashScopeTaskStatus.Pending or DashScopeTaskStatus.Queuing
+         or DashScopeTaskStatus.Running or DashScopeTaskStatus.Canceling);
 Console.WriteLine($"Tuned model: {finished.Output.FinetunedOutput}, tokens consumed: {finished.Output.Usage}");
 
 // the training log: `line` lines from line `offset + 1` on, at most 1000 lines, 100 by default
@@ -4115,7 +4118,8 @@ await client.CancelFineTuneJobAsync(job.Output.JobId);
 await client.DeleteFineTuneJobAsync(job.Output.JobId);
 ```
 
-- A dataset based job answers `TrainingDatasets` and `ValidationDatasets` with the datasets it was created with, `TrainingFileIds` is a legacy member and is empty for it. `FinetunedOutput` is the id of the tuned model once the job succeeded, `Usage` the tokens it consumed.
+- A job is `Pending` when it was created, `Running` a few seconds later, and ends up `Succeeded`, `Failed` or `Canceled`; a cancel passes `Canceling`. `FinetunedOutput` is the id of the tuned model once the job succeeded, `Usage` the tokens it consumed.
+- The service answers the job with the datasets it was created with: a dataset based job carries them in `TrainingDatasets` and `ValidationDatasets`, an image based job in `TrainingFileIds` and `ValidationFileIds`, and `declaredMountSource` false on every dataset item.
 - `CancelFineTuneJobAsync` and `DeleteFineTuneJobAsync` carry no payload, `Output.Status` of the result is `success` when the operation was accepted.
 - The training log stays readable after the job finished: the log of a facechain job was still returned eight days after it succeeded.
 
@@ -4124,7 +4128,14 @@ What the live API answered when tested:
 - A dataset file that does not exist is rejected when the job is created, with status 400 `InvalidParameter` and `Retrieve file <file id> failed cause File not found.`. No training starts, nothing is billed.
 - The create route is rate limited: the seventh request of a burst within a second was answered with status 429 `Throttling.RateQuota` (`Route requests rate limit exceeded, please try again later.`), a body without a request id. About two minutes later the same request went through.
 - An unknown job id is answered with status 404 `NotFound` (`job <id> not found.`) on the get, the cancel and the delete route.
-- With two facechain jobs in the account, the list answered them newest first.
+- Jobs of an account run in parallel: a second job created while the first one ran was running itself a few seconds later, the queuing status was never seen.
+- The list answers the jobs newest first. A running job carries an estimated end time that keeps moving and the number of checkpoints it saved so far; `Usage` and the final end time only appear in the final status.
+- The platform overhead dominates a small job: about 2.5 minutes of data processing, a training of 16 seconds (LoRA, 8,055 tokens) or 3 minutes (full SFT, two epochs, 16,860 tokens), then the model transfer. The jobs succeeded 34 and 50 minutes after they were created, the image job (24 images, two epochs, 198,912 tokens) after 37 minutes. The full parameter job on qwen3.5-flash (one epoch, one step, 5,349 tokens) trained for nine minutes after its data processing and succeeded 50 minutes after it was created too. The log is empty until the data processing finished.
+- The hyper parameters of the job carry the learning rate it ran with (`1e-5` for `sft`, `3e-4` for `efficient_sft` on qwen3-8b), and a float is echoed in the service's own notation: `5.0E-5` for `5E-05`.
+- `MaxOutputCnt` answered 2 while the LoRA job ran and 1 once it succeeded.
+- The valid ranges of the hyper parameters depend on the model: qwen3.5-flash-2026-02-23 rejected a `batch_size` of 8 with status 400 `InvalidParameter` (`Hyper parameters: batch_size need to be in range [64, 32768].`), and echoed two more defaults than qwen3-8b, `modality` and `reasoning_mode`; its lookups add `is_vl` (`false`) and never answer a start time. The model takes no LoRA: `efficient_sft` was rejected with `InvalidParameter` (`unsupported model qwen3.5-flash-2026-02-23`), no job was created.
+- Only a running job can be cancelled, a finished one is rejected with status 400 `UnsupportedOperation`. The job stayed in the canceling status for about three minutes; cancelled before its training started it consumed no tokens.
+- A cancelled job can be deleted: it left the list at once and its checkpoints were gone, but its lookup by id kept answering it a minute later.
 
 See [Snapshot Files](./test/Cnblogs.DashScope.Tests.Shared/Utils/Snapshots.FineTunes.cs) for API parameter examples.
 

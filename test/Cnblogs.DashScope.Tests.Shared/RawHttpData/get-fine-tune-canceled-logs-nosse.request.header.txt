@@ -1,0 +1,2 @@
+GET https://dashscope.aliyuncs.com/api/v1/fine-tunes/ft-202611291700-cac5/logs
+Authorization: Bearer <redacted>

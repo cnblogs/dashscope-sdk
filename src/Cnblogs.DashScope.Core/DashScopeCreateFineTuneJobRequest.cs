@@ -20,6 +20,13 @@ public class DashScopeCreateFineTuneJobRequest
     public List<string> TrainingFileIds { get; set; } = new();
 
     /// <summary>
+    /// The validation files of the image and video generation models, the same kind of items
+    /// as <see cref="TrainingFileIds"/>. The models split the training files themselves when it
+    /// is null. Not sent when it is null.
+    /// </summary>
+    public List<string>? ValidationFileIds { get; set; }
+
+    /// <summary>
     /// The training datasets of the text generation and speech synthesis models. Not sent when
     /// it is null.
     /// </summary>
