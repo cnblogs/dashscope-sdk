@@ -1,0 +1,11 @@
+HTTP/1.1 403 Forbidden
+Vary: Accept-Encoding
+Date: Sun, 29 Nov 2026 03:30:54 GMT
+Server: istio-envoy
+X-Request-ID: fa5744c5-73aa-9059-a622-00f54da2b2a2
+req-cost-time: 55
+req-arrive-time: 1795923054752
+resp-start-time: 1795923054807
+x-envoy-upstream-service-time: 55
+Transfer-Encoding: chunked
+Content-Type: application/json

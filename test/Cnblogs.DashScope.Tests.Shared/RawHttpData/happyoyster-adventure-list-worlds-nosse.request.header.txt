@@ -1,0 +1,2 @@
+GET https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v2/apps/happyoyster-1.0-adventure/openapi/v1/worlds?page=1&pageSize=20&status=ready
+Authorization: Bearer <redacted>

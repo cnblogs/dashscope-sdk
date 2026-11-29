@@ -1,0 +1,2 @@
+GET https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v2/apps/happyoyster-1.0-adventure/openapi/v1/worlds/build-status?encryptedWorldId=invalid-world-id
+Authorization: Bearer <redacted>

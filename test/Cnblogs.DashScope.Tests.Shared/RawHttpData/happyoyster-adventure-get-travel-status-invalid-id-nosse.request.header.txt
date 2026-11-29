@@ -1,0 +1,2 @@
+GET https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v2/apps/happyoyster-1.0-adventure/openapi/v1/travels/status?encryptedTravelId=invalid-travel-id
+Authorization: Bearer <redacted>

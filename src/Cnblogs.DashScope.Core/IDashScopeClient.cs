@@ -967,4 +967,228 @@ public interface IDashScopeClient
     Task<DashScopeTemporaryApiKey> CreateTemporaryApiKeyAsync(
         int? expireInSeconds = null,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Create a HappyOyster world via <c>POST /api/v2/apps/happyoyster-1.0-{mode}/openapi/v1/worlds</c>,
+    /// see https://docs.bailian.console.aliyun.com/zh/model-studio/happyoyster-overview.
+    /// HappyOyster is the interactive world model of Bailian: a prompt and a first frame make a
+    /// digital world that is experienced as a real-time video stream. The HappyOyster methods
+    /// manage the worlds and the travels from a server; the real-time experience itself is up to
+    /// the client SDKs of Alibaba (Android, iOS, Web), which start a travel with a ticket from
+    /// <see cref="HappyOysterGetTravelCredentialAsync"/> and a temporary API key from
+    /// <see cref="CreateTemporaryApiKeyAsync"/>.
+    /// </summary>
+    /// <remarks>
+    /// The API is only served on the workspace domain: the client has to be created with a
+    /// <c>WorkspaceId</c>, the shared domain answers 400 UnsupportedDomain. The calls need the
+    /// main API key, a temporary API key is rejected by the gateway with 401 InvalidApiToken.
+    /// A business failure comes with status 200 and throws a <see cref="DashScopeException"/>
+    /// whose <see cref="DashScopeException.Error"/> carries the business code (400000 for an
+    /// invalid parameter, 403001 for an unknown world, 404000 for an unknown travel, ...).
+    /// </remarks>
+    /// <param name="mode">The experience mode, which decides the endpoint and the required members
+    /// of <paramref name="input"/>. Adventure is served in cn-beijing, ap-southeast-1 and
+    /// us-east-1, Directing and Acting in ap-southeast-1 and us-east-1 only.</param>
+    /// <param name="input">The definition of the world. It is built in the background by default
+    /// and is returned in the generating status, poll it with
+    /// <see cref="HappyOysterGetWorldBuildStatusAsync"/> every 3 to 5 seconds until it is ready.</param>
+    /// <param name="cancellationToken">The <see cref="CancellationToken"/> to use.</param>
+    /// <returns>The encrypted id of the new world and its build status.</returns>
+    /// <exception cref="DashScopeException">Throws when the request fails, e.g. a required member
+    /// of the input is missing (400000), the content safety or the copyright check rejected the
+    /// prompt or the image (403004 / 403005) or the mode is not enabled for the account (403007).</exception>
+    /// <example>
+    /// <code>
+    /// var client = new DashScopeClient("your-api-key", workspaceId: "your-workspace-id");
+    /// var world = await client.HappyOysterCreateWorldAsync(HappyOysterMode.Adventure, new HappyOysterCreateWorldInput
+    /// {
+    ///     Perspective = "third_person",
+    ///     Prompt = "A rider on a black snowmobile heading for snowy mountains",
+    ///     FirstFrameImage = new HappyOysterImage { Url = "https://example.com/first-frame.png" }
+    /// });
+    /// </code>
+    /// </example>
+    Task<HappyOysterResponse<HappyOysterWorldBuildStatus>> HappyOysterCreateWorldAsync(
+        HappyOysterMode mode,
+        HappyOysterCreateWorldInput input,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Get the build status of a HappyOyster world via <c>GET .../worlds/build-status</c>. Poll
+    /// it every 3 to 5 seconds until the status is ready or failed; only a ready world can be
+    /// experienced. The response carries the first frame once the world is ready.
+    /// </summary>
+    /// <param name="mode">The experience mode the world belongs to.</param>
+    /// <param name="encryptedWorldId">The encrypted id of the world.</param>
+    /// <param name="cancellationToken">The <see cref="CancellationToken"/> to use.</param>
+    /// <returns>The encrypted id of the world and its build status.</returns>
+    /// <exception cref="DashScopeException">Throws when the request fails, e.g. the id is not a
+    /// valid encrypted world id (400000).</exception>
+    Task<HappyOysterResponse<HappyOysterWorldBuildStatus>> HappyOysterGetWorldBuildStatusAsync(
+        HappyOysterMode mode,
+        string encryptedWorldId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Exchange a ready HappyOyster world for a one-time ticket via
+    /// <c>POST .../worlds/get-travel-credential</c>. Hand the ticket and a temporary API key
+    /// (<see cref="CreateTemporaryApiKeyAsync"/>) to the client, which starts the travel with
+    /// them; the server does not learn the travel this way, find it with
+    /// <see cref="HappyOysterListTravelsAsync"/>. The ticket is valid for 30 minutes and for a
+    /// single travel. The call itself does not create the travel.
+    /// </summary>
+    /// <param name="mode">The experience mode the world belongs to.</param>
+    /// <param name="encryptedWorldId">The encrypted id of the world.</param>
+    /// <param name="cancellationToken">The <see cref="CancellationToken"/> to use.</param>
+    /// <returns>The ticket, its lifetime and the id of the world.</returns>
+    /// <exception cref="DashScopeException">Throws when the request fails, e.g. the world is not
+    /// ready (403002), unknown or deleted (403001), its service tier is not enabled (403007) or
+    /// no capacity is available (403008).</exception>
+    Task<HappyOysterResponse<HappyOysterTravelCredential>> HappyOysterGetTravelCredentialAsync(
+        HappyOysterMode mode,
+        string encryptedWorldId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Get the complete definition of a HappyOyster world via <c>GET .../worlds/detail</c>, with
+    /// the parameters it was created with. Poll the build progress with
+    /// <see cref="HappyOysterGetWorldBuildStatusAsync"/> instead.
+    /// </summary>
+    /// <param name="mode">The experience mode the world belongs to.</param>
+    /// <param name="encryptedWorldId">The encrypted id of the world.</param>
+    /// <param name="cancellationToken">The <see cref="CancellationToken"/> to use.</param>
+    /// <returns>The definition of the world.</returns>
+    /// <exception cref="DashScopeException">Throws when the request fails, e.g. the id is not a
+    /// valid encrypted world id (400000) or the world does not exist (anymore) (403001).</exception>
+    Task<HappyOysterResponse<HappyOysterWorldDetail>> HappyOysterGetWorldDetailAsync(
+        HappyOysterMode mode,
+        string encryptedWorldId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// List the HappyOyster worlds of the account via <c>GET .../worlds</c>, one page per call,
+    /// filtered by the build status when it is given. The items are lightweight snapshots without
+    /// the images, the prompt and the script, see <see cref="HappyOysterGetWorldDetailAsync"/>.
+    /// </summary>
+    /// <param name="mode">The experience mode to list the worlds of.</param>
+    /// <param name="page">The page, counted from 1. Null or a value below 1 means the first page.</param>
+    /// <param name="pageSize">The page size, 20 by default and at most 100, the service clamps the value.</param>
+    /// <param name="status">The build status to filter by: generating, ready or failed. An unknown
+    /// value is ignored, null lists every status.</param>
+    /// <param name="cancellationToken">The <see cref="CancellationToken"/> to use.</param>
+    /// <returns>The page and the total number of worlds.</returns>
+    /// <exception cref="DashScopeException">Throws when the request fails.</exception>
+    Task<HappyOysterResponse<HappyOysterWorldList>> HappyOysterListWorldsAsync(
+        HappyOysterMode mode,
+        int? page = null,
+        int? pageSize = null,
+        string? status = null,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Delete a HappyOyster world via <c>POST .../worlds/delete</c>. Deleting a world that does
+    /// not exist (anymore) is not an error, the response reports it with a false
+    /// <see cref="HappyOysterWorldDeletion.Deleted"/>.
+    /// </summary>
+    /// <param name="mode">The experience mode the world belongs to.</param>
+    /// <param name="encryptedWorldId">The encrypted id of the world.</param>
+    /// <param name="cancellationToken">The <see cref="CancellationToken"/> to use.</param>
+    /// <returns>The id of the world and whether it was deleted.</returns>
+    /// <exception cref="DashScopeException">Throws when the request fails, e.g. the id is not a
+    /// valid encrypted world id (400000).</exception>
+    Task<HappyOysterResponse<HappyOysterWorldDeletion>> HappyOysterDeleteWorldAsync(
+        HappyOysterMode mode,
+        string encryptedWorldId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Get the status of a HappyOyster travel via <c>GET .../travels/status</c>: its lifecycle
+    /// status, the pushing status of the server side stream, the text instructions sent so far
+    /// and the chapters. The travel of an Adventure world also carries the actions its character
+    /// and its scene offer. Poll it every 2 to 5 seconds.
+    /// </summary>
+    /// <param name="mode">The experience mode the travel belongs to.</param>
+    /// <param name="encryptedTravelId">The encrypted id of the travel.</param>
+    /// <param name="clientStreamStatus">The playing status a client reports along with the query:
+    /// DISCONNECTED, CONNECTING, CONNECTED, PLAYING, BUFFERING, PAUSED or RECONNECTING, case
+    /// insensitive; an unknown value is ignored. It is not the server side pause. Null reports
+    /// nothing.</param>
+    /// <param name="clientStreamStatusTimeMs">The time the playing status changed, in milliseconds
+    /// since the epoch. It belongs to <paramref name="clientStreamStatus"/>.</param>
+    /// <param name="cancellationToken">The <see cref="CancellationToken"/> to use.</param>
+    /// <returns>The status of the travel and the data that comes with it.</returns>
+    /// <exception cref="DashScopeException">Throws when the request fails, e.g. the id is not a
+    /// valid encrypted travel id (400000).</exception>
+    Task<HappyOysterResponse<HappyOysterTravelStatus>> HappyOysterGetTravelStatusAsync(
+        HappyOysterMode mode,
+        string encryptedTravelId,
+        string? clientStreamStatus = null,
+        long? clientStreamStatusTimeMs = null,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// End a HappyOyster travel via <c>POST .../travels/end</c>. A normal end completes the
+    /// travel and its videos get composed, poll them with
+    /// <see cref="HappyOysterGetTravelArtifactsAsync"/>. Ending a travel that already ended
+    /// returns its final state again.
+    /// </summary>
+    /// <param name="mode">The experience mode the travel belongs to.</param>
+    /// <param name="encryptedTravelId">The encrypted id of the travel.</param>
+    /// <param name="failCode">The reason of a failed end. The only supported value is
+    /// TRAVEL_NO_STREAM_AUTO_END, for a travel that did not start pushing within the
+    /// noStreamAutoEndTimeoutSec of the enter call: the travel fails and no video is produced.
+    /// Null ends the travel normally.</param>
+    /// <param name="userAgent">The version of the SDK or the client, for the statistics of the
+    /// service. It takes precedence over the HTTP User-Agent. Null sends none.</param>
+    /// <param name="cancellationToken">The <see cref="CancellationToken"/> to use.</param>
+    /// <returns>The final status of the travel, its end time and the duration of its video.</returns>
+    /// <exception cref="DashScopeException">Throws when the request fails, e.g. the id is not a
+    /// valid encrypted travel id (400000).</exception>
+    Task<HappyOysterResponse<HappyOysterTravelEndResult>> HappyOysterEndTravelAsync(
+        HappyOysterMode mode,
+        string encryptedTravelId,
+        string? failCode = null,
+        string? userAgent = null,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// List the HappyOyster travels of the account via <c>GET .../travels</c>, one page per
+    /// call, filtered by the lifecycle status and by the world when they are given.
+    /// </summary>
+    /// <param name="mode">The experience mode to list the travels of.</param>
+    /// <param name="page">The page, counted from 1. Null or a value below 1 means the first page.</param>
+    /// <param name="pageSize">The page size, 20 by default and at most 100, the service clamps the value.</param>
+    /// <param name="status">The lifecycle status to filter by: init, pending, running, paused,
+    /// failed or completed. An unknown value is ignored, null lists every status.</param>
+    /// <param name="encryptedWorldId">Only the travels of this world when it is given. A world of
+    /// another account or mode is rejected (403001).</param>
+    /// <param name="cancellationToken">The <see cref="CancellationToken"/> to use.</param>
+    /// <returns>The page and the total number of travels.</returns>
+    /// <exception cref="DashScopeException">Throws when the request fails.</exception>
+    Task<HappyOysterResponse<HappyOysterTravelList>> HappyOysterListTravelsAsync(
+        HappyOysterMode mode,
+        int? page = null,
+        int? pageSize = null,
+        string? status = null,
+        string? encryptedWorldId = null,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Get the videos of a completed HappyOyster travel via <c>GET .../travels/artifacts</c>: the
+    /// raw recording and three composed variants, of which
+    /// <see cref="HappyOysterArtifactVideos.WithInstructionAndWatermark"/> is the one recommended
+    /// for delivery. The composition may still run after the travel completed, poll until
+    /// <see cref="HappyOysterTravelArtifacts.ComposeStatus"/> is ready.
+    /// </summary>
+    /// <param name="mode">The experience mode the travel belongs to.</param>
+    /// <param name="encryptedTravelId">The encrypted id of the travel.</param>
+    /// <param name="cancellationToken">The <see cref="CancellationToken"/> to use.</param>
+    /// <returns>The status of the composition and the four variants of the video.</returns>
+    /// <exception cref="DashScopeException">Throws when the request fails, e.g. the id is not a
+    /// valid encrypted travel id (400000), or the travel does not exist, is still running or
+    /// failed (404000).</exception>
+    Task<HappyOysterResponse<HappyOysterTravelArtifacts>> HappyOysterGetTravelArtifactsAsync(
+        HappyOysterMode mode,
+        string encryptedTravelId,
+        CancellationToken cancellationToken = default);
 }
