@@ -8,8 +8,8 @@ public static partial class Snapshots
     {
         private const string CostMessage = "任务提交成功。此任务训练费用不支持预估，请阅读文档谨慎评估。";
         private const string TextLoRaJobId = "ft-202611291620-3f11";
-        private static readonly DateTime TextLoRaCreated = new(2026, 11, 29, 16, 20, 57);
         private const string TextCancelJobId = "ft-202611291700-cac5";
+        private static readonly DateTime TextLoRaCreated = new(2026, 11, 29, 16, 20, 57);
         private static readonly DateTime TextCancelCreated = new(2026, 11, 29, 17, 0, 11);
 
         // The first page with a page size of one: the account holds the two facechain portrait
