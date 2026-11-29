@@ -1,0 +1,1 @@
+{"request_id":"b0658480-aea9-9d61-b39e-5fb3d9896891","output":[{"create_time":"2026-11-29T16:39:38","full_name":"ft-202611291620-0c17:checkpoint-12","job_id":"ft-202611291620-0c17","checkpoint_id":"ft-202611291620-0c17:checkpoint-12","checkpoint":"checkpoint-12","status":"PENDING","expire_time":"2026-12-14T16:39:38","step":12,"output_model_deleted":false}]}

@@ -108,6 +108,8 @@ pwsh scripts/Update-Snapshots.ps1 -ApiKey <sub workspace key> -RedactAuth -Case 
 
 The update route of the permissions is rate limited (a burst of updates was once answered with 429 `Throttling.RateQuota`, a retry 20 seconds later succeeded), leave a few seconds between the three groups and re-run a case that answered 429. Until the last group ran, the sub workspace has no inference authorization left, so finish the flow.
 
+The checkpoint cases (`list-fine-tune-checkpoints*`, `get-fine-tune-*-checkpoints*`, `export-fine-tune-checkpoint*`, the `*validation-results*` and `*validation-details*` cases) cost nothing to replay, with one exception: every replay of `export-fine-tune-checkpoint-nosse` publishes the checkpoint again. The model name of its request line has been taken since the capture, so the replay is rejected (status 200, `Conflict`) and the accepted export of the fixture cannot be reproduced under the same name. The checkpoint cases of the text jobs need the dataset file of the account in its file store (see the fine-tune cases), the validation cases the two image sample zips; the request lines name the jobs `ft-202611211737-8a9a`, `ft-202611291620-0c17`, `ft-202611291620-3f11`, `ft-202611291639-892f` and `ft-202611291803-8ffb`, which the account has to hold. The states of a checkpoint (pending, processing, succeeded) were captured at their moments: replaying a lookup answers the current state of the checkpoint, not the one the fixture holds.
+
 `update-model-limits-default-workspace-nosse`, `list-model-permissions-default-workspace-nosse` and the other `list-model-limits-*` lookups replay with the plain `$env:DASHSCOPE_API_KEY`: the rejections because the default workspace is rejected, the lookups because the limits of the default workspace can be read.
 
 ## Refreshing socket snapshots
@@ -233,6 +235,8 @@ pwsh scripts/Update-Snapshots.ps1 -ApiKey <子业务空间的 Key> -RedactAuth -
 ```
 
 模型授权的更新接口有限流（连续更新遇到过一次 429 `Throttling.RateQuota`，20 秒后重试成功），三组之间隔几秒再跑，返回 429 的用例单独重跑。最后一组跑完之前，子业务空间处于没有任何推理授权的状态，请把流程跑完。
+
+Checkpoint 用例（`list-fine-tune-checkpoints*`、`get-fine-tune-*-checkpoints*`、`export-fine-tune-checkpoint*`、各 `*validation-results*` 和 `*validation-details*` 用例）重放不产生费用，只有一个例外：每次重放 `export-fine-tune-checkpoint-nosse` 都会再次发布该 checkpoint。它请求行里的模型名自抓包以来已被占用，所以重放会被拒绝（200 `Conflict`），夹具里那次被接受的导出无法用同一个名字复现。文本任务的 checkpoint 用例需要账号文件存储里的数据集文件（见调优用例），验证类用例需要两个图像样例 zip；请求行里写死了任务 `ft-202611211737-8a9a`、`ft-202611291620-0c17`、`ft-202611291620-3f11`、`ft-202611291639-892f` 和 `ft-202611291803-8ffb`，账号里需要保有它们。checkpoint 的各个状态（待处理、处理中、成功）是按时刻抓的：重放查询得到的是 checkpoint 当前的状态，而不是夹具里的状态。
 
 `update-model-limits-default-workspace-nosse`、`list-model-permissions-default-workspace-nosse` 和其余 `list-model-limits-*` 查询用普通的 `$env:DASHSCOPE_API_KEY` 回放：拒绝用例正是因为默认业务空间被拒绝，查询用例则是因为默认业务空间的限流可以读取。
 

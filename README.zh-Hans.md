@@ -334,6 +334,7 @@ var completion = await client.GetTextCompletionAsync(new ModelRequest<TextGenera
 - [全模态翻译（Qwen-MT-Uni）](#全模态翻译qwen-mt-uni) - qwen-mt-uni，翻译文本、文档、图片和音频
 - [决策模型（System One）](#决策模型system-one) - decision-model，一次前向计算完成分类、是否判断和评分，不生成文本
 - [模型列表](#模型列表) - 查询百炼的模型：能力、模态、特性、价格和 Token 上限
+- [Checkpoint](#checkpoint) - 调优任务的 checkpoint：列举、导出为可部署模型、读取图像和视频模型的验证预览
 - [模型调优](#模型调优) - 创建和管理文本、图像、视频、语音模型的调优任务：数据集、超参数、训练日志、取消和删除
 - [临时 API Key](#临时-api-key) - 短期临时的 Key，在浏览器、移动 App 等不可信环境调用模型时避免暴露永久 API Key
 - [异步任务回调（EventBridge）](#异步任务回调eventbridge) - 在 HTTP 回调 URL 上接收 `dashscope:System:AsyncTaskFinish` 事件，代替轮询任务
@@ -5913,6 +5914,47 @@ await client.UpdateModelLimitsAsync([new DashScopeUpdateModelLimit("qwen-plus", 
 查看 [快照文件](./test/Cnblogs.DashScope.Tests.Shared/Utils/Snapshots.cs) 获得 API 调用参数示例.
 
 查看 [测试](./test) 获得更多 API 使用示例。
+
+## Checkpoint
+
+Checkpoint 是调优任务训练过程中保存的模型参数快照。`ListFineTuneJobCheckpointsAsync`（`GET /api/v1/fine-tunes/{jobId}/checkpoints`）列出它们，按步数从大到小排列：
+
+```csharp
+var checkpoints = await client.ListFineTuneJobCheckpointsAsync(job.Output.JobId);
+foreach (var checkpoint in checkpoints.Output)
+{
+    Console.WriteLine($"{checkpoint.Checkpoint}: {checkpoint.Status} {checkpoint.ModelName}");
+}
+
+// 把中间的 checkpoint 发布为可部署模型，然后轮询列表直到它成功
+await client.ExportFineTuneJobCheckpointAsync(job.Output.JobId, "checkpoint-12", "my-model");
+```
+
+- 任务成功后，最终的 checkpoint 被发布为调优后的模型：它的 `ModelName` 就是任务的 `FinetunedOutput`。中间的 checkpoint 在导出前一直是待处理状态，可部署后才有 `ModelName`。
+- 导出在后台进行：checkpoint 会经过处理中状态，并立刻得到模型 ID（`{调优后模型 ID}-c{步数}`），之后才成功（抓包时用了 31 分钟）。`modelName` 只是模型在控制台里的名字，必须唯一。
+- checkpoint 在保存两周后过期（`ExpireTime`）。
+- 图像和视频生成模型在每个验证间隔用验证集验证 checkpoint。`ListFineTuneJobValidationResultsAsync` 给出生成了预览的 checkpoint，`GetFineTuneJobValidationDetailsAsync` 分页返回预览；预览的 URL 24 小时后过期。
+
+```csharp
+var results = await client.ListFineTuneJobValidationResultsAsync(job.Output.JobId);
+var details = await client.GetFineTuneJobValidationDetailsAsync(job.Output.JobId, results.Output[0].Checkpoint);
+foreach (var preview in details.Output.Items)
+{
+    Console.WriteLine($"{preview.Prompt}: {preview.ImgPath ?? preview.VideoPath}");
+}
+```
+
+真机验证结果：
+
+- 任务不存在时，各路由的回应并不一致：checkpoint 列表和导出返回 200 加 `NotFound` code，验证类路由返回 404。SDK 对两者都抛出 `DashScopeException`。
+- 模型名已被占用时导出返回 200 加 `Conflict`（`Model name already exists`），而不是文档说的 `output` false。任务已发布达到上限数量的模型后，导出不存在的 checkpoint 返回 `InvalidParameter`（`Cannot publish more models: maximum limit reached.`）。
+- 文本生成模型的 checkpoint 带 `CheckpointId`、`ModelDisplayName` 和一个文档没写的 `OutputModelDeleted`；facechain 任务两个 id 都不返回，并且全名用连字符而不是冒号拼接。
+- checkpoint 的命名和模型族有关：qwen3.5-flash 的全参任务把它唯一的 checkpoint 命名为 `iter_0000001`（step 1），qwen3-8b 的任务则按训练步数命名（`checkpoint-11`、`checkpoint-24`）。
+- 任务运行期间，第一轮的 checkpoint 是待处理状态、没有模型；任务成功后它仍然是待处理，直到被导出。
+- 图像任务还在运行时就返回了两个通过验证的 checkpoint。预览里带有 `ImgPath`、`Width`、`Height`、`Step`、`Epoch`、`Seed` 和评估细节，而文档只描述了视频模型的 `VideoPath` 和 `FirstFramePath`。
+- facechain 任务的验证结果是一个空列表，验证详情则返回 500 `InternalError`。
+
+查看 [快照文件](./test/Cnblogs.DashScope.Tests.Shared/Utils/Snapshots.FineTuneCheckpoints.cs) 获得 API 调用参数示例。
 
 ## 模型授权
 

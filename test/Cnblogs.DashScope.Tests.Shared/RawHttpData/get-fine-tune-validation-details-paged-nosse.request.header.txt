@@ -1,0 +1,2 @@
+GET https://dashscope.aliyuncs.com/api/v1/fine-tunes/ft-202611291639-892f/validation-details/checkpoint-6?page_no=2&page_size=1
+Authorization: Bearer <redacted>

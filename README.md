@@ -323,6 +323,7 @@ Client level configuration also applies to the WebSocket API (e.g. CosyVoice), w
 - [Omni-Modal Translation (Qwen-MT-Uni)](#omni-modal-translation-qwen-mt-uni) - qwen-mt-uni. For translating texts, documents, images and audio
 - [Decision Model (System One)](#decision-model-system-one) - decision-model. For classification, yes/no judgement and scoring with a single forward pass, without generating text
 - [Model List](#model-list) - Query the models of Bailian: capabilities, modalities, features, prices and token limits
+- [Checkpoints](#checkpoints) - The checkpoints of a fine-tune job: list them, export one as a deployable model, read the validation previews of the image and video models
 - [Fine-Tuning](#fine-tuning) - Create and manage fine-tune jobs of the text, image, video and speech models: datasets, hyper parameters, training log, cancel and delete
 - [Temporary API Key](#temporary-api-key) - A short-lived key for calling the models from an untrusted environment (browser, mobile app) without exposing the permanent key
 - [Async Task Callback (EventBridge)](#async-task-callback-eventbridge) - Receive the `dashscope:System:AsyncTaskFinish` event on an HTTP callback url instead of polling a task
@@ -4021,6 +4022,47 @@ What the live API answered when tested:
 See [Snapshot Files](./test/Cnblogs.DashScope.Tests.Shared/Utils/Snapshots.cs) for API parameter examples.
 
 Review [Tests](./test) for comprehensive usage examples.
+
+## Checkpoints
+
+A checkpoint is a snapshot of the model parameters a fine-tune job saved while it trained. `ListFineTuneJobCheckpointsAsync` (`GET /api/v1/fine-tunes/{jobId}/checkpoints`) lists them, ordered by step, the highest first:
+
+```csharp
+var checkpoints = await client.ListFineTuneJobCheckpointsAsync(job.Output.JobId);
+foreach (var checkpoint in checkpoints.Output)
+{
+    Console.WriteLine($"{checkpoint.Checkpoint}: {checkpoint.Status} {checkpoint.ModelName}");
+}
+
+// publish an intermediate checkpoint as a deployable model, then poll the list until it succeeded
+await client.ExportFineTuneJobCheckpointAsync(job.Output.JobId, "checkpoint-12", "my-model");
+```
+
+- The final checkpoint of a succeeded job is published as the tuned model: its `ModelName` is the `FinetunedOutput` of the job. An intermediate checkpoint stays pending until it is exported, and answers `ModelName` once it can be deployed.
+- The export runs in the background: the checkpoint goes through the processing status and gets its model id right away, `{tuned model id}-c{step}`, and succeeds some time later (31 minutes in the capture). `modelName` only names the model in the console and has to be unique.
+- The checkpoints expire two weeks after they were saved (`ExpireTime`).
+- The image and video generation models validate their checkpoints against the validation dataset after every evaluation interval. `ListFineTuneJobValidationResultsAsync` names the checkpoints that produced a preview, `GetFineTuneJobValidationDetailsAsync` returns the previews page by page; the urls of the previews expire after 24 hours.
+
+```csharp
+var results = await client.ListFineTuneJobValidationResultsAsync(job.Output.JobId);
+var details = await client.GetFineTuneJobValidationDetailsAsync(job.Output.JobId, results.Output[0].Checkpoint);
+foreach (var preview in details.Output.Items)
+{
+    Console.WriteLine($"{preview.Prompt}: {preview.ImgPath ?? preview.VideoPath}");
+}
+```
+
+What the live API answered when tested:
+
+- An unknown job is not answered the same way on every route: the checkpoint list and the export answer it with status 200 and the `NotFound` code, the validation routes with status 404. The SDK throws a `DashScopeException` for both.
+- The export of a checkpoint whose model name is taken is answered with status 200 and `Conflict` (`Model name already exists`), not with `output` false as the documentation announces. An unknown checkpoint of a job that already published its maximum number of models is answered with `InvalidParameter` (`Cannot publish more models: maximum limit reached.`).
+- The checkpoints of the text generation models carry `CheckpointId` and `ModelDisplayName` and an undocumented `OutputModelDeleted`; the facechain job answers neither id and joins its full name with a hyphen instead of a colon.
+- The name of a checkpoint depends on the model family: a full parameter job on qwen3.5-flash named its single checkpoint `iter_0000001` (step 1), while the qwen3-8b jobs name theirs after the training step (`checkpoint-11`, `checkpoint-24`).
+- While a job ran, the checkpoint of its first epoch was pending and had no model; it stayed pending after the job succeeded until it was exported.
+- An image job answered two validated checkpoints while it was still running. Its previews carry `ImgPath`, `Width`, `Height`, `Step`, `Epoch`, `Seed` and the evaluation details, while the documentation only describes the `VideoPath` and `FirstFramePath` of the video models.
+- The validation results of the facechain job are an empty list, its validation details fail with status 500 `InternalError`.
+
+See [Snapshot Files](./test/Cnblogs.DashScope.Tests.Shared/Utils/Snapshots.FineTuneCheckpoints.cs) for API parameter examples.
 
 ## Model Permissions
 
