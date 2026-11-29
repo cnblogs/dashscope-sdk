@@ -340,6 +340,7 @@ var completion = await client.GetTextCompletionAsync(new ModelRequest<TextGenera
 - [模型调优](#模型调优) - 创建和管理文本、图像、视频、语音模型的调优任务：数据集、超参数、训练日志、取消和删除
 - [模型导入](#模型导入) - 把存放在 OSS 里的 LoRA 模型导入百炼，像调优模型一样部署
 - [临时 API Key](#临时-api-key) - 短期临时的 Key，在浏览器、移动 App 等不可信环境调用模型时避免暴露永久 API Key
+- [模型压缩](#模型压缩) - 通过量化压缩全参调优模型：模板、压缩任务及其日志、取消和删除
 - [异步任务回调（EventBridge）](#异步任务回调eventbridge) - 在 HTTP 回调 URL 上接收 `dashscope:System:AsyncTaskFinish` 事件，代替轮询任务
 - [HappyOyster（世界模型）](#happyoyster世界模型) - 交互式世界模型：创建和管理 World、签发体验 ticket、查询 Travel 并获取视频产物
 
@@ -5964,6 +5965,56 @@ Console.WriteLine($"{qwen.Name} 最多输入 {qwen.ModelInfo.MaxInputTokens} 个
 查看 [快照文件](./test/Cnblogs.DashScope.Tests.Shared/Utils/Snapshots.cs) 获得 API 调用参数示例.
 
 查看 [测试](./test) 获得更多 API 使用示例。
+
+## 模型压缩
+
+`CreateModelCompressionJobAsync`（`POST /api/v1/fine-tunes/compress/jobs`）通过量化压缩自定义模型，降低显存占用、提升吞吐。基于可压缩基模的调优模型都能压缩，基模会被拒绝。仅华北2（北京）地域提供该 API。
+
+**创建客户端时要带上业务空间 id**（`new DashScopeClient(apiKey, workspaceId: "...")` 或 `DashScopeOptions.WorkspaceId`）。压缩路由只返回 `X-DashScope-WorkSpace` 请求头所指业务空间里的自定义模型，哪怕是 Key 的默认业务空间也不例外：不带请求头时模板里一个自定义模型都没有，创建任务一律返回 `InvalidParameter`（`Model <模型> is not ready for compression. Only READY custom models can be compressed.`），和模型本身的状态无关。先查模板：
+
+```csharp
+var templates = await client.ListModelCompressionTemplatesAsync();
+foreach (var custom in templates.Output.CustomModels)
+{
+    Console.WriteLine($"{custom.Model}: {string.Join(", ", custom.Templates.Select(t => t.TemplateId))}");
+}
+
+var job = await client.CreateModelCompressionJobAsync(new DashScopeCreateModelCompressionJobRequest
+{
+    Model = custom.Model,
+    TemplateId = template.TemplateId,
+    OutputModelSuffix = "sdk" // 最多 8 个小写字母和数字
+});
+
+// 轮询到任务离开待开始、排队、运行和取消中状态
+DashScopeModelCompressionJob finished;
+do
+{
+    await Task.Delay(TimeSpan.FromSeconds(30));
+    finished = await client.GetModelCompressionJobAsync(job.Output.JobId);
+} while (finished.Output.Status is "PENDING" or "QUEUING" or "RUNNING" or "CANCELING");
+Console.WriteLine($"压缩后的模型: {finished.Output.QuantizedOutput}");
+
+// 日志的分页和调优任务一样；取消针对运行中的任务，删除针对已结束的任务
+var log = await client.GetModelCompressionJobLogsAsync(job.Output.JobId, offset: 0, line: 100);
+await client.CancelModelCompressionJobAsync(job.Output.JobId); // Output 为 "success"
+await client.DeleteModelCompressionJobAsync(job.Output.JobId);  // 压缩出的模型会保留
+```
+
+- `Output.BaseModels` 给出可压缩基模，`Output.CustomModels` 给出业务空间里可压缩的自定义模型及其模板。`model` 参数把两者收窄到一个基模或一个自定义模型，传自定义模型的 id 时服务端会直接回显 id 而不是展示名。`lang` 决定名称和描述的语言：`zh-CN`（默认）或 `en-US`。
+- 模板的 `HyperParameters` 列出可以覆盖的超参及其类型、范围和默认值；空列表表示没有可覆盖的参数。qwen3.5-flash 的 NVFP4 模板只有一个 `calib_input`，类型是 `select`。
+- `Output.QuantizedOutput` 是压缩后模型的 ID（`{基模}-{后缀}-{任务 ID}`），任务创建时就会返回；任务成功后模型才存在，可以像其它模型一样部署。`Output.Usage` 是任务消耗的 GPU 秒数，`Output.Error` 是失败原因，`Output.WorkspaceId` 是任务所属的业务空间。
+- `ListModelCompressionJobsAsync` 按 `ModelCompressionJobsQuery` 的筛选条件（状态、模型、模板、时间、分页）分页列出任务；`GetModelCompressionJobLogsAsync` 读取日志，分页方式和调优任务相同。
+- `CancelModelCompressionJobAsync` 和 `DeleteModelCompressionJobAsync` 不带请求体，`Output` 直接是 `success` 字符串，而调优任务返回的是带状态的对象。删除任务会保留压缩后的模型。
+
+真机验证结果：
+
+- workspace 请求头是关键：带上时模板列出了业务空间里的 4 个自定义模型，不带时一个都没有，并且每次创建都被拒绝为「未就绪」，包括任务早已成功的模型。
+- 文档说不支持 LoRA 模型；真机上 LoRA 模型出现在可压缩模型里，它的压缩任务也成功了。
+- 模板列出了六个基模，其中包括 qwen3-8b 和 qwen3.5-4b，而 API 文档只提到了 qwen3.5-flash-2026-02-23，控制台指南还多列了 qwen3.6-plus-2026-04-02。基模会被点名拒绝：`Base model quantization is not supported, only custom (fine-tuned) models are supported: qwen3-8b`。
+- 任务创建后是 `PENDING`，五秒后变为 `RUNNING`。运行期间 `start_time` 一直在变，日志在 `quantization started` 之前是空的，最终的日志一共三行。LoRA 模型的任务十分钟后成功，`usage` 为 0；flash 模型的任务用的是 NVFP4 模板，模型也大得多，用了两小时零八分钟，`usage` 同样为 0。
+- 取消请求立刻被接受；任务在 `CANCELING` 停留了四分钟，随后变为 `CANCELED` 并带上结束时间。运行中的任务不能删除（`UnsupportedOperation`，`The fine-tune job can not be deleted because it is not succeeded,failed or canceled.`，和调优任务的消息相同）；删除已取消或已成功的任务返回 `success`。已结束的任务也不能取消（`UnsupportedOperation`，`The fine-tune job can not be canceled because it is succeeded or failed`）。
+- 任务 id 不存在时，查询、日志、取消和删除路由都返回 404 `NotFound`。压缩路由上一秒内连发的第 6 个请求被限流，返回 429 `Throttling.RateQuota`（删除路由），和调优路由一样。
 
 ## 模型限流
 

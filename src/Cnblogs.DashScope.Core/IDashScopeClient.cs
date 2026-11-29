@@ -401,6 +401,184 @@ public interface IDashScopeClient
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// List the models that can be compressed and their compression templates via
+    /// <c>GET /api/v1/fine-tunes/compress/templates</c>, see
+    /// https://docs.bailian.console.aliyun.com/zh/model-studio/model-compression-api. The
+    /// documentation lists the full parameter tuned models of the account only, the live API
+    /// listed a LoRA model among them.
+    /// </summary>
+    /// <remarks>
+    /// Compression lowers the memory footprint of a full parameter tuned model and raises its
+    /// throughput. The API is served in the Beijing region (cn-beijing) only.
+    ///
+    /// The compression routes only answer the custom models of the workspace the
+    /// <c>X-DashScope-WorkSpace</c> header names, even for the default business space of the key:
+    /// configure <see cref="DashScopeOptions.WorkspaceId"/> (or pass <c>workspaceId</c> to
+    /// <see cref="DashScopeClient"/>) so every request carries the header. Without it the
+    /// templates list no custom model and a job is rejected with <c>InvalidParameter</c>
+    /// (<c>Model &lt;model&gt; is not ready for compression. Only READY custom models can be
+    /// compressed.</c>).
+    /// </remarks>
+    /// <param name="model">Only this custom model, or every custom model of the account that was
+    /// tuned from it when it is a base model id. Every compressible model when it is null.</param>
+    /// <param name="lang">The language of the names and the descriptions: <c>zh-CN</c> (the
+    /// default) or <c>en-US</c>.</param>
+    /// <param name="cancellationToken">The <see cref="CancellationToken"/> to use.</param>
+    /// <returns>The compressible base models, and the custom models of the account with their
+    /// templates.</returns>
+    /// <exception cref="DashScopeException">Throws when the request fails.</exception>
+    /// <example>
+    /// <code>
+    /// var templates = await client.ListModelCompressionTemplatesAsync();
+    /// var template = templates.Output.CustomModels[0].Templates[0].TemplateId;
+    /// </code>
+    /// </example>
+    Task<DashScopeModelCompressionTemplateList> ListModelCompressionTemplatesAsync(
+        string? model = null,
+        string? lang = null,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Create a model compression job via <c>POST /api/v1/fine-tunes/compress/jobs</c>. The job
+    /// quantizes a full parameter tuned model in the background, poll
+    /// <see cref="GetModelCompressionJobAsync"/> until it succeeds and deploy
+    /// <see cref="DashScopeModelCompressionJobOutput.QuantizedOutput"/>.
+    /// </summary>
+    /// <remarks>
+    /// Compressing a base model is rejected with <c>InvalidParameter</c> (<c>Base model
+    /// quantization is not supported, only custom (fine-tuned) models are supported</c>), and so
+    /// is a template the model does not support. The documentation rejects a LoRA model as well,
+    /// the live API accepted one. The request needs the workspace header, see
+    /// <see cref="ListModelCompressionTemplatesAsync"/>.
+    /// </remarks>
+    /// <param name="input">The job to create.</param>
+    /// <param name="cancellationToken">The <see cref="CancellationToken"/> to use.</param>
+    /// <returns>The created job.</returns>
+    /// <exception cref="DashScopeException">Throws when the request fails, e.g. the model cannot
+    /// be compressed.</exception>
+    /// <example>
+    /// <code>
+    /// var job = await client.CreateModelCompressionJobAsync(new DashScopeCreateModelCompressionJobRequest
+    /// {
+    ///     Model = "qwen3.5-flash-2026-02-23-ft-***",
+    ///     TemplateId = "quant-flash-nvfp4-mlp-nomtp",
+    ///     OutputModelSuffix = "test"
+    /// });
+    /// </code>
+    /// </example>
+    Task<DashScopeModelCompressionJob> CreateModelCompressionJobAsync(
+        DashScopeCreateModelCompressionJobRequest input,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// List the model compression jobs of the workspace via
+    /// <c>GET /api/v1/fine-tunes/compress/jobs</c>, one page per call. The request needs the
+    /// workspace header, see <see cref="ListModelCompressionTemplatesAsync"/>.
+    /// </summary>
+    /// <param name="query">The filters, the order and the page to return, every member is
+    /// optional. When it is null the first page of 10 jobs is returned, the newest first.</param>
+    /// <param name="cancellationToken">The <see cref="CancellationToken"/> to use.</param>
+    /// <returns>The page: the total number of matching jobs, the page index and the jobs.</returns>
+    /// <exception cref="DashScopeException">Throws when the request fails, e.g. a filter or a
+    /// paging parameter is rejected.</exception>
+    /// <example>
+    /// <code>
+    /// var page = await client.ListModelCompressionJobsAsync(new ModelCompressionJobsQuery { Status = "SUCCEEDED" });
+    /// </code>
+    /// </example>
+    Task<DashScopeModelCompressionJobList> ListModelCompressionJobsAsync(
+        ModelCompressionJobsQuery? query = null,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Query a model compression job via <c>GET /api/v1/fine-tunes/compress/jobs/{jobId}</c>.
+    /// The job is done once its status is <c>SUCCEEDED</c> (the compressed model is in
+    /// <see cref="DashScopeModelCompressionJobOutput.QuantizedOutput"/>), <c>FAILED</c> (the
+    /// reason is in <see cref="DashScopeModelCompressionJobOutput.Error"/>) or <c>CANCELED</c>.
+    /// The request needs the workspace header, see <see cref="ListModelCompressionTemplatesAsync"/>.
+    /// </summary>
+    /// <param name="jobId">The id of the job.</param>
+    /// <param name="cancellationToken">The <see cref="CancellationToken"/> to use.</param>
+    /// <returns>The compression job.</returns>
+    /// <exception cref="DashScopeException">Throws when the request fails, e.g. the job does not
+    /// exist (404 NotFound).</exception>
+    /// <example>
+    /// <code>
+    /// var job = await client.GetModelCompressionJobAsync(jobId);
+    /// </code>
+    /// </example>
+    Task<DashScopeModelCompressionJob> GetModelCompressionJobAsync(
+        string jobId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Read the log of a model compression job via
+    /// <c>GET /api/v1/fine-tunes/compress/jobs/{jobId}/logs</c>. The paging is the one of the
+    /// fine-tune job logs, see <see cref="GetFineTuneJobLogsAsync"/>. The log is empty while the
+    /// job runs. The request needs the workspace header, see
+    /// <see cref="ListModelCompressionTemplatesAsync"/>.
+    /// </summary>
+    /// <param name="jobId">The id of the job.</param>
+    /// <param name="offset">The number of lines to skip, the read starts at line
+    /// <c>offset + 1</c>. When it is null no line is skipped.</param>
+    /// <param name="line">The number of lines to read, at most 1000. When it is null the service
+    /// reads 100 lines.</param>
+    /// <param name="cancellationToken">The <see cref="CancellationToken"/> to use.</param>
+    /// <returns>The lines read and the total number of lines the log holds.</returns>
+    /// <exception cref="DashScopeException">Throws when the request fails, e.g. the job does not
+    /// exist (404 NotFound).</exception>
+    /// <example>
+    /// <code>
+    /// var log = await client.GetModelCompressionJobLogsAsync(job.Output.JobId);
+    /// </code>
+    /// </example>
+    Task<DashScopeFineTuneJobLogs> GetModelCompressionJobLogsAsync(
+        string jobId,
+        int? offset = null,
+        int? line = null,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Cancel a model compression job via
+    /// <c>POST /api/v1/fine-tunes/compress/jobs/{jobId}/cancel</c>. Only a job that did not
+    /// finish yet can be cancelled, it goes through the canceling state and ends up canceled.
+    /// The request needs the workspace header, see <see cref="ListModelCompressionTemplatesAsync"/>.
+    /// </summary>
+    /// <param name="jobId">The id of the job.</param>
+    /// <param name="cancellationToken">The <see cref="CancellationToken"/> to use.</param>
+    /// <returns>The outcome of the cancel, <c>success</c> when it was accepted.</returns>
+    /// <exception cref="DashScopeException">Throws when the request fails, e.g. the job does not
+    /// exist (404 NotFound) or already finished (400 UnsupportedOperation).</exception>
+    /// <example>
+    /// <code>
+    /// await client.CancelModelCompressionJobAsync(job.Output.JobId);
+    /// </code>
+    /// </example>
+    Task<DashScopeModelCompressionJobActionResult> CancelModelCompressionJobAsync(
+        string jobId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Delete a model compression job via
+    /// <c>DELETE /api/v1/fine-tunes/compress/jobs/{jobId}</c>. Only a job that succeeded, failed
+    /// or was canceled can be deleted. The compressed model is kept. The request needs the
+    /// workspace header, see <see cref="ListModelCompressionTemplatesAsync"/>.
+    /// </summary>
+    /// <param name="jobId">The id of the job.</param>
+    /// <param name="cancellationToken">The <see cref="CancellationToken"/> to use.</param>
+    /// <returns>The outcome of the deletion, <c>success</c> when it was accepted.</returns>
+    /// <exception cref="DashScopeException">Throws when the request fails, e.g. the job does not
+    /// exist (404 NotFound) or did not finish yet.</exception>
+    /// <example>
+    /// <code>
+    /// await client.DeleteModelCompressionJobAsync(job.Output.JobId);
+    /// </code>
+    /// </example>
+    Task<DashScopeModelCompressionJobActionResult> DeleteModelCompressionJobAsync(
+        string jobId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Create a fine-tune job via <c>POST /api/v1/fine-tunes</c>, see
     /// https://docs.bailian.console.aliyun.com/zh/model-studio/create-fine-tuning-job-api.
     /// The endpoint serves the fine-tuning of text generation, image generation, video generation

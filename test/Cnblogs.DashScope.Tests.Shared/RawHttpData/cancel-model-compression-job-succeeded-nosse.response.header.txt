@@ -1,0 +1,12 @@
+HTTP/1.1 400 Bad Request
+x-dashscope-requestid: 887e4f44-a0a6-9107-9148-abbf32f503cf
+Date: Sun, 29 Nov 2026 13:45:00 GMT
+x-envoy-upstream-service-time: 79
+Server: istio-envoy
+X-Request-ID: 887e4f44-a0a6-9107-9148-abbf32f503cf
+req-cost-time: 79
+req-arrive-time: 1795959900879
+resp-start-time: 1795959900959
+Vary: Accept-Encoding
+Transfer-Encoding: chunked
+Content-Type: application/json

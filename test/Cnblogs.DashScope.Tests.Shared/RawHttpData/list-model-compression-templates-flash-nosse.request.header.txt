@@ -1,0 +1,3 @@
+GET https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/fine-tunes/compress/templates?model=qwen3.5-flash-2026-02-23
+Authorization: Bearer <redacted>
+X-DashScope-WorkSpace: {WorkspaceId}

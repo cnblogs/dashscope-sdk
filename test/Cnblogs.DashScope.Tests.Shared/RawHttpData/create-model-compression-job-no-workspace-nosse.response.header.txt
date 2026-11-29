@@ -1,0 +1,11 @@
+HTTP/1.1 400 Bad Request
+x-dashscope-requestid: 553efb33-fd71-9bdb-9461-411cf21e92a7
+Date: Sun, 29 Nov 2026 09:12:40 GMT
+req-cost-time: 43
+req-arrive-time: 1795943560285
+resp-start-time: 1795943560329
+x-envoy-upstream-service-time: 24
+Vary: Accept-Encoding
+Server: istio-envoy
+Transfer-Encoding: chunked
+Content-Type: application/json

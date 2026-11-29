@@ -329,6 +329,7 @@ Client level configuration also applies to the WebSocket API (e.g. CosyVoice), w
 - [Fine-Tuning](#fine-tuning) - Create and manage fine-tune jobs of the text, image, video and speech models: datasets, hyper parameters, training log, cancel and delete
 - [Model Import](#model-import) - Import a LoRA model stored in OSS, to deploy it like a fine-tuned one
 - [Temporary API Key](#temporary-api-key) - A short-lived key for calling the models from an untrusted environment (browser, mobile app) without exposing the permanent key
+- [Model Compression](#model-compression) - Compress a full parameter tuned model by quantization: the templates, the job and its log, cancel and delete
 - [Async Task Callback (EventBridge)](#async-task-callback-eventbridge) - Receive the `dashscope:System:AsyncTaskFinish` event on an HTTP callback url instead of polling a task
 - [HappyOyster (World Model)](#happyoyster-world-model) - The interactive world model: create and manage worlds, hand out travel tickets, follow the travels and fetch their videos
 
@@ -4074,6 +4075,56 @@ Console.WriteLine($"{qwen.Name} takes up to {qwen.ModelInfo.MaxInputTokens} inpu
 See [Snapshot Files](./test/Cnblogs.DashScope.Tests.Shared/Utils/Snapshots.cs) for API parameter examples.
 
 Review [Tests](./test) for comprehensive usage examples.
+
+## Model Compression
+
+`CreateModelCompressionJobAsync` (`POST /api/v1/fine-tunes/compress/jobs`) compresses a custom model by quantization, which lowers its memory footprint and raises its throughput. A tuned model of a compressible base model can be compressed; a base model is rejected. The API is served in the Beijing region (cn-beijing) only.
+
+**Create the client with the workspace id** (`new DashScopeClient(apiKey, workspaceId: "...")` or `DashScopeOptions.WorkspaceId`). The compression routes only answer the custom models of the workspace the `X-DashScope-WorkSpace` header names, even for the default business space of the key: without the header the templates list no custom model, and creating a job fails with `InvalidParameter` (`Model <model> is not ready for compression. Only READY custom models can be compressed.`) whatever the state of the model. Start with the templates:
+
+```csharp
+var templates = await client.ListModelCompressionTemplatesAsync();
+foreach (var custom in templates.Output.CustomModels)
+{
+    Console.WriteLine($"{custom.Model}: {string.Join(", ", custom.Templates.Select(t => t.TemplateId))}");
+}
+
+var job = await client.CreateModelCompressionJobAsync(new DashScopeCreateModelCompressionJobRequest
+{
+    Model = custom.Model,
+    TemplateId = template.TemplateId,
+    OutputModelSuffix = "sdk" // at most 8 lower case letters and digits
+});
+
+// poll until the job leaves the pending, queuing, running and canceling statuses
+DashScopeModelCompressionJob finished;
+do
+{
+    await Task.Delay(TimeSpan.FromSeconds(30));
+    finished = await client.GetModelCompressionJobAsync(job.Output.JobId);
+} while (finished.Output.Status is "PENDING" or "QUEUING" or "RUNNING" or "CANCELING");
+Console.WriteLine($"Compressed model: {finished.Output.QuantizedOutput}");
+
+// the log is paged like the one of a fine-tune job; cancel takes a running job, delete a finished one
+var log = await client.GetModelCompressionJobLogsAsync(job.Output.JobId, offset: 0, line: 100);
+await client.CancelModelCompressionJobAsync(job.Output.JobId); // Output is "success"
+await client.DeleteModelCompressionJobAsync(job.Output.JobId);  // keeps the compressed model
+```
+
+- `Output.BaseModels` names the base models whose tuned models can be compressed, `Output.CustomModels` the compressible models of the workspace with their templates. The `model` filter narrows both to one base model or to one custom model, and answers the id of a custom model in place of its display name. `lang` picks the language of the names and descriptions, `zh-CN` (the default) or `en-US`.
+- A template lists the hyper parameters that may be overridden, with their types, ranges and defaults, in `HyperParameters`; an empty list means there is nothing to override. The NVFP4 template of qwen3.5-flash carries one, `calib_input`, of the type `select`.
+- `Output.QuantizedOutput` is the id of the compressed model, `{base model}-{suffix}-{job id}`, answered from the creation of the job on; the model exists once the job succeeded, deploy it like any other model. `Output.Usage` is the GPU time the job consumed in seconds, `Output.Error` the reason of a failure, `Output.WorkspaceId` the workspace of the job.
+- `ListModelCompressionJobsAsync` pages through the jobs with the filters of `ModelCompressionJobsQuery` (status, model, template, times, paging). `GetModelCompressionJobLogsAsync` reads the log like the log of a fine-tune job.
+- `CancelModelCompressionJobAsync` and `DeleteModelCompressionJobAsync` carry no payload and answer `success` in `Output`, a plain string where the fine-tune jobs answer an object with a status. Deleting a job keeps the compressed model.
+
+What the live API answered when tested:
+
+- The workspace header is the gate: with it the templates listed four custom models of the workspace, without it none, and every creation was rejected as not ready, a model whose job had succeeded long before included.
+- The documentation excludes LoRA models; the live API listed a LoRA model among the compressible models and its job succeeded.
+- The templates named six base models, among them qwen3-8b and qwen3.5-4b, while the API documentation only mentions qwen3.5-flash-2026-02-23 and the console guide adds qwen3.6-plus-2026-04-02. A base model is rejected by name: `Base model quantization is not supported, only custom (fine-tuned) models are supported: qwen3-8b`.
+- A job is `PENDING` when it is created and `RUNNING` five seconds later. The start time keeps moving while the job runs, the log is empty until `quantization started`, and the final log holds three lines. The LoRA job succeeded after ten minutes with a usage of 0; the flash job, the NVFP4 template of a far larger model, needed two hours and eight minutes and answered a usage of 0 too.
+- A cancel is accepted at once; the job stayed `CANCELING` for four minutes and then answered `CANCELED` with the end time. A running job cannot be deleted (`UnsupportedOperation`, `The fine-tune job can not be deleted because it is not succeeded,failed or canceled.`, the message of the fine-tune jobs); deleting a cancelled or a succeeded job answers `success`. A finished job cannot be cancelled either (`UnsupportedOperation`, `The fine-tune job can not be canceled because it is succeeded or failed`).
+- An unknown job id is answered with status 404 `NotFound` on the lookup, the log, the cancel and the delete route. The sixth request of a burst on the compression routes was throttled with status 429 `Throttling.RateQuota` (the delete route), like the fine-tune routes.
 
 ## Model Rate Limits
 

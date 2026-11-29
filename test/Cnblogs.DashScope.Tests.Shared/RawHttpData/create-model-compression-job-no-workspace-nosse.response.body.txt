@@ -1,0 +1,1 @@
+{"request_id":"553efb33-fd71-9bdb-9461-411cf21e92a7","message":"Model qwen3-8b-sdkcnb-ft-202611291620-0c17 is not ready for compression. Only READY custom models can be compressed.","code":"InvalidParameter"}

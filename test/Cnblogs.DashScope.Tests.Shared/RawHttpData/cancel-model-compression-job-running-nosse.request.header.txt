@@ -1,0 +1,4 @@
+POST https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/fine-tunes/compress/jobs/quant-202611291930-202a/cancel
+Authorization: Bearer <redacted>
+Content-Type: application/json
+X-DashScope-WorkSpace: {WorkspaceId}

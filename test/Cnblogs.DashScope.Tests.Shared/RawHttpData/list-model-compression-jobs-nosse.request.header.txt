@@ -1,0 +1,3 @@
+GET https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/fine-tunes/compress/jobs?status=SUCCEEDED&page_size=20
+Authorization: Bearer <redacted>
+X-DashScope-WorkSpace: {WorkspaceId}
