@@ -884,6 +884,57 @@ public class DashScopeClientCore : IDashScopeClient
     }
 
     /// <inheritdoc />
+    public async Task<DashScopeModelImportJob> CreateModelImportJobAsync(
+        DashScopeCreateModelImportJobRequest input,
+        CancellationToken cancellationToken = default)
+    {
+        var request = BuildRequest(HttpMethod.Post, ApiLinks.CustomModelImports, input);
+        return (await SendAsync<DashScopeModelImportJob>(request, cancellationToken))!;
+    }
+
+    /// <inheritdoc />
+    public async Task<DashScopeModelImportJob> GetModelImportJobAsync(
+        string jobId,
+        CancellationToken cancellationToken = default)
+    {
+        var request = BuildRequest(HttpMethod.Get, $"{ApiLinks.CustomModelImports}/{jobId}");
+        return (await SendAsync<DashScopeModelImportJob>(request, cancellationToken))!;
+    }
+
+    /// <inheritdoc />
+    public async Task<DashScopeModelImportJobList> ListModelImportJobsAsync(
+        ModelImportJobsQuery? query = null,
+        CancellationToken cancellationToken = default)
+    {
+        string? queryString;
+        if (query == null)
+        {
+            queryString = string.Empty;
+        }
+        else
+        {
+            queryString = new QueryStringBuilder()
+                .Add(query.PageNo, "page_no")
+                .Add(query.PageSize, "page_size")
+                .Add(query.Status, "status")
+                .Add(query.ModelName, "model_name")
+                .Build();
+        }
+
+        var request = BuildRequest(HttpMethod.Get, ApiLinks.CustomModelImports + queryString);
+        return (await SendAsync<DashScopeModelImportJobList>(request, cancellationToken))!;
+    }
+
+    /// <inheritdoc />
+    public async Task<DashScopeModelImportJob> DeleteModelImportJobAsync(
+        string jobId,
+        CancellationToken cancellationToken = default)
+    {
+        var request = BuildRequest(HttpMethod.Delete, $"{ApiLinks.CustomModelImports}/{jobId}");
+        return (await SendAsync<DashScopeModelImportJob>(request, cancellationToken))!;
+    }
+
+    /// <inheritdoc />
     public async Task<DashScopeModelLimitList> ListModelLimitsAsync(
         ModelLimitsQuery? query = null,
         CancellationToken cancellationToken = default)

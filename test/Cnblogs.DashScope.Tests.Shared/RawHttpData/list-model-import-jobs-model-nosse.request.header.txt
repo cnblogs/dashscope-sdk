@@ -1,0 +1,2 @@
+GET https://dashscope.aliyuncs.com/api/v1/custom_models/import?model_name=qwen3-8b-offline-202611292254-61b3
+Authorization: Bearer <redacted>

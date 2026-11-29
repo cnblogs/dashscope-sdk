@@ -1,0 +1,10 @@
+{
+  "model_name": "qwen3-8b",
+  "display_name": "sdk-import-probe",
+  "source": "oss",
+  "weight_type": "lora",
+  "storage_info": {
+    "bucket_name": "sdk-probe-bucket-does-not-exist",
+    "object_key": "models/probe/"
+  }
+}

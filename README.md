@@ -325,6 +325,7 @@ Client level configuration also applies to the WebSocket API (e.g. CosyVoice), w
 - [Model List](#model-list) - Query the models of Bailian: capabilities, modalities, features, prices and token limits
 - [Checkpoints](#checkpoints) - The checkpoints of a fine-tune job: list them, export one as a deployable model, read the validation previews of the image and video models
 - [Fine-Tuning](#fine-tuning) - Create and manage fine-tune jobs of the text, image, video and speech models: datasets, hyper parameters, training log, cancel and delete
+- [Model Import](#model-import) - Import a LoRA model stored in OSS, to deploy it like a fine-tuned one
 - [Temporary API Key](#temporary-api-key) - A short-lived key for calling the models from an untrusted environment (browser, mobile app) without exposing the permanent key
 - [Async Task Callback (EventBridge)](#async-task-callback-eventbridge) - Receive the `dashscope:System:AsyncTaskFinish` event on an HTTP callback url instead of polling a task
 - [HappyOyster (World Model)](#happyoyster-world-model) - The interactive world model: create and manage worlds, hand out travel tickets, follow the travels and fetch their videos
@@ -4180,6 +4181,40 @@ What the live API answered when tested:
 - A cancelled job can be deleted: it left the list at once and its checkpoints were gone, but its lookup by id kept answering it a minute later.
 
 See [Snapshot Files](./test/Cnblogs.DashScope.Tests.Shared/Utils/Snapshots.FineTunes.cs) for API parameter examples.
+
+## Model Import
+
+`CreateModelImportJobAsync` (`POST /api/v1/custom_models/import`) imports a LoRA model stored in OSS, so it can be deployed like a fine-tuned one. Only the Beijing region (cn-beijing) serves the API. The bucket has to be tagged `bailian-datahub-access=read` and the Bailian service linked role has to be authorized for OSS first, both is done in the console, see [the Bailian documentation](https://docs.bailian.console.aliyun.com/zh/model-studio/model-import):
+
+```csharp
+var job = await client.CreateModelImportJobAsync(new DashScopeCreateModelImportJobRequest
+{
+    ModelName = "qwen3-32b",
+    WeightType = "lora",
+    StorageInfo = new DashScopeModelImportStorage("my-model-bucket", "models/qwen3-32b-lora/")
+});
+```
+
+- `ModelName` is the base model the imported model was tuned from, only some base models can be imported (Qwen3, Qwen3-VL, Qwen2.5 and Qwen2.5-VL). `WeightType` is `lora`: only LoRA models can be imported. `Source` is always `oss`.
+- `StorageInfo.ObjectKey` is the path prefix holding `adapter_model.safetensors`, `adapter_config.json` and `config.json` directly in it, ending with a slash.
+- Poll `GetModelImportJobAsync` until `Output.Status` is `SUCCESSED` (the model can be deployed with `Output.ModelName`) or `FAILED` (the reason is in `Output.ErrorCode`). `WeightType` is only answered when the job is created.
+
+```csharp
+var page = await client.ListModelImportJobsAsync(new ModelImportJobsQuery { Status = "SUCCESSED" });
+await client.DeleteModelImportJobAsync(job.Output.JobId); // only a job that succeeded or failed
+```
+
+What the live API answered when tested (a no-op LoRA adapter of `qwen3-8b`, rank 16):
+
+- The success status is spelled `SUCCESSED`, and the status filter of the list matches this exact text: `SUCCEEDED` and any other unknown value are not rejected, they match no job. `ModelName` of the filter matches the generated model id only, not the display name.
+- The creation answers `PENDING`; the job was `RUNNING` within a second and `SUCCESSED` about seven minutes later.
+- The model files are validated after the creation, a bad directory still gets a job, which fails: a directory without weights with `Import.NoWeightFound`, a path that does not exist and the root of the bucket (`/`) with `Import.OssPathMissing`. An adapter whose tensors are not keyed the way PEFT saves them (`base_model.model.model.layers...lora_A.weight`) fails with `Import.LoraValidFail`.
+- A base model that cannot be imported (`qwen3.5-flash-2026-02-23`), a source other than `oss`, an unknown weight type or a path without the trailing slash is rejected on the creation with status 400 `InvalidParameter`.
+- `weight_type: full` is documented, but the live API refused it with status 403 `AccessDenied` (`No import access for base model: qwen3-8b`).
+- A bucket the service cannot read is rejected on the creation with status 500 `InternalError` and `Failed to access source OSS`. No job is created in these cases.
+- Deleting a running job is refused with status 400 `OperationDenied` (`Only jobs in SUCCESS or FAILED status can be deleted, current status: RUNNING`), an unknown job id is answered with status 404 `NotFound` (`Job: <id> not found!`). A deleted job is answered with its details, a failed one with its error code.
+
+See [Snapshot Files](./test/Cnblogs.DashScope.Tests.Shared/Utils/Snapshots.ModelImport.cs) for API parameter examples.
 
 ## Temporary API Key
 

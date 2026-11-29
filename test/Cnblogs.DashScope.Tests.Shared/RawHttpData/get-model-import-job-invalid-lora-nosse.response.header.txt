@@ -1,0 +1,16 @@
+HTTP/1.1 200 OK
+Cache-Control: no-store, must-revalidate, no-cache, max-age=0
+X-XSS-Protection: 1; mode=block
+Pragma: no-cache
+X-Frame-Options: DENY
+Date: Sun, 29 Nov 2026 14:54:16 GMT
+X-Content-Type-Options: nosniff
+req-cost-time: 61
+req-arrive-time: 1795964055974
+resp-start-time: 1795964056036
+x-envoy-upstream-service-time: 56
+Vary: Accept-Encoding
+Server: istio-envoy
+Transfer-Encoding: chunked
+Expires: 0
+Content-Type: application/json; charset=UTF-8

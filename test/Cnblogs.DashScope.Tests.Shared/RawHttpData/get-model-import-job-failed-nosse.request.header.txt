@@ -1,0 +1,2 @@
+GET https://dashscope.aliyuncs.com/api/v1/custom_models/import/bb3b7a73-15da-4a04-8595-f0c5a7c7be31
+Authorization: Bearer <redacted>

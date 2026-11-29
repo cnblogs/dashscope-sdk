@@ -1,0 +1,1 @@
+{"request_id":"575064eb-e022-986a-968e-756f982aa936","output":{"job_id":"8c717d47-7def-4ec2-9792-6cebb7989481","model_name":"qwen3-8b-offline-202611292254-61b3","display_name":"sdk-import-lora","source":"OSS","weight_type":"lora","storage_info":{"bucket_name":"ike-dashscope","object_key":"models/qwen3-8b-lora/"},"status":"PENDING","gmt_create":"2026-11-29T14:54:15.875+00:00"}}

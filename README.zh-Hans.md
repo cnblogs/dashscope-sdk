@@ -336,6 +336,7 @@ var completion = await client.GetTextCompletionAsync(new ModelRequest<TextGenera
 - [模型列表](#模型列表) - 查询百炼的模型：能力、模态、特性、价格和 Token 上限
 - [Checkpoint](#checkpoint) - 调优任务的 checkpoint：列举、导出为可部署模型、读取图像和视频模型的验证预览
 - [模型调优](#模型调优) - 创建和管理文本、图像、视频、语音模型的调优任务：数据集、超参数、训练日志、取消和删除
+- [模型导入](#模型导入) - 把存放在 OSS 里的 LoRA 模型导入百炼，像调优模型一样部署
 - [临时 API Key](#临时-api-key) - 短期临时的 Key，在浏览器、移动 App 等不可信环境调用模型时避免暴露永久 API Key
 - [异步任务回调（EventBridge）](#异步任务回调eventbridge) - 在 HTTP 回调 URL 上接收 `dashscope:System:AsyncTaskFinish` 事件，代替轮询任务
 - [HappyOyster（世界模型）](#happyoyster世界模型) - 交互式世界模型：创建和管理 World、签发体验 ticket、查询 Travel 并获取视频产物
@@ -6072,6 +6073,40 @@ await client.DeleteFineTuneJobAsync(job.Output.JobId);
 - 已取消的任务可以删除：它立刻从列表里消失、checkpoint 被清空，但一分钟后按 id 仍然能查到。
 
 查看 [快照文件](./test/Cnblogs.DashScope.Tests.Shared/Utils/Snapshots.FineTunes.cs) 获得 API 调用参数示例。
+
+## 模型导入
+
+`CreateModelImportJobAsync`（`POST /api/v1/custom_models/import`）把存放在 OSS 里的 LoRA 模型导入百炼，导入后可以像调优模型一样部署。仅华北2（北京）地域提供该 API。目标 Bucket 需要先打上 `bailian-datahub-access=read` 标签，并完成百炼的服务关联角色 OSS 授权，两步都在控制台完成，参见[百炼文档](https://docs.bailian.console.aliyun.com/zh/model-studio/model-import)：
+
+```csharp
+var job = await client.CreateModelImportJobAsync(new DashScopeCreateModelImportJobRequest
+{
+    ModelName = "qwen3-32b",
+    WeightType = "lora",
+    StorageInfo = new DashScopeModelImportStorage("my-model-bucket", "models/qwen3-32b-lora/")
+});
+```
+
+- `ModelName` 是被导入模型所基于的基础模型，只有部分基础模型支持导入（Qwen3、Qwen3-VL、Qwen2.5 和 Qwen2.5-VL）。`WeightType` 为 `lora`：只能导入 LoRA 模型。`Source` 固定为 `oss`。
+- `StorageInfo.ObjectKey` 是模型文件所在的路径前缀，`adapter_model.safetensors`、`adapter_config.json` 和 `config.json` 直接放在该目录下，路径以斜杠结尾。
+- 轮询 `GetModelImportJobAsync` 直到 `Output.Status` 为 `SUCCESSED`（可用 `Output.ModelName` 部署）或 `FAILED`（原因在 `Output.ErrorCode`）。`WeightType` 只在创建任务时返回。
+
+```csharp
+var page = await client.ListModelImportJobsAsync(new ModelImportJobsQuery { Status = "SUCCESSED" });
+await client.DeleteModelImportJobAsync(job.Output.JobId); // 只有成功或失败的任务可以删除
+```
+
+真机验证结果（`qwen3-8b` 的一个无操作 LoRA 适配器，rank 16）：
+
+- 成功状态拼写为 `SUCCESSED`，列表的状态过滤按这个文本精确匹配：`SUCCEEDED` 和其它未知取值不会被拒绝，只是匹配不到任何任务。过滤器的 `ModelName` 只匹配系统生成的模型 id，不匹配显示名称。
+- 创建返回 `PENDING`；一秒内任务变为 `RUNNING`，约七分钟后 `SUCCESSED`。
+- 模型文件在创建之后才校验，不合格的目录同样会创建出任务，随后失败：没有权重的目录返回 `Import.NoWeightFound`，不存在的路径和 Bucket 根目录（`/`）返回 `Import.OssPathMissing`。适配器的张量键不是 PEFT 保存时的形式（`base_model.model.model.layers...lora_A.weight`）会返回 `Import.LoraValidFail`。
+- 不支持导入的基础模型（`qwen3.5-flash-2026-02-23`）、`oss` 以外的来源、未知的调优类型、不带结尾斜杠的路径，都在创建时被 400 `InvalidParameter` 拒绝。
+- 文档里有 `weight_type: full`，但真机返回 403 `AccessDenied`（`No import access for base model: qwen3-8b`）。
+- 服务端无法读取的 Bucket 在创建时被 500 `InternalError` 拒绝（`Failed to access source OSS`）。这些情况下任务都不会被创建。
+- 删除运行中的任务被 400 `OperationDenied` 拒绝（`Only jobs in SUCCESS or FAILED status can be deleted, current status: RUNNING`），任务 id 不存在返回 404 `NotFound`（`Job: <id> not found!`）。删除成功返回被删除任务的详情，失败的任务带着它的错误码。
+
+查看 [快照文件](./test/Cnblogs.DashScope.Tests.Shared/Utils/Snapshots.ModelImport.cs) 获得 API 调用参数示例。
 
 ## 临时 API Key
 

@@ -1187,6 +1187,100 @@ public interface IDashScopeClient
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Import a model stored in OSS via <c>POST /api/v1/custom_models/import</c>, see
+    /// https://docs.bailian.console.aliyun.com/zh/model-studio/custom-models-api. The structure
+    /// and the safety of the model files are validated; once the job succeeded the imported
+    /// model can be deployed like a fine-tuned one. The API is served in the Beijing region
+    /// (cn-beijing) only.
+    /// </summary>
+    /// <remarks>
+    /// The bucket has to be tagged <c>bailian-datahub-access=read</c> and the Bailian service
+    /// linked role has to be authorized for OSS, both is done in the console. The service
+    /// checks the access when the job is created: a bucket it cannot read is rejected with
+    /// status 500 <c>InternalError</c> (<c>Failed to access source OSS</c>) and no job is created.
+    /// The request is validated on the same call: a base model that cannot be imported, a
+    /// source other than <c>oss</c>, a weight type other than <c>lora</c>/<c>full</c> or a path
+    /// without the trailing slash answers 400 <c>InvalidParameter</c>, and <c>full</c> answers
+    /// 403 <c>AccessDenied</c>. The model files themselves are validated afterwards: a path
+    /// that holds no model files gets a job that fails with <see cref="DashScopeModelImportJobOutput.ErrorCode"/>.
+    /// </remarks>
+    /// <param name="input">The job to create.</param>
+    /// <param name="cancellationToken">The <see cref="CancellationToken"/> to use.</param>
+    /// <returns>The created job, in the pending status.</returns>
+    /// <exception cref="DashScopeException">Throws when the request fails, e.g. the bucket cannot
+    /// be accessed, the base model does not support imports or a parameter is invalid.</exception>
+    /// <example>
+    /// <code>
+    /// var job = await client.CreateModelImportJobAsync(new DashScopeCreateModelImportJobRequest
+    /// {
+    ///     ModelName = "qwen3-32b",
+    ///     WeightType = "lora",
+    ///     StorageInfo = new DashScopeModelImportStorage("my-model-bucket", "models/qwen3-32b-lora/")
+    /// });
+    /// </code>
+    /// </example>
+    Task<DashScopeModelImportJob> CreateModelImportJobAsync(
+        DashScopeCreateModelImportJobRequest input,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Query a model import job via <c>GET /api/v1/custom_models/import/{jobId}</c>. Poll it
+    /// until its status is <c>SUCCESSED</c> (the model can be deployed now) or <c>FAILED</c> (the
+    /// reason is in <see cref="DashScopeModelImportJobOutput.ErrorCode"/>).
+    /// </summary>
+    /// <param name="jobId">The id of the job.</param>
+    /// <param name="cancellationToken">The <see cref="CancellationToken"/> to use.</param>
+    /// <returns>The import job.</returns>
+    /// <exception cref="DashScopeException">Throws when the request fails, e.g. the job does not
+    /// exist (404 NotFound).</exception>
+    /// <example>
+    /// <code>
+    /// var job = await client.GetModelImportJobAsync(jobId);
+    /// </code>
+    /// </example>
+    Task<DashScopeModelImportJob> GetModelImportJobAsync(
+        string jobId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// List the model import jobs of the workspace via <c>GET /api/v1/custom_models/import</c>,
+    /// one page per call.
+    /// </summary>
+    /// <param name="query">The filter and the page to return, every member is optional. When it is
+    /// null the first page of 10 jobs is returned.</param>
+    /// <param name="cancellationToken">The <see cref="CancellationToken"/> to use.</param>
+    /// <returns>The page: the total number of matching jobs, the page index and the jobs.</returns>
+    /// <exception cref="DashScopeException">Throws when the request fails, e.g. a filter or a
+    /// paging parameter is rejected.</exception>
+    /// <example>
+    /// <code>
+    /// var page = await client.ListModelImportJobsAsync(new ModelImportJobsQuery { Status = "SUCCESSED" });
+    /// </code>
+    /// </example>
+    Task<DashScopeModelImportJobList> ListModelImportJobsAsync(
+        ModelImportJobsQuery? query = null,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Delete a model import job and its model files via <c>DELETE /api/v1/custom_models/import/{jobId}</c>.
+    /// Only a job that succeeded or failed can be deleted, the deleted job is returned.
+    /// </summary>
+    /// <param name="jobId">The id of the job.</param>
+    /// <param name="cancellationToken">The <see cref="CancellationToken"/> to use.</param>
+    /// <returns>The deleted job, a failed one with its
+    /// <see cref="DashScopeModelImportJobOutput.ErrorCode"/>.</returns>
+    /// <exception cref="DashScopeException">Throws when the request fails, e.g. the job does not
+    /// exist (404 NotFound) or did not finish yet (400 OperationDenied).</exception>
+    /// <example>
+    /// <code>
+    /// await client.DeleteModelImportJobAsync(job.Output.JobId);
+    /// </code>
+    /// </example>
+    Task<DashScopeModelImportJob> DeleteModelImportJobAsync(
+        string jobId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// List the rate limit quotas of the models via <c>GET /api/v1/models/limits</c>, one page per
     /// call. Every row carries the account level limit of the model (<c>model_limit</c>, the upper
     /// bound shared by every workspace of the account) and its workspace level limit
