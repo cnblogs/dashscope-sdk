@@ -131,6 +131,38 @@ string GetWeather(WeatherReportParameters payload)
        };
 ```
 
+#### 联网搜索
+
+在 `Tools` 里加入 `HostedWebSearchTool` 即可让模型联网搜索（对应 `enable_search` 参数，按搜索次数计费）。搜索结果以 `CitationAnnotation` 的形式挂在消息的第一个 `TextContent` 上，回答没有文本时挂在一个独立的 `TextContent` 上：
+
+```csharp
+var options = new ChatOptions { Tools = [new HostedWebSearchTool()] };
+var response = await chatClient.GetResponseAsync("杭州西湖最近有什么新闻？", options);
+foreach (var citation in response.Messages[0].Contents.OfType<TextContent>().First().Annotations?.OfType<CitationAnnotation>() ?? [])
+{
+    Console.WriteLine($"{citation.Title}: {citation.Url}");
+}
+```
+
+服务端只在被要求时返回搜索来源（`search_options.enable_source`），所以除非 `SearchOptions.EnableSource` 为 `false`，SDK 都会要求返回来源。要细化搜索，把 `SearchOptions` 放进工具的 `SearchOptions` 附加属性里（与其他 provider 读取托管工具设置的方式一致），这些选项会作为 `search_options` 发送（搜索策略、强制搜索、限定站点、时间范围等）：
+
+```csharp
+var options = new ChatOptions
+{
+    Tools =
+    [
+        new HostedWebSearchTool(new Dictionary<string, object?>
+        {
+            ["SearchOptions"] = new SearchOptions { SearchStrategy = SearchStrategies.Max, ForcedSearch = true }
+        })
+    ]
+};
+```
+
+开启 `SearchOptions.EnableCitation` 后，模型会用 `[1]` 或 `[ref_1]`（即搜索结果的 `index`）标注引用了哪条结果的段落，引用的 `AnnotatedRegions` 会指向这些角标。流式模式下，引用随第一个带搜索结果的 update 一起返回；开启 `EnableCitation` 时则改为在最后一个文本 update 之后再单独返回一个 update，因为角标可能被切在两个 update 之间，只有拿到完整回答才能确定它的位置。
+
+设置了 `raw` 参数（见下文）时不会映射 `HostedWebSearchTool` 及其 `SearchOptions`：`raw` 参数会原样发送。
+
 #### 直接调用 SDK 能力
 
 有一些领域模型的输入没有被 `Microsoft.Extensions.AI` 直接支持，此时你可以通过 `RawRepresentation` 直接传入 `TextChatMessage` 或者 `MultimodalMessage` 来绕过不必要的抽象。

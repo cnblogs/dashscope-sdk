@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Cnblogs.DashScope.AI.Internals;
 using Cnblogs.DashScope.Core;
 
@@ -58,4 +59,12 @@ public sealed partial class DashScopeChatClient
         "deepseek-v4-pro", "deepseek-v4.1", "deepseek-v4-flash-0731", "glm-5", "MiniMax-M2.5",
         "kimi-k2.5", "kimi-k2.6", "kimi-k2.7", "kimi-k3"
     ];
+
+    /// <summary>
+    /// The markers the model puts into the answer when <see cref="SearchOptions.EnableCitation"/>
+    /// is on: "[1]" or "[ref_1]", the number is <see cref="DashScopeWebSearchResult.Index"/> of the
+    /// search result cited.
+    /// </summary>
+    [GeneratedRegex(@"\[(?:ref_)?(\d+)\]", RegexOptions.Compiled)]
+    private static partial Regex CitationMarker();
 }

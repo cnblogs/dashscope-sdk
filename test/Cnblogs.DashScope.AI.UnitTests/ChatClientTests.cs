@@ -916,6 +916,344 @@ public class ChatClientTests
         Assert.Equal(finalReasoning, reasoning.ToString());
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ChatClient_HostedWebSearchTool_TurnsTheWebSearchOnAsync(bool useVl)
+    {
+        // Arrange
+        var dashScopeClient = CreateEndpointRecordingClient(out var textRequests, out var multimodalRequests);
+        var client = dashScopeClient.AsChatClient("qwen-plus", new DashScopeChatClientOptions(UseVl: useVl));
+
+        // Act
+        await client.GetResponseAsync(
+            [new ChatMessage(ChatRole.User, "杭州西湖最近有什么新闻？")],
+            new ChatOptions { Tools = [new HostedWebSearchTool()] });
+
+        // Assert
+        // the search results are asked for as well, the citations of the response are made of them;
+        // the tool itself has no counterpart in the tools of the parameters
+        if (useVl)
+        {
+            Assert.Equivalent(
+                new MultimodalParameters { EnableSearch = true, SearchOptions = new SearchOptions { EnableSource = true } },
+                Assert.Single(multimodalRequests).Parameters);
+        }
+        else
+        {
+            Assert.Equivalent(
+                new TextGenerationParameters
+                {
+                    ResultFormat = "message",
+                    EnableSearch = true,
+                    SearchOptions = new SearchOptions { EnableSource = true }
+                },
+                Assert.Single(textRequests).Parameters);
+        }
+    }
+
+    [Fact]
+    public async Task ChatClient_HostedWebSearchToolWithFunctionTools_SendsTheFunctionsAndTurnsTheWebSearchOnAsync()
+    {
+        // Arrange
+        var dashScopeClient = CreateEndpointRecordingClient(out var textRequests, out _);
+        var client = dashScopeClient.AsChatClient("qwen-plus");
+
+        // Act
+        await client.GetResponseAsync(
+            [new ChatMessage(ChatRole.User, "杭州西湖最近有什么新闻？")],
+            new ChatOptions
+            {
+                Tools =
+                [
+                    AIFunctionFactory.CreateDeclaration("GetWeather", string.Empty, Snapshots.GetCurrentWeatherParametersSchema),
+                    new HostedWebSearchTool()
+                ]
+            });
+
+        // Assert
+        var parameters = Assert.Single(textRequests).Parameters!;
+        Assert.True(parameters.EnableSearch);
+        Assert.NotNull(parameters.SearchOptions);
+        Assert.Equivalent(
+            new[]
+            {
+                new ToolDefinition(
+                    "function",
+                    new Cnblogs.DashScope.Sdk.FunctionDefinition(
+                        "GetWeather",
+                        string.Empty,
+                        Snapshots.GetCurrentWeatherParametersSchema))
+            },
+            parameters.Tools);
+    }
+
+    [Theory]
+    [InlineData(false, null, true)]
+    [InlineData(false, false, false)]
+    [InlineData(true, null, true)]
+    [InlineData(true, false, false)]
+    public async Task ChatClient_HostedWebSearchToolWithSearchOptions_RefinesTheSearchAsync(
+        bool useVl,
+        bool? enableSource,
+        bool expectedEnableSource)
+    {
+        // Arrange
+        var dashScopeClient = CreateEndpointRecordingClient(out var textRequests, out var multimodalRequests);
+        var client = dashScopeClient.AsChatClient("qwen-plus", new DashScopeChatClientOptions(UseVl: useVl));
+        var searchOptions = new SearchOptions
+        {
+            SearchStrategy = SearchStrategies.Max,
+            ForcedSearch = true,
+            EnableCitation = true,
+            EnableSource = enableSource
+        };
+
+        // Act
+        await client.GetResponseAsync(
+            [new ChatMessage(ChatRole.User, "杭州西湖最近有什么新闻？")],
+            new ChatOptions { Tools = [WebSearchTool(searchOptions)] });
+
+        // Assert
+        // the options are sent as they are, but the search results are asked for unless turned off
+        var parameters = useVl
+            ? (IWebSearchParameter)Assert.Single(multimodalRequests).Parameters!
+            : Assert.Single(textRequests).Parameters!;
+        Assert.True(parameters.EnableSearch);
+        Assert.Same(searchOptions, parameters.SearchOptions);
+        Assert.Equal(SearchStrategies.Max, searchOptions.SearchStrategy);
+        Assert.True(searchOptions.ForcedSearch);
+        Assert.True(searchOptions.EnableCitation);
+        Assert.Equal(expectedEnableSource, searchOptions.EnableSource);
+    }
+
+    [Fact]
+    public async Task ChatClient_HostedWebSearchToolWithRawParameters_SendsTheRawParametersAsync()
+    {
+        // Arrange
+        var dashScopeClient = CreateEndpointRecordingClient(out var textRequests, out _);
+        var client = dashScopeClient.AsChatClient("qwen-plus");
+        var raw = new TextGenerationParameters { ResultFormat = "message" };
+
+        // Act
+        await client.GetResponseAsync(
+            [new ChatMessage(ChatRole.User, "杭州西湖最近有什么新闻？")],
+            new ChatOptions
+            {
+                Tools = [WebSearchTool(new SearchOptions { ForcedSearch = true })],
+                AdditionalProperties = new AdditionalPropertiesDictionary { ["raw"] = raw }
+            });
+
+        // Assert
+        // the raw parameters are sent as they are, neither the web search tool nor its search
+        // options are mapped onto them
+        Assert.Same(raw, Assert.Single(textRequests).Parameters);
+        Assert.Null(raw.EnableSearch);
+        Assert.Null(raw.SearchOptions);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ChatClient_ToolsWithoutFunctions_SendNoToolsAsync(bool useVl)
+    {
+        // Arrange
+        var dashScopeClient = CreateEndpointRecordingClient(out var textRequests, out var multimodalRequests);
+        var client = dashScopeClient.AsChatClient("qwen-plus", new DashScopeChatClientOptions(UseVl: useVl));
+
+        // Act
+        await client.GetResponseAsync(
+            [new ChatMessage(ChatRole.User, "杭州西湖最近有什么新闻？")],
+            new ChatOptions { Tools = [] });
+
+        // Assert
+        var parameters = useVl
+            ? (IFunctionCallParameter)Assert.Single(multimodalRequests).Parameters!
+            : Assert.Single(textRequests).Parameters!;
+        Assert.Null(parameters.Tools);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ChatClient_WebSearchResults_AreCitedOnTheTextContentAsync(bool useVl)
+    {
+        // Arrange
+        var options = new ChatOptions { Tools = [new HostedWebSearchTool()] };
+
+        // Act
+        var response = await CompleteWithWebSearchAsync(useVl, options, Answer, SearchInfo());
+
+        // Assert
+        // the citations sit on the text content, and there are no regions without the citation markers
+        var textContent = Assert.Single(response.Messages[0].Contents.OfType<TextContent>());
+        Assert.Equal(Answer, textContent.Text);
+        var citations = Citations(textContent);
+        AssertSearchResultCitations(citations);
+        Assert.All(citations, c => Assert.Null(c.AnnotatedRegions));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ChatClient_WebSearchResultsWithCitationMarkers_CiteTheMarkersAsync(bool useVl)
+    {
+        // Arrange
+        var options = new ChatOptions { Tools = [WebSearchTool(new SearchOptions { EnableCitation = true })] };
+
+        // Act
+        var response = await CompleteWithWebSearchAsync(useVl, options, AnswerWithMarkers, SearchInfo());
+
+        // Assert
+        // the markers of the answer, of either style, are the regions of their citation; "[无]" and
+        // the number of no search result are no markers
+        var citations = Citations(Assert.Single(response.Messages[0].Contents.OfType<TextContent>()));
+        AssertSearchResultCitations(citations);
+        AssertMarkerRegions(citations[0], AnswerWithMarkers, "[1]", "[ref_1]");
+        AssertMarkerRegions(citations[1], AnswerWithMarkers, "[2]");
+    }
+
+    [Fact]
+    public async Task ChatClient_MarkersInTheAnswerWithoutCitationTurnedOn_CiteNoRegionsAsync()
+    {
+        // Arrange
+        var options = new ChatOptions { Tools = [new HostedWebSearchTool()] };
+
+        // Act
+        var response = await CompleteWithWebSearchAsync(false, options, AnswerWithMarkers, SearchInfo());
+
+        // Assert
+        // only an answer asked to carry the markers is read for them, "[1]" may be plain text otherwise
+        var citations = Citations(Assert.Single(response.Messages[0].Contents.OfType<TextContent>()));
+        AssertSearchResultCitations(citations);
+        Assert.All(citations, c => Assert.Null(c.AnnotatedRegions));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ChatClient_WebSearchResultsWithoutText_AreCitedOnADedicatedTextContentAsync(bool useVl)
+    {
+        // Arrange
+        var options = new ChatOptions { Tools = [new HostedWebSearchTool()] };
+        var toolCalls = new List<ToolCall>
+        {
+            new("call_1", "function", 0, new FunctionCall("GetWeather", "{\"location\": \"杭州\"}"))
+        };
+
+        // Act
+        var response = await CompleteWithWebSearchAsync(useVl, options, null, SearchInfo(), toolCalls);
+
+        // Assert
+        // a tool call only answer has no text to hang the citations on
+        Assert.Equal(string.Empty, response.Messages[0].Text);
+        Assert.Single(response.Messages[0].Contents.OfType<FunctionCallContent>());
+        var citationContent = Assert.Single(response.Messages[0].Contents.OfType<TextContent>());
+        Assert.Equal(string.Empty, citationContent.Text);
+        AssertSearchResultCitations(Citations(citationContent));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ChatClient_WebSearchResultsStream_AreCitedOnceWithTheFirstUpdateAsync(bool useVl)
+    {
+        // Arrange
+        // the service repeats the search results on every chunk
+        var options = new ChatOptions { Tools = [new HostedWebSearchTool()] };
+
+        // Act
+        var updates = await StreamWithWebSearchAsync(
+            useVl,
+            options,
+            ("摩根大通将", SearchInfo(), null),
+            ("目标价上调至245美元。\n港股", SearchInfo(), null),
+            ("报185.1港元。", SearchInfo(), null));
+
+        // Assert
+        Assert.Equal(3, updates.Count);
+        var text = new StringBuilder();
+        foreach (var update in updates)
+        {
+            text.Append(update.Text);
+        }
+
+        Assert.Equal(Answer, text.ToString());
+
+        // the citations come with the first update only, onto its text
+        var firstText = Assert.Single(updates[0].Contents.OfType<TextContent>());
+        var citations = Citations(firstText);
+        AssertSearchResultCitations(citations);
+        Assert.All(citations, c => Assert.Null(c.AnnotatedRegions));
+        Assert.All(updates.Skip(1), u => Assert.Empty(Citations(u.Contents)));
+        Assert.Equal(2, Citations(updates.ToChatResponse().Messages[0].Contents).Count);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ChatClient_WebSearchResultsStreamWithoutTextYet_AreCitedOnADedicatedTextContentAsync(bool useVl)
+    {
+        // Arrange
+        // the first chunk carries the search results but no text yet: prepend_search_result is on,
+        // or a thinking model is still reasoning (multimodal endpoint)
+        var options = new ChatOptions { Tools = [new HostedWebSearchTool()] };
+
+        // Act
+        var updates = await StreamWithWebSearchAsync(
+            useVl,
+            options,
+            (null, SearchInfo(), "先想想"),
+            ("摩根大通将", null, null),
+            ("目标价上调。", null, null));
+
+        // Assert
+        var citationContent = Assert.Single(updates[0].Contents.OfType<TextContent>());
+        Assert.Equal(string.Empty, citationContent.Text);
+        Assert.Equal(string.Empty, updates[0].Text);
+        AssertSearchResultCitations(Citations(citationContent));
+        Assert.All(updates.Skip(1), u => Assert.Empty(Citations(u.Contents)));
+        Assert.Equal("摩根大通将目标价上调。", updates.ToChatResponse().Messages[0].Text);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ChatClient_WebSearchResultsStreamWithCitationMarkers_AreCitedAfterTheAnswerAsync(bool useVl)
+    {
+        // Arrange
+        var options = new ChatOptions { Tools = [WebSearchTool(new SearchOptions { EnableCitation = true })] };
+
+        // Act
+        // a marker may be split across chunks
+        var updates = await StreamWithWebSearchAsync(
+            useVl,
+            options,
+            ("摩根大通将目标价上调至245美元[", SearchInfo(), null),
+            ("1]，为外资机构中的最高预测[ref_", SearchInfo(), null),
+            ("1]。\n港股报185.1港元[2]，回落[无]，arr[3]不是引用。", SearchInfo(), null));
+
+        // Assert
+        Assert.Equal(4, updates.Count);
+        Assert.All(updates[..^1], u => Assert.Empty(Citations(u.Contents)));
+
+        // the citations follow the text, their regions index into the complete answer
+        var answer = new StringBuilder();
+        foreach (var update in updates[..^1])
+        {
+            answer.Append(update.Text);
+        }
+
+        Assert.Equal(AnswerWithMarkers, answer.ToString());
+        var citationUpdate = updates[^1];
+        Assert.Equal(string.Empty, citationUpdate.Text);
+        var citationContent = Assert.Single(citationUpdate.Contents.OfType<TextContent>());
+        var citations = Citations(citationContent);
+        AssertSearchResultCitations(citations);
+        AssertMarkerRegions(citations[0], answer.ToString(), "[1]", "[ref_1]");
+        AssertMarkerRegions(citations[1], answer.ToString(), "[2]");
+    }
+
     [Fact]
     public async Task ChatClient_TextCompletion_ToolCallWithTruncatedArguments_ReturnsFunctionCallWithExceptionAsync()
     {
@@ -2011,6 +2349,210 @@ public class ChatClientTests
         {
             Output = new MultimodalOutput(
                 [new MultimodalChoice("tool_calls", MultimodalMessage.Assistant([], toolCalls: toolCalls.ToList()))])
+        };
+
+    private const string Answer = "摩根大通将目标价上调至245美元。\n港股报185.1港元。";
+
+    /// <summary>
+    /// An answer carrying the citation markers of both styles, and brackets that are no markers.
+    /// </summary>
+    private const string AnswerWithMarkers =
+        "摩根大通将目标价上调至245美元[1]，为外资机构中的最高预测[ref_1]。\n港股报185.1港元[2]，回落[无]，arr[3]不是引用。";
+
+    /// <summary>
+    /// Web search results shaped like the ones the service reports: some have no title, and a url
+    /// is not always an absolute one. The number of a citation marker in the answer is the index of
+    /// the search result.
+    /// </summary>
+    private static readonly List<DashScopeWebSearchResult> SearchResults =
+    [
+        new("雪球", "https://xueqiu.com/favicon.ico", 1, "各大券商不断调高阿里预期股价", "https://xueqiu.com/1692213155/355441155"),
+        new("新浪网", string.Empty, 2, null!, "finance.sina.com.cn/roll/2026-11-13")
+    ];
+
+    /// <summary>
+    /// The search results the way every chunk of a stream reports them: a copy of its own.
+    /// </summary>
+    private static DashScopeWebSearchInfo SearchInfo()
+        => new(SearchResults.Select(r => r with { }).ToList(), null);
+
+    /// <summary>
+    /// The web search tool, carrying the search options in its additional properties when given.
+    /// </summary>
+    private static HostedWebSearchTool WebSearchTool(SearchOptions? searchOptions = null)
+        => searchOptions is null
+            ? new HostedWebSearchTool()
+            : new HostedWebSearchTool(
+                new Dictionary<string, object?> { [nameof(IWebSearchParameter.SearchOptions)] = searchOptions });
+
+    private static List<CitationAnnotation> Citations(AIContent content)
+        => Citations([content]);
+
+    private static List<CitationAnnotation> Citations(IEnumerable<AIContent> contents)
+        => contents.SelectMany(c => c.Annotations ?? []).OfType<CitationAnnotation>().ToList();
+
+    private static void AssertSearchResultCitations(IReadOnlyList<CitationAnnotation> citations)
+    {
+        Assert.Equal(2, citations.Count);
+        Assert.Collection(
+            citations,
+            c =>
+            {
+                Assert.Equal(SearchResults[0].Title, c.Title);
+                Assert.Equal(new Uri(SearchResults[0].Url), c.Url);
+                Assert.Equal(SearchResults[0], c.RawRepresentation);
+            },
+            c =>
+            {
+                Assert.Null(c.Title);
+                Assert.Null(c.Url);
+                Assert.Equal(SearchResults[1], c.RawRepresentation);
+            });
+    }
+
+    /// <summary>
+    /// Asserts that the regions of the citation are exactly the markers of the text.
+    /// </summary>
+    private static void AssertMarkerRegions(CitationAnnotation citation, string text, params string[] markers)
+    {
+        var regions = citation.AnnotatedRegions!.OfType<TextSpanAnnotatedRegion>().ToList();
+        Assert.Equal(markers.Length, regions.Count);
+        for (var i = 0; i < markers.Length; i++)
+        {
+            var (start, end) = (regions[i].StartIndex!.Value, regions[i].EndIndex!.Value);
+            Assert.Equal(markers[i], text.Substring(start, end - start));
+        }
+    }
+
+    private static async Task<ChatResponse> CompleteWithWebSearchAsync(
+        bool useVl,
+        ChatOptions options,
+        string? text,
+        DashScopeWebSearchInfo? searchInfo,
+        List<ToolCall>? toolCalls = null)
+    {
+        var dashScopeClient = CreateWebSearchClient(
+            [TextReplyWithSearchResults(text ?? string.Empty, searchInfo, toolCalls)],
+            [MultimodalReplyWithSearchResults(text, searchInfo, toolCalls)]);
+        var client = dashScopeClient.AsChatClient("qwen-plus", new DashScopeChatClientOptions(UseVl: useVl));
+        return await client.GetResponseAsync([new ChatMessage(ChatRole.User, "杭州西湖最近有什么新闻？")], options);
+    }
+
+    /// <summary>
+    /// Streams the chunks of an answer from the text or the multimodal endpoint. A chunk without text
+    /// yet is an empty content on the text endpoint (as with prepend_search_result) and no content at
+    /// all on the multimodal one (a thinking model still reasoning).
+    /// </summary>
+    private static async Task<List<ChatResponseUpdate>> StreamWithWebSearchAsync(
+        bool useVl,
+        ChatOptions options,
+        params (string? Text, DashScopeWebSearchInfo? SearchInfo, string? Reasoning)[] chunks)
+    {
+        var last = chunks.Length - 1;
+        var dashScopeClient = CreateWebSearchClient(
+            chunks
+                .Select((c, i) => TextStreamChunk(c.Text ?? string.Empty, c.SearchInfo, i == last ? "stop" : "null"))
+                .ToList(),
+            chunks
+                .Select((c, i) => MultimodalStreamChunk(c.Text, c.SearchInfo, c.Reasoning, i == last ? "stop" : "null"))
+                .ToList());
+        var client = dashScopeClient.AsChatClient("qwen-plus", new DashScopeChatClientOptions(UseVl: useVl));
+        return await client
+            .GetStreamingResponseAsync([new ChatMessage(ChatRole.User, "杭州西湖最近有什么新闻？")], options)
+            .ToListAsync();
+    }
+
+    /// <summary>
+    /// Makes both endpoints answer with the chunks: the first one as the complete response, all of
+    /// them as the stream.
+    /// </summary>
+    private static IDashScopeClient CreateWebSearchClient(
+        List<ModelResponse<TextGenerationOutput, TextGenerationTokenUsage>> textChunks,
+        List<ModelResponse<MultimodalOutput, MultimodalTokenUsage>> multimodalChunks)
+    {
+        var dashScopeClient = Substitute.For<IDashScopeClient>();
+        dashScopeClient.Configure()
+            .GetTextCompletionAsync(
+                Arg.Any<ModelRequest<TextGenerationInput, ITextGenerationParameters>>(),
+                Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(textChunks[0]));
+        dashScopeClient.Configure()
+            .GetTextCompletionStreamAsync(
+                Arg.Any<ModelRequest<TextGenerationInput, ITextGenerationParameters>>(),
+                Arg.Any<CancellationToken>())
+            .Returns(textChunks.ToAsyncEnumerable());
+        dashScopeClient.Configure()
+            .GetMultimodalGenerationAsync(
+                Arg.Any<ModelRequest<MultimodalInput, IMultimodalParameters>>(),
+                Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(multimodalChunks[0]));
+        dashScopeClient.Configure()
+            .GetMultimodalGenerationStreamAsync(
+                Arg.Any<ModelRequest<MultimodalInput, IMultimodalParameters>>(),
+                Arg.Any<CancellationToken>())
+            .Returns(multimodalChunks.ToAsyncEnumerable());
+        return dashScopeClient;
+    }
+
+    private static ModelResponse<TextGenerationOutput, TextGenerationTokenUsage> TextReplyWithSearchResults(
+        string text,
+        DashScopeWebSearchInfo? searchInfo,
+        List<ToolCall>? toolCalls = null)
+        => new()
+        {
+            Output = new TextGenerationOutput
+            {
+                Choices = [new() { FinishReason = "stop", Message = TextChatMessage.Assistant(text, toolCalls: toolCalls) }],
+                SearchInfo = searchInfo
+            }
+        };
+
+    private static ModelResponse<MultimodalOutput, MultimodalTokenUsage> MultimodalReplyWithSearchResults(
+        string? text,
+        DashScopeWebSearchInfo? searchInfo,
+        List<ToolCall>? toolCalls = null)
+        => new()
+        {
+            Output = new MultimodalOutput(
+                [
+                    new MultimodalChoice(
+                        "stop",
+                        MultimodalMessage.Assistant(
+                            text is null ? [] : [MultimodalMessageContent.TextContent(text)],
+                            toolCalls: toolCalls))
+                ],
+                searchInfo)
+        };
+
+    private static ModelResponse<TextGenerationOutput, TextGenerationTokenUsage> TextStreamChunk(
+        string text,
+        DashScopeWebSearchInfo? searchInfo,
+        string finishReason)
+        => new()
+        {
+            Output = new TextGenerationOutput
+            {
+                Choices = [new() { FinishReason = finishReason, Message = TextChatMessage.Assistant(text) }],
+                SearchInfo = searchInfo
+            }
+        };
+
+    private static ModelResponse<MultimodalOutput, MultimodalTokenUsage> MultimodalStreamChunk(
+        string? text,
+        DashScopeWebSearchInfo? searchInfo,
+        string? reasoningContent,
+        string finishReason)
+        => new()
+        {
+            Output = new MultimodalOutput(
+                [
+                    new MultimodalChoice(
+                        finishReason,
+                        MultimodalMessage.Assistant(
+                            text is null ? [] : [MultimodalMessageContent.TextContent(text)],
+                            reasoningContent))
+                ],
+                searchInfo)
         };
 
     private static ModelResponse<TextGenerationOutput, TextGenerationTokenUsage> TextStreamChunk(
