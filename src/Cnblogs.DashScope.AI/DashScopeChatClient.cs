@@ -86,6 +86,7 @@ public sealed partial class DashScopeChatClient : IChatClient
         var modelId = options?.ModelId ?? _modelId;
         if (await UseMultimodalAsync(options, modelId))
         {
+            var parameters = ToMultimodalParameters(options);
             var response = await _dashScopeClient.GetMultimodalGenerationAsync(
                 new ModelRequest<MultimodalInput, IMultimodalParameters>
                 {
@@ -93,12 +94,13 @@ public sealed partial class DashScopeChatClient : IChatClient
                     {
                         Messages = WithInstructions(chatMessages, options).SelectMany(ToMultimodalMessages)
                     },
-                    Parameters = ToMultimodalParameters(options),
+                    Parameters = parameters,
                     Model = modelId
                 },
                 cancellationToken);
 
             var returnMessage = ToChatMessage(response.Output.Choices[0].Message);
+            AddCitations(returnMessage, response.Output.SearchInfo, parameters.SearchOptions);
             var completion = new ChatResponse(returnMessage)
             {
                 RawRepresentation = response,
@@ -121,10 +123,13 @@ public sealed partial class DashScopeChatClient : IChatClient
             var response = await _dashScopeClient.GetTextCompletionAsync(
                 new ModelRequest<TextGenerationInput, ITextGenerationParameters>
                 {
-                    Input = input, Model = modelId, Parameters = parameters
+                    Input = input,
+                    Model = modelId,
+                    Parameters = parameters
                 },
                 cancellationToken);
             var returnMessage = ToChatMessage(response.Output.Choices![0].Message);
+            AddCitations(returnMessage, response.Output.SearchInfo, parameters.SearchOptions);
             var completion = new ChatResponse(returnMessage)
             {
                 RawRepresentation = response,
@@ -153,10 +158,18 @@ public sealed partial class DashScopeChatClient : IChatClient
         string? completionId = null;
         DateTimeOffset? createdAt = null;
         List<DashScopeStreamingToolCall>? functionCallInfos = null;
+        // DashScope reports the search results on every chunk (on the first one only with
+        // search_options.prepend_search_result), each result is cited once
+        List<DashScopeWebSearchResult>? searchResults = null;
+
+        // the answer while it streams when the citation markers are on: a marker may be split across
+        // chunks, so the citations wait for the complete answer and point at its markers
+        StringBuilder? answer;
         if (useVl)
         {
             var parameter = ToMultimodalParameters(options);
             parameter.IncrementalOutput = true;
+            answer = HasCitationMarkers(parameter.SearchOptions) ? new StringBuilder() : null;
             var modelRequest = new ModelRequest<MultimodalInput, IMultimodalParameters>
             {
                 Input = new MultimodalInput
@@ -190,6 +203,7 @@ public sealed partial class DashScopeChatClient : IChatClient
                 AddReasoningIfAny(update, firstMessage?.ReasoningContent);
                 AddTextIfAny(update, firstMessage?.Content.FirstOrDefault()?.Text);
                 RecordToolCalls(firstMessage?.ToolCalls);
+                RecordSearchResults(update, response.Output.SearchInfo);
 
                 // DashScope reports cumulative usage on every chunk, surface it only on the
                 // final chunk so downstream aggregators (UsageDetails.Add) don't double count.
@@ -205,6 +219,7 @@ public sealed partial class DashScopeChatClient : IChatClient
         {
             var parameters = ToTextGenerationParameters(options);
             parameters.IncrementalOutput = true;
+            answer = HasCitationMarkers(parameters.SearchOptions) ? new StringBuilder() : null;
             var input = new TextGenerationInput
             {
                 Messages = WithInstructions(chatMessages, options).SelectMany(ToTextChatMessages),
@@ -212,7 +227,9 @@ public sealed partial class DashScopeChatClient : IChatClient
             var stream = _dashScopeClient.GetTextCompletionStreamAsync(
                 new ModelRequest<TextGenerationInput, ITextGenerationParameters>
                 {
-                    Input = input, Model = modelId, Parameters = parameters
+                    Input = input,
+                    Model = modelId,
+                    Parameters = parameters
                 },
                 cancellationToken);
             await foreach (var response in stream)
@@ -237,6 +254,7 @@ public sealed partial class DashScopeChatClient : IChatClient
                 AddReasoningIfAny(update, firstMessage?.ReasoningContent);
                 AddTextIfAny(update, firstMessage?.Content.ToString());
                 RecordToolCalls(firstMessage?.ToolCalls);
+                RecordSearchResults(update, response.Output.SearchInfo);
 
                 // DashScope reports cumulative usage on every chunk, surface it only on the
                 // final chunk so downstream aggregators (UsageDetails.Add) don't double count.
@@ -247,6 +265,23 @@ public sealed partial class DashScopeChatClient : IChatClient
 
                 yield return update;
             }
+        }
+
+        // streaming is over, the answer is complete: the citations that point at the markers of
+        // the answer follow the text
+        if (answer is { } text && searchResults is { Count: > 0 })
+        {
+            var citationUpdate = new ChatResponseUpdate
+            {
+                ResponseId = completionId,
+                MessageId = completionId,
+                CreatedAt = createdAt,
+                FinishReason = finishReason,
+                ModelId = modelId,
+                Role = streamedRole,
+            };
+            AddCitations(GetCitationContent(citationUpdate.Contents), searchResults, text.ToString());
+            yield return citationUpdate;
         }
 
         // streaming is over, now call the function if there is any
@@ -286,11 +321,34 @@ public sealed partial class DashScopeChatClient : IChatClient
             update.Contents.Add(new TextReasoningContent(reasoning));
         }
 
-        void AddTextIfAny(ChatResponseUpdate update, string? text)
+        void AddTextIfAny(ChatResponseUpdate update, string? t)
         {
-            if (text is not null)
+            if (t is not null)
             {
-                update.Contents.Add(new TextContent(text));
+                update.Contents.Add(new TextContent(t));
+                answer?.Append(t);
+            }
+        }
+
+        void RecordSearchResults(ChatResponseUpdate update, DashScopeWebSearchInfo? searchInfo)
+        {
+            if (searchInfo?.SearchResults is not { Count: > 0 } results)
+            {
+                return;
+            }
+
+            var newResults = results.Except(searchResults ?? []).ToList();
+            if (newResults.Count == 0)
+            {
+                return;
+            }
+
+            (searchResults ??= []).AddRange(newResults);
+
+            // with the citation markers on the citations wait for the complete answer, see AddCitations
+            if (answer is null)
+            {
+                AddCitations(GetCitationContent(update.Contents), newResults, null);
             }
         }
 
@@ -307,13 +365,14 @@ public sealed partial class DashScopeChatClient : IChatClient
                 var functionCallInfo = functionCallInfos.LastOrDefault(x => x.Index == toolCall.Index);
                 if (functionCallInfo is null || IsAnotherCall(functionCallInfo, toolCall))
                 {
-                    functionCallInfos.Add(new()
-                    {
-                        Id = toolCall.Id,
-                        Index = toolCall.Index,
-                        Name = toolCall.Function.Name,
-                        Arguments = new StringBuilder(toolCall.Function.Arguments)
-                    });
+                    functionCallInfos.Add(
+                        new DashScopeStreamingToolCall
+                        {
+                            Id = toolCall.Id,
+                            Index = toolCall.Index,
+                            Name = toolCall.Function.Name,
+                            Arguments = new StringBuilder(toolCall.Function.Arguments)
+                        });
                 }
                 else
                 {
@@ -405,16 +464,31 @@ public sealed partial class DashScopeChatClient : IChatClient
         if (usage.InputTokensDetails is { } inputDetails)
         {
             const string inputTokensDetails = nameof(MultimodalTokenUsage.InputTokensDetails);
-            AddCount(counts, $"{inputTokensDetails}.{nameof(MultimodalInputTokenDetails.ImageTokens)}", inputDetails.ImageTokens);
-            AddCount(counts, $"{inputTokensDetails}.{nameof(MultimodalInputTokenDetails.VideoTokens)}", inputDetails.VideoTokens);
-            AddCount(counts, $"{inputTokensDetails}.{nameof(MultimodalInputTokenDetails.TextTokens)}", inputDetails.TextTokens);
-            AddCount(counts, $"{inputTokensDetails}.{nameof(MultimodalInputTokenDetails.AudioTokens)}", inputDetails.AudioTokens);
+            AddCount(
+                counts,
+                $"{inputTokensDetails}.{nameof(MultimodalInputTokenDetails.ImageTokens)}",
+                inputDetails.ImageTokens);
+            AddCount(
+                counts,
+                $"{inputTokensDetails}.{nameof(MultimodalInputTokenDetails.VideoTokens)}",
+                inputDetails.VideoTokens);
+            AddCount(
+                counts,
+                $"{inputTokensDetails}.{nameof(MultimodalInputTokenDetails.TextTokens)}",
+                inputDetails.TextTokens);
+            AddCount(
+                counts,
+                $"{inputTokensDetails}.{nameof(MultimodalInputTokenDetails.AudioTokens)}",
+                inputDetails.AudioTokens);
         }
 
         if (usage.OutputTokensDetails is { } outputDetails)
         {
             const string outputTokensDetails = nameof(MultimodalTokenUsage.OutputTokensDetails);
-            AddCount(counts, $"{outputTokensDetails}.{nameof(MultimodalOutputTokenDetails.TextTokens)}", outputDetails.TextTokens);
+            AddCount(
+                counts,
+                $"{outputTokensDetails}.{nameof(MultimodalOutputTokenDetails.TextTokens)}",
+                outputDetails.TextTokens);
         }
 
         AddCount(counts, nameof(MultimodalTokenUsage.ImageTokens), usage.ImageTokens);
@@ -448,7 +522,10 @@ public sealed partial class DashScopeChatClient : IChatClient
         if (usage.OutputTokensDetails is { } outputDetails)
         {
             const string outputTokensDetails = nameof(TextGenerationTokenUsage.OutputTokensDetails);
-            AddCount(counts, $"{outputTokensDetails}.{nameof(TextGenerationOutputTokenDetails.TextTokens)}", outputDetails.TextTokens);
+            AddCount(
+                counts,
+                $"{outputTokensDetails}.{nameof(TextGenerationOutputTokenDetails.TextTokens)}",
+                outputDetails.TextTokens);
         }
 
         AddPluginUsages(counts, usage.Plugins);
@@ -498,11 +575,16 @@ public sealed partial class DashScopeChatClient : IChatClient
                 arguments,
                 callId,
                 name,
-                static json => JsonSerializer.Deserialize<IDictionary<string, object?>>(json, AIJsonUtilities.DefaultOptions));
+                static json => JsonSerializer.Deserialize<IDictionary<string, object?>>(
+                    json,
+                    AIJsonUtilities.DefaultOptions));
 
     private static ChatMessage ToChatMessage(TextChatMessage message)
     {
-        var returnMessage = new ChatMessage { RawRepresentation = message, Role = ToChatRole(message.Role).Value, };
+        var returnMessage = new ChatMessage
+        {
+            RawRepresentation = message, Role = ToChatRole(message.Role).Value,
+        };
 
         if (message.ReasoningContent != null)
         {
@@ -532,7 +614,10 @@ public sealed partial class DashScopeChatClient : IChatClient
 
     private static ChatMessage ToChatMessage(MultimodalMessage message)
     {
-        var returnMessage = new ChatMessage { RawRepresentation = message, Role = ToChatRole(message.Role).Value, };
+        var returnMessage = new ChatMessage
+        {
+            RawRepresentation = message, Role = ToChatRole(message.Role).Value,
+        };
 
         if (message.ReasoningContent != null)
         {
@@ -557,6 +642,90 @@ public sealed partial class DashScopeChatClient : IChatClient
         }
 
         return returnMessage;
+    }
+
+    /// <summary>
+    /// Adds the web search results the service reported as citations to the message: onto its first
+    /// text content, or a dedicated one when there is none, the way other M.E.AI providers (e.g. OpenAI)
+    /// surface the annotations of a message.
+    /// </summary>
+    private static void AddCitations(
+        ChatMessage message,
+        DashScopeWebSearchInfo? searchInfo,
+        SearchOptions? searchOptions)
+    {
+        if (searchInfo?.SearchResults is not { Count: > 0 } results)
+        {
+            return;
+        }
+
+        var textContent = GetCitationContent(message.Contents);
+        AddCitations(textContent, results, HasCitationMarkers(searchOptions) ? textContent.Text : null);
+    }
+
+    /// <summary>
+    /// Whether the model puts the citation markers (see <see cref="CitationMarker"/>) into the answer.
+    /// </summary>
+    private static bool HasCitationMarkers(SearchOptions? searchOptions) => searchOptions?.EnableCitation == true;
+
+    /// <summary>
+    /// The text content the citations go onto: the first one of <paramref name="contents"/>, or a
+    /// dedicated one when there is none.
+    /// </summary>
+    private static TextContent GetCitationContent(IList<AIContent> contents)
+    {
+        var textContent = contents.OfType<TextContent>().FirstOrDefault();
+        if (textContent is null)
+        {
+            textContent = new TextContent(null);
+            contents.Add(textContent);
+        }
+
+        return textContent;
+    }
+
+    /// <summary>
+    /// Adds a <see cref="CitationAnnotation"/> for each search result onto <paramref name="textContent"/>.
+    /// </summary>
+    /// <param name="textContent">The text content the citations go onto.</param>
+    /// <param name="results">The search results to cite.</param>
+    /// <param name="textWithMarkers">The text carrying the citation markers (see <see cref="CitationMarker"/>):
+    /// the markers of a search result become the annotated regions of its citation. Null for no regions.</param>
+    private static void AddCitations(
+        TextContent textContent,
+        IReadOnlyList<DashScopeWebSearchResult> results,
+        string? textWithMarkers)
+    {
+        // the position and the cited index of each marker
+        List<(int Start, int Length, int Index)>? markers = null;
+        if (textWithMarkers is not null)
+        {
+            markers = CitationMarker().Matches(textWithMarkers)
+                .Select(m => (m.Index, m.Length, int.Parse(m.Groups[1].Value)))
+                .ToList();
+        }
+
+        foreach (var result in results)
+        {
+            var citation = new CitationAnnotation
+            {
+                Title = result.Title,
+                Url = Uri.TryCreate(result.Url, UriKind.Absolute, out var url) ? url : null,
+                RawRepresentation = result
+            };
+
+            List<AnnotatedRegion>? regions = null;
+            foreach (var (start, length, index) in markers ?? [])
+            {
+                if (index == result.Index)
+                {
+                    (regions ??= []).Add(new TextSpanAnnotatedRegion { StartIndex = start, EndIndex = start + length });
+                }
+            }
+
+            citation.AnnotatedRegions = regions;
+            (textContent.Annotations ??= []).Add(citation);
+        }
     }
 
     [return: NotNullIfNotNull(nameof(role))]
@@ -803,7 +972,8 @@ public sealed partial class DashScopeChatClient : IChatClient
         ISeedParameter,
         IStructuredOutputParameter,
         IThinkingParameter,
-        IFunctionCallParameter
+        IFunctionCallParameter,
+        IWebSearchParameter
     {
         MapFromChatOptions((IProbabilityParameter)parameters, options);
         MapFromChatOptions((IPenaltyParameter)parameters, options);
@@ -813,6 +983,7 @@ public sealed partial class DashScopeChatClient : IChatClient
         MapFromChatOptions((IStructuredOutputParameter)parameters, options);
         MapFromChatOptions((IThinkingParameter)parameters, options);
         MapFromChatOptions((IFunctionCallParameter)parameters, options);
+        MapFromChatOptions((IWebSearchParameter)parameters, options);
     }
 
     /// <summary>
@@ -828,7 +999,9 @@ public sealed partial class DashScopeChatClient : IChatClient
             return string.Equals(raw, "true", StringComparison.OrdinalIgnoreCase);
         }
 
-        return MaxCompletionTokenModelPrefixes.Any(prefix => modelId.StartsWith(prefix, StringComparison.OrdinalIgnoreCase));
+        return MaxCompletionTokenModelPrefixes.Any(prefix => modelId.StartsWith(
+            prefix,
+            StringComparison.OrdinalIgnoreCase));
     }
 
     /// <summary>
@@ -965,6 +1138,30 @@ public sealed partial class DashScopeChatClient : IChatClient
         parameters.ParallelToolCalls = options.AllowMultipleToolCalls;
     }
 
+    /// <summary>
+    /// A <see cref="HostedWebSearchTool"/> turns the web search of DashScope on. The search results
+    /// are what the citations of the response are made of, so the service is asked for them
+    /// (<c>enable_source</c>) unless the search options turn it off. The "SearchOptions" additional
+    /// property of the tool takes a <see cref="SearchOptions"/> to refine the search (strategy,
+    /// forced search, citation markers ...), the way other M.E.AI providers (e.g. OpenAI) read the
+    /// settings they add to a hosted tool from its additional properties.
+    /// </summary>
+    private static void MapFromChatOptions(IWebSearchParameter parameters, ChatOptions options)
+    {
+        var webSearch = options.Tools?.OfType<HostedWebSearchTool>().FirstOrDefault();
+        if (webSearch is null)
+        {
+            return;
+        }
+
+        parameters.EnableSearch = true;
+        var searchOptions =
+            webSearch.AdditionalProperties.GetValueOrDefault(nameof(IWebSearchParameter.SearchOptions)) as SearchOptions
+            ?? new SearchOptions();
+        searchOptions.EnableSource ??= true;
+        parameters.SearchOptions = searchOptions;
+    }
+
     private static DashScopeResponseFormat? ToDashScopeResponseFormat(ChatResponseFormat? format, bool useJsonSchema)
     {
         // SchemaName defaults to "response" since DashScope requires a name while MSEAI allows null;
@@ -982,11 +1179,14 @@ public sealed partial class DashScopeChatClient : IChatClient
 
     private static IEnumerable<ToolDefinition>? ToToolDefinitions(IList<AITool>? tools)
     {
-        return tools?.OfType<AIFunctionDeclaration>().Select(f => new ToolDefinition(
+        // the other tools (e.g. HostedWebSearchTool) are mapped to parameters instead, an empty
+        // list is not sent
+        var functions = tools?.OfType<AIFunctionDeclaration>().Select(f => new ToolDefinition(
             "function",
             new FunctionDefinition(
                 f.Name,
                 f.Description,
-                f.JsonSchema)));
+                f.JsonSchema))).ToList();
+        return functions is { Count: > 0 } ? functions : null;
     }
 }

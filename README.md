@@ -124,6 +124,38 @@ await foreach (var chatResponseUpdate in stream)
 }
 ```
 
+#### Web search
+
+Add a `HostedWebSearchTool` to `Tools` to let the model search the web (the `enable_search` parameter, billed per search). The search results come back as `CitationAnnotation`s on the first `TextContent` of the message, on a dedicated `TextContent` when the answer has no text:
+
+```csharp
+var options = new ChatOptions { Tools = [new HostedWebSearchTool()] };
+var response = await chatClient.GetResponseAsync("杭州西湖最近有什么新闻？", options);
+foreach (var citation in response.Messages[0].Contents.OfType<TextContent>().First().Annotations?.OfType<CitationAnnotation>() ?? [])
+{
+    Console.WriteLine($"{citation.Title}: {citation.Url}");
+}
+```
+
+The service returns the sources only when asked (`search_options.enable_source`), so the SDK asks for them unless `SearchOptions.EnableSource` is `false`. To refine the search, pass a `SearchOptions` in the `SearchOptions` additional property of the tool, the way other providers read the settings of a hosted tool; the options are sent as `search_options` (strategy, forced search, sites, time range ...):
+
+```csharp
+var options = new ChatOptions
+{
+    Tools =
+    [
+        new HostedWebSearchTool(new Dictionary<string, object?>
+        {
+            ["SearchOptions"] = new SearchOptions { SearchStrategy = SearchStrategies.Max, ForcedSearch = true }
+        })
+    ]
+};
+```
+
+With `SearchOptions.EnableCitation` on, the model marks the passages it draws from a search result with `[1]` or `[ref_1]` (the `index` of the result), and the citations carry `AnnotatedRegions` pointing at those markers. In the streaming mode the citations arrive with the first update that carries the search results; with `EnableCitation` on they arrive in an update after the last text update instead, because a marker may be split across updates and its position in the answer is only known then.
+
+`HostedWebSearchTool` and its `SearchOptions` are not mapped when the `raw` parameters (see below) are set: the raw parameters are sent as they are.
+
 #### Fallback to raw messages
 
 If you need to use input data or parameters not supported by `Microsoft.Extensions.AI`, you can directly invoke the underlying SDK by passing a raw `TextChatMessage` or `MultimodalMessage` via `RawRepresentation`.
