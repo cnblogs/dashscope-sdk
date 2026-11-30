@@ -1,7 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using System.Text;
-using System.Text.Encodings.Web;
 using System.Text.Json;
 using Cnblogs.DashScope.AI.Internals;
 using Cnblogs.DashScope.Core;
@@ -78,14 +77,6 @@ public sealed partial class DashScopeChatClient : IChatClient
         _modelCache = modelCache;
     }
 
-    /// <summary>
-    /// Gets or sets <see cref="JsonSerializerOptions"/> to use for any serialization activities related to tool call arguments and results.
-    /// </summary>
-    public JsonSerializerOptions ToolCallJsonSerializerOptions { get; set; } = new(JsonSerializerDefaults.Web)
-    {
-        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
-    };
-
     /// <inheritdoc />
     public async Task<ChatResponse> GetResponseAsync(
         IEnumerable<ChatMessage> chatMessages,
@@ -161,7 +152,7 @@ public sealed partial class DashScopeChatClient : IChatClient
         ChatFinishReason? finishReason = null;
         string? completionId = null;
         DateTimeOffset? createdAt = null;
-        Dictionary<int, DashScopeStreamingToolCall>? functionCallInfos = null;
+        List<DashScopeStreamingToolCall>? functionCallInfos = null;
         if (useVl)
         {
             var parameter = ToMultimodalParameters(options);
@@ -273,15 +264,11 @@ public sealed partial class DashScopeChatClient : IChatClient
 
             foreach (var functionCallInfo in functionCallInfos)
             {
-                var argumentsString = functionCallInfo.Value.Arguments.ToString();
-                var arguments = string.IsNullOrEmpty(argumentsString)
-                    ? null
-                    : JsonSerializer.Deserialize<Dictionary<string, object?>>(argumentsString);
-                var functionCallContent = new FunctionCallContent(
-                    functionCallInfo.Value.Id ?? functionCallInfo.Key.ToString(),
-                    functionCallInfo.Value.Name,
-                    arguments);
-                responseUpdate.Contents.Add(functionCallContent);
+                responseUpdate.Contents.Add(
+                    ToFunctionCallContent(
+                        functionCallInfo.Id ?? functionCallInfo.Index.ToString(),
+                        functionCallInfo.Name,
+                        functionCallInfo.Arguments.ToString()));
             }
 
             yield return responseUpdate;
@@ -317,22 +304,32 @@ public sealed partial class DashScopeChatClient : IChatClient
             foreach (var toolCall in toolCalls)
             {
                 functionCallInfos ??= [];
-                if (!functionCallInfos.TryGetValue(toolCall.Index, out var value))
+                var functionCallInfo = functionCallInfos.LastOrDefault(x => x.Index == toolCall.Index);
+                if (functionCallInfo is null || IsAnotherCall(functionCallInfo, toolCall))
                 {
-                    functionCallInfos[toolCall.Index] = new()
+                    functionCallInfos.Add(new()
                     {
                         Id = toolCall.Id,
                         Index = toolCall.Index,
                         Name = toolCall.Function.Name,
                         Arguments = new StringBuilder(toolCall.Function.Arguments)
-                    };
+                    });
                 }
                 else
                 {
-                    value.Arguments.Append(toolCall.Function.Arguments);
+                    functionCallInfo.Arguments.Append(toolCall.Function.Arguments);
                 }
             }
         }
+
+        // DashScope streams the chunks of a tool call under the same index and puts the id on the
+        // first chunk only (the rest carry an empty one). A chunk that carries another id under a
+        // known index is therefore a whole new call the model sent without an index, appending it
+        // would glue two arguments together.
+        static bool IsAnotherCall(DashScopeStreamingToolCall functionCallInfo, ToolCall toolCall)
+            => string.IsNullOrEmpty(toolCall.Id) == false
+               && string.IsNullOrEmpty(functionCallInfo.Id) == false
+               && functionCallInfo.Id != toolCall.Id;
     }
 
     /// <inheritdoc />
@@ -488,6 +485,21 @@ public sealed partial class DashScopeChatClient : IChatClient
         }
     }
 
+    /// <summary>
+    /// Parses the arguments of a tool call. Blank arguments belong to a function without parameters.
+    /// Unparsable ones (cut off by the token limit, chunks mixed up ...) do not fail the response,
+    /// they come back as a <see cref="FunctionCallContent.Exception"/> for the caller to deal with,
+    /// the way other M.E.AI providers (e.g. OpenAI) do.
+    /// </summary>
+    private static FunctionCallContent ToFunctionCallContent(string callId, string name, string? arguments)
+        => string.IsNullOrEmpty(arguments)
+            ? new FunctionCallContent(callId, name)
+            : FunctionCallContent.CreateFromParsedArguments(
+                arguments,
+                callId,
+                name,
+                static json => JsonSerializer.Deserialize<IDictionary<string, object?>>(json, AIJsonUtilities.DefaultOptions));
+
     private static ChatMessage ToChatMessage(TextChatMessage message)
     {
         var returnMessage = new ChatMessage { RawRepresentation = message, Role = ToChatRole(message.Role).Value, };
@@ -506,14 +518,12 @@ public sealed partial class DashScopeChatClient : IChatClient
         {
             message.ToolCalls.ForEach(call =>
             {
-                var arguments = string.IsNullOrEmpty(call.Function.Arguments)
-                    ? null
-                    : JsonSerializer.Deserialize<Dictionary<string, object?>>(call.Function.Arguments);
-                returnMessage.Contents.Add(
-                    new FunctionCallContent(
-                        call.Id ?? string.Empty,
-                        call.Function.Name,
-                        arguments) { RawRepresentation = call });
+                var functionCallContent = ToFunctionCallContent(
+                    call.Id ?? string.Empty,
+                    call.Function.Name,
+                    call.Function.Arguments);
+                functionCallContent.RawRepresentation = call;
+                returnMessage.Contents.Add(functionCallContent);
             });
         }
 
@@ -538,14 +548,11 @@ public sealed partial class DashScopeChatClient : IChatClient
         {
             foreach (var messageToolCall in message.ToolCalls)
             {
-                var arguments = string.IsNullOrEmpty(messageToolCall.Function.Arguments)
-                    ? null
-                    : JsonSerializer.Deserialize<Dictionary<string, object?>>(messageToolCall.Function.Arguments);
                 returnMessage.Contents.Add(
-                    new FunctionCallContent(
+                    ToFunctionCallContent(
                         messageToolCall.Id ?? messageToolCall.Index.ToString(),
                         messageToolCall.Function.Name,
-                        arguments));
+                        messageToolCall.Function.Arguments));
             }
         }
 
@@ -631,7 +638,7 @@ public sealed partial class DashScopeChatClient : IChatClient
                 {
                     try
                     {
-                        result = JsonSerializer.Serialize(resultContent.Result, ToolCallJsonSerializerOptions);
+                        result = JsonSerializer.Serialize(resultContent.Result, AIJsonUtilities.DefaultOptions);
                     }
                     catch (NotSupportedException)
                     {
@@ -654,7 +661,7 @@ public sealed partial class DashScopeChatClient : IChatClient
                     c.CallId,
                     "function",
                     i,
-                    new FunctionCall(c.Name, JsonSerializer.Serialize(c.Arguments, ToolCallJsonSerializerOptions))))
+                    new FunctionCall(c.Name, JsonSerializer.Serialize(c.Arguments, AIJsonUtilities.DefaultOptions))))
                 .ToList();
             yield return MultimodalMessage.Assistant(
                 contents,
@@ -732,7 +739,7 @@ public sealed partial class DashScopeChatClient : IChatClient
                     {
                         try
                         {
-                            result = JsonSerializer.Serialize(resultContent.Result, ToolCallJsonSerializerOptions);
+                            result = JsonSerializer.Serialize(resultContent.Result, AIJsonUtilities.DefaultOptions);
                         }
                         catch (NotSupportedException)
                         {
@@ -752,7 +759,7 @@ public sealed partial class DashScopeChatClient : IChatClient
                     c.CallId,
                     "function",
                     i,
-                    new FunctionCall(c.Name, JsonSerializer.Serialize(c.Arguments, ToolCallJsonSerializerOptions))))
+                    new FunctionCall(c.Name, JsonSerializer.Serialize(c.Arguments, AIJsonUtilities.DefaultOptions))))
                 .ToList();
 
             // function all array must be null when empty
