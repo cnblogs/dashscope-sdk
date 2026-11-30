@@ -76,6 +76,8 @@ Some streams answer with hundreds of chunks carrying large base64 payloads (e.g.
 pwsh scripts/Update-Snapshots.ps1 -Case openai-compatible-livetranslate-sse -RedactAuth -TrimAudioDeltas
 ```
 
+An audio of a multimodal case can travel as a base64 data uri instead of a url: the bytes of `multimodal-generation-omni-audio-input-base64-sse` sit next to the case as `<name>.input.mp3` (like the input of a socket group) and the body carries `data:audio/mpeg;base64,...`. Probed on 2026-11-30: qwen3.8-omni-flash accepts the data uri with its media type for `audio/wav` and `audio/mpeg` alike, while the Bailian documentation writes it without one (`data:;base64,...`), which the `DataContent` of Microsoft.Extensions.AI only maps with a media type passed by the caller; the quota check comes before the endpoint check, a model whose free quota is used up (`qwen-audio-turbo`, no longer listed by the model list API) answered `403 Throttling.AllocationQuota` on the multimodal and on the text generation endpoint alike, which tells that a model still exists (a retired one answers `400 Model not exist`, e.g. `qwen-audio-plus`) but not which endpoint serves it.
+
 Some APIs (qwen-audio-tts speech synthesis / audio generation, voice customization) are only served on the workspace domain (`{WorkspaceId}.{region}.maas.aliyuncs.com`). For those cases write the request line with a `{WorkspaceId}` placeholder, mirroring the Bailian docs:
 
 ```
@@ -215,6 +217,8 @@ Event files of the group that a replay does not produce are left untouched (e.g.
 ```bash
 pwsh scripts/Update-Snapshots.ps1 -Case openai-compatible-livetranslate-sse -RedactAuth -TrimAudioDeltas
 ```
+
+多模态用例的音频也可以用 base64 data uri 而非 URL 传入：`multimodal-generation-omni-audio-input-base64-sse` 的字节放在用例旁的 `<name>.input.mp3` 里（与 socket 组的输入文件同一约定），请求体里是 `data:audio/mpeg;base64,...`。2026-11-30 探测：qwen3.8-omni-flash 对 `audio/wav` 和 `audio/mpeg` 都接受带媒体类型的 data uri，而百炼文档里的写法不带媒体类型（`data:;base64,...`），这种写法 Microsoft.Extensions.AI 的 `DataContent` 只有在调用方传入媒体类型时才会被映射；额度校验先于端点校验，免费额度用完的模型（`qwen-audio-turbo`，已不在模型列表接口中）在多模态端点和文本生成端点上都返回 `403 Throttling.AllocationQuota`，这说明模型仍然存在（已下线的模型返回 `400 Model not exist`，如 `qwen-audio-plus`），但不能说明它由哪个端点提供服务。
 
 部分 API（qwen-audio-tts 语音合成/音频生成、音色定制）只在 workspace 子域名（`{WorkspaceId}.{region}.maas.aliyuncs.com`）上提供服务。这类用例的请求行使用 `{WorkspaceId}` 占位符书写，与百炼文档保持一致：
 

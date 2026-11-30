@@ -449,6 +449,63 @@ public class ChatClientTests
         Assert.Equal(testCase.ResponseModel.Output.Choices[0].Message.Content[0].Text, response.Messages[0].Text);
     }
 
+    [Theory]
+    [InlineData("data:audio/wav;base64,AQIDBAU=", null, "data:audio/wav;base64,AQIDBAU=")]
+    [InlineData("data:audio/mpeg;base64,AQIDBAU=", null, "data:audio/mpeg;base64,AQIDBAU=")]
+    // the data uri of the Bailian documentation carries no media type, the caller supplies it
+    [InlineData("data:;base64,AQIDBAU=", "audio/mpeg", "data:audio/mpeg;base64,AQIDBAU=")]
+    public async Task ChatClient_AudioDataUri_MapsToAudioContent_SuccessAsync(
+        string dataUri,
+        string? mediaType,
+        string expectedAudio)
+    {
+        // Arrange
+        var testCase = Snapshots.MultimodalGeneration.OmniAudioInputSse;
+        var dashScopeClient = Substitute.For<IDashScopeClient>();
+        var actualRequests = new List<ModelRequest<MultimodalInput, IMultimodalParameters>>();
+        dashScopeClient.Configure()
+            .GetMultimodalGenerationAsync(
+                Arg.Do<ModelRequest<MultimodalInput, IMultimodalParameters>>(actualRequests.Add),
+                Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(testCase.ResponseModel));
+        var client = dashScopeClient.AsChatClient(testCase.RequestModel.Model);
+        var text = testCase.RequestModel.Input.Messages!.Last().Content[1].Text;
+        var messages = new List<ChatMessage>
+        {
+            new(
+                ChatRole.User,
+                new List<AIContent> { new DataContent(dataUri, mediaType), new TextContent(text!) }),
+        };
+
+        // Act
+        var response = await client.GetResponseAsync(messages);
+
+        // Assert
+        var request = Assert.Single(actualRequests);
+        // the data uri travels as it is, or with the media type the caller supplied
+        Assert.Equal(expectedAudio, request.Input.Messages!.Last().Content[0].Audio);
+        Assert.Equivalent(
+            new ModelRequest<MultimodalInput, IMultimodalParameters>
+            {
+                Model = testCase.RequestModel.Model,
+                Input = new MultimodalInput
+                {
+                    Messages = new List<MultimodalMessage>
+                    {
+                        MultimodalMessage.User(
+                        [
+                            MultimodalMessageContent.AudioContent(expectedAudio),
+                            MultimodalMessageContent.TextContent(text!)
+                        ])
+                    }
+                },
+                // a complete request does not ask for the incremental output
+                Parameters = new MultimodalParameters()
+            },
+            request);
+        Assert.Equal(testCase.ResponseModel.Output.Choices[0].Message.Content[0].Text, response.Messages[0].Text);
+    }
+
     [Fact]
     public async Task ChatClient_MultimodalStream_OpeningFrameWithoutRequestId_KeepTheResponseIdAsync()
     {
@@ -1457,6 +1514,8 @@ public class ChatClientTests
     [InlineData("deepseek-v4.1-flash")]
     [InlineData("kimi-k2.6")]
     [InlineData("kimi-k3")]
+    [InlineData("qwen-audio-turbo")]
+    [InlineData("qwen-audio-turbo-latest")]
     public async Task ChatClient_MultimodalWhitelistedModel_CallsMultimodalEndpointAsync(string model)
     {
         // Arrange

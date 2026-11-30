@@ -403,6 +403,7 @@ public class MultimodalGenerationSerializationTests
             Snapshots.MultimodalGeneration.JsonSchemaSse,
             Snapshots.MultimodalGeneration.QwenAsrSse,
             Snapshots.MultimodalGeneration.OmniAudioInputSse,
+            Snapshots.MultimodalGeneration.OmniAudioInputBase64Sse,
             Snapshots.MultimodalGeneration.OmniSearchSse,
             Snapshots.MultimodalGeneration.OmniSearchSharedSse
         };
