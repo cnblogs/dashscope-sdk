@@ -1256,65 +1256,96 @@ public interface IDashScopeClient
         DashScopeTemporaryUploadPolicy policy);
 
     /// <summary>
-    /// Upload multiple files.
+    /// Upload multiple files via the DashScope native file API <c>POST /api/v1/files</c>, see
+    /// https://docs.bailian.console.aliyun.com/zh/model-studio/upload-file-api.
     /// </summary>
-    /// <param name="purpose">Purpose of the file, can be 'file-extract', 'fine-tune', 'batch'.</param>
+    /// <remarks>
+    /// The service keeps this API mainly for historical scenarios and recommends the OpenAI
+    /// compatible file API for new usages, see <see cref="OpenAiCompatibleUploadFileAsync"/>.
+    /// Uploading several files in one call, and uploading the <c>.zip</c> training data of the
+    /// image and video generation fine-tuning, are provided here only. The storage holds at most
+    /// 10000 files and 100 GB in total, files that are not deleted count against both.
+    /// </remarks>
+    /// <param name="purpose">The purpose of the files: <c>file-extract</c> for content analysis
+    /// (at most 150 MB a file), <c>batch</c> for batch jobs (at most 500 MB a file) or
+    /// <c>fine-tune</c> for fine-tuning (at most 300 MB a file, or 1 GB for a <c>.zip</c>).</param>
     /// <param name="files">The files to upload.</param>
     /// <param name="leaveStreamOpen">Do not dispose streams after request sent.</param>
-    /// <returns></returns>
+    /// <returns>The uploaded files with their ids, and the failed uploads with the reason. A failed
+    /// upload does not fail the call.</returns>
     Task<DashScopeFileResponse<DashScopeUploadFileData>> UploadFilesAsync(
         string purpose,
         IEnumerable<DashScopeUploadFileInput> files,
         bool leaveStreamOpen = false);
 
     /// <summary>
-    /// List uploaded files.
+    /// List uploaded files via the DashScope native file API <c>GET /api/v1/files</c>.
     /// </summary>
+    /// <remarks>
+    /// The service keeps this API mainly for historical scenarios and recommends the OpenAI
+    /// compatible file API for new usages, see <see cref="OpenAiCompatibleListFilesAsync"/>.
+    /// </remarks>
     /// <param name="pageNo">Page index.</param>
     /// <param name="pageSize">Page size.</param>
     /// <param name="cancellationToken">The <see cref="CancellationToken"/> to use.</param>
-    /// <returns></returns>
+    /// <returns>One page of the files.</returns>
     Task<DashScopeFileResponse<DashScopeListFilesData>> ListFilesAsync(
         int pageNo,
         int pageSize,
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Get uploaded file detail.
+    /// Get uploaded file detail via the DashScope native file API <c>GET /api/v1/files/{file_id}</c>.
     /// </summary>
+    /// <remarks>
+    /// The service keeps this API mainly for historical scenarios and recommends the OpenAI
+    /// compatible file API for new usages, see <see cref="OpenAiCompatibleGetFileAsync"/>.
+    /// </remarks>
     /// <param name="fileId">The id of the file.</param>
     /// <param name="cancellationToken">The <see cref="CancellationToken"/> to use.</param>
-    /// <returns></returns>
+    /// <returns>The detail of the file.</returns>
     Task<DashScopeFileResponse<DashScopeFileDetail>> GetFileAsync(
         DashScopeFileId fileId,
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Get uploaded file detail.
+    /// Get uploaded file detail via the DashScope native file API <c>GET /api/v1/files/{file_id}</c>.
     /// </summary>
+    /// <remarks>
+    /// The service keeps this API mainly for historical scenarios and recommends the OpenAI
+    /// compatible file API for new usages, see <see cref="OpenAiCompatibleGetFileAsync"/>.
+    /// </remarks>
     /// <param name="fileId">The ID of the file.</param>
     /// <param name="cancellationToken">The <see cref="CancellationToken"/> to use.</param>
-    /// <returns></returns>
+    /// <returns>The detail of the file.</returns>
     Task<DashScopeFileResponse<DashScopeFileDetail>> GetFileAsync(
         string fileId,
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Delete uploaded file.
+    /// Delete uploaded file via the DashScope native file API <c>DELETE /api/v1/files/{file_id}</c>.
     /// </summary>
+    /// <remarks>
+    /// The service keeps this API mainly for historical scenarios and recommends the OpenAI
+    /// compatible file API for new usages, see <see cref="OpenAiCompatibleDeleteFileAsync"/>.
+    /// </remarks>
     /// <param name="fileId">The ID of the file.</param>
     /// <param name="cancellationToken">The <see cref="CancellationToken"/> to use.</param>
-    /// <returns></returns>
+    /// <returns>The response, it carries the request id only.</returns>
     Task<DashScopeFileResponse> DeleteFileAsync(
         DashScopeFileId fileId,
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Delete uploaded file.
+    /// Delete uploaded file via the DashScope native file API <c>DELETE /api/v1/files/{file_id}</c>.
     /// </summary>
+    /// <remarks>
+    /// The service keeps this API mainly for historical scenarios and recommends the OpenAI
+    /// compatible file API for new usages, see <see cref="OpenAiCompatibleDeleteFileAsync"/>.
+    /// </remarks>
     /// <param name="fileId">The ID of the file.</param>
     /// <param name="cancellationToken">The <see cref="CancellationToken"/> to use.</param>
-    /// <returns></returns>
+    /// <returns>The response, it carries the request id only.</returns>
     Task<DashScopeFileResponse> DeleteFileAsync(string fileId, CancellationToken cancellationToken = default);
 
     /// <summary>

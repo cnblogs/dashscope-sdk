@@ -1576,10 +1576,10 @@ Usage: in(31)/out(34)/reasoning()/total(65)
 
 尽管 QWen-Long 支持直接传入字符串，但还是推荐先将文件上传后再通过 FileId 的形式传入 `message` 数组中。
 
-上传文件，使用 `UploadFileAsync()` 方法传入文件（注意不是 `UploadTemporaryFileAsync`， 后者是用于上传媒体文件的）：
+上传文件，使用 `OpenAiCompatibleUploadFileAsync()` 方法传入文件（注意不是 `UploadTemporaryFileAsync`， 后者是用于上传媒体文件的）：
 
 ```csharp
-var file1 = await client.UploadFileAsync(File.OpenRead("1024-1.txt"), "file1.txt");
+var file1 = await client.OpenAiCompatibleUploadFileAsync(File.OpenRead("1024-1.txt"), "file1.txt");
 ```
 
 然后将文件作为 `system` 消息传入消息数组中，注意第一条 `system` 消息不能省略，否则模型可能会将文件里的内容当作 System prompt 。
@@ -1614,10 +1614,10 @@ var completion = client.GetTextCompletionStreamAsync(
     });
 ```
 
-最后可以通过 `DeleteFileAsync()` 方法删除上传的文件
+最后可以通过 `OpenAiCompatibleDeleteFileAsync()` 方法删除上传的文件
 
 ```csharp
-var result = await client.DeleteFileAsync(file1.Id);
+var result = await client.OpenAiCompatibleDeleteFileAsync(file1.Id);
 Console.WriteLine(result.Deleted ? "Success" : "Failed");
 ```
 
@@ -1625,9 +1625,9 @@ Console.WriteLine(result.Deleted ? "Success" : "Failed");
 
 ```csharp
 Console.WriteLine("Uploading file1...");
-var file1 = await client.UploadFileAsync(File.OpenRead("1024-1.txt"), "file1.txt");
+var file1 = await client.OpenAiCompatibleUploadFileAsync(File.OpenRead("1024-1.txt"), "file1.txt");
 Console.WriteLine("Uploading file2...");
-var file2 = await client.UploadFileAsync(File.OpenRead("1024-2.txt"), "file2.txt");
+var file2 = await client.OpenAiCompatibleUploadFileAsync(File.OpenRead("1024-2.txt"), "file2.txt");
 Console.WriteLine($"Uploaded, file1 id: {file1.Id.ToUrl()},  file2 id: {file2.Id.ToUrl()}");
 
 var messages = new List<TextChatMessage>();
@@ -1689,10 +1689,10 @@ if (usage != null)
 
 // Deleting files
 Console.Write("Deleting file1...");
-var result = await client.DeleteFileAsync(file1.Id);
+var result = await client.OpenAiCompatibleDeleteFileAsync(file1.Id);
 Console.WriteLine(result.Deleted ? "Success" : "Failed");
 Console.Write("Deleting file2...");
-result = await client.DeleteFileAsync(file2.Id);
+result = await client.OpenAiCompatibleDeleteFileAsync(file2.Id);
 Console.WriteLine(result.Deleted ? "Success" : "Failed");
 
 /*
@@ -1910,10 +1910,10 @@ Usage: in(147)/out(130)/total(277)
 
 ### 数据挖掘（Qwen-doc-turbo）
 
-上传文件，使用 `UploadFileAsync()` 方法传入文件（注意不是 `UploadTemporaryFileAsync`， 后者是用于上传媒体文件的）：
+上传文件，使用 `OpenAiCompatibleUploadFileAsync()` 方法传入文件（注意不是 `UploadTemporaryFileAsync`， 后者是用于上传媒体文件的）：
 
 ```csharp
-var file1 = await client.UploadFileAsync(File.OpenRead("1024-1.txt"), "file1.txt");
+var file1 = await client.OpenAiCompatibleUploadFileAsync(File.OpenRead("1024-1.txt"), "file1.txt");
 ```
 
 然后将文件作为 `system` 消息传入消息数组中，注意第一条 `system` 消息不能省略，否则模型可能会将文件里的内容当作 System prompt 。
@@ -1952,7 +1952,7 @@ var completion = client.GetTextCompletionStreamAsync(
 
 ````csharp
 Console.WriteLine("Uploading file1...");
-var file1 = await client.UploadFileAsync(File.OpenRead("1024-1.txt"), "file1.txt");
+var file1 = await client.OpenAiCompatibleUploadFileAsync(File.OpenRead("1024-1.txt"), "file1.txt");
 var messages = new List<TextChatMessage>();
 messages.Add(TextChatMessage.System("You are a helpful assistant"));
 messages.Add(TextChatMessage.File(file1.Id));
@@ -1996,7 +1996,7 @@ if (usage != null)
 
 // Deleting files
 Console.Write("Deleting file1...");
-var result = await client.DeleteFileAsync(file1.Id);
+var result = await client.OpenAiCompatibleDeleteFileAsync(file1.Id);
 Console.WriteLine(result.Deleted ? "Success" : "Failed");
 
 /*
