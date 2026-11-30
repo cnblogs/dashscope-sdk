@@ -690,10 +690,11 @@ public class ChatClientTests
             f => Assert.Equal("call_026e44bb31a74266949a20", f.CallId));
         weatherReporter.Received().GetWeather(Arg.Is("浙江省杭州市"));
         weatherReporter.Received().GetWeather(Arg.Is("上海市"));
+        // the chat client sends the arguments of the calls back with the defaults of Microsoft.Extensions.AI
         _ = dashScopeClient.Received()
             .GetTextCompletionStreamAsync(
                 Arg.Is<ModelRequest<TextGenerationInput, ITextGenerationParameters>>(m
-                    => m.IsEquivalent(secondRound.Request)),
+                    => m.IsEquivalent(WithSentArguments(secondRound.Request))),
                 Arg.Any<CancellationToken>());
         Assert.Equal(secondRound.Response[0].Output.Choices?.First().Message.Content.Text, text.ToString());
     }
@@ -849,12 +850,256 @@ public class ChatClientTests
             functionContents,
             f => Assert.Equal("call_aa99ad078f294a3d81da41d7", f.CallId),
             f => Assert.Equal("call_aa8b6311567847e197e6ca7f", f.CallId));
+        // the chat client sends the arguments of the calls back with the defaults of Microsoft.Extensions.AI
         _ = dashScopeClient.Received().GetMultimodalGenerationStreamAsync(
             Arg.Is<ModelRequest<MultimodalInput, IMultimodalParameters>>(m
-                => m.IsEquivalent(secondRound.Request)),
+                => m.IsEquivalent(WithSentArguments(secondRound.Request))),
             Arg.Any<CancellationToken>());
         Assert.Equal(finalText, text.ToString());
         Assert.Equal(finalReasoning, reasoning.ToString());
+    }
+
+    [Fact]
+    public async Task ChatClient_TextCompletion_ToolCallWithTruncatedArguments_ReturnsFunctionCallWithExceptionAsync()
+    {
+        // Arrange
+        var dashScopeClient = Substitute.For<IDashScopeClient>();
+        dashScopeClient.Configure()
+            .GetTextCompletionAsync(
+                Arg.Any<ModelRequest<TextGenerationInput, ITextGenerationParameters>>(),
+                Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(TextReplyWithToolCalls(
+                new ToolCall("call_truncated", "function", 0, new FunctionCall("GetWeather", "{\"location\": \"浙江省")))));
+        var client = dashScopeClient.AsChatClient("qwen-plus");
+
+        // Act
+        var response = await client.GetResponseAsync([new ChatMessage(ChatRole.User, "杭州上海现在的天气如何？")]);
+
+        // Assert
+        var functionCall = Assert.Single(response.Messages[0].Contents.OfType<FunctionCallContent>());
+        AssertUnparsableArguments(functionCall, "call_truncated", "GetWeather");
+    }
+
+    [Fact]
+    public async Task ChatClient_TextCompletion_ToolCallWithEmptyArguments_ReturnsFunctionCallWithoutArgumentsAsync()
+    {
+        // Arrange
+        var dashScopeClient = Substitute.For<IDashScopeClient>();
+        dashScopeClient.Configure()
+            .GetTextCompletionAsync(
+                Arg.Any<ModelRequest<TextGenerationInput, ITextGenerationParameters>>(),
+                Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(TextReplyWithToolCalls(
+                new ToolCall("call_no_arguments", "function", 0, new FunctionCall("GetTime", null)))));
+        var client = dashScopeClient.AsChatClient("qwen-plus");
+
+        // Act
+        var response = await client.GetResponseAsync([new ChatMessage(ChatRole.User, "现在几点了？")]);
+
+        // Assert
+        var functionCall = Assert.Single(response.Messages[0].Contents.OfType<FunctionCallContent>());
+        Assert.Equal("call_no_arguments", functionCall.CallId);
+        Assert.Equal("GetTime", functionCall.Name);
+        Assert.Null(functionCall.Arguments);
+        Assert.Null(functionCall.Exception);
+    }
+
+    [Fact]
+    public async Task ChatClient_MultimodalCompletion_ToolCallWithTruncatedArguments_ReturnsFunctionCallWithExceptionAsync()
+    {
+        // Arrange
+        var dashScopeClient = Substitute.For<IDashScopeClient>();
+        dashScopeClient.Configure()
+            .GetMultimodalGenerationAsync(
+                Arg.Any<ModelRequest<MultimodalInput, IMultimodalParameters>>(),
+                Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(MultimodalReplyWithToolCalls(
+                new ToolCall("call_truncated", "function", 0, new FunctionCall("GetWeather", "{\"location\": \"浙江省")))));
+        var client = dashScopeClient.AsChatClient("qwen-plus", true);
+
+        // Act
+        var response = await client.GetResponseAsync([new ChatMessage(ChatRole.User, "杭州上海现在的天气如何？")]);
+
+        // Assert
+        var functionCall = Assert.Single(response.Messages[0].Contents.OfType<FunctionCallContent>());
+        AssertUnparsableArguments(functionCall, "call_truncated", "GetWeather");
+    }
+
+    [Fact]
+    public async Task ChatClient_TextCompletionStream_ToolCallWithTruncatedArguments_ReturnsFunctionCallWithExceptionAsync()
+    {
+        // Arrange
+        // the model ran out of tokens in the middle of the arguments, the stream ends without the closing quote and brace
+        var chunks = new[]
+        {
+            TextStreamChunk(
+                TextChatMessage.Assistant(
+                    string.Empty,
+                    toolCalls: [new ToolCall("call_truncated", "function", 0, new FunctionCall("GetWeather", "{\"location\": \""))])),
+            TextStreamChunk(
+                TextChatMessage.Assistant(
+                    string.Empty,
+                    toolCalls: [new ToolCall(string.Empty, "function", 0, new FunctionCall { Arguments = "浙江省" })]),
+                "length"),
+        };
+        var dashScopeClient = Substitute.For<IDashScopeClient>();
+        dashScopeClient.Configure()
+            .GetTextCompletionStreamAsync(
+                Arg.Any<ModelRequest<TextGenerationInput, ITextGenerationParameters>>(),
+                Arg.Any<CancellationToken>())
+            .Returns(chunks.ToAsyncEnumerable());
+        var client = dashScopeClient.AsChatClient("qwen-plus");
+
+        // Act
+        var updates = await client
+            .GetStreamingResponseAsync([new ChatMessage(ChatRole.User, "杭州上海现在的天气如何？")])
+            .ToListAsync();
+
+        // Assert
+        var functionCall = Assert.Single(updates.SelectMany(u => u.Contents).OfType<FunctionCallContent>());
+        AssertUnparsableArguments(functionCall, "call_truncated", "GetWeather");
+    }
+
+    [Fact]
+    public async Task ChatClient_TextCompletionStream_ToolCallWithEmptyArguments_ReturnsFunctionCallWithoutArgumentsAsync()
+    {
+        // Arrange
+        var chunks = new[]
+        {
+            TextStreamChunk(
+                TextChatMessage.Assistant(
+                    string.Empty,
+                    toolCalls: [new ToolCall("call_no_arguments", "function", 0, new FunctionCall("GetTime", null))]),
+                "tool_calls"),
+        };
+        var dashScopeClient = Substitute.For<IDashScopeClient>();
+        dashScopeClient.Configure()
+            .GetTextCompletionStreamAsync(
+                Arg.Any<ModelRequest<TextGenerationInput, ITextGenerationParameters>>(),
+                Arg.Any<CancellationToken>())
+            .Returns(chunks.ToAsyncEnumerable());
+        var client = dashScopeClient.AsChatClient("qwen-plus");
+
+        // Act
+        var updates = await client
+            .GetStreamingResponseAsync([new ChatMessage(ChatRole.User, "现在几点了？")])
+            .ToListAsync();
+
+        // Assert
+        var functionCall = Assert.Single(updates.SelectMany(u => u.Contents).OfType<FunctionCallContent>());
+        Assert.Equal("call_no_arguments", functionCall.CallId);
+        Assert.Equal("GetTime", functionCall.Name);
+        Assert.Null(functionCall.Arguments);
+        Assert.Null(functionCall.Exception);
+    }
+
+    [Fact]
+    public async Task ChatClient_TextCompletionStream_WholeToolCallsWithoutIndex_KeepsCallsApartAsync()
+    {
+        // Arrange
+        // the model streams whole calls instead of chunks: every call comes with its id and complete
+        // arguments but no index, so they all land on the index 0
+        var chunks = new[]
+        {
+            TextStreamChunk(
+                TextChatMessage.Assistant(
+                    string.Empty,
+                    toolCalls:
+                    [
+                        new ToolCall("call_hangzhou", "function", 0, new FunctionCall("GetWeather", "{\"location\":\"浙江省杭州市\"}"))
+                    ])),
+            TextStreamChunk(
+                TextChatMessage.Assistant(
+                    string.Empty,
+                    toolCalls: [new ToolCall("call_shanghai", "function", 0, new FunctionCall("GetWeather", "{\"location\":\"上海市\"}"))]),
+                "tool_calls"),
+        };
+        var dashScopeClient = Substitute.For<IDashScopeClient>();
+        dashScopeClient.Configure()
+            .GetTextCompletionStreamAsync(
+                Arg.Any<ModelRequest<TextGenerationInput, ITextGenerationParameters>>(),
+                Arg.Any<CancellationToken>())
+            .Returns(chunks.ToAsyncEnumerable());
+        var client = dashScopeClient.AsChatClient("qwen-plus");
+
+        // Act
+        var functionCalls = await client
+            .GetStreamingResponseAsync([new ChatMessage(ChatRole.User, "杭州上海现在的天气如何？")])
+            .SelectMany(u => u.Contents)
+            .OfType<FunctionCallContent>()
+            .ToListAsync();
+
+        // Assert
+        Assert.Collection(
+            functionCalls,
+            f =>
+            {
+                Assert.Equal("call_hangzhou", f.CallId);
+                Assert.Null(f.Exception);
+                Assert.Equal("浙江省杭州市", f.Arguments!["location"]!.ToString());
+            },
+            f =>
+            {
+                Assert.Equal("call_shanghai", f.CallId);
+                Assert.Null(f.Exception);
+                Assert.Equal("上海市", f.Arguments!["location"]!.ToString());
+            });
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ChatClient_ToolCalls_SerializedWithMicrosoftExtensionsAiDefaultsAsync(bool useVl)
+    {
+        // Arrange
+        var textRequests = new List<ModelRequest<TextGenerationInput, ITextGenerationParameters>>();
+        var multimodalRequests = new List<ModelRequest<MultimodalInput, IMultimodalParameters>>();
+        var dashScopeClient = Substitute.For<IDashScopeClient>();
+        dashScopeClient.Configure()
+            .GetTextCompletionAsync(
+                Arg.Do<ModelRequest<TextGenerationInput, ITextGenerationParameters>>(textRequests.Add),
+                Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(Snapshots.MicrosoftExtensionsAi.SingleChatClientMessage.ResponseModel));
+        dashScopeClient.Configure()
+            .GetMultimodalGenerationAsync(
+                Arg.Do<ModelRequest<MultimodalInput, IMultimodalParameters>>(multimodalRequests.Add),
+                Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(Snapshots.MicrosoftExtensionsAi.MultimodalMessageWithFullTokenUsage.ResponseModel));
+        var client = dashScopeClient.AsChatClient("qwen-plus", new DashScopeChatClientOptions(UseVl: useVl));
+        var arguments = new Dictionary<string, object?> { ["location"] = "浙江省杭州市" };
+        var result = new { city = "浙江省杭州市", temperature = 18, day = DayOfWeek.Monday };
+        var messages = new List<ChatMessage>
+        {
+            new() { Role = ChatRole.Assistant, Contents = { new FunctionCallContent("call_1", "GetWeather", arguments) } },
+            new() { Role = ChatRole.Tool, Contents = { new FunctionResultContent("call_1", result) } },
+        };
+
+        // Act
+        await client.GetResponseAsync(messages);
+
+        // Assert
+        string sentArguments;
+        string sentResult;
+        if (useVl)
+        {
+            var sentMessages = Assert.Single(multimodalRequests).Input.Messages!.ToList();
+            sentArguments = sentMessages[0].ToolCalls![0].Function.Arguments!;
+            sentResult = sentMessages[1].Content[0].Text!;
+        }
+        else
+        {
+            var sentMessages = Assert.Single(textRequests).Input.Messages!.ToList();
+            sentArguments = sentMessages[0].ToolCalls![0].Function.Arguments!;
+            sentResult = sentMessages[1].Content.Text;
+        }
+
+        // the defaults of Microsoft.Extensions.AI, which the OpenAI provider serializes with as well:
+        // indented, non-ASCII text kept as it is, enums by name
+        Assert.Equal(JsonSerializer.Serialize(arguments, AIJsonUtilities.DefaultOptions), sentArguments);
+        Assert.Equal(JsonSerializer.Serialize(result, AIJsonUtilities.DefaultOptions), sentResult);
+        Assert.Contains('\n', sentArguments);
+        Assert.Contains("浙江省杭州市", sentArguments);
+        Assert.Contains("\"day\": \"Monday\"", sentResult);
     }
 
     [Fact]
@@ -1683,4 +1928,106 @@ public class ChatClientTests
             new DashScopeModelInfo(null, null, null, null, null, null),
             null,
             null);
+
+    private static ModelResponse<TextGenerationOutput, TextGenerationTokenUsage> TextReplyWithToolCalls(
+        params ToolCall[] toolCalls)
+        => new()
+        {
+            Output = new TextGenerationOutput
+            {
+                Choices =
+                [
+                    new()
+                    {
+                        FinishReason = "tool_calls",
+                        Message = TextChatMessage.Assistant(string.Empty, toolCalls: toolCalls.ToList())
+                    }
+                ]
+            }
+        };
+
+    private static ModelResponse<MultimodalOutput, MultimodalTokenUsage> MultimodalReplyWithToolCalls(
+        params ToolCall[] toolCalls)
+        => new()
+        {
+            Output = new MultimodalOutput(
+                [new MultimodalChoice("tool_calls", MultimodalMessage.Assistant([], toolCalls: toolCalls.ToList()))])
+        };
+
+    private static ModelResponse<TextGenerationOutput, TextGenerationTokenUsage> TextStreamChunk(
+        TextChatMessage message,
+        string finishReason = "null")
+        => new()
+        {
+            Output = new TextGenerationOutput { Choices = [new() { FinishReason = finishReason, Message = message }] }
+        };
+
+    /// <summary>
+    /// Asserts that arguments the model failed to produce as valid json come back on the function
+    /// call instead of failing the whole response.
+    /// </summary>
+    private static void AssertUnparsableArguments(FunctionCallContent functionCall, string callId, string name)
+    {
+        Assert.Equal(callId, functionCall.CallId);
+        Assert.Equal(name, functionCall.Name);
+        Assert.Null(functionCall.Arguments);
+        var exception = Assert.IsType<InvalidOperationException>(functionCall.Exception);
+        Assert.IsType<JsonException>(exception.InnerException);
+    }
+
+    /// <summary>
+    /// A copy of the request with the arguments of the tool calls serialized the way the chat client
+    /// sends them back: with the defaults of Microsoft.Extensions.AI, indented. The snapshots keep
+    /// them as the model produced them.
+    /// </summary>
+    private static ModelRequest<TextGenerationInput, ITextGenerationParameters> WithSentArguments(
+        ModelRequest<TextGenerationInput, ITextGenerationParameters> request)
+        => new()
+        {
+            Model = request.Model,
+            Parameters = request.Parameters,
+            Input = new TextGenerationInput
+            {
+                Messages = request.Input.Messages!
+                    .Select(m => m.ToolCalls is null
+                        ? m
+                        : new TextChatMessage(
+                            m.Role,
+                            m.Content,
+                            m.ToolCallId,
+                            m.Partial,
+                            m.ReasoningContent,
+                            m.ToolCalls.Select(WithSentArguments).ToList()))
+                    .ToList()
+            }
+        };
+
+    /// <summary>
+    /// A copy of the request with the arguments of the tool calls serialized the way the chat client
+    /// sends them back: with the defaults of Microsoft.Extensions.AI, indented. The snapshots keep
+    /// them as the model produced them.
+    /// </summary>
+    private static ModelRequest<MultimodalInput, IMultimodalParameters> WithSentArguments(
+        ModelRequest<MultimodalInput, IMultimodalParameters> request)
+        => new()
+        {
+            Model = request.Model,
+            Parameters = request.Parameters,
+            Input = new MultimodalInput
+            {
+                Messages = request.Input.Messages!
+                    .Select(m => m with { ToolCalls = m.ToolCalls?.Select(WithSentArguments).ToList() })
+                    .ToList()
+            }
+        };
+
+    private static ToolCall WithSentArguments(ToolCall toolCall)
+        => toolCall with
+        {
+            Function = new FunctionCall(
+                toolCall.Function.Name,
+                JsonSerializer.Serialize(
+                    JsonSerializer.Deserialize<IDictionary<string, object?>>(toolCall.Function.Arguments!, AIJsonUtilities.DefaultOptions),
+                    AIJsonUtilities.DefaultOptions))
+        };
 }
