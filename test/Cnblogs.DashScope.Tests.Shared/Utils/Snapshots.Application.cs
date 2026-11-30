@@ -284,9 +284,14 @@ public static partial class Snapshots
                         }
                     },
                     new ApplicationResponse(
-                        "10990f51-e2d0-9338-9c52-319af5f4858b",
-                        new ApplicationOutput("code", "stop", "5a20b47dac2f43a7b1cbb8924ca66c47", null, null),
-                        new ApplicationUsage(null)));
+                        "0e8688fc-bbf8-91b5-991b-8848a8c6bdf3",
+                        new ApplicationOutput("code", "stop", "4cd5394aae444eff8b2356d6cec40c5f", null, null),
+                        new ApplicationUsage(
+                            new List<ApplicationModelUsage>
+                            {
+                                new("qwen4-max", 113, 27), new("qwen4-max", 111, 27), new("qwen4-max", 111, 27),
+                                new("qwen4-max", 111, 27)
+                            })));
 
         public static readonly RequestSnapshot<ApplicationRequest<TestApplicationBizParam>, ApplicationResponse>
             WorkflowInDifferentWorkSpaceNoSse =
@@ -308,9 +313,141 @@ public static partial class Snapshots
                         WorkspaceId = "workspaceId"
                     },
                     new ApplicationResponse(
-                        "10990f51-e2d0-9338-9c52-319af5f4858b",
-                        new ApplicationOutput("code", "stop", "5a20b47dac2f43a7b1cbb8924ca66c47", null, null),
-                        new ApplicationUsage(null)));
+                        "0e8688fc-bbf8-91b5-991b-8848a8c6bdf3",
+                        new ApplicationOutput("code", "stop", "4cd5394aae444eff8b2356d6cec40c5f", null, null),
+                        new ApplicationUsage(
+                            new List<ApplicationModelUsage>
+                            {
+                                new("qwen4-max", 113, 27), new("qwen4-max", 111, 27), new("qwen4-max", 111, 27),
+                                new("qwen4-max", 111, 27)
+                            })));
+
+        public static readonly RequestSnapshot<ApplicationRequest<TestApplicationBizParam>, ApplicationResponse>
+            WorkflowMessageFormatPlusSse =
+                new(
+                    "application-workflow-message-format-plus",
+                    new ApplicationRequest<TestApplicationBizParam>
+                    {
+                        Input = new ApplicationInput<TestApplicationBizParam>
+                        {
+                            BizParams = new TestApplicationBizParam("code"), Prompt = "请你跟我这样说"
+                        },
+                        Parameters = new ApplicationParameters
+                        {
+                            FlowStreamMode = ApplicationFlowStreamModes.MessageFormatPlus, IncrementalOutput = true
+                        }
+                    },
+                    new ApplicationResponse(
+                        "d41c371b-905b-9c1c-8ed1-c1ae98e05a89",
+                        new ApplicationOutput("code", "stop", "6b5e7875ce954e529e877ef28763d9a2", null, null),
+                        new ApplicationUsage(
+                            new List<ApplicationModelUsage>
+                            {
+                                new("qwen4-max", 113, 27), new("qwen4-max", 111, 27), new("qwen4-max", 111, 27),
+                                new("qwen4-max", 111, 27)
+                            })));
+
+        // the workflow message of every chunk of WorkflowMessageFormatPlusSse in order, the last chunk carries none
+        public static readonly List<ApplicationWorkflowMessage?> WorkflowMessageFormatPlusSseWorkflowMessages = new()
+        {
+            new("success", "Start", 1, "开始", new ApplicationMessage("assistant", "{\"sys\":{\"uid\":\"\",\"query\":\"请你跟我这样说\",\"tenantId\":\"10207234\",\"mainAccountUid\":\"1493478651020171\"},\"user\":{\"sourceCode\":\"code\"}}"), true, "Start_bYxoRU"),
+            new("success", "IteratorStart", 1, "循环开始", new ApplicationMessage("assistant", "{\"batch\":false,\"batches\":[],\"index\":0,\"input\":\"{\\\"result\\\":\\\"success\\\"}\",\"multiBranch\":false,\"nodeExecTime\":\"0ms\",\"nodeId\":\"IteratorStart_tAB6\",\"nodeName\":\"循环开始\",\"nodeStatus\":\"success\",\"nodeType\":\"IteratorStart\",\"output\":\"{\\\"result\\\":\\\"success\\\"}\",\"outputType\":\"json\",\"parentNodeId\":\"Iterator_cmTr\"}"), true, "IteratorStart_tAB6", "Iterator_cmTr"),
+            new("success", "IteratorEnd", 1, "迭代结束", new ApplicationMessage("assistant", "{\"batch\":false,\"batches\":[],\"index\":0,\"multiBranch\":false,\"nodeExecTime\":\"0ms\",\"nodeId\":\"IteratorEnd_150v\",\"nodeName\":\"迭代结束\",\"nodeStatus\":\"success\",\"nodeType\":\"IteratorEnd\",\"output\":\"{\\\"result\\\":\\\"success\\\"}\",\"outputType\":\"json\",\"parentNodeId\":\"Iterator_cmTr\"}"), true, "IteratorEnd_150v", "Iterator_cmTr"),
+            new("success", "LLM", 1, "大模型2", new ApplicationMessage("assistant", "{\"batch\":false,\"batches\":[],\"index\":0,\"input\":\"{\\\"content\\\":{\\\"systemPrompt\\\":\\\"你是工作流里的一个测试节点。请计算下面的问题，然后只输出一行，格式必须完全一致，不要有任何其他内容。\\\",\\\"historyList\\\":[],\\\"userPrompt\\\":\\\"问题：小明有 3 盒铅笔，每盒 12 支。他送给同学 7 支，又买了 2 盒，每盒 12 支。他现在一共有多少支铅笔？\\\\n\\\\n输出格式：结果=<数字>\\\"}}\",\"multiBranch\":false,\"nodeExecTime\":\"1385ms\",\"nodeId\":\"LLM_XTUa\",\"nodeName\":\"大模型2\",\"nodeStatus\":\"success\",\"nodeType\":\"LLM\",\"output\":\"{\\\"result\\\":\\\"结果=53\\\",\\\"reasoningContent\\\":\\\"3*12=36, -7=29, +24=53.\\\"}\",\"outputType\":\"json\",\"parentNodeId\":\"Iterator_cmTr\",\"usages\":[{\"input_tokens\":111,\"modelId\":\"qwen4-max\",\"output_tokens\":27,\"total_tokens\":138}]}"), true, "LLM_XTUa", "Iterator_cmTr"),
+            new("success", "IteratorStart", 2, "循环开始", new ApplicationMessage("assistant", "{\"batch\":false,\"batches\":[],\"index\":1,\"input\":\"{\\\"result\\\":\\\"success\\\"}\",\"multiBranch\":false,\"nodeExecTime\":\"0ms\",\"nodeId\":\"IteratorStart_tAB6\",\"nodeName\":\"循环开始\",\"nodeStatus\":\"success\",\"nodeType\":\"IteratorStart\",\"output\":\"{\\\"result\\\":\\\"success\\\"}\",\"outputType\":\"json\",\"parentNodeId\":\"Iterator_cmTr\"}"), true, "IteratorStart_tAB6", "Iterator_cmTr"),
+            new("success", "IteratorEnd", 2, "迭代结束", new ApplicationMessage("assistant", "{\"batch\":false,\"batches\":[],\"index\":1,\"multiBranch\":false,\"nodeExecTime\":\"0ms\",\"nodeId\":\"IteratorEnd_150v\",\"nodeName\":\"迭代结束\",\"nodeStatus\":\"success\",\"nodeType\":\"IteratorEnd\",\"output\":\"{\\\"result\\\":\\\"success\\\"}\",\"outputType\":\"json\",\"parentNodeId\":\"Iterator_cmTr\"}"), true, "IteratorEnd_150v", "Iterator_cmTr"),
+            new("success", "LLM", 2, "大模型2", new ApplicationMessage("assistant", "{\"batch\":false,\"batches\":[],\"index\":1,\"input\":\"{\\\"content\\\":{\\\"systemPrompt\\\":\\\"你是工作流里的一个测试节点。请计算下面的问题，然后只输出一行，格式必须完全一致，不要有任何其他内容。\\\",\\\"historyList\\\":[],\\\"userPrompt\\\":\\\"问题：小明有 3 盒铅笔，每盒 12 支。他送给同学 7 支，又买了 2 盒，每盒 12 支。他现在一共有多少支铅笔？\\\\n\\\\n输出格式：结果=<数字>\\\"}}\",\"multiBranch\":false,\"nodeExecTime\":\"1931ms\",\"nodeId\":\"LLM_XTUa\",\"nodeName\":\"大模型2\",\"nodeStatus\":\"success\",\"nodeType\":\"LLM\",\"output\":\"{\\\"result\\\":\\\"结果=53\\\",\\\"reasoningContent\\\":\\\"3*12=36, -7=29, +24=53.\\\"}\",\"outputType\":\"json\",\"parentNodeId\":\"Iterator_cmTr\",\"usages\":[{\"input_tokens\":111,\"modelId\":\"qwen4-max\",\"output_tokens\":27,\"total_tokens\":138}]}"), true, "LLM_XTUa", "Iterator_cmTr"),
+            new("success", "IteratorStart", 3, "循环开始", new ApplicationMessage("assistant", "{\"batch\":false,\"batches\":[],\"index\":2,\"input\":\"{\\\"result\\\":\\\"success\\\"}\",\"multiBranch\":false,\"nodeExecTime\":\"0ms\",\"nodeId\":\"IteratorStart_tAB6\",\"nodeName\":\"循环开始\",\"nodeStatus\":\"success\",\"nodeType\":\"IteratorStart\",\"output\":\"{\\\"result\\\":\\\"success\\\"}\",\"outputType\":\"json\",\"parentNodeId\":\"Iterator_cmTr\"}"), true, "IteratorStart_tAB6", "Iterator_cmTr"),
+            new("success", "IteratorEnd", 3, "迭代结束", new ApplicationMessage("assistant", "{\"batch\":false,\"batches\":[],\"index\":2,\"multiBranch\":false,\"nodeExecTime\":\"0ms\",\"nodeId\":\"IteratorEnd_150v\",\"nodeName\":\"迭代结束\",\"nodeStatus\":\"success\",\"nodeType\":\"IteratorEnd\",\"output\":\"{\\\"result\\\":\\\"success\\\"}\",\"outputType\":\"json\",\"parentNodeId\":\"Iterator_cmTr\"}"), true, "IteratorEnd_150v", "Iterator_cmTr"),
+            new("success", "LLM", 3, "大模型2", new ApplicationMessage("assistant", "{\"batch\":false,\"batches\":[],\"index\":2,\"input\":\"{\\\"content\\\":{\\\"systemPrompt\\\":\\\"你是工作流里的一个测试节点。请计算下面的问题，然后只输出一行，格式必须完全一致，不要有任何其他内容。\\\",\\\"historyList\\\":[],\\\"userPrompt\\\":\\\"问题：小明有 3 盒铅笔，每盒 12 支。他送给同学 7 支，又买了 2 盒，每盒 12 支。他现在一共有多少支铅笔？\\\\n\\\\n输出格式：结果=<数字>\\\"}}\",\"multiBranch\":false,\"nodeExecTime\":\"1354ms\",\"nodeId\":\"LLM_XTUa\",\"nodeName\":\"大模型2\",\"nodeStatus\":\"success\",\"nodeType\":\"LLM\",\"output\":\"{\\\"result\\\":\\\"结果=53\\\",\\\"reasoningContent\\\":\\\"3*12=36, -7=29, +24=53.\\\"}\",\"outputType\":\"json\",\"parentNodeId\":\"Iterator_cmTr\",\"usages\":[{\"input_tokens\":111,\"modelId\":\"qwen4-max\",\"output_tokens\":27,\"total_tokens\":138}]}"), true, "LLM_XTUa", "Iterator_cmTr"),
+            new("success", "Iterator", 1, "循环1", new ApplicationMessage("assistant", "{\"old\":[\"结果=53\",\"结果=53\",\"结果=53\"]}"), true, "Iterator_cmTr"),
+            new("executing", "LLM", 1, "大模型1", new ApplicationMessage("assistant", "{\"result\":\"\",\"reasoningContent\":\"\"}"), false, "LLM_Zs3u"),
+            new("executing", "LLM", 2, "大模型1", new ApplicationMessage("assistant", "{\"result\":\"\",\"reasoningContent\":\"3\"}"), false, "LLM_Zs3u"),
+            new("executing", "LLM", 3, "大模型1", new ApplicationMessage("assistant", "{\"result\":\"\",\"reasoningContent\":\"*12=36\"}"), false, "LLM_Zs3u"),
+            new("executing", "LLM", 4, "大模型1", new ApplicationMessage("assistant", "{\"result\":\"\",\"reasoningContent\":\", -7=29\"}"), false, "LLM_Zs3u"),
+            new("executing", "LLM", 5, "大模型1", new ApplicationMessage("assistant", "{\"result\":\"\",\"reasoningContent\":\", +24=5\"}"), false, "LLM_Zs3u"),
+            new("executing", "LLM", 6, "大模型1", new ApplicationMessage("assistant", "{\"result\":\"结果\",\"reasoningContent\":\"3.\"}"), false, "LLM_Zs3u"),
+            new("executing", "LLM", 7, "大模型1", new ApplicationMessage("assistant", "{\"result\":\"=53\",\"reasoningContent\":\"\"}"), false, "LLM_Zs3u"),
+            new("success", "LLM", 8, "大模型1", new ApplicationMessage("assistant", string.Empty), true, "LLM_Zs3u"),
+            new("executing", "End", 1, "结束", new ApplicationMessage("assistant", "code"), false, "End_DrQn7F"),
+            new("success", "End", 2, "结束", new ApplicationMessage("assistant", string.Empty), true, "End_DrQn7F"),
+            null
+        };
+
+        public static readonly RequestSnapshot<ApplicationRequest<TestApplicationBizParam>, ApplicationResponse>
+            WorkflowMessageFormatSse =
+                new(
+                    "application-workflow-message-format",
+                    new ApplicationRequest<TestApplicationBizParam>
+                    {
+                        Input = new ApplicationInput<TestApplicationBizParam>
+                        {
+                            BizParams = new TestApplicationBizParam("code"), Prompt = "请你跟我这样说"
+                        },
+                        Parameters = new ApplicationParameters
+                        {
+                            FlowStreamMode = ApplicationFlowStreamModes.MessageFormat, IncrementalOutput = true
+                        }
+                    },
+                    new ApplicationResponse(
+                        "deb3d8ee-f31c-9c2d-b3ae-a484bb5cf46d",
+                        new ApplicationOutput("code", "stop", "10929920f6ed4482bd00458effdef73e", null, null),
+                        new ApplicationUsage(
+                            new List<ApplicationModelUsage>
+                            {
+                                new("qwen4-max", 113, 27), new("qwen4-max", 111, 27), new("qwen4-max", 111, 27),
+                                new("qwen4-max", 111, 27)
+                            })));
+
+        // the workflow message of every chunk of WorkflowMessageFormatSse in order, the last chunk carries none
+        public static readonly List<ApplicationWorkflowMessage?> WorkflowMessageFormatSseWorkflowMessages = new()
+        {
+            new("success", "End", 1, "结束", new ApplicationMessage("assistant", "code"), true, "End_DrQn7F"),
+            null
+        };
+
+        public static readonly RequestSnapshot<ApplicationRequest, ApplicationResponse> SinglePromptWithAgentParametersSse =
+            new(
+                "application-single-generation-agent-parameters",
+                new ApplicationRequest
+                {
+                    Input = new ApplicationInput { Prompt = "What is 17 x 23? Answer with the number only." },
+                    Parameters = new ApplicationParameters
+                    {
+                        ModelId = "qwen-plus",
+                        EnableSystemTime = false,
+                        EnableWebSearch = false,
+                        DialogRound = 3,
+                        EnableThinking = true,
+                        IncrementalOutput = true
+                    }
+                },
+                new ApplicationResponse(
+                    "275675c1-c588-918a-be03-f540cf0f45f3",
+                    new ApplicationOutput(string.Empty, "stop", "48ddd5b2b7bd45489d8612c605368ad6", null, null),
+                    new ApplicationUsage(
+                        new List<ApplicationModelUsage> { new("qwen-plus", 117, 193) })));
+
+        public static readonly RequestSnapshot<ApplicationRequest, ApplicationResponse> SinglePromptWithFileListSse =
+            new(
+                "application-single-generation-file-list",
+                new ApplicationRequest
+                {
+                    Input = new ApplicationInput
+                    {
+                        Prompt = "What is the title of the attached file? Answer in one short sentence.",
+                        FileList = new List<string>
+                        {
+                            "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf"
+                        }
+                    },
+                    Parameters = new ApplicationParameters { ModelId = "qwen-plus", IncrementalOutput = true }
+                },
+                new ApplicationResponse(
+                    "f9258cde-14d3-9fe6-8684-b82ce9e7303f",
+                    new ApplicationOutput("Dummy PDF”.", "stop", "f1ac44c1b06e4d0cbad534f14af53940", null, null),
+                    new ApplicationUsage(
+                        new List<ApplicationModelUsage> { new("qwen-plus", 173, 11) })));
 
         public static readonly RequestSnapshot<ApplicationRequest, ApplicationResponse> ConversationSessionIdNoSse =
             new(

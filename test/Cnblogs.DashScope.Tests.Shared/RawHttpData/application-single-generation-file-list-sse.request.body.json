@@ -1,0 +1,12 @@
+{
+  "input": {
+    "prompt": "What is the title of the attached file? Answer in one short sentence.",
+    "file_list": [
+      "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf"
+    ]
+  },
+  "parameters": {
+    "model_id": "qwen-plus",
+    "incremental_output": true
+  }
+}

@@ -1,0 +1,15 @@
+id:1
+event:result
+:HTTP_STATUS/200
+data:{"output":{"session_id":"f1ac44c1b06e4d0cbad534f14af53940","finish_reason":"null","text":"The title of the attached file is"},"usage":{"models":[{"input_tokens":173,"output_tokens":7,"model_id":"qwen-plus"}]},"request_id":"f9258cde-14d3-9fe6-8684-b82ce9e7303f"}
+
+id:2
+event:result
+:HTTP_STATUS/200
+data:{"output":{"session_id":"f1ac44c1b06e4d0cbad534f14af53940","finish_reason":"null","text":" “"},"usage":{"models":[{"input_tokens":173,"output_tokens":8,"model_id":"qwen-plus"}]},"request_id":"f9258cde-14d3-9fe6-8684-b82ce9e7303f"}
+
+id:3
+event:result
+:HTTP_STATUS/200
+data:{"output":{"session_id":"f1ac44c1b06e4d0cbad534f14af53940","finish_reason":"stop","text":"Dummy PDF”."},"usage":{"models":[{"input_tokens":173,"output_tokens":11,"model_id":"qwen-plus"}]},"request_id":"f9258cde-14d3-9fe6-8684-b82ce9e7303f"}
+

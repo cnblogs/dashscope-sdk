@@ -1,0 +1,4 @@
+POST https://dashscope.aliyuncs.com/api/v1/apps/debbb624ccfd4ebdac605edc27f94f7a/completion
+Authorization: Bearer <redacted>
+Content-Type: application/json
+Accept: text/event-stream

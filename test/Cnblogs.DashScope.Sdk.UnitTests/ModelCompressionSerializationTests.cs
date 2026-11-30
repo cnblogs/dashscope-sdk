@@ -71,7 +71,7 @@ public class ModelCompressionSerializationTests
         const bool sse = false;
         // the capture was taken without the workspace header, which hides every custom model
         var testCase = Snapshots.ModelCompression.TemplatesNoWorkspaceNoSse;
-        var (client, handler) = await Sut.GetTestClientAsync(sse, testCase);
+        var (client, _) = await Sut.GetTestClientAsync(sse, testCase);
 
         // Act
         var templates = await client.ListModelCompressionTemplatesAsync();
@@ -326,7 +326,7 @@ public class ModelCompressionSerializationTests
         // Arrange
         const bool sse = false;
         var testCase = Snapshots.ModelCompression.DeleteRunningNoSse;
-        var (client, handler) = await Sut.GetTestClientAsync(sse, testCase);
+        var (client, _) = await Sut.GetTestClientAsync(sse, testCase);
 
         // Act
         var act = async () => await client.DeleteModelCompressionJobAsync("quant-202611291933-9a44");

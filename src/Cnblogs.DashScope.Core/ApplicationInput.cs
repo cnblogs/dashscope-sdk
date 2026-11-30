@@ -36,6 +36,11 @@ public class ApplicationInput<TBizParams>
     public IEnumerable<string>? ImageList { get; set; }
 
     /// <summary>
+    /// List of file urls for inputs, used by agent applications to answer questions upon the files.
+    /// </summary>
+    public IEnumerable<string>? FileList { get; set; }
+
+    /// <summary>
     /// User defined content.
     /// </summary>
     public TBizParams? BizParams { get; set; } = null;
