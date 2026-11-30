@@ -3615,6 +3615,54 @@ var response = await client.GetApplicationResponseAsync("your-application-id", r
 Console.WriteLine(response.Output.Text);
 ```
 
+Agent applications take the model of this call and some switches in `Parameters`, which take precedence over the configuration of the console, and the urls of the files to answer questions upon in `FileList`:
+
+```csharp
+var request =
+    new ApplicationRequest()
+    {
+        Input = new ApplicationInput()
+        {
+            Prompt = "What is the title of the attached file?",
+            FileList = ["https://example.com/report.pdf"]
+        },
+        Parameters = new ApplicationParameters()
+        {
+            ModelId = "qwen-plus",
+            EnableSystemTime = false,
+            EnableWebSearch = true,
+            DialogRound = 3,
+            EnableThinking = true,
+            HasThoughts = true
+        }
+    };
+var response = await client.GetApplicationResponseAsync("your-application-id", request);
+Console.WriteLine(response.Output.Text);
+```
+
+A workflow application streams the execution of its nodes in `Output.WorkflowMessage` when `FlowStreamMode` is `ApplicationFlowStreamModes.MessageFormatPlus` (every node, including the nodes inside loop and batch sub-canvases) or `ApplicationFlowStreamModes.MessageFormat` (the output node or the end node only). Nodes inside a sub-canvas name the loop or batch node in `ParentNodeId`. The last chunk carries the final `Text` and `Usage` instead of a workflow message:
+
+```csharp
+var request =
+    new ApplicationRequest()
+    {
+        Input = new ApplicationInput() { Prompt = "Say hello to me." },
+        Parameters = new ApplicationParameters()
+        {
+            FlowStreamMode = ApplicationFlowStreamModes.MessageFormatPlus,
+            IncrementalOutput = true
+        }
+    };
+await foreach (var chunk in client.GetApplicationResponseStreamAsync("your-application-id", request))
+{
+    var message = chunk.Output.WorkflowMessage;
+    if (message != null)
+    {
+        Console.WriteLine($"{message.NodeName} ({message.NodeType}): {message.NodeStatus}, {message.Message.Content}");
+    }
+}
+```
+
 ## Batch
 
 Use `OpenAiCompatibleUploadFileAsync`, `OpenAiCompatibleCreateBatchAsync`, `OpenAiCompatibleGetBatchAsync`, `OpenAiCompatibleListBatchesAsync`, and `OpenAiCompatibleCancelBatchAsync` to manage batch jobs.

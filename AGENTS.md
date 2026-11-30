@@ -72,6 +72,8 @@ dotnet test Cnblogs.DashScope.Sdk.sln --no-build --nologo     # Sdk.UnitTests ×
 
 **需要子业务空间 Key 的用例**（`update-model-limits-*`、`*-model-permissions-*`）：模型管理接口的业务空间由 API Key 决定，workspace 域名和 `X-DashScope-WorkSpace` 请求头都不切换业务空间。默认业务空间不能更新限流，模型授权连查询都被拒绝。除「默认业务空间被拒绝」的用例外，都要用子业务空间的 Key（`-ApiKey`）并按固定顺序回放（用默认 Key 重跑会拿拒绝响应覆盖成功抓包；模型授权的流程中途停在一键授权关闭的状态）；顺序、限流和原因见 CONTRIBUTING「刷新 RawHttpData 快照」。
 
+**应用调用用例**（`application-*`）：每次重放都真实调用模型。智能体应用 `010aa085…` 配置的模型已下线，不传 `model_id` 会报 `Model not exist`（`file_list` 里放了非法 URL 也是同一个报错），新用例一律带 `model_id: qwen-plus`（`qwen-turbo` 被限流）。工作流应用 `debbb624…` 每次调用模型 4 次，重放后要同步 `ResponseModel`，并运行 `pwsh scripts/Update-ApplicationWorkflowMessages.ps1` 回填 `Snapshots.Application.cs` 里的两个 workflow message 列表。`workflow_message` 只在流式响应里返回，所以它的用例只有 sse 变体。细节见 CONTRIBUTING「刷新 RawHttpData 快照」。
+
 **WebSocket 用例**（`socket-{group}.{message}.json`）：
 1. 手写 `run-task` / `continue-task` / `finish-task` 三个请求消息。
 2. `pwsh scripts/Update-Snapshots.ps1 -Socket -Case <group>` 跑完整会话，服务端事件按原始报文写回 `socket-{group}.{event}.json`，音频写 `socket-{group}.audio.<format>`。

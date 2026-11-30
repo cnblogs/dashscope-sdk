@@ -5499,6 +5499,54 @@ var response = await client.GetApplicationResponseAsync("your-application-id", r
 Console.WriteLine(response.Output.Text);
 ```
 
+智能体应用通过 `Parameters` 指定本次调用的模型和若干开关（优先级高于控制台配置），通过 `FileList` 传入需要问答的文件 URL：
+
+```csharp
+var request =
+    new ApplicationRequest()
+    {
+        Input = new ApplicationInput()
+        {
+            Prompt = "What is the title of the attached file?",
+            FileList = ["https://example.com/report.pdf"]
+        },
+        Parameters = new ApplicationParameters()
+        {
+            ModelId = "qwen-plus",
+            EnableSystemTime = false,
+            EnableWebSearch = true,
+            DialogRound = 3,
+            EnableThinking = true,
+            HasThoughts = true
+        }
+    };
+var response = await client.GetApplicationResponseAsync("your-application-id", request);
+Console.WriteLine(response.Output.Text);
+```
+
+工作流应用在 `FlowStreamMode` 为 `ApplicationFlowStreamModes.MessageFormatPlus`（所有节点，包括循环、批处理子画布内的节点）或 `ApplicationFlowStreamModes.MessageFormat`（仅流程输出节点或结束节点）时，通过 `Output.WorkflowMessage` 流式返回各节点的执行情况。子画布内的节点在 `ParentNodeId` 中给出所属的循环节点或批处理节点。最后一个 chunk 不带节点消息，只包含最终的 `Text` 和 `Usage`：
+
+```csharp
+var request =
+    new ApplicationRequest()
+    {
+        Input = new ApplicationInput() { Prompt = "Say hello to me." },
+        Parameters = new ApplicationParameters()
+        {
+            FlowStreamMode = ApplicationFlowStreamModes.MessageFormatPlus,
+            IncrementalOutput = true
+        }
+    };
+await foreach (var chunk in client.GetApplicationResponseStreamAsync("your-application-id", request))
+{
+    var message = chunk.Output.WorkflowMessage;
+    if (message != null)
+    {
+        Console.WriteLine($"{message.NodeName} ({message.NodeType}): {message.NodeStatus}, {message.Message.Content}");
+    }
+}
+```
+
 ## 批量推理
 
 使用 `OpenAiCompatibleUploadFileAsync`、`OpenAiCompatibleCreateBatchAsync`、`OpenAiCompatibleGetBatchAsync`、`OpenAiCompatibleListBatchesAsync` 和 `OpenAiCompatibleCancelBatchAsync` 管理批量推理。

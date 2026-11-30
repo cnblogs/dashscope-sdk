@@ -1,0 +1,16 @@
+HTTP/1.1 200 OK
+Vary: Origin
+Vary: Access-Control-Request-Method
+Vary: Access-Control-Request-Headers
+X-Request-ID: 275675c1-c588-918a-be03-f540cf0f45f3
+x-dashscope-call-gateway: true
+x-dashscope-timeout: 3600
+x-dashscope-finished: false
+req-cost-time: 457
+req-arrive-time: 1795971404990
+resp-start-time: 1795971405448
+x-envoy-upstream-service-time: 447
+Date: Sun, 29 Nov 2026 16:56:45 GMT
+Server: istio-envoy
+Transfer-Encoding: chunked
+Content-Type: text/event-stream; charset=UTF-8

@@ -1,0 +1,12 @@
+{
+  "input": {
+    "prompt": "请你跟我这样说",
+    "biz_params": {
+      "sourceCode": "code"
+    }
+  },
+  "parameters": {
+    "flow_stream_mode": "message_format",
+    "incremental_output": true
+  }
+}

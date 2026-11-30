@@ -1,0 +1,10 @@
+id:1
+event:result
+:HTTP_STATUS/200
+data:{"output":{"session_id":"10929920f6ed4482bd00458effdef73e","workflow_message":{"node_status":"success","node_type":"End","node_msg_seq_id":1,"node_name":"结束","message":{"content":"code","role":"assistant"},"node_is_completed":true,"node_id":"End_DrQn7F"},"finish_reason":"null"},"usage":{},"request_id":"deb3d8ee-f31c-9c2d-b3ae-a484bb5cf46d"}
+
+id:2
+event:result
+:HTTP_STATUS/200
+data:{"output":{"session_id":"10929920f6ed4482bd00458effdef73e","finish_reason":"stop","text":"code"},"usage":{"models":[{"input_tokens":113,"output_tokens":27,"model_id":"qwen4-max"},{"input_tokens":111,"output_tokens":27,"model_id":"qwen4-max"},{"input_tokens":111,"output_tokens":27,"model_id":"qwen4-max"},{"input_tokens":111,"output_tokens":27,"model_id":"qwen4-max"}]},"request_id":"deb3d8ee-f31c-9c2d-b3ae-a484bb5cf46d"}
+

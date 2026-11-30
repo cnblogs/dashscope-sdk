@@ -1,0 +1,13 @@
+{
+  "input": {
+    "prompt": "What is 17 x 23? Answer with the number only."
+  },
+  "parameters": {
+    "model_id": "qwen-plus",
+    "enable_system_time": false,
+    "enable_web_search": false,
+    "dialog_round": 3,
+    "enable_thinking": true,
+    "incremental_output": true
+  }
+}

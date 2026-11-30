@@ -1,4 +1,5 @@
-﻿using Cnblogs.DashScope.Tests.Shared.Utils;
+﻿using Cnblogs.DashScope.Core;
+using Cnblogs.DashScope.Tests.Shared.Utils;
 using NSubstitute;
 
 namespace Cnblogs.DashScope.Sdk.UnitTests;
@@ -140,5 +141,70 @@ public class ApplicationSerializationTests
             Arg.Is<HttpRequestMessage>(m => Checkers.IsJsonEquivalent(m.Content!, testCase.GetRequestJson(sse))),
             Arg.Any<CancellationToken>());
         Assert.Equivalent(testCase.ResponseModel, response);
+    }
+
+    public static TheoryData<RequestSnapshot<ApplicationRequest, ApplicationResponse>> AgentParametersSseData
+        => new()
+        {
+            { Snapshots.Application.SinglePromptWithAgentParametersSse },
+            { Snapshots.Application.SinglePromptWithFileListSse }
+        };
+
+    [Theory]
+    [MemberData(nameof(AgentParametersSseData))]
+    public async Task SingleCompletion_AgentParametersSse_SuccessAsync(
+        RequestSnapshot<ApplicationRequest, ApplicationResponse> testCase)
+    {
+        // Arrange
+        const bool sse = true;
+        var (client, handler) = await Sut.GetTestClientAsync(sse, testCase);
+
+        // Act
+        var outputs = await client.GetApplicationResponseStreamAsync("anyId", testCase.RequestModel).ToListAsync();
+
+        // Assert
+        handler.Received().MockSend(
+            Arg.Is<HttpRequestMessage>(m => Checkers.IsJsonEquivalent(m.Content!, testCase.GetRequestJson(sse))),
+            Arg.Any<CancellationToken>());
+        Assert.All(outputs.SkipLast(1), x => Assert.Equal("null", x.Output.FinishReason));
+        Assert.Equivalent(testCase.ResponseModel, outputs.Last());
+    }
+
+    public static TheoryData<RequestSnapshot<ApplicationRequest<TestApplicationBizParam>, ApplicationResponse>,
+            List<ApplicationWorkflowMessage?>>
+        WorkflowMessageSseData
+        => new()
+        {
+            {
+                Snapshots.Application.WorkflowMessageFormatSse,
+                Snapshots.Application.WorkflowMessageFormatSseWorkflowMessages
+            },
+            {
+                Snapshots.Application.WorkflowMessageFormatPlusSse,
+                Snapshots.Application.WorkflowMessageFormatPlusSseWorkflowMessages
+            }
+        };
+
+    [Theory]
+    [MemberData(nameof(WorkflowMessageSseData))]
+    public async Task WorkflowCompletion_MessageFormatSse_SuccessAsync(
+        RequestSnapshot<ApplicationRequest<TestApplicationBizParam>, ApplicationResponse> testCase,
+        List<ApplicationWorkflowMessage?> expectedWorkflowMessages)
+    {
+        // Arrange
+        const bool sse = true;
+        var (client, handler) = await Sut.GetTestClientAsync(sse, testCase);
+
+        // Act
+        var outputs = await client.GetApplicationResponseStreamAsync("anyId", testCase.RequestModel).ToListAsync();
+
+        // Assert
+        handler.Received().MockSend(
+            Arg.Is<HttpRequestMessage>(m => Checkers.IsJsonEquivalent(m.Content!, testCase.GetRequestJson(sse))),
+            Arg.Any<CancellationToken>());
+        // every chunk but the last one carries the message of the node it belongs to
+        var workflowMessages = outputs.Select(x => x.Output.WorkflowMessage).ToList();
+        Assert.Equivalent(expectedWorkflowMessages, workflowMessages);
+        Assert.Equivalent(testCase.ResponseModel, outputs.Last());
     }
 }
