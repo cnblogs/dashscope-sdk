@@ -22,18 +22,21 @@ public sealed partial class DashScopeChatClient
     /// served by the text generation endpoint, and calling the wrong one fails with 400 "url error".
     /// Add a model here only after verifying it against the real service, the endpoint does not
     /// follow the model name, e.g. qwen3.7-max is a text model while qwen3.7-max-2026-06-08 and
-    /// qwen3.8-max are multimodal ones. This is the fallback used when a model was not looked up in
-    /// the model list of the service: with <see cref="DashScopeChatClientOptions.AutoSyncModelList"/>
-    /// on, the endpoint follows what the service reports about the model (the "VU" /
-    /// "Multimodal-Omni" capabilities of a model hosted by Bailian) instead, except for the models
-    /// the service reports wrongly (see <see cref="DashScopeModelCache"/>). The models supplied
-    /// directly by third parties (e.g. xiaomi/mimo-*, ZHIPU/GLM-*) are served by the text
-    /// generation endpoint even when they accept images.
+    /// qwen3.8-max are multimodal ones. qwen-audio-turbo, the free audio understanding model, is
+    /// not listed by the service any more (qwen-audio-plus answers "Model not exist"), so only this
+    /// whitelist sends it to the multimodal endpoint its audio input needs. This is the fallback
+    /// used when a model was not looked up in the model list of the service: with
+    /// <see cref="DashScopeChatClientOptions.AutoSyncModelList"/> on, the endpoint follows what the
+    /// service reports about the model (the "VU" / "Multimodal-Omni" capabilities of a model hosted
+    /// by Bailian) instead, except for the models the service reports wrongly (see
+    /// <see cref="DashScopeModelCache"/>). The models supplied directly by third parties (e.g.
+    /// xiaomi/mimo-*, ZHIPU/GLM-*) are served by the text generation endpoint even when they accept
+    /// images.
     /// </summary>
     private static readonly string[] MultimodalModelPrefixes =
     [
         "qwen3.5", "qwen3.6", "qwen3.7-plus", "qwen3.7-flash", "qwen3.7-max-2026-06-08", "qwen3.8", "qwen4",
-        "qwen-vl", "qwen3-vl", "qwen3-omni", "gui-plus",
+        "qwen-vl", "qwen3-vl", "qwen3-omni", "qwen-audio-turbo", "gui-plus",
         "deepseek-v4.1", "kimi-k2.5", "kimi-k2.6", "kimi-k2.7", "kimi-k3"
     ];
 

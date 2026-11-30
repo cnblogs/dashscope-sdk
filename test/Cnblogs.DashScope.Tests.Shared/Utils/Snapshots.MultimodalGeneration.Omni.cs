@@ -38,6 +38,16 @@ public static partial class Snapshots
             " speaker invites further questions.\n3.  **Formulate the response:** Provide the transcription an" +
             "d a brief summary in Chinese.";
 
+        private const string OmniAudioInputBase64Text =
+            "这段音频里没有说话，只有一个持续的电子提示音（或蜂鸣声）。";
+
+        private const string OmniAudioInputBase64Reasoning =
+            "The user is asking what the audio says. I need to listen to the audio carefully. The audio contains a single, sustaine" +
+            "d electronic tone, like a sine wave or a test tone. There is no speech, no music, and no other sounds. Therefore, the " +
+            "audio is not \"saying\" anything in terms of language. I should describe the sound as a pure tone or beep.\n\n1.  **Identi" +
+            "fy the sound:** It's a continuous, high-pitched electronic tone.\n2.  **Determine if there is speech:** No speech is pr" +
+            "esent.\n3.  **Formulate the response:** State that there is no speech and describe the sound as a tone or beep.";
+
         private const string OmniSearchReasoning =
             "用户要求查询今天的日期和星期。系统提示中已经给出了当前实际时间：Friday, November 27, 2026。我可以直接回答，无需调用工具。但为了验证星期几是否正确，可以简单计算：202" +
             "6年11月27日。让我确认一下。\n\n已知2026年1月1日是星期四（可以推算）。或者用蔡勒公式/基姆拉尔森计算。\n\n更简单：2025年11月27日是星期几？我知道2026年11月27日是星期五" +
@@ -153,6 +163,60 @@ public static partial class Snapshots
                         TotalTokens = 409,
                         InputTokensDetails = new MultimodalInputTokenDetails(TextTokens: 56, AudioTokens: 114),
                         OutputTokensDetails = new MultimodalOutputTokenDetails(ReasoningTokens: 148, TextTokens: 91),
+                        PromptTokensDetails = new MultimodalPromptTokenDetails(CachedTokens: 0)
+                    }
+                });
+
+        /// <summary>
+        /// A local audio of qwen3.8-omni-flash via the DashScope API: the audio travels as a base64
+        /// data uri carrying its media type (data:audio/mpeg;base64,...) instead of a url, the bytes
+        /// are the tone of multimodal-generation-omni-audio-input-base64.input.mp3.
+        /// </summary>
+        public static readonly RequestSnapshot<ModelRequest<MultimodalInput, IMultimodalParameters>,
+                ModelResponse<MultimodalOutput, MultimodalTokenUsage>> OmniAudioInputBase64Sse = new(
+                "multimodal-generation-omni-audio-input-base64",
+                new ModelRequest<MultimodalInput, IMultimodalParameters>
+                {
+                    Model = "qwen3.8-omni-flash",
+                    Input = new MultimodalInput
+                    {
+                        Messages = new List<MultimodalMessage>
+                        {
+                            MultimodalMessage.User(
+                                new List<MultimodalMessageContent>
+                                {
+                                    MultimodalMessageContent.AudioContent(
+                                        System.IO.File.ReadAllBytes(
+                                            Path.Combine("RawHttpData", "multimodal-generation-omni-audio-input-base64.input.mp3")),
+                                        "audio/mpeg"),
+                                    MultimodalMessageContent.TextContent("这段音频在说什么")
+                                })
+                        }
+                    },
+                    Parameters = new MultimodalParameters { IncrementalOutput = true }
+                },
+                new ModelResponse<MultimodalOutput, MultimodalTokenUsage>
+                {
+                    RequestId = "0eb942eb-613d-9571-bd5d-40a430ae9f7b",
+                    Output = new MultimodalOutput(
+                        new List<MultimodalChoice>
+                        {
+                            new(
+                                "stop",
+                                MultimodalMessage.Assistant(
+                                    new List<MultimodalMessageContent>
+                                    {
+                                        MultimodalMessageContent.TextContent(OmniAudioInputBase64Text)
+                                    },
+                                    OmniAudioInputBase64Reasoning))
+                        }),
+                    Usage = new MultimodalTokenUsage
+                    {
+                        InputTokens = 65,
+                        OutputTokens = 162,
+                        TotalTokens = 227,
+                        InputTokensDetails = new MultimodalInputTokenDetails(TextTokens: 56, AudioTokens: 9),
+                        OutputTokensDetails = new MultimodalOutputTokenDetails(ReasoningTokens: 142, TextTokens: 20),
                         PromptTokensDetails = new MultimodalPromptTokenDetails(CachedTokens: 0)
                     }
                 });
