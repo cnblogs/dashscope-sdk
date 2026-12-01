@@ -840,6 +840,33 @@ public static partial class Snapshots
                         Output = MultimodalAssistantReply(text: "你好", finishReason: "stop")
                     });
 
+        public static readonly
+            AiClientSnapshot<ModelRequest<TextGenerationInput, ITextGenerationParameters>,
+                ModelResponse<TextGenerationOutput, TextGenerationTokenUsage>> TextMessageWithHostedFile = new(
+                new ModelRequest<TextGenerationInput, ITextGenerationParameters>
+                {
+                    Model = "qwen-long",
+                    Input = new TextGenerationInput
+                    {
+                        Messages = new List<TextChatMessage>
+                        {
+                            TextChatMessage.File(new[] { new DashScopeFileId("file-fe-5d5eb068893f4b5e8551ada4") }),
+                            TextChatMessage.User("这篇文章讲了什么？")
+                        }
+                    },
+                    Parameters = new TextGenerationParameters { ResultFormat = "message" }
+                },
+                new ModelResponse<TextGenerationOutput, TextGenerationTokenUsage>
+                {
+                    Output = new TextGenerationOutput
+                    {
+                        Choices = new List<TextGenerationChoice>
+                        {
+                            new() { FinishReason = "stop", Message = TextChatMessage.Assistant("这是一篇关于程序员节的文章。") }
+                        }
+                    }
+                });
+
         private static MultimodalOutput MultimodalAssistantReply(
             string? reasoning = null,
             string? text = null,

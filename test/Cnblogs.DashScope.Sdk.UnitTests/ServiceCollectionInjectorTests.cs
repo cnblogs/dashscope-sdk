@@ -1,8 +1,11 @@
 ﻿using System.Net.Http.Headers;
 using Cnblogs.DashScope.AspNetCore;
 using Cnblogs.DashScope.Core;
+using Cnblogs.DashScope.Tests.Shared.Utils;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using NSubstitute;
+using NSubstitute.Extensions;
 
 namespace Cnblogs.DashScope.Sdk.UnitTests;
 
@@ -31,6 +34,66 @@ public class ServiceCollectionInjectorTests
         Assert.Equivalent(
             new AuthenticationHeaderValue("Bearer", ApiKey),
             httpClient.DefaultRequestHeaders.Authorization);
+    }
+
+    [Fact]
+    public async Task Download_FileStorageClient_ReadsTheLinkWithoutTheApiKeyAsync()
+    {
+        // Arrange
+        // the content endpoint refuses the file, the detail carries its download link
+        var refused = Snapshots.OpenAiCompatibleFile.GetFileContentCompatibleNotBatchOutputNoSse;
+        var detail = Snapshots.File.GetFileNoSse;
+        // the responses are awaited before the calls are configured, an await in between loses the call
+        var refusedResponse = await refused.ToResponseMessageAsync(false);
+        var detailResponse = await detail.ToResponseMessageAsync(false);
+        var dashScopeHandler = Substitute.ForPartsOf<MockHttpMessageHandler>();
+        dashScopeHandler.Configure()
+            .MockSend(
+                Arg.Is<HttpRequestMessage>(r => r.RequestUri!.AbsolutePath.EndsWith("/content")),
+                Arg.Any<CancellationToken>())
+            .Returns(refusedResponse);
+        dashScopeHandler.Configure()
+            .MockSend(
+                Arg.Is<HttpRequestMessage>(r => r.RequestUri!.AbsolutePath.StartsWith("/api/v1/files/")),
+                Arg.Any<CancellationToken>())
+            .Returns(detailResponse);
+        var fileStorageHandler = Substitute.ForPartsOf<MockHttpMessageHandler>();
+        fileStorageHandler.Configure()
+            .MockSend(Arg.Any<HttpRequestMessage>(), Arg.Any<CancellationToken>())
+            .Returns(new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new StringContent("file content") });
+        var services = new ServiceCollection();
+        services.AddDashScopeClient(ApiKey, workspaceId: "llm-test")
+            .ConfigurePrimaryHttpMessageHandler(() => dashScopeHandler);
+        services.AddHttpClient(DashScopeAspNetCoreDefaults.FileStorageHttpClientName)
+            .ConfigurePrimaryHttpMessageHandler(() => fileStorageHandler);
+        var provider = services.BuildServiceProvider();
+        var client = provider.GetRequiredService<IDashScopeClient>();
+        var fileId = detail.ResponseModel.Data.FileId;
+
+        // Act
+        await using var stream = await client.DownloadFileAsync(fileId);
+        using var reader = new StreamReader(stream);
+        var content = await reader.ReadToEndAsync();
+
+        // Assert
+        Assert.Equal("file content", content);
+        // the detail is read by the client that carries the api key and the workspace ...
+        _ = dashScopeHandler.Received(1).MockSend(
+            Arg.Is<HttpRequestMessage>(r
+                => r.RequestUri!.AbsolutePath == "/api/v1/files/" + fileId
+                   && r.Headers.Authorization != null
+                   && r.Headers.Authorization.Parameter == ApiKey
+                   && r.Headers.Contains("X-DashScope-WorkSpace")),
+            Arg.Any<CancellationToken>());
+        // ... the link is followed by the file storage client, which carries neither
+        _ = fileStorageHandler.Received(1).MockSend(
+            Arg.Is<HttpRequestMessage>(r
+                => r.Method == HttpMethod.Get
+                   && r.RequestUri!.Scheme == "https"
+                   && r.RequestUri.Host.StartsWith("dashscope-file-mgr.oss-")
+                   && r.Headers.Authorization == null
+                   && r.Headers.Contains("X-DashScope-WorkSpace") == false),
+            Arg.Any<CancellationToken>());
     }
 
     [Fact]

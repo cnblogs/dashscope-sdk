@@ -1230,6 +1230,10 @@ public interface IDashScopeClient
     /// <summary>
     /// Upload file that granted.
     /// </summary>
+    /// <remarks>
+    /// The form is posted to the upload host of the grant, the file storage of DashScope, which
+    /// authenticates it by the fields of the grant: the client that posts carries no api key.
+    /// </remarks>
     /// <param name="modelId">The model's id that can access the file.</param>
     /// <param name="fileStream">The file data.</param>
     /// <param name="filename">The name of the file.</param>
@@ -1245,6 +1249,11 @@ public interface IDashScopeClient
     /// <summary>
     /// Upload file that granted.
     /// </summary>
+    /// <remarks>
+    /// The form is posted to <see cref="DashScopeTemporaryUploadPolicyData.UploadHost"/>, the file
+    /// storage of DashScope, which authenticates it by the fields of the grant: the client that
+    /// posts carries no api key.
+    /// </remarks>
     /// <param name="fileStream">The file data.</param>
     /// <param name="filename"></param>
     /// <param name="policy">The grant info.</param>
@@ -1347,6 +1356,36 @@ public interface IDashScopeClient
     /// <param name="cancellationToken">The <see cref="CancellationToken"/> to use.</param>
     /// <returns>The response, it carries the request id only.</returns>
     Task<DashScopeFileResponse> DeleteFileAsync(string fileId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Download the content of a stored file, whatever API uploaded it and whatever its purpose
+    /// is. The result files of batch jobs (purpose <c>batch_output</c>) come from the content
+    /// endpoint of the OpenAI compatible file API, which serves no other file; every other file
+    /// is read from the download link of its detail
+    /// (<see cref="GetFileAsync(DashScopeFileId, CancellationToken)"/>).
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// The content endpoint answers any other file with 400 <c>file purpose must be batch_output</c>.
+    /// The download link of the detail is a signed url of the file storage: it is requested over
+    /// HTTPS whatever scheme the service writes it with, by a client of its own that carries no api
+    /// key. The detail comes from the native file API, which the service offers in the Beijing
+    /// region (cn-beijing) only, so downloading a file that is not a batch output fails elsewhere.
+    /// </para>
+    /// </remarks>
+    /// <param name="id">The id of the file.</param>
+    /// <param name="cancellationToken">The <see cref="CancellationToken"/> to use.</param>
+    /// <returns>The content of the file, dispose it when it is not needed any more.</returns>
+    /// <exception cref="DashScopeException">Throws when the file does not exist (Status is 404),
+    /// when the download link is not valid any more (e.g. Status is 403), or when the detail cannot
+    /// be read in the region of the client. Status is 0 when no response is received.</exception>
+    /// <example>
+    /// <code>
+    /// await using var content = await client.DownloadFileAsync(file.Id);
+    /// await content.CopyToAsync(File.Create("output.jsonl"));
+    /// </code>
+    /// </example>
+    Task<Stream> DownloadFileAsync(DashScopeFileId id, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// List the models of Bailian via <c>GET /api/v1/models</c>, one page per call. Every model

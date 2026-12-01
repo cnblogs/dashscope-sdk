@@ -6,8 +6,18 @@ namespace Cnblogs.DashScope.AI;
 
 public sealed partial class DashScopeChatClient
 {
-    private static readonly TextGenerationParameters
-        DefaultTextGenerationParameter = new() { ResultFormat = "message" };
+    /// <summary>
+    /// The media type of the document the multimodal generation endpoint reads inline, at most 150
+    /// MB and 256 pages, with the models qwen4-max, qwen3.8-max, qwen3.8-flash, qwen3.8-27b and
+    /// kimi-k3.1-pro.
+    /// </summary>
+    private const string PdfMediaType = "application/pdf";
+
+    /// <summary>
+    /// The name of a PDF sent inline whose <see cref="Microsoft.Extensions.AI.DataContent.Name" />
+    /// is not set: the service requires a name with the data of a document.
+    /// </summary>
+    private const string DefaultPdfFileName = "document.pdf";
 
     /// <summary>
     /// Model prefixes that support <c>response_format</c> of type <c>json_schema</c>, see
@@ -59,6 +69,14 @@ public sealed partial class DashScopeChatClient
         "deepseek-v4-pro", "deepseek-v4.1", "deepseek-v4-flash-0731", "glm-5", "MiniMax-M2.5",
         "kimi-k2.5", "kimi-k2.6", "kimi-k2.7", "kimi-k3"
     ];
+
+    /// <summary>
+    /// The top-level media types the multimodal generation endpoint reads inline besides a PDF
+    /// (<see cref="PdfMediaType" />). Anything else (<c>application/vnd.openxmlformats-...</c>,
+    /// <c>text/plain</c>, ...) is a document neither endpoint reads: it has to be uploaded and
+    /// referenced by a <c>HostedFileContent</c>.
+    /// </summary>
+    private static readonly string[] InlineTopLevelTypes = ["image", "video", "audio"];
 
     /// <summary>
     /// The markers the model puts into the answer when <see cref="SearchOptions.EnableCitation"/>

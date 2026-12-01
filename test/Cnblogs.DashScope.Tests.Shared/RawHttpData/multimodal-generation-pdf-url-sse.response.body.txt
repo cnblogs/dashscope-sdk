@@ -1,0 +1,25 @@
+id:2
+event:result
+:HTTP_STATUS/200
+data:{"output":{"choices":[{"finish_reason":"null","message":{"role":"assistant","content":[{"text":"You"}]}}]},"usage":{"input_tokens":38671,"output_tokens":1,"total_tokens":38672,"input_tokens_details":{"text_tokens":17851,"image_tokens":20820},"output_tokens_details":{"text_tokens":1},"plugins":{"pdf_page_parser":{"count":10,"strategy":"normal"}},"image_tokens":20820,"prompt_tokens_details":{"cached_tokens":2560}},"request_id":"9b048bea-0025-9f6d-b078-0e46d5ebf55b"}
+
+id:3
+event:result
+:HTTP_STATUS/200
+data:{"output":{"choices":[{"finish_reason":"null","message":{"role":"assistant","content":[{"text":" Only Look Once:"}]}}]},"usage":{"input_tokens":38671,"output_tokens":5,"total_tokens":38676,"input_tokens_details":{"text_tokens":17851,"image_tokens":20820},"output_tokens_details":{"text_tokens":5},"plugins":{"pdf_page_parser":{"count":10,"strategy":"normal"}},"image_tokens":20820,"prompt_tokens_details":{"cached_tokens":2560}},"request_id":"9b048bea-0025-9f6d-b078-0e46d5ebf55b"}
+
+id:4
+event:result
+:HTTP_STATUS/200
+data:{"output":{"choices":[{"finish_reason":"null","message":{"role":"assistant","content":[{"text":" Unified, Real"}]}}]},"usage":{"input_tokens":38671,"output_tokens":8,"total_tokens":38679,"input_tokens_details":{"text_tokens":17851,"image_tokens":20820},"output_tokens_details":{"text_tokens":8},"plugins":{"pdf_page_parser":{"count":10,"strategy":"normal"}},"image_tokens":20820,"prompt_tokens_details":{"cached_tokens":2560}},"request_id":"9b048bea-0025-9f6d-b078-0e46d5ebf55b"}
+
+id:5
+event:result
+:HTTP_STATUS/200
+data:{"output":{"choices":[{"finish_reason":"null","message":{"role":"assistant","content":[{"text":"-Time Object Detection"}]}}]},"usage":{"input_tokens":38671,"output_tokens":12,"total_tokens":38683,"input_tokens_details":{"text_tokens":17851,"image_tokens":20820},"output_tokens_details":{"text_tokens":12},"plugins":{"pdf_page_parser":{"count":10,"strategy":"normal"}},"image_tokens":20820,"prompt_tokens_details":{"cached_tokens":2560}},"request_id":"9b048bea-0025-9f6d-b078-0e46d5ebf55b"}
+
+id:6
+event:result
+:HTTP_STATUS/200
+data:{"output":{"choices":[{"finish_reason":"stop","message":{"role":"assistant","content":[]}}]},"usage":{"input_tokens":38671,"output_tokens":12,"total_tokens":38683,"input_tokens_details":{"text_tokens":17851,"image_tokens":20820},"output_tokens_details":{"text_tokens":12},"plugins":{"pdf_page_parser":{"count":10,"strategy":"normal"}},"image_tokens":20820,"prompt_tokens_details":{"cached_tokens":2560}},"request_id":"9b048bea-0025-9f6d-b078-0e46d5ebf55b"}
+

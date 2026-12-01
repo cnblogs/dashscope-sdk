@@ -15,6 +15,7 @@ namespace Cnblogs.DashScope.Core;
 public class DashScopeClientCore : IDashScopeClient
 {
     private readonly HttpClient _httpClient;
+    private readonly HttpClient _fileStorageClient;
     private readonly DashScopeClientWebSocketPool _socketPool;
 
     /// <summary>
@@ -22,10 +23,15 @@ public class DashScopeClientCore : IDashScopeClient
     /// </summary>
     /// <param name="httpClient">Pre-configured httpclient.</param>
     /// <param name="pool">Websocket pool.</param>
-    public DashScopeClientCore(HttpClient httpClient, DashScopeClientWebSocketPool pool)
+    /// <param name="fileStorageClient">The client that talks to the file storage of DashScope on
+    /// its own: it reads the download links of the file details (see <see cref="DownloadFileAsync"/>)
+    /// and posts the temporary uploads. It must carry no api key: the storage authenticates a
+    /// request by its signed link or by its policy fields, not by the key of DashScope.</param>
+    public DashScopeClientCore(HttpClient httpClient, DashScopeClientWebSocketPool pool, HttpClient fileStorageClient)
     {
         _httpClient = httpClient;
         _socketPool = pool;
+        _fileStorageClient = fileStorageClient;
     }
 
     /// <inheritdoc />
@@ -1541,7 +1547,9 @@ public class DashScopeClientCore : IDashScopeClient
         file.Headers.TryAddWithoutValidation("Content-Type", "application/octet-stream");
         form.Add(file);
         var content = new ThrottledContent(form, MaximumUploadSpeed);
-        var response = await _httpClient.PostAsync(policy.Data.UploadHost, content);
+        // the form goes to the file storage, which authenticates it by its policy fields: the
+        // client that posts it carries no api key
+        var response = await _fileStorageClient.PostAsync(policy.Data.UploadHost, content);
         if (response.IsSuccessStatusCode)
         {
             return $"oss://{key}";
@@ -1641,6 +1649,58 @@ public class DashScopeClientCore : IDashScopeClient
         var request = BuildRequest(HttpMethod.Delete, ApiLinks.Files(fileId));
         var response = await SendAsync<DashScopeFileResponse>(request, cancellationToken);
         return response!;
+    }
+
+    /// <inheritdoc />
+    public async Task<Stream> DownloadFileAsync(DashScopeFileId id, CancellationToken cancellationToken = default)
+    {
+        // the content endpoint serves the result files of batch jobs only and refuses every other
+        // file with "file purpose must be batch_output", whatever API uploaded it
+        try
+        {
+            return await OpenAiCompatibleGetFileContentAsync(id, cancellationToken);
+        }
+        catch (DashScopeException e) when (e.Status == 400)
+        {
+            var detail = await GetFileAsync(id, cancellationToken);
+            return await DownloadFromLinkAsync(id, detail.Data.Url, cancellationToken);
+        }
+    }
+
+    /// <summary>
+    /// Reads a stored file from the download link of its detail. The link is signed for a GET and
+    /// answers over HTTPS whatever scheme the service writes it with; it belongs to the file
+    /// storage, so it is requested by the file storage client, which carries no api key.
+    /// </summary>
+    private async Task<Stream> DownloadFromLinkAsync(
+        DashScopeFileId id,
+        string link,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(link))
+        {
+            throw new InvalidOperationException($"The detail of the file {id} carries no download link.");
+        }
+
+        var uri = new UriBuilder(link) { Scheme = "https", Port = 443 }.Uri;
+        HttpResponseMessage response;
+        try
+        {
+            response = await _fileStorageClient.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+        }
+        catch (HttpRequestException e)
+        {
+            throw new DashScopeException(uri.ToString(), 0, null, e.Message);
+        }
+
+        if (response.IsSuccessStatusCode)
+        {
+            return await response.Content.ReadAsStreamAsync(cancellationToken);
+        }
+
+        var content = await response.Content.ReadAsStringAsync(cancellationToken);
+        response.Dispose();
+        throw new DashScopeException(uri.GetLeftPart(UriPartial.Path), (int)response.StatusCode, null, content);
     }
 
     /// <inheritdoc />

@@ -6,7 +6,8 @@
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
-    <NoWarn>$(NoWarn);CS0612;CS0618</NoWarn>
+    <!-- MEAI001: the hosted file client of Microsoft.Extensions.AI is experimental -->
+    <NoWarn>$(NoWarn);CS0612;CS0618;MEAI001</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>

@@ -1,0 +1,11 @@
+HTTP/1.1 400 Bad Request
+X-Request-ID: aedbb566-2d2d-9da1-91f2-f5fb9209acaf
+req-cost-time: 40
+req-arrive-time: 1796048795282
+resp-start-time: 1796048795322
+x-envoy-upstream-service-time: 39
+Vary: Accept-Encoding
+Date: Mon, 30 Nov 2026 14:26:35 GMT
+Server: istio-envoy
+Transfer-Encoding: chunked
+Content-Type: application/json

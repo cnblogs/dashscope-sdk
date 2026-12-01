@@ -19,7 +19,10 @@ public class DashScopeClientAspNetCore
         IHttpClientFactory factory,
         DashScopeClientWebSocketPool pool,
         IOptions<DashScopeOptions> options)
-        : base(factory.CreateClient(DashScopeAspNetCoreDefaults.DefaultHttpClientName), pool)
+        : base(
+            factory.CreateClient(DashScopeAspNetCoreDefaults.DefaultHttpClientName),
+            pool,
+            factory.CreateClient(DashScopeAspNetCoreDefaults.FileStorageHttpClientName))
     {
         MaximumUploadSpeed = options.Value.MaximumUploadSpeed;
         DataInspection = options.Value.DataInspection;

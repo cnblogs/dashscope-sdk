@@ -55,6 +55,26 @@ public static partial class Snapshots
         public static readonly RequestSnapshot<string> GetFileContentCompatibleNoSse = new(
             "get-file-content-compatible",
             string.Empty);
+
+        // the content endpoint serves the result files of batch jobs only, an unknown id is a 404
+        // (both captured on 2026-11-30; the compatible errors carry no request id)
+        public static readonly RequestSnapshot<DashScopeError> GetFileContentCompatibleNotBatchOutputNoSse = new(
+            "get-file-content-compatible-not-batch-output",
+            new DashScopeError
+            {
+                Code = "invalid_request_error",
+                Message = "file purpose must be batch_output.",
+                RequestId = string.Empty
+            });
+
+        public static readonly RequestSnapshot<DashScopeError> GetFileContentCompatibleUnknownNoSse = new(
+            "get-file-content-compatible-unknown",
+            new DashScopeError
+            {
+                Code = "invalid_request_error",
+                Message = "No such File object: file-fe-000000000000000000000000.",
+                RequestId = string.Empty
+            });
     }
 
     public static class File

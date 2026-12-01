@@ -163,6 +163,37 @@ var options = new ChatOptions
 
 设置了 `raw` 参数（见下文）时不会映射 `HostedWebSearchTool` 及其 `SearchOptions`：`raw` 参数会原样发送。
 
+#### 托管文件
+
+`AsHostedFileClient()` 基于百炼的 OpenAI 兼容文件接口（`/compatible-mode/v1/files`）返回一个 `IHostedFileClient`。`Microsoft.Extensions.AI` 的托管文件客户端还是实验性的，使用前需要消除 `MEAI001` 诊断：
+
+```csharp
+var fileClient = dashScopeClient.AsHostedFileClient();
+using var stream = File.OpenRead("doc.pdf");
+var file = await fileClient.UploadAsync(stream, "application/pdf", "doc.pdf");
+foreach (var hostedFile in await fileClient.ListFilesAsync(new HostedFileClientOptions { Limit = 10 }))
+{
+    Console.WriteLine($"{hostedFile.FileId}: {hostedFile.Name} ({hostedFile.Purpose})");
+}
+await using var content = await fileClient.DownloadAsync(file.FileId);
+await fileClient.DeleteAsync(file.FileId);
+```
+
+- 上传必须带 purpose，不设置 `HostedFileClientOptions.Purpose` 时使用 `file-extract`（其余取值为 `batch` 和 `fine-tune`）。传给 `UploadAsync` 的流不会被关闭；文件类型由服务端自行识别，媒体类型只用于结果对象和生成文件名时的扩展名。
+- `IHostedFileClient.DownloadAsync` 调用的是 `DownloadFileAsync`，它能下载任意已存储的文件：批量任务的结果文件（`batch_output`）走内容接口，其他文件走其详情里的下载链接（`GetFileAsync`），后者依赖的原生文件接口只在北京地域开放。该链接是文件存储的签名 URL，由一个单独的、不带 API Key 的 HttpClient 请求（ASP.NET Core 下是命名客户端 `Cnblogs.DashScope.FileStorage`）。
+- 百炼把一个账号的文件放在同一个存储里，`HostedFileClientOptions.Scope` 不起作用。存储最多容纳 10000 个文件、100 GB，未删除的文件都计入。
+
+在聊天请求里用 `HostedFileContent` 引用已上传的文件。只有 qwen-long 和 qwen-doc-turbo 能读取托管文件：聊天客户端把文件 id 作为一条 system 消息（`fileid://{id}`）放在引用它的消息之前，服务端只会以这种方式把文件注入上下文。前面最好有一条 system 消息（例如通过 `ChatOptions.Instructions`），避免模型把文件内容当成指令。
+
+```csharp
+var chatClient = dashScopeClient.AsChatClient("qwen-long");
+var response = await chatClient.GetResponseAsync(
+    new ChatMessage(ChatRole.User, [new HostedFileContent(file.FileId), new TextContent("总结这个文件")]),
+    new ChatOptions { Instructions = "You are a helpful assistant." });
+```
+
+请求使用其他模型时服务端不会读取文件，所以请求走多模态接口时，`HostedFileContent` 会让聊天客户端抛出 `NotSupportedException`。内联传入的 PDF 会改走多模态接口，见 [PDF 理解](#pdf-理解)；其他内联文档（媒体类型不是图片、视频、音频或 PDF 的 `DataContent` / `UriContent`）在两个接口上都会抛出 `NotSupportedException`：需要先上传再以 `HostedFileContent` 传入 id。这些情况以前都会被静默丢弃。
+
 #### 直接调用 SDK 能力
 
 有一些领域模型的输入没有被 `Microsoft.Extensions.AI` 直接支持，此时你可以通过 `RawRepresentation` 直接传入 `TextChatMessage` 或者 `MultimodalMessage` 来绕过不必要的抽象。
@@ -342,6 +373,7 @@ var completion = await client.GetTextCompletionAsync(new ModelRequest<TextGenera
     - [深入研究（Qwen-Deep-Research）](#深入研究（Qwen-Deep-Research）)
 - [多模态](#多模态) - QWen-VL，QVQ 等，支持推理/视觉理解/OCR/音频理解等场景
     - [视觉理解/推理](#视觉理解/推理) - 图像/视频输入与理解，支持推理模式
+    - [PDF 理解](#pdf-理解) - qwen4-max、qwen3.8-max、qwen3.8-flash 等，直接读取 user 消息里的 PDF（URL 或字节）
     - [文字提取](#文字提取) - OCR 任务，读取表格/文档/公式等
       - [高精识别](#高精识别)
       - [信息抽取](#信息抽取)
@@ -1632,6 +1664,14 @@ messages.Add(TextChatMessage.User("这两篇文章分别讲了什么？"));
 
 向模型发送请求，注意这个接口获得的文件 ID 只有 `qwen-long` 和 `qwen-doc-turbo` 模型可以访问，其他模型是访问不到的。
 
+使用 `Microsoft.Extensions.AI` 时，把已上传文件的 id 以 `HostedFileContent` 传入，并用 `AsHostedFileClient()` 上传，见[托管文件](#托管文件)。
+
+`DownloadFileAsync` 可以下载任意已存储文件的内容，不限 purpose：批量任务的结果文件走 `GET /compatible-mode/v1/files/{file_id}/content`（该接口不提供其他文件），其他文件走其详情里的下载链接。`OpenAiCompatibleGetFileContentAsync` 只调用内容接口本身。
+
+```csharp
+await using var content = await dashScopeClient.DownloadFileAsync(uploadedFile.Id);
+```
+
 ```csharp
 var completion = client.GetTextCompletionStreamAsync(
     new ModelRequest<TextGenerationInput, ITextGenerationParameters>()
@@ -2853,6 +2893,8 @@ messages.Add(
     ]));
 ```
 
+表单会提交到百炼的文件存储，文件存储通过上传授权里的字段校验请求。提交表单的 HttpClient 不带 API Key，与 `DownloadFileAsync` 用来读取下载链接的是同一个：`DashScopeClient` 的所有实例共用一个，ASP.NET Core 下是命名客户端 `Cnblogs.DashScope.FileStorage`。
+
 #### 限制上传速度
 
 你可以通过设置 `MaximumUploadSpeed` 来限制所有文件上传 API（`UploadTemporaryFileAsync`、`OpenAiCompatibleUploadFileAsync`、`UploadFilesAsync`）的上传速度。默认值为 `-1`（不限速）。
@@ -2976,6 +3018,50 @@ messages.Add(
         // MultimodalMessageContent.VideoFrames(links),
         MultimodalMessageContent.TextContent("这段视频的内容是什么？")
     ]));
+```
+
+### PDF 理解
+
+qwen4-max、qwen3.8-max、qwen3.8-flash、qwen3.8-27b 和 kimi-k3.1-pro 可以读取放在多模态接口 **user** 消息里的 PDF，既支持公网 URL 也支持直接传字节：单个文件最大 150 MB、256 页。每一页都会被解析并计费（北京地域 0.02 元/页），解析出的文字和图片计入输入 Token，解析页数在 `usage.plugins.pdf_page_parser` 里返回。
+
+```csharp
+// 通过 URL
+var messages = new List<MultimodalMessage>
+{
+    MultimodalMessage.User(
+    [
+        MultimodalMessageContent.FileContent("https://help-static-aliyun-doc.aliyuncs.com/file-manage-files/zh-CN/20260616/qmycjl/1506.02640v5.pdf"),
+        MultimodalMessageContent.TextContent("What is the title of this paper? One short sentence.")
+    ])
+};
+var completion = await client.GetMultimodalGenerationAsync(
+    new ModelRequest<MultimodalInput, IMultimodalParameters>()
+    {
+        Model = "qwen3.8-flash",
+        Input = new MultimodalInput() { Messages = messages }
+    });
+Console.WriteLine(completion.Output.Choices[0].Message.Content[0].Text);
+Console.WriteLine($"Parsed pages: {completion.Usage?.Plugins?.PdfPageParser?.Count}");
+
+// 通过字节：以 base64 data URI（比文件大三分之一）发送，并带上文档名
+var report = await File.ReadAllBytesAsync("report.pdf");
+messages[0] = MultimodalMessage.User(
+[
+    MultimodalMessageContent.FileContent(report, "report.pdf"),
+    MultimodalMessageContent.TextContent("What is the release codename written in the document?")
+]);
+```
+
+`FileContent` 也接受 `UploadTemporaryFileAsync` 得到的 `oss://` 链接，SDK 会要求服务端解析它。`fileid://` 不能当作它的 URL（`file_url must be a valid HTTP or HTTPS URL`），其他文档也不会被读取（`Input file must be a valid PDF`）：这类文件请以 `file-extract` 用途上传，再把 id 以 `TextChatMessage.File` 传给 qwen-long / qwen-doc-turbo，见[长上下文（Qwen-Long）](#长上下文（Qwen-Long）)。
+
+使用 `Microsoft.Extensions.AI` 时，聊天客户端会把媒体类型为 `application/pdf` 的 `DataContent` 映射成字节形式（`Name` 作为文档名，没有则为 `document.pdf`），把 `UriContent` 映射成 URL 形式：
+
+```csharp
+var chatClient = dashScopeClient.AsChatClient("qwen3.8-flash");
+var report = await DataContent.LoadFromAsync("report.pdf");
+var response = await chatClient.GetResponseAsync(
+    new ChatMessage(ChatRole.User, [report, new TextContent("What is the release codename written in the document?")]));
+Console.WriteLine($"{response.Text} (parsed pages: {response.Usage?.AdditionalCounts.GetValueOrDefault("Plugins.PdfPageParser.Count")})");
 ```
 
 ### 文字提取

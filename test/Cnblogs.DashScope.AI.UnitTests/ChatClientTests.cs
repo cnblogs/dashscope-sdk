@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Diagnostics.CodeAnalysis;
 using System.Text;
 using System.Text.Json;
 using Cnblogs.DashScope.AI.Internals;
@@ -434,7 +435,8 @@ public class ChatClientTests
                 new List<AIContent>
                 {
                     // the media types follow the extensions of the urls
-                    new UriContent(new Uri(contents[0].Image!)), new UriContent(new Uri(contents[1].Audio!)),
+                    new UriContent(new Uri(contents[0].Image!)),
+                    new UriContent(new Uri(contents[1].Audio!)),
                     new TextContent(contents[2].Text!)
                 }),
         };
@@ -526,7 +528,8 @@ public class ChatClientTests
         var client = dashScopeClient.AsChatClient(testCase.RequestModel.Model);
         var options = new ChatOptions
         {
-            AdditionalProperties = new AdditionalPropertiesDictionary { ["raw"] = testCase.RequestModel.Parameters! }
+            AdditionalProperties =
+                new AdditionalPropertiesDictionary { ["raw"] = testCase.RequestModel.Parameters! }
         };
 
         // Act
@@ -936,7 +939,10 @@ public class ChatClientTests
         if (useVl)
         {
             Assert.Equivalent(
-                new MultimodalParameters { EnableSearch = true, SearchOptions = new SearchOptions { EnableSource = true } },
+                new MultimodalParameters
+                {
+                    EnableSearch = true, SearchOptions = new SearchOptions { EnableSource = true }
+                },
                 Assert.Single(multimodalRequests).Parameters);
         }
         else
@@ -966,7 +972,10 @@ public class ChatClientTests
             {
                 Tools =
                 [
-                    AIFunctionFactory.CreateDeclaration("GetWeather", string.Empty, Snapshots.GetCurrentWeatherParametersSchema),
+                    AIFunctionFactory.CreateDeclaration(
+                        "GetWeather",
+                        string.Empty,
+                        Snapshots.GetCurrentWeatherParametersSchema),
                     new HostedWebSearchTool()
                 ]
             });
@@ -980,7 +989,7 @@ public class ChatClientTests
             {
                 new ToolDefinition(
                     "function",
-                    new Cnblogs.DashScope.Sdk.FunctionDefinition(
+                    new Sdk.FunctionDefinition(
                         "GetWeather",
                         string.Empty,
                         Snapshots.GetCurrentWeatherParametersSchema))
@@ -1263,8 +1272,14 @@ public class ChatClientTests
             .GetTextCompletionAsync(
                 Arg.Any<ModelRequest<TextGenerationInput, ITextGenerationParameters>>(),
                 Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult(TextReplyWithToolCalls(
-                new ToolCall("call_truncated", "function", 0, new FunctionCall("GetWeather", "{\"location\": \"浙江省")))));
+            .Returns(
+                Task.FromResult(
+                    TextReplyWithToolCalls(
+                        new ToolCall(
+                            "call_truncated",
+                            "function",
+                            0,
+                            new FunctionCall("GetWeather", "{\"location\": \"浙江省")))));
         var client = dashScopeClient.AsChatClient("qwen-plus");
 
         // Act
@@ -1284,8 +1299,10 @@ public class ChatClientTests
             .GetTextCompletionAsync(
                 Arg.Any<ModelRequest<TextGenerationInput, ITextGenerationParameters>>(),
                 Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult(TextReplyWithToolCalls(
-                new ToolCall("call_no_arguments", "function", 0, new FunctionCall("GetTime", null)))));
+            .Returns(
+                Task.FromResult(
+                    TextReplyWithToolCalls(
+                        new ToolCall("call_no_arguments", "function", 0, new FunctionCall("GetTime", null)))));
         var client = dashScopeClient.AsChatClient("qwen-plus");
 
         // Act
@@ -1300,7 +1317,8 @@ public class ChatClientTests
     }
 
     [Fact]
-    public async Task ChatClient_MultimodalCompletion_ToolCallWithTruncatedArguments_ReturnsFunctionCallWithExceptionAsync()
+    public async Task
+        ChatClient_MultimodalCompletion_ToolCallWithTruncatedArguments_ReturnsFunctionCallWithExceptionAsync()
     {
         // Arrange
         var dashScopeClient = Substitute.For<IDashScopeClient>();
@@ -1308,8 +1326,14 @@ public class ChatClientTests
             .GetMultimodalGenerationAsync(
                 Arg.Any<ModelRequest<MultimodalInput, IMultimodalParameters>>(),
                 Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult(MultimodalReplyWithToolCalls(
-                new ToolCall("call_truncated", "function", 0, new FunctionCall("GetWeather", "{\"location\": \"浙江省")))));
+            .Returns(
+                Task.FromResult(
+                    MultimodalReplyWithToolCalls(
+                        new ToolCall(
+                            "call_truncated",
+                            "function",
+                            0,
+                            new FunctionCall("GetWeather", "{\"location\": \"浙江省")))));
         var client = dashScopeClient.AsChatClient("qwen-plus", true);
 
         // Act
@@ -1321,7 +1345,8 @@ public class ChatClientTests
     }
 
     [Fact]
-    public async Task ChatClient_TextCompletionStream_ToolCallWithTruncatedArguments_ReturnsFunctionCallWithExceptionAsync()
+    public async Task
+        ChatClient_TextCompletionStream_ToolCallWithTruncatedArguments_ReturnsFunctionCallWithExceptionAsync()
     {
         // Arrange
         // the model ran out of tokens in the middle of the arguments, the stream ends without the closing quote and brace
@@ -1330,7 +1355,14 @@ public class ChatClientTests
             TextStreamChunk(
                 TextChatMessage.Assistant(
                     string.Empty,
-                    toolCalls: [new ToolCall("call_truncated", "function", 0, new FunctionCall("GetWeather", "{\"location\": \""))])),
+                    toolCalls:
+                    [
+                        new ToolCall(
+                            "call_truncated",
+                            "function",
+                            0,
+                            new FunctionCall("GetWeather", "{\"location\": \""))
+                    ])),
             TextStreamChunk(
                 TextChatMessage.Assistant(
                     string.Empty,
@@ -1356,7 +1388,8 @@ public class ChatClientTests
     }
 
     [Fact]
-    public async Task ChatClient_TextCompletionStream_ToolCallWithEmptyArguments_ReturnsFunctionCallWithoutArgumentsAsync()
+    public async Task
+        ChatClient_TextCompletionStream_ToolCallWithEmptyArguments_ReturnsFunctionCallWithoutArgumentsAsync()
     {
         // Arrange
         var chunks = new[]
@@ -1401,12 +1434,23 @@ public class ChatClientTests
                     string.Empty,
                     toolCalls:
                     [
-                        new ToolCall("call_hangzhou", "function", 0, new FunctionCall("GetWeather", "{\"location\":\"浙江省杭州市\"}"))
+                        new ToolCall(
+                            "call_hangzhou",
+                            "function",
+                            0,
+                            new FunctionCall("GetWeather", "{\"location\":\"浙江省杭州市\"}"))
                     ])),
             TextStreamChunk(
                 TextChatMessage.Assistant(
                     string.Empty,
-                    toolCalls: [new ToolCall("call_shanghai", "function", 0, new FunctionCall("GetWeather", "{\"location\":\"上海市\"}"))]),
+                    toolCalls:
+                    [
+                        new ToolCall(
+                            "call_shanghai",
+                            "function",
+                            0,
+                            new FunctionCall("GetWeather", "{\"location\":\"上海市\"}"))
+                    ]),
                 "tool_calls"),
         };
         var dashScopeClient = Substitute.For<IDashScopeClient>();
@@ -1459,13 +1503,22 @@ public class ChatClientTests
             .GetMultimodalGenerationAsync(
                 Arg.Do<ModelRequest<MultimodalInput, IMultimodalParameters>>(multimodalRequests.Add),
                 Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult(Snapshots.MicrosoftExtensionsAi.MultimodalMessageWithFullTokenUsage.ResponseModel));
+            .Returns(
+                Task.FromResult(Snapshots.MicrosoftExtensionsAi.MultimodalMessageWithFullTokenUsage.ResponseModel));
         var client = dashScopeClient.AsChatClient("qwen-plus", new DashScopeChatClientOptions(UseVl: useVl));
         var arguments = new Dictionary<string, object?> { ["location"] = "浙江省杭州市" };
-        var result = new { city = "浙江省杭州市", temperature = 18, day = DayOfWeek.Monday };
+        var result = new
+        {
+            city = "浙江省杭州市",
+            temperature = 18,
+            day = DayOfWeek.Monday
+        };
         var messages = new List<ChatMessage>
         {
-            new() { Role = ChatRole.Assistant, Contents = { new FunctionCallContent("call_1", "GetWeather", arguments) } },
+            new()
+            {
+                Role = ChatRole.Assistant, Contents = { new FunctionCallContent("call_1", "GetWeather", arguments) }
+            },
             new() { Role = ChatRole.Tool, Contents = { new FunctionResultContent("call_1", result) } },
         };
 
@@ -1498,7 +1551,8 @@ public class ChatClientTests
     }
 
     [Fact]
-    public async Task ChatClient_TextCompletionWithJsonSchemaResponseFormat_OutsideWhitelist_FallsBackToJsonObjectAsync()
+    public async Task
+        ChatClient_TextCompletionWithJsonSchemaResponseFormat_OutsideWhitelist_FallsBackToJsonObjectAsync()
     {
         // Arrange
         var testCase = Snapshots.MicrosoftExtensionsAi.SingleChatClientMessage;
@@ -1556,7 +1610,8 @@ public class ChatClientTests
     }
 
     [Fact]
-    public async Task ChatClient_MultimodalCompletionWithJsonSchemaResponseFormat_InsideWhitelist_MapsToJsonSchemaAsync()
+    public async Task
+        ChatClient_MultimodalCompletionWithJsonSchemaResponseFormat_InsideWhitelist_MapsToJsonSchemaAsync()
     {
         // Arrange
         var testCase = Snapshots.MultimodalGeneration.JsonSchemaNoSse;
@@ -1584,7 +1639,8 @@ public class ChatClientTests
     }
 
     [Fact]
-    public async Task ChatClient_MultimodalCompletionWithJsonSchemaResponseFormatAndDisabledUseJsonSchema_MapsToJsonObjectAsync()
+    public async Task
+        ChatClient_MultimodalCompletionWithJsonSchemaResponseFormatAndDisabledUseJsonSchema_MapsToJsonObjectAsync()
     {
         // Arrange
         var testCase = Snapshots.MultimodalGeneration.JsonSchemaNoSse;
@@ -1631,7 +1687,8 @@ public class ChatClientTests
             testCase.RequestModel.Input.Messages!.Select(m => new ChatMessage { RawRepresentation = m }),
             new ChatOptions
             {
-                AdditionalProperties = new AdditionalPropertiesDictionary { { "raw", testCase.RequestModel.Parameters } }
+                AdditionalProperties =
+                    new AdditionalPropertiesDictionary { { "raw", testCase.RequestModel.Parameters } }
             });
 
         // Assert
@@ -1647,7 +1704,9 @@ public class ChatClientTests
         Assert.Equal(expected.TotalTokens, usage.TotalTokenCount);
         Assert.Equal(expected.PromptTokensDetails!.CachedTokens, usage.CachedInputTokenCount);
         Assert.Equal(expected.OutputTokensDetails!.ReasoningTokens, usage.ReasoningTokenCount);
-        Assert.Equal((long)expected.OutputTokensDetails.TextTokens!, usage.AdditionalCounts!["OutputTokensDetails.TextTokens"]);
+        Assert.Equal(
+            (long)expected.OutputTokensDetails.TextTokens!,
+            usage.AdditionalCounts!["OutputTokensDetails.TextTokens"]);
         Assert.Equal(expected.Plugins!.Search!.Count, usage.AdditionalCounts!["Plugins.Search.Count"]);
     }
 
@@ -1671,8 +1730,7 @@ public class ChatClientTests
             {
                 AdditionalProperties = new AdditionalPropertiesDictionary
                 {
-                    { "raw", testCase.RequestModel.Parameters },
-                    { "useVl", "true" }
+                    { "raw", testCase.RequestModel.Parameters }, { "useVl", "true" }
                 }
             });
 
@@ -1689,9 +1747,15 @@ public class ChatClientTests
         Assert.Equal(expected.TotalTokens, usage.TotalTokenCount);
         Assert.Equal(expected.PromptTokensDetails!.CachedTokens, usage.CachedInputTokenCount);
         Assert.Equal(expected.OutputTokensDetails!.ReasoningTokens, usage.ReasoningTokenCount);
-        Assert.Equal((long)expected.InputTokensDetails!.ImageTokens!, usage.AdditionalCounts!["InputTokensDetails.ImageTokens"]);
-        Assert.Equal((long)expected.InputTokensDetails.TextTokens!, usage.AdditionalCounts!["InputTokensDetails.TextTokens"]);
-        Assert.Equal((long)expected.OutputTokensDetails.TextTokens!, usage.AdditionalCounts!["OutputTokensDetails.TextTokens"]);
+        Assert.Equal(
+            (long)expected.InputTokensDetails!.ImageTokens!,
+            usage.AdditionalCounts!["InputTokensDetails.ImageTokens"]);
+        Assert.Equal(
+            (long)expected.InputTokensDetails.TextTokens!,
+            usage.AdditionalCounts!["InputTokensDetails.TextTokens"]);
+        Assert.Equal(
+            (long)expected.OutputTokensDetails.TextTokens!,
+            usage.AdditionalCounts!["OutputTokensDetails.TextTokens"]);
     }
 
     [Fact]
@@ -1746,8 +1810,7 @@ public class ChatClientTests
             {
                 AdditionalProperties = new AdditionalPropertiesDictionary
                 {
-                    { "raw", testCase.Request.Parameters },
-                    { "useVl", "true" }
+                    { "raw", testCase.Request.Parameters }, { "useVl", "true" }
                 }
             }).ToListAsync();
 
@@ -1955,6 +2018,7 @@ public class ChatClientTests
     {
         // Arrange
         var dashScopeClient = CreateEndpointRecordingClient(out var textRequests, out var multimodalRequests);
+
         // the null literal goes to the options overload, it is no longer ambiguous with useVl
         IChatClient CreateClient(string model)
             => useConstructor
@@ -1994,11 +2058,13 @@ public class ChatClientTests
         var limits = textRequests.Select(r => (IMaxTokenParameter?)r.Parameters)
             .Concat(multimodalRequests.Select(r => (IMaxTokenParameter?)r.Parameters)).ToList();
         Assert.Equal(2, limits.Count);
-        Assert.All(limits, limit =>
-        {
-            Assert.Equal(1500, limit!.MaxCompletionTokens);
-            Assert.Null(limit.MaxTokens);
-        });
+        Assert.All(
+            limits,
+            limit =>
+            {
+                Assert.Equal(1500, limit!.MaxCompletionTokens);
+                Assert.Null(limit.MaxTokens);
+            });
     }
 
     [Theory]
@@ -2023,17 +2089,21 @@ public class ChatClientTests
         var limits = textRequests.Select(r => (IMaxTokenParameter?)r.Parameters)
             .Concat(multimodalRequests.Select(r => (IMaxTokenParameter?)r.Parameters)).ToList();
         Assert.Equal(2, limits.Count);
-        Assert.All(limits, limit =>
-        {
-            Assert.Equal(1500, limit!.MaxTokens);
-            Assert.Null(limit.MaxCompletionTokens);
-        });
+        Assert.All(
+            limits,
+            limit =>
+            {
+                Assert.Equal(1500, limit!.MaxTokens);
+                Assert.Null(limit.MaxCompletionTokens);
+            });
     }
 
     [Theory]
     [InlineData("qwen-max", "true")]
     [InlineData("qwen3.7-plus", "false")]
-    public async Task ChatClient_UseMaxCompletionTokens_OverridesWhitelistAsync(string model, string useMaxCompletionTokens)
+    public async Task ChatClient_UseMaxCompletionTokens_OverridesWhitelistAsync(
+        string model,
+        string useMaxCompletionTokens)
     {
         // Arrange
         var dashScopeClient = CreateEndpointRecordingClient(out var textRequests, out var multimodalRequests);
@@ -2041,7 +2111,8 @@ public class ChatClientTests
         var options = new ChatOptions
         {
             MaxOutputTokens = 1500,
-            AdditionalProperties = new AdditionalPropertiesDictionary { ["useMaxCompletionTokens"] = useMaxCompletionTokens }
+            AdditionalProperties =
+                new AdditionalPropertiesDictionary { ["useMaxCompletionTokens"] = useMaxCompletionTokens }
         };
 
         // Act
@@ -2082,7 +2153,8 @@ public class ChatClientTests
         Assert.Equal(multimodal ? 2 : 0, multimodalRequests.Count);
         // the model is looked up once, then it comes from the cache
         _ = dashScopeClient.Received(1).ListModelsAsync(
-            Arg.Is<ModelListQuery?>(q => q!.Model == model), Arg.Any<CancellationToken>());
+            Arg.Is<ModelListQuery?>(q => q!.Model == model),
+            Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -2158,9 +2230,11 @@ public class ChatClientTests
         Assert.Equal(2, textRequests.Count);
         Assert.Equal(2, multimodalRequests.Count);
         _ = dashScopeClient.Received(1).ListModelsAsync(
-            Arg.Is<ModelListQuery?>(q => q!.Model == "qwen3.7-plus"), Arg.Any<CancellationToken>());
+            Arg.Is<ModelListQuery?>(q => q!.Model == "qwen3.7-plus"),
+            Arg.Any<CancellationToken>());
         _ = dashScopeClient.Received(1).ListModelsAsync(
-            Arg.Is<ModelListQuery?>(q => q!.Model == "qwen9-omni"), Arg.Any<CancellationToken>());
+            Arg.Is<ModelListQuery?>(q => q!.Model == "qwen9-omni"),
+            Arg.Any<CancellationToken>());
         _ = dashScopeClient.Received(2).ListModelsAsync(Arg.Any<ModelListQuery?>(), Arg.Any<CancellationToken>());
     }
 
@@ -2239,6 +2313,407 @@ public class ChatClientTests
         Assert.Single(secondMultimodalRequests);
         _ = first.Received(1).ListModelsAsync(Arg.Any<ModelListQuery?>(), Arg.Any<CancellationToken>());
         _ = second.DidNotReceive().ListModelsAsync(Arg.Any<ModelListQuery?>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task ChatClient_HostedFileContent_BecomesAFileMessageBeforeTheMessageStreamAsync()
+    {
+        // Arrange
+        // a real capture: one system message holding both file ids, then the question
+        var testCase = Snapshots.TextGeneration.MessageFormat.ConversationMessageWithFilesIncremental;
+        var dashScopeClient = CreateEndpointRecordingClient(out var textRequests, out var multimodalRequests);
+        var client = dashScopeClient.AsChatClient(testCase.RequestModel.Model);
+        var messages = new List<ChatMessage>
+        {
+            new(
+                ChatRole.User,
+                new List<AIContent>
+                {
+                    new HostedFileContent("file-fe-WTTG89tIUTd4ByqP3K48R3bn"),
+                    new HostedFileContent("file-fe-l92iyRvJm9vHCCfonLckf1o2"),
+                    new TextContent("这两个文件是相同的吗？")
+                })
+        };
+
+        // Act
+        var response = client.GetStreamingResponseAsync(
+            messages,
+            new ChatOptions
+            {
+                AdditionalProperties =
+                    new AdditionalPropertiesDictionary { { "raw", testCase.RequestModel.Parameters } }
+            });
+        var text = new StringBuilder();
+        await foreach (var update in response)
+        {
+            text.Append(update.Text);
+        }
+
+        // Assert
+        _ = dashScopeClient.Received(1).GetTextCompletionStreamAsync(
+            Arg.Is<ModelRequest<TextGenerationInput, ITextGenerationParameters>>(m
+                => m.IsEquivalent(testCase.RequestModel)),
+            Arg.Any<CancellationToken>());
+        Assert.Empty(multimodalRequests);
+        Assert.Single(textRequests);
+        Assert.Equal(
+            Snapshots.MicrosoftExtensionsAi.SingleChatClientMessage.ResponseModel.Output.Choices![0].Message.Content,
+            text.ToString());
+    }
+
+    [Fact]
+    public async Task ChatClient_HostedFileContent_BecomesAFileMessageBeforeTheMessageAsync()
+    {
+        // Arrange
+        var testCase = Snapshots.MicrosoftExtensionsAi.TextMessageWithHostedFile;
+        var dashScopeClient = CreateEndpointRecordingClient(out var textRequests, out var multimodalRequests);
+        var client = dashScopeClient.AsChatClient(testCase.RequestModel.Model);
+
+        // Act
+        await client.GetResponseAsync(
+            new List<ChatMessage>
+            {
+                new(
+                    ChatRole.User,
+                    new List<AIContent> { new HostedFileContent(HostedFileId), new TextContent("这篇文章讲了什么？") })
+            });
+
+        // Assert
+        _ = dashScopeClient.Received(1).GetTextCompletionAsync(
+            Arg.Is<ModelRequest<TextGenerationInput, ITextGenerationParameters>>(m
+                => m.IsEquivalent(testCase.RequestModel)),
+            Arg.Any<CancellationToken>());
+        Assert.Empty(multimodalRequests);
+        Assert.Single(textRequests);
+    }
+
+    [Fact]
+    public async Task ChatClient_HostedFileContentInSystemMessage_BecomesAFileMessageBeforeItAsync()
+    {
+        // Arrange
+        var dashScopeClient = CreateEndpointRecordingClient(out var textRequests, out _);
+        var client = dashScopeClient.AsChatClient("qwen-long");
+
+        // Act
+        await client.GetResponseAsync(
+        [
+            new ChatMessage(
+                ChatRole.System,
+                new List<AIContent>
+                {
+                    new TextContent("You are a helpful assistant."), new HostedFileContent(HostedFileId)
+                }),
+            new ChatMessage(ChatRole.User, "这篇文章讲了什么？")
+        ]);
+
+        // Assert
+        Assert.Equivalent(
+            new ModelRequest<TextGenerationInput, ITextGenerationParameters>
+            {
+                Model = "qwen-long",
+                Input = new TextGenerationInput
+                {
+                    Messages = new List<TextChatMessage>
+                    {
+                        TextChatMessage.File(HostedFileId),
+                        TextChatMessage.System("You are a helpful assistant."),
+                        TextChatMessage.User("这篇文章讲了什么？")
+                    }
+                },
+                Parameters = new TextGenerationParameters { ResultFormat = "message" }
+            },
+            Assert.Single(textRequests));
+    }
+
+    [Theory]
+    [InlineData("qwen-long")]
+    [InlineData("qwen3.8-flash")]
+    public async Task ChatClient_HostedFileContentInAssistantMessage_IsDroppedAsync(string model)
+    {
+        // Arrange
+        var dashScopeClient = CreateEndpointRecordingClient(out var textRequests, out var multimodalRequests);
+        var client = dashScopeClient.AsChatClient(model);
+
+        // Act
+        await client.GetResponseAsync(
+        [
+            new ChatMessage(
+                ChatRole.Assistant,
+                new List<AIContent> { new HostedFileContent(HostedFileId), new TextContent("已上传") }),
+            new ChatMessage(ChatRole.User, "继续")
+        ]);
+
+        // Assert
+        // the file is referenced by the message that introduced it, an assistant message has no file part
+        if (model.StartsWith("qwen3.8"))
+        {
+            var sent = Assert.Single(multimodalRequests).Input.Messages!.ToList();
+            Assert.Equal("已上传", Assert.Single(sent.First().Content).Text);
+            Assert.Equal("继续", Assert.Single(sent.Last().Content).Text);
+            Assert.Empty(textRequests);
+        }
+        else
+        {
+            var sent = Assert.Single(textRequests).Input.Messages!.ToList();
+            Assert.Equal("已上传", sent.First().Content.Text);
+            Assert.Equal("继续", sent.Last().Content.Text);
+            Assert.Empty(multimodalRequests);
+        }
+    }
+
+    [Theory]
+    [InlineData("qwen3.8-flash", null, false)]
+    [InlineData("qwen3.8-flash", null, true)]
+    [InlineData("qwen-long", true, false)]
+    public async Task ChatClient_HostedFileContentOnMultimodalEndpoint_ThrowsAsync(
+        string model,
+        bool? useVl,
+        bool streaming)
+    {
+        // Arrange
+        var dashScopeClient = CreateEndpointRecordingClient(out var textRequests, out var multimodalRequests);
+        var client = dashScopeClient.AsChatClient(model, new DashScopeChatClientOptions(UseVl: useVl));
+        var messages = new List<ChatMessage>
+        {
+            new(
+                ChatRole.User,
+                new List<AIContent> { new HostedFileContent(HostedFileId), new TextContent("总结这个文件") })
+        };
+
+        // Act
+        // the multimodal generation endpoint accepts the message and ignores the file
+        Func<Task> act = streaming
+            ? () => StreamAsync()
+            : () => client.GetResponseAsync(messages);
+        var exception = await Assert.ThrowsAsync<NotSupportedException>(act);
+
+        // Assert
+        Assert.Contains("HostedFileContent", exception.Message);
+        Assert.Empty(textRequests);
+        Assert.Empty(multimodalRequests);
+
+        async Task StreamAsync()
+        {
+            await client.GetStreamingResponseAsync(messages).ToListAsync();
+        }
+    }
+
+    [Theory]
+    // the text generation endpoint reads no document inline, neither a PDF nor any other one
+    [InlineData("qwen-plus", false, "application/pdf", false, false)]
+    [InlineData("qwen-plus", true, "application/pdf", true, false)]
+    [InlineData(
+        "qwen-plus",
+        false,
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        false,
+        false)]
+    // the multimodal generation endpoint reads a PDF only, and from a user message only
+    [InlineData(
+        "qwen3.8-flash",
+        false,
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        true,
+        false)]
+    [InlineData("qwen3.8-flash", true, "text/plain", false, false)]
+    [InlineData("qwen3.8-flash", false, "application/pdf", false, true)]
+    public async Task ChatClient_InlineDocument_ThrowsAsync(
+        string model,
+        bool streaming,
+        string mediaType,
+        bool byUrl,
+        bool inSystemMessage)
+    {
+        // Arrange
+        var dashScopeClient = CreateEndpointRecordingClient(out var textRequests, out var multimodalRequests);
+        var client = dashScopeClient.AsChatClient(model);
+        AIContent document = byUrl
+            ? new UriContent(new Uri("https://example.com/doc"), mediaType)
+            : new DataContent("document"u8.ToArray(), mediaType);
+        var role = inSystemMessage ? ChatRole.System : ChatRole.User;
+        var messages = new List<ChatMessage> { new(role, new List<AIContent> { document, new TextContent("总结这个文件") }) };
+
+        // Act
+        Func<Task> act = streaming
+            ? () => StreamAsync()
+            : () => client.GetResponseAsync(messages);
+        var exception = await Assert.ThrowsAsync<NotSupportedException>(act);
+
+        // Assert
+        Assert.Contains(inSystemMessage ? "user message" : mediaType, exception.Message);
+        Assert.Empty(textRequests);
+        Assert.Empty(multimodalRequests);
+
+        async Task StreamAsync()
+        {
+            await client.GetStreamingResponseAsync(messages).ToListAsync();
+        }
+    }
+
+    [Fact]
+    public async Task ChatClient_PdfBytes_BecomeAFileDataContentStreamAsync()
+    {
+        // Arrange
+        // a real capture: the bytes of the pdf travel as a data uri with their name
+        var testCase = Snapshots.MultimodalGeneration.PdfBase64Sse;
+        var dashScopeClient = CreateEndpointRecordingClient(out var textRequests, out _);
+        var client = dashScopeClient.AsChatClient(testCase.RequestModel.Model);
+        var pdf = await File.ReadAllBytesAsync(
+            Path.Combine("RawHttpData", "multimodal-generation-pdf-base64-sse.input.pdf"));
+        var messages = new List<ChatMessage>
+        {
+            new(
+                ChatRole.User,
+                new List<AIContent>
+                {
+                    new DataContent(pdf, "application/pdf") { Name = "report.pdf" },
+                    new TextContent(testCase.RequestModel.Input.Messages!.First().Content[1].Text)
+                })
+        };
+
+        // Act
+        await client.GetStreamingResponseAsync(messages, WithRawParameters(testCase.RequestModel.Parameters!))
+            .ToListAsync();
+
+        // Assert
+        _ = dashScopeClient.Received(1).GetMultimodalGenerationStreamAsync(
+            Arg.Is<ModelRequest<MultimodalInput, IMultimodalParameters>>(m => m.IsEquivalent(testCase.RequestModel)),
+            Arg.Any<CancellationToken>());
+        Assert.Empty(textRequests);
+    }
+
+    [Fact]
+    public async Task ChatClient_PdfUrl_BecomesAFileUrlContentAsync()
+    {
+        // Arrange
+        // a real capture: the public url of the pdf travels as file_url
+        var testCase = Snapshots.MultimodalGeneration.PdfUrlSse;
+        var dashScopeClient = CreateEndpointRecordingClient(out var textRequests, out _);
+        var client = dashScopeClient.AsChatClient(testCase.RequestModel.Model);
+        var contents = testCase.RequestModel.Input.Messages!.First().Content;
+        var messages = new List<ChatMessage>
+        {
+            new(
+                ChatRole.User,
+                new List<AIContent>
+                {
+                    new UriContent(new Uri(contents[0].FileUrl!), "application/pdf"),
+                    new TextContent(contents[1].Text)
+                })
+        };
+
+        // Act
+        await client.GetResponseAsync(messages, WithRawParameters(testCase.RequestModel.Parameters!));
+
+        // Assert
+        _ = dashScopeClient.Received(1).GetMultimodalGenerationAsync(
+            Arg.Is<ModelRequest<MultimodalInput, IMultimodalParameters>>(m => m.IsEquivalent(testCase.RequestModel)),
+            Arg.Any<CancellationToken>());
+        Assert.Empty(textRequests);
+    }
+
+    [Fact]
+    public async Task ChatClient_PdfWithoutName_IsSentAsDocumentPdfAsync()
+    {
+        // Arrange
+        var dashScopeClient = CreateEndpointRecordingClient(out _, out var multimodalRequests);
+        var client = dashScopeClient.AsChatClient("qwen3.8-flash");
+
+        // Act
+        await client.GetResponseAsync(
+            new List<ChatMessage>
+            {
+                new(
+                    ChatRole.User,
+                    new List<AIContent>
+                    {
+                        new DataContent("%PDF-1.4 document"u8.ToArray(), "application/pdf"),
+                        new TextContent("总结这个文件")
+                    })
+            });
+
+        // Assert
+        // the documentation requires a name with the data of a document
+        var content = Assert.Single(Assert.Single(multimodalRequests).Input.Messages!).Content;
+        Assert.StartsWith("data:application/pdf;base64,", content[0].FileData);
+        Assert.Equal("document.pdf", content[0].Filename);
+    }
+
+    [Fact]
+    public async Task ChatClient_PdfInAssistantMessage_IsDroppedAsync()
+    {
+        // Arrange
+        var dashScopeClient = CreateEndpointRecordingClient(out _, out var multimodalRequests);
+        var client = dashScopeClient.AsChatClient("qwen3.8-flash");
+
+        // Act
+        await client.GetResponseAsync(
+            new List<ChatMessage>
+            {
+                new(
+                    ChatRole.Assistant,
+                    new List<AIContent>
+                    {
+                        new DataContent("%PDF-1.4 document"u8.ToArray(), "application/pdf"), new TextContent("已上传")
+                    }),
+                new(ChatRole.User, "继续")
+            });
+
+        // Assert
+        // the service reads a document from a user message only
+        var messages = Assert.Single(multimodalRequests).Input.Messages!.ToList();
+        Assert.Equal("已上传", Assert.Single(messages[0].Content).Text);
+        Assert.Equal("继续", Assert.Single(messages[1].Content).Text);
+    }
+
+    [Fact]
+    public async Task ChatClient_PdfUsage_ReportsTheParsedPagesAsync()
+    {
+        // Arrange
+        var testCase = Snapshots.MultimodalGeneration.PdfUrlSse;
+        var dashScopeClient = CreateEndpointRecordingClient(out _, out _);
+        var client = dashScopeClient.AsChatClient(testCase.RequestModel.Model);
+        // the response of the recording client is replaced by the one of the capture
+        dashScopeClient.Configure()
+            .GetMultimodalGenerationAsync(
+                Arg.Any<ModelRequest<MultimodalInput, IMultimodalParameters>>(),
+                Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(testCase.ResponseModel));
+
+        // Act
+        var response = await client.GetResponseAsync("总结这个文档");
+
+        // Assert
+        // the usage of the capture: the pdf page parser read 10 pages
+        Assert.Equal(10L, response.Usage!.AdditionalCounts!["Plugins.PdfPageParser.Count"]);
+    }
+
+    /// <summary>
+    /// Options that send the parameters of a capture as they are.
+    /// </summary>
+    private static ChatOptions WithRawParameters(IMultimodalParameters parameters)
+        => new() { AdditionalProperties = new AdditionalPropertiesDictionary { { "raw", parameters } } };
+
+    [Fact]
+    public async Task ChatClient_InlineDocumentInRawMessage_IsNotValidatedAsync()
+    {
+        // Arrange
+        var dashScopeClient = CreateEndpointRecordingClient(out var textRequests, out _);
+        var client = dashScopeClient.AsChatClient("qwen-long");
+        var raw = TextChatMessage.User("总结这个文件");
+        var message = new ChatMessage(
+            ChatRole.User,
+            new List<AIContent> { new DataContent("%PDF-1.4 document"u8.ToArray(), "application/pdf") })
+        {
+            RawRepresentation = raw
+        };
+
+        // Act
+        await client.GetResponseAsync([message]);
+
+        // Assert
+        // a message with a raw representation is sent as it is
+        Assert.Same(raw, Assert.Single(Assert.Single(textRequests).Input.Messages!));
     }
 
     /// <summary>
@@ -2348,9 +2823,12 @@ public class ChatClientTests
         => new()
         {
             Output = new MultimodalOutput(
-                [new MultimodalChoice("tool_calls", MultimodalMessage.Assistant([], toolCalls: toolCalls.ToList()))])
+            [
+                new MultimodalChoice("tool_calls", MultimodalMessage.Assistant([], toolCalls: toolCalls.ToList()))
+            ])
         };
 
+    private const string HostedFileId = "file-fe-5d5eb068893f4b5e8551ada4";
     private const string Answer = "摩根大通将目标价上调至245美元。\n港股报185.1港元。";
 
     /// <summary>
@@ -2373,8 +2851,7 @@ public class ChatClientTests
     /// <summary>
     /// The search results the way every chunk of a stream reports them: a copy of its own.
     /// </summary>
-    private static DashScopeWebSearchInfo SearchInfo()
-        => new(SearchResults.Select(r => r with { }).ToList(), null);
+    private static DashScopeWebSearchInfo SearchInfo() => new(SearchResults.Select(r => r with { }).ToList(), null);
 
     /// <summary>
     /// The web search tool, carrying the search options in its additional properties when given.
@@ -2385,8 +2862,7 @@ public class ChatClientTests
             : new HostedWebSearchTool(
                 new Dictionary<string, object?> { [nameof(IWebSearchParameter.SearchOptions)] = searchOptions });
 
-    private static List<CitationAnnotation> Citations(AIContent content)
-        => Citations([content]);
+    private static List<CitationAnnotation> Citations(AIContent content) => Citations([content]);
 
     private static List<CitationAnnotation> Citations(IEnumerable<AIContent> contents)
         => contents.SelectMany(c => c.Annotations ?? []).OfType<CitationAnnotation>().ToList();
@@ -2502,7 +2978,14 @@ public class ChatClientTests
         {
             Output = new TextGenerationOutput
             {
-                Choices = [new() { FinishReason = "stop", Message = TextChatMessage.Assistant(text, toolCalls: toolCalls) }],
+                Choices =
+                [
+                    new()
+                    {
+                        FinishReason = "stop",
+                        Message = TextChatMessage.Assistant(text, toolCalls: toolCalls)
+                    }
+                ],
                 SearchInfo = searchInfo
             }
         };
@@ -2560,13 +3043,20 @@ public class ChatClientTests
         string finishReason = "null")
         => new()
         {
-            Output = new TextGenerationOutput { Choices = [new() { FinishReason = finishReason, Message = message }] }
+            Output = new TextGenerationOutput
+            {
+                Choices = [new() { FinishReason = finishReason, Message = message }]
+            }
         };
 
     /// <summary>
     /// Asserts that arguments the model failed to produce as valid json come back on the function
     /// call instead of failing the whole response.
     /// </summary>
+    [SuppressMessage(
+        "ReSharper",
+        "ParameterOnlyUsedForPreconditionCheck.Local",
+        Justification = "For unit test's Assertion")]
     private static void AssertUnparsableArguments(FunctionCallContent functionCall, string callId, string name)
     {
         Assert.Equal(callId, functionCall.CallId);
@@ -2628,7 +3118,9 @@ public class ChatClientTests
             Function = new FunctionCall(
                 toolCall.Function.Name,
                 JsonSerializer.Serialize(
-                    JsonSerializer.Deserialize<IDictionary<string, object?>>(toolCall.Function.Arguments!, AIJsonUtilities.DefaultOptions),
+                    JsonSerializer.Deserialize<IDictionary<string, object?>>(
+                        toolCall.Function.Arguments!,
+                        AIJsonUtilities.DefaultOptions),
                     AIJsonUtilities.DefaultOptions))
         };
 }

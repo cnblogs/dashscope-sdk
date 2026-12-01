@@ -81,6 +81,9 @@ public static class ServiceCollectionInjector
         services.AddSingleton<DashScopeClientWebSocketPool>(sp
             => new DashScopeClientWebSocketPool(sp.GetRequiredService<IOptions<DashScopeOptions>>().Value));
         services.AddScoped<IDashScopeClient, DashScopeClientAspNetCore>();
+        // the download links and the temporary uploads go to the file storage, which needs no api
+        // key: the client that talks to it must not carry the key of the default client
+        services.AddHttpClient(DashScopeAspNetCoreDefaults.FileStorageHttpClientName);
         return services.AddHttpClient(
             DashScopeAspNetCoreDefaults.DefaultHttpClientName,
             (sp, h) =>
