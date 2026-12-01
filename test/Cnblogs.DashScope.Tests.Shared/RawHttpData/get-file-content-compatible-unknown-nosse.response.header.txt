@@ -1,0 +1,11 @@
+HTTP/1.1 404 Not Found
+X-Request-ID: 41242ba2-d4b6-9aea-8b11-55e9b04386d4
+req-cost-time: 39
+req-arrive-time: 1796048795395
+resp-start-time: 1796048795434
+x-envoy-upstream-service-time: 38
+Vary: Accept-Encoding
+Date: Mon, 30 Nov 2026 14:26:35 GMT
+Server: istio-envoy
+Transfer-Encoding: chunked
+Content-Type: application/json

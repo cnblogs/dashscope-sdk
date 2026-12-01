@@ -1,0 +1,22 @@
+{
+  "model": "qwen3.8-flash",
+  "input": {
+    "messages": [
+      {
+        "role": "user",
+        "content": [
+          {
+            "file_url": "https://help-static-aliyun-doc.aliyuncs.com/file-manage-files/zh-CN/20260616/qmycjl/1506.02640v5.pdf"
+          },
+          {
+            "text": "What is the title of this paper? Answer in one short sentence."
+          }
+        ]
+      }
+    ]
+  },
+  "parameters": {
+    "incremental_output": true,
+    "enable_thinking": false
+  }
+}

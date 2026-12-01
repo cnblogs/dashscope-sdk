@@ -1,4 +1,5 @@
-﻿using Cnblogs.DashScope.Core;
+﻿using System.Net.Http.Headers;
+using Cnblogs.DashScope.Core;
 using NSubstitute;
 using NSubstitute.Extensions;
 
@@ -28,7 +29,23 @@ public static class Sut
         var handler = Substitute.ForPartsOf<MockHttpMessageHandler>();
         var client = new DashScopeClientCore(
             new HttpClient(handler) { BaseAddress = new Uri("https://example.com") },
-            new DashScopeClientWebSocketPool(new DashScopeOptions()));
+            new DashScopeClientWebSocketPool(new DashScopeOptions()),
+            new HttpClient(handler));
+        return (client, handler);
+    }
+
+    public static (DashScopeClientCore Client, MockHttpMessageHandler Handler) GetAuthenticatedTestClient(
+        string apiKey = "api-key",
+        string workspaceId = "llm-test")
+    {
+        var handler = Substitute.ForPartsOf<MockHttpMessageHandler>();
+        var dashScopeClient = new HttpClient(handler) { BaseAddress = new Uri("https://example.com/api/v1/") };
+        dashScopeClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
+        dashScopeClient.DefaultRequestHeaders.Add("X-DashScope-WorkSpace", workspaceId);
+        var client = new DashScopeClientCore(
+            dashScopeClient,
+            new DashScopeClientWebSocketPool(new DashScopeOptions()),
+            new HttpClient(handler));
         return (client, handler);
     }
 
@@ -43,9 +60,8 @@ public static class Sut
             new Uri(DashScopeDefaults.WebsocketBaseAddress()),
             CancellationToken.None);
         dsWebSocket.ResetOutput();
-        var pool = new DashScopeClientWebSocketPool(
-            new List<DashScopeClientWebSocket> { dsWebSocket });
-        var client = new DashScopeClientCore(new HttpClient(), pool);
+        var pool = new DashScopeClientWebSocketPool(new List<DashScopeClientWebSocket> { dsWebSocket });
+        var client = new DashScopeClientCore(new HttpClient(), pool, new HttpClient());
         return (client, dsWebSocket, socket);
     }
 }

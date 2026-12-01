@@ -12,6 +12,16 @@ public class DashScopeClient : DashScopeClientCore
     private static readonly Dictionary<string, DashScopeClientWebSocketPool> SocketPools = new();
 
     /// <summary>
+    /// The client that talks to the file storage of DashScope: it reads the download links of the
+    /// file details and posts the temporary uploads. Unlike the cached clients it carries no api
+    /// key, so one serves every client of the process.
+    /// </summary>
+    private static readonly HttpClient FileStorageClient = new(new SocketsHttpHandler
+    {
+        PooledConnectionLifetime = TimeSpan.FromMinutes(2)
+    });
+
+    /// <summary>
     /// Creates a DashScopeClient for further api call.
     /// </summary>
     /// <param name="apiKey">The DashScope api key.</param>
@@ -24,6 +34,8 @@ public class DashScopeClient : DashScopeClientCore
     /// <remarks>
     ///     The underlying httpclient is cached by constructor parameter list.
     ///     Client created with same parameter value will share same underlying <see cref="HttpClient"/> instance.
+    ///     The client for the file storage (download links and temporary uploads) carries no api key
+    ///     and is shared by every client.
     /// </remarks>
     public DashScopeClient(
         string apiKey,
@@ -45,7 +57,8 @@ public class DashScopeClient : DashScopeClientCore
                 baseWebsocketAddress,
                 socketPoolSize,
                 workspaceId,
-                region?.ToRegionId()))
+                region?.ToRegionId()),
+            FileStorageClient)
     {
     }
 

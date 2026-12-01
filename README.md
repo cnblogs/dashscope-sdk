@@ -156,6 +156,37 @@ With `SearchOptions.EnableCitation` on, the model marks the passages it draws fr
 
 `HostedWebSearchTool` and its `SearchOptions` are not mapped when the `raw` parameters (see below) are set: the raw parameters are sent as they are.
 
+#### Hosted files
+
+`AsHostedFileClient()` returns an `IHostedFileClient` over the OpenAI compatible file API of DashScope (`/compatible-mode/v1/files`). The hosted file client of `Microsoft.Extensions.AI` is experimental, suppress the `MEAI001` diagnostic to use it:
+
+```csharp
+var fileClient = dashScopeClient.AsHostedFileClient();
+using var stream = File.OpenRead("doc.pdf");
+var file = await fileClient.UploadAsync(stream, "application/pdf", "doc.pdf");
+foreach (var hostedFile in await fileClient.ListFilesAsync(new HostedFileClientOptions { Limit = 10 }))
+{
+    Console.WriteLine($"{hostedFile.FileId}: {hostedFile.Name} ({hostedFile.Purpose})");
+}
+await using var content = await fileClient.DownloadAsync(file.FileId);
+await fileClient.DeleteAsync(file.FileId);
+```
+
+- An upload needs a purpose, `file-extract` is used when `HostedFileClientOptions.Purpose` is left out (the other ones are `batch` and `fine-tune`). The stream passed to `UploadAsync` is left open, and the service detects the type of the file itself: the media type only names the result and the extension of a generated file name.
+- `IHostedFileClient.DownloadAsync` calls `DownloadFileAsync`, which serves every stored file: the result files of batch jobs (`batch_output`) come from the content endpoint, every other file from the download link of its detail (`GetFileAsync`), which the native file API serves in the Beijing region only. The link is a signed url of the file storage, it is requested by an HTTP client of its own that carries no api key (the named client `Cnblogs.DashScope.FileStorage` with ASP.NET Core).
+- DashScope keeps the files of an account in one storage, `HostedFileClientOptions.Scope` has no effect. The storage holds at most 10000 files and 100 GB, files that are not deleted count against both.
+
+Reference an uploaded file in a chat request with a `HostedFileContent`. Only qwen-long and qwen-doc-turbo read a hosted file: the chat client sends the file ids as a system message (`fileid://{id}`) right before the message that carries them, the way the service injects the file into the context. A leading system message (e.g. `ChatOptions.Instructions`) keeps the model from taking the file for its instructions.
+
+```csharp
+var chatClient = dashScopeClient.AsChatClient("qwen-long");
+var response = await chatClient.GetResponseAsync(
+    new ChatMessage(ChatRole.User, [new HostedFileContent(file.FileId), new TextContent("总结这个文件")]),
+    new ChatOptions { Instructions = "You are a helpful assistant." });
+```
+
+The service answers a request of any other model without the file, so the chat client throws a `NotSupportedException` for a `HostedFileContent` in a request that goes to the multimodal API. A PDF passed inline goes to the multimodal API instead, see [PDF understanding](#pdf-understanding); any other document passed inline (a `DataContent` or `UriContent` with anything but an image, a video, an audio or a PDF) throws a `NotSupportedException` on both endpoints: upload it first and pass its id as a `HostedFileContent`. All of them used to be dropped silently.
+
 #### Fallback to raw messages
 
 If you need to use input data or parameters not supported by `Microsoft.Extensions.AI`, you can directly invoke the underlying SDK by passing a raw `TextChatMessage` or `MultimodalMessage` via `RawRepresentation`.
@@ -329,6 +360,7 @@ Client level configuration also applies to the WebSocket API (e.g. CosyVoice), w
   - [PPT Generation (Qwen-doc-turbo)](#ppt-generation-qwen-doc-turbo)
 - [Multimodal](#multimodal) - QWen-VL, QVQ, etc. Supports reasoning/visual understanding/OCR/audio understanding
   - [Upload file for multimodal usage](#upload-file-for-multimodal-usage)
+  - [PDF understanding](#pdf-understanding) - qwen4-max, qwen3.8-max, qwen3.8-flash etc. read a PDF of a user message (url or bytes)
   - [Image Recognition/Thinking](#image-recognition/thinking)
   - [OCR](#ocr)
     - [Advanced Recognition](#advanced-recognition)
@@ -833,6 +865,14 @@ Console.WriteLine(completion.Output.Choices[0].Message.Content);
 await dashScopeClient.OpenAiCompatibleDeleteFileAsync(uploadedFile.Id);
 ```
 
+With `Microsoft.Extensions.AI`, pass the id of an uploaded file as a `HostedFileContent` and upload it with `AsHostedFileClient()`, see [Hosted files](#hosted-files).
+
+`DownloadFileAsync` downloads the content of a stored file whatever its purpose: the result files of batch jobs come from `GET /compatible-mode/v1/files/{file_id}/content`, which serves no other file, every other file from the download link of its detail. `OpenAiCompatibleGetFileContentAsync` calls that content endpoint alone.
+
+```csharp
+await using var content = await dashScopeClient.DownloadFileAsync(uploadedFile.Id);
+```
+
 ### Code Interpreter
 
 **This capability is mutually exclusive with Function Call and cannot be used simultaneously.**
@@ -1034,6 +1074,8 @@ messages.Add(
     ]));
 ```
 
+The form is posted to the file storage of DashScope, which authenticates it by the fields of the upload grant. The HTTP client that posts it carries no api key, like the one that follows the download links of `DownloadFileAsync`: `DashScopeClient` keeps one for all of its instances, and with ASP.NET Core it is the named client `Cnblogs.DashScope.FileStorage`.
+
 #### Limit Upload Speed
 
 You can limit the upload speed for all file upload APIs (`UploadTemporaryFileAsync`, `OpenAiCompatibleUploadFileAsync`, `UploadFilesAsync`) by setting `MaximumUploadSpeed`. The default value is `-1` (no limit).
@@ -1054,6 +1096,50 @@ ASP.NET Core application (`appsettings.json`):
         "MaximumUploadSpeed": 1048576
     }
 }
+```
+
+### PDF understanding
+
+The models qwen4-max, qwen3.8-max, qwen3.8-flash, qwen3.8-27b and kimi-k3.1-pro read a PDF passed in a **user** message of the multimodal API, by a public url or as its bytes: at most 150 MB and 256 pages a file. Every page is parsed and billed (0.02 CNY a page in Beijing), the parsed text and images count as input tokens, and the number of parsed pages comes back in `usage.plugins.pdf_page_parser`.
+
+```csharp
+// by url
+var messages = new List<MultimodalMessage>
+{
+    MultimodalMessage.User(
+    [
+        MultimodalMessageContent.FileContent("https://help-static-aliyun-doc.aliyuncs.com/file-manage-files/zh-CN/20260616/qmycjl/1506.02640v5.pdf"),
+        MultimodalMessageContent.TextContent("What is the title of this paper? One short sentence.")
+    ])
+};
+var completion = await client.GetMultimodalGenerationAsync(
+    new ModelRequest<MultimodalInput, IMultimodalParameters>()
+    {
+        Model = "qwen3.8-flash",
+        Input = new MultimodalInput() { Messages = messages }
+    });
+Console.WriteLine(completion.Output.Choices[0].Message.Content[0].Text);
+Console.WriteLine($"Parsed pages: {completion.Usage?.Plugins?.PdfPageParser?.Count}");
+
+// by bytes: sent as a base64 data uri (a third larger than the file) with the name of the document
+var report = await File.ReadAllBytesAsync("report.pdf");
+messages[0] = MultimodalMessage.User(
+[
+    MultimodalMessageContent.FileContent(report, "report.pdf"),
+    MultimodalMessageContent.TextContent("What is the release codename written in the document?")
+]);
+```
+
+`FileContent` takes the `oss://` link of `UploadTemporaryFileAsync` as well, the SDK asks the service to resolve it. A `fileid://` id is no url for it (`file_url must be a valid HTTP or HTTPS URL`) and no other document is read (`Input file must be a valid PDF`): upload those with the purpose `file-extract` and pass the id to qwen-long / qwen-doc-turbo as `TextChatMessage.File`, see [Long Context (Qwen-Long)](#long-context-qwen-long).
+
+With `Microsoft.Extensions.AI` the chat client maps a `DataContent` of the media type `application/pdf` to the bytes form (its `Name` names the document, `document.pdf` when it has none) and a `UriContent` to the url form:
+
+```csharp
+var chatClient = dashScopeClient.AsChatClient("qwen3.8-flash");
+var report = await DataContent.LoadFromAsync("report.pdf");
+var response = await chatClient.GetResponseAsync(
+    new ChatMessage(ChatRole.User, [report, new TextContent("What is the release codename written in the document?")]));
+Console.WriteLine($"{response.Text} (parsed pages: {response.Usage?.AdditionalCounts.GetValueOrDefault("Plugins.PdfPageParser.Count")})");
 ```
 
 ### Image recognition/thinking

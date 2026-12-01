@@ -13,6 +13,18 @@ namespace Cnblogs.DashScope.AI;
 /// <summary>
 /// <see cref="IChatClient" /> implemented with DashScope.
 /// </summary>
+/// <remarks>
+/// A <see cref="HostedFileContent" /> of a system or user message is sent as a system message
+/// (<c>fileid://{id}</c>) right before the message, read by the models qwen-long and qwen-doc-turbo
+/// on the text generation endpoint; a request that goes to the multimodal generation endpoint
+/// throws a <see cref="NotSupportedException" /> for it. A PDF passed inline (a <see cref="DataContent" />
+/// or <see cref="UriContent" /> with the media type <c>application/pdf</c>) goes to the multimodal
+/// generation endpoint as a file content, read by the models qwen4-max, qwen3.8-max, qwen3.8-flash,
+/// qwen3.8-27b and kimi-k3.1-pro from a user message. Any other document, a PDF on the text
+/// generation endpoint and a PDF outside a user message throw a <see cref="NotSupportedException" />:
+/// upload the document first (see <see cref="DashScopeHostedFileClient" />) and pass its id as a
+/// <see cref="HostedFileContent" />.
+/// </remarks>
 public sealed partial class DashScopeChatClient : IChatClient
 {
     private readonly IDashScopeClient _dashScopeClient;
@@ -87,12 +99,13 @@ public sealed partial class DashScopeChatClient : IChatClient
         if (await UseMultimodalAsync(options, modelId))
         {
             var parameters = ToMultimodalParameters(options);
+            var messages = PrepareMessages(chatMessages, options, useVl: true);
             var response = await _dashScopeClient.GetMultimodalGenerationAsync(
                 new ModelRequest<MultimodalInput, IMultimodalParameters>
                 {
                     Input = new MultimodalInput
                     {
-                        Messages = WithInstructions(chatMessages, options).SelectMany(ToMultimodalMessages)
+                        Messages = messages.SelectMany(ToMultimodalMessages)
                     },
                     Parameters = parameters,
                     Model = modelId
@@ -116,9 +129,10 @@ public sealed partial class DashScopeChatClient : IChatClient
         else
         {
             var parameters = ToTextGenerationParameters(options);
+            var messages = PrepareMessages(chatMessages, options, useVl: false);
             var input = new TextGenerationInput
             {
-                Messages = WithInstructions(chatMessages, options).SelectMany(ToTextChatMessages),
+                Messages = messages.SelectMany(ToTextChatMessages),
             };
             var response = await _dashScopeClient.GetTextCompletionAsync(
                 new ModelRequest<TextGenerationInput, ITextGenerationParameters>
@@ -152,6 +166,7 @@ public sealed partial class DashScopeChatClient : IChatClient
     {
         var modelId = options?.ModelId ?? _modelId;
         var useVl = await UseMultimodalAsync(options, modelId);
+        var messages = PrepareMessages(chatMessages, options, useVl);
 
         ChatRole? streamedRole = null;
         ChatFinishReason? finishReason = null;
@@ -174,7 +189,7 @@ public sealed partial class DashScopeChatClient : IChatClient
             {
                 Input = new MultimodalInput
                 {
-                    Messages = WithInstructions(chatMessages, options).SelectMany(ToMultimodalMessages)
+                    Messages = messages.SelectMany(ToMultimodalMessages)
                 },
                 Parameters = parameter,
                 Model = modelId
@@ -222,7 +237,7 @@ public sealed partial class DashScopeChatClient : IChatClient
             answer = HasCitationMarkers(parameters.SearchOptions) ? new StringBuilder() : null;
             var input = new TextGenerationInput
             {
-                Messages = WithInstructions(chatMessages, options).SelectMany(ToTextChatMessages),
+                Messages = messages.SelectMany(ToTextChatMessages),
             };
             var stream = _dashScopeClient.GetTextCompletionStreamAsync(
                 new ModelRequest<TextGenerationInput, ITextGenerationParameters>
@@ -552,6 +567,11 @@ public sealed partial class DashScopeChatClient : IChatClient
         {
             counts.Add("Plugins.CodeInterpreter.Count", codeInterpreter.Count);
         }
+
+        if (plugins?.PdfPageParser is { } pdfPageParser)
+        {
+            counts.Add("Plugins.PdfPageParser.Count", pdfPageParser.Count);
+        }
     }
 
     private static void AddCount(AdditionalPropertiesDictionary<long> counts, string key, int? value)
@@ -777,6 +797,116 @@ public sealed partial class DashScopeChatClient : IChatClient
         }
     }
 
+    /// <summary>
+    /// The messages of the request with the instructions of <paramref name="options" /> in front,
+    /// after the contents the endpoint of the request cannot carry were rejected.
+    /// </summary>
+    /// <exception cref="NotSupportedException">Throws when a message carries a document inline, or
+    /// a hosted file on the multimodal generation endpoint, see <see cref="EnsureSupportedContents" />.</exception>
+    private static List<ChatMessage> PrepareMessages(IEnumerable<ChatMessage> chatMessages, ChatOptions? options, bool useVl)
+    {
+        var messages = WithInstructions(chatMessages, options).ToList();
+        EnsureSupportedContents(messages, useVl);
+        return messages;
+    }
+
+    /// <summary>
+    /// Rejects the contents an endpoint cannot carry instead of dropping them silently: a hosted
+    /// file on the multimodal generation endpoint, a PDF on the text generation endpoint or outside
+    /// a user message, and any other document on both endpoints. The multimodal generation endpoint
+    /// reads a PDF inline (<see cref="MultimodalMessageContent.FileUrl" /> and
+    /// <see cref="MultimodalMessageContent.FileData" />) with the models qwen4-max, qwen3.8-max,
+    /// qwen3.8-flash, qwen3.8-27b and kimi-k3.1-pro, from a user message only: it answers a PDF in
+    /// a system message with <c>An incorrect modal `file` was entered ... in the wrong position</c>
+    /// and any other document with <c>Input file must be a valid PDF</c>. Only the text generation
+    /// endpoint reads a hosted file (see <see cref="ToTextChatMessages" />), the multimodal one
+    /// accepts the message and ignores the file.
+    /// </summary>
+    /// <exception cref="NotSupportedException">Throws when a system or user message carries such a content.</exception>
+    private static void EnsureSupportedContents(List<ChatMessage> messages, bool useVl)
+    {
+        foreach (var message in messages)
+        {
+            // a message with a raw representation is sent as it is, its contents are not read
+            if (message.RawRepresentation is TextChatMessage or MultimodalMessage
+                || (message.Role == ChatRole.System || message.Role == ChatRole.User) == false)
+            {
+                continue;
+            }
+
+            foreach (var content in message.Contents)
+            {
+                if (GetInlineDocumentMediaType(content) is { } mediaType)
+                {
+                    var pdf = IsPdf(mediaType);
+                    if (useVl && pdf && message.Role == ChatRole.User)
+                    {
+                        // the multimodal generation endpoint reads it
+                        continue;
+                    }
+
+                    if (useVl)
+                    {
+                        // a PDF of a user message is read, one of a system message is refused by the service
+                        throw new NotSupportedException(
+                            pdf
+                                ? "A PDF is read from a user message only, the multimodal generation endpoint refuses it in a"
+                                + " system message (An incorrect modal `file` was entered ... in the wrong position)."
+                                : $"The multimodal generation endpoint reads images, videos, audio and PDF inline, but not a"
+                                + $" document of media type {mediaType} (Input file must be a valid PDF). Upload it with the"
+                                + " hosted file client (AsHostedFileClient) and pass its id as a HostedFileContent to a chat"
+                                + " client of the text generation endpoint: the models qwen-long and qwen-doc-turbo read the file.");
+                    }
+
+                    throw new NotSupportedException(
+                        pdf
+                            ? $"The text generation endpoint reads no PDF inline (media type: {mediaType}). Call the chat"
+                            + " client with a model of the multimodal API to read it (qwen4-max, qwen3.8-max, qwen3.8-flash,"
+                            + " qwen3.8-27b, kimi-k3.1-pro), or upload it with the hosted file client (AsHostedFileClient)"
+                            + " and pass its id as a HostedFileContent, which the models qwen-long and qwen-doc-turbo read."
+                            : $"The text generation endpoint reads no document inline (media type: {mediaType}). Upload it"
+                            + " with the hosted file client (AsHostedFileClient) and pass its id as a HostedFileContent:"
+                            + " the models qwen-long and qwen-doc-turbo read the file.");
+                }
+
+                if (useVl && content is HostedFileContent)
+                {
+                    throw new NotSupportedException(
+                        "A HostedFileContent is read by the text generation endpoint only (the models qwen-long and"
+                        + " qwen-doc-turbo), the multimodal generation endpoint ignores the file. Call the chat client"
+                        + " with one of these models.");
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// The media type of a document, i.e. of anything but an image, a video or an audio
+    /// (<see cref="InlineTopLevelTypes" />); <see langword="null" /> for any other content.
+    /// </summary>
+    private static string? GetInlineDocumentMediaType(AIContent content)
+    {
+        var mediaType = content switch
+        {
+            DataContent data => data.MediaType,
+            UriContent uri => uri.MediaType,
+            _ => null
+        };
+        if (mediaType is null)
+        {
+            return null;
+        }
+
+        var separator = mediaType.IndexOf('/');
+        var topLevelType = separator < 0 ? mediaType : mediaType[..separator];
+        return InlineTopLevelTypes.Any(type => string.Equals(type, topLevelType, StringComparison.OrdinalIgnoreCase))
+            ? null
+            : mediaType;
+    }
+
+    private static bool IsPdf(string? mediaType)
+        => mediaType != null && mediaType.StartsWith(PdfMediaType, StringComparison.OrdinalIgnoreCase);
+
     private IEnumerable<MultimodalMessage> ToMultimodalMessages(ChatMessage from)
     {
         if (from.Role == ChatRole.System || from.Role == ChatRole.User)
@@ -823,7 +953,8 @@ public sealed partial class DashScopeChatClient : IChatClient
         }
         else if (from.Role == ChatRole.Assistant)
         {
-            var contents = ToMultimodalMessageContents(from.Contents);
+            // the service reads a document from a user message only
+            var contents = ToMultimodalMessageContents(from.Contents, mapDocuments: false);
             var functionCall = from.Contents
                 .OfType<FunctionCallContent>()
                 .Select((c, i) => new ToolCall(
@@ -838,7 +969,12 @@ public sealed partial class DashScopeChatClient : IChatClient
         }
     }
 
-    private List<MultimodalMessageContent> ToMultimodalMessageContents(IList<AIContent> contents)
+    /// <summary>
+    /// Maps the contents onto the multimodal generation endpoint. A PDF (<see cref="IsPdf" />) is
+    /// sent as a file content: the bytes as <c>file_data</c> with the name of the content (the
+    /// documentation of the service requires one), a url as <c>file_url</c>.
+    /// </summary>
+    private List<MultimodalMessageContent> ToMultimodalMessageContents(IList<AIContent> contents, bool mapDocuments = true)
     {
         var mapped = new List<MultimodalMessageContent>();
         foreach (var aiContent in contents)
@@ -847,6 +983,10 @@ public sealed partial class DashScopeChatClient : IChatClient
             {
                 { RawRepresentation: MultimodalMessageContent raw } => raw,
                 TextContent text => MultimodalMessageContent.TextContent(text.Text),
+                DataContent { Data.Length: > 0 } data when mapDocuments && IsPdf(data.MediaType) =>
+                    MultimodalMessageContent.FileContent(data.Data.Span, data.Name ?? DefaultPdfFileName),
+                UriContent uri when mapDocuments && IsPdf(uri.MediaType) => MultimodalMessageContent.FileContent(
+                    uri.Uri.AbsoluteUri),
                 DataContent { Data.Length: > 0 } data when data.HasTopLevelMediaType("image") =>
                     MultimodalMessageContent.ImageContent(
                         data.Data.Span,
@@ -881,6 +1021,13 @@ public sealed partial class DashScopeChatClient : IChatClient
         return mapped;
     }
 
+    /// <summary>
+    /// Maps the messages onto the text generation endpoint. A <see cref="HostedFileContent" /> of a
+    /// system or user message becomes a system message of its own right before the message, as
+    /// <c>fileid://{id}</c>: the service only injects the file into the context from a system message,
+    /// in a user message the model sees the id as text and answers that it cannot access the file.
+    /// Only the models qwen-long and qwen-doc-turbo read a hosted file, the others ignore it.
+    /// </summary>
     private IEnumerable<TextChatMessage> ToTextChatMessages(ChatMessage from)
     {
         if (from.Role == ChatRole.System || from.Role == ChatRole.User)
@@ -891,6 +1038,15 @@ public sealed partial class DashScopeChatClient : IChatClient
             }
             else
             {
+                var fileIds = from.Contents
+                    .OfType<HostedFileContent>()
+                    .Select(content => new DashScopeFileId(content.FileId))
+                    .ToList();
+                if (fileIds.Count > 0)
+                {
+                    yield return TextChatMessage.File(fileIds);
+                }
+
                 yield return new TextChatMessage(
                     from.Role.Value,
                     from.Text,
@@ -947,7 +1103,8 @@ public sealed partial class DashScopeChatClient : IChatClient
     {
         if (options is null)
         {
-            return DefaultTextGenerationParameter;
+            // a new instance each time, the streaming response turns IncrementalOutput on in place
+            return new TextGenerationParameters { ResultFormat = "message" };
         }
 
         if (options.AdditionalProperties?.GetValueOrDefault("raw") is TextGenerationParameters parameters)

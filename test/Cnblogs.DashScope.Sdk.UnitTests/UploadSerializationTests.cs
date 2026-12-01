@@ -3,6 +3,7 @@ using Cnblogs.DashScope.Core;
 using Cnblogs.DashScope.Core.Internals;
 using Cnblogs.DashScope.Tests.Shared.Utils;
 using NSubstitute;
+using NSubstitute.Extensions;
 
 namespace Cnblogs.DashScope.Sdk.UnitTests;
 
@@ -47,6 +48,33 @@ public class UploadSerializationTests
                    && r.Content is ThrottledContent),
             Arg.Any<CancellationToken>());
         Assert.Equal($"oss://{policy.Data.UploadDir}/{file.Name}", ossUri);
+    }
+
+    [Fact]
+    public async Task Upload_SubmitFileForm_SendsNoApiKeyAsync()
+    {
+        // Arrange
+        var file = Snapshots.OpenAiCompatibleFile.TestImage;
+        var policy = Snapshots.Upload.GetPolicyNoSse.ResponseModel;
+        var (client, handler) = Sut.GetAuthenticatedTestClient();
+        handler.Configure()
+            .MockSend(Arg.Any<HttpRequestMessage>(), Arg.Any<CancellationToken>())
+            .Returns(new HttpResponseMessage(HttpStatusCode.NoContent));
+
+        // Act
+        var ossUri = await client.UploadTemporaryFileAsync(file.OpenRead(), file.Name, policy);
+
+        // Assert
+        // the form goes to the file storage, which authenticates it by its policy fields: neither
+        // the api key nor the workspace travel along
+        Assert.Equal($"oss://{policy.Data.UploadDir}/{file.Name}", ossUri);
+        handler.Received().MockSend(
+            Arg.Is<HttpRequestMessage>(r
+                => r.Method == HttpMethod.Post
+                   && r.RequestUri == new Uri(policy.Data.UploadHost)
+                   && r.Headers.Authorization == null
+                   && r.Headers.Contains("X-DashScope-WorkSpace") == false),
+            Arg.Any<CancellationToken>());
     }
 
     [Fact]

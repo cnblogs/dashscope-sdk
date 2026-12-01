@@ -863,7 +863,7 @@ public class OmniRealtimeSocketSessionTests
             new DashScopeOptions { WorkspaceId = "llm-test" },
             null,
             (_, _, _) => fakeSocket);
-        var client = new DashScopeClientCore(new HttpClient(), pool);
+        var client = new DashScopeClientCore(new HttpClient(), pool, new HttpClient());
 
         // Act
         using var session = await client.CreateOmniRealtimeSocketSessionAsync("qwen3.8-omni-flash-realtime");

@@ -20,6 +20,14 @@
 /// models): input_audio for the audio to recognize (user message), input_text for the recognized text of previous
 /// turns or a domain word list (user message), text for the replies of the LLM in previous turns (assistant message).</param>
 /// <param name="InputAudio">The audio input, required when <paramref name="Type"/> is input_audio.</param>
+/// <param name="FileUrl">The url of a pdf document: a public http(s) url or a temporary <c>oss://</c> link of
+/// <see cref="IDashScopeClient.UploadTemporaryFileAsync(string, Stream, string, CancellationToken)"/>. The models
+/// qwen4-max, qwen3.8-max, qwen3.8-flash, qwen3.8-27b and kimi-k3.1-pro read it, in a user message only.</param>
+/// <param name="FileData">A pdf document as a base64 data uri, <c>data:application/pdf;base64,...</c>, read by the
+/// same models as <paramref name="FileUrl"/>.</param>
+/// <param name="Filename">The name of the document of <paramref name="FileData"/>, the documentation of the service
+/// requires it with a data uri. A file <c>fileid://</c> id is no <paramref name="FileUrl"/>: the service answers
+/// <c>file_url must be a valid HTTP or HTTPS URL</c>.</param>
 public record MultimodalMessageContent(
     string? Image = null,
     string? Text = null,
@@ -35,7 +43,10 @@ public record MultimodalMessageContent(
     int[][]? ImageHw = null,
     CacheControlOptions? CacheControl = null,
     string? Type = null,
-    MultimodalInputAudio? InputAudio = null)
+    MultimodalInputAudio? InputAudio = null,
+    string? FileUrl = null,
+    string? FileData = null,
+    string? Filename = null)
 {
     private const string OssSchema = "oss://";
 
@@ -179,9 +190,37 @@ public record MultimodalMessageContent(
         return new MultimodalMessageContent(Video: MultimodalMessageVideoContent.Video(url), Fps: fps);
     }
 
+    /// <summary>
+    /// Represents a pdf document by its url, at most 150 MB and 256 pages. Every page is parsed
+    /// and billed, and the parsed text and images count as input tokens.
+    /// </summary>
+    /// <param name="fileUrl">A public http(s) url of the pdf, or a temporary <c>oss://</c> link of
+    /// <see cref="IDashScopeClient.UploadTemporaryFileAsync(string, Stream, string, CancellationToken)"/>.</param>
+    /// <returns></returns>
+    public static MultimodalMessageContent FileContent(string fileUrl)
+    {
+        return new MultimodalMessageContent(FileUrl: fileUrl);
+    }
+
+    /// <summary>
+    /// Represents a pdf document from its bytes, sent as a base64 data uri (a third larger than
+    /// the bytes) with its name, at most 150 MB and 256 pages. Every page is parsed and billed,
+    /// and the parsed text and images count as input tokens.
+    /// </summary>
+    /// <param name="bytes">The pdf binary to send.</param>
+    /// <param name="filename">The name of the document, the documentation of the service requires it with a data uri.</param>
+    /// <returns></returns>
+    public static MultimodalMessageContent FileContent(ReadOnlySpan<byte> bytes, string filename)
+    {
+        return new MultimodalMessageContent(
+            FileData: $"data:application/pdf;base64,{Convert.ToBase64String(bytes)}",
+            Filename: filename);
+    }
+
     internal bool IsOss()
         => Image?.StartsWith(OssSchema) == true
            || Audio?.StartsWith(OssSchema) == true
            || InputAudio?.Data.StartsWith(OssSchema) == true
-           || Video?.Urls.Any(v => v.StartsWith(OssSchema)) == true;
+           || Video?.Urls.Any(v => v.StartsWith(OssSchema)) == true
+           || FileUrl?.StartsWith(OssSchema) == true;
 }

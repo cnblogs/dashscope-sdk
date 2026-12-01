@@ -433,7 +433,7 @@ public class ModelCompressionSerializationTests
         // Arrange
         const bool sse = false;
         var testCase = Snapshots.ModelCompression.DeleteRateLimitedNoSse;
-        var (client, handler) = await Sut.GetTestClientAsync(sse, testCase);
+        var (client, _) = await Sut.GetTestClientAsync(sse, testCase);
 
         // Act
         var act = async () => await client.DeleteModelCompressionJobAsync(UnknownJobId);

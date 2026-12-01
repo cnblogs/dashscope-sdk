@@ -1,4 +1,5 @@
-﻿using Cnblogs.DashScope.AI;
+﻿using System.Diagnostics.CodeAnalysis;
+using Cnblogs.DashScope.AI;
 using Cnblogs.DashScope.Core;
 
 // ReSharper disable once CheckNamespace
@@ -43,4 +44,11 @@ public static class DashScopeClientExtensions
         string modelId,
         int? dimensions = null)
         => new DashScopeTextEmbeddingGenerator(dashScopeClient, modelId, dimensions);
+
+    /// <summary>Gets an <see cref="IHostedFileClient"/> for use with this <see cref="IDashScopeClient"/>.</summary>
+    /// <param name="dashScopeClient">The client.</param>
+    /// <returns>An <see cref="IHostedFileClient"/> that uploads, downloads, lists and deletes the files of the account via the <see cref="IDashScopeClient"/>.</returns>
+    [Experimental("MEAI001")]
+    public static IHostedFileClient AsHostedFileClient(this IDashScopeClient dashScopeClient)
+        => new DashScopeHostedFileClient(dashScopeClient);
 }

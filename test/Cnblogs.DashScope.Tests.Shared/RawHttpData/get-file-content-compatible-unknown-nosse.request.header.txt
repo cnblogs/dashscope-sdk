@@ -1,0 +1,2 @@
+GET https://dashscope.aliyuncs.com/compatible-mode/v1/files/file-fe-000000000000000000000000/content
+Authorization: Bearer <redacted>

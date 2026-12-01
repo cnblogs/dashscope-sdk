@@ -405,6 +405,49 @@ public class MultimodalGenerationSerializationTests
             Snapshots.MultimodalGeneration.OmniAudioInputSse,
             Snapshots.MultimodalGeneration.OmniAudioInputBase64Sse,
             Snapshots.MultimodalGeneration.OmniSearchSse,
-            Snapshots.MultimodalGeneration.OmniSearchSharedSse
+            Snapshots.MultimodalGeneration.OmniSearchSharedSse,
+            Snapshots.MultimodalGeneration.PdfUrlSse,
+            Snapshots.MultimodalGeneration.PdfBase64Sse
         };
+
+    [Fact]
+    public async Task MultimodalGeneration_PdfWithOssUrl_AsksForTheResolveOfTheLinkAsync()
+    {
+        // Arrange
+        // the answers of the pdf captures serve the requests here, the headers are what counts
+        var (ossClient, ossHandler) = await Sut.GetTestClientAsync(true, Snapshots.MultimodalGeneration.PdfBase64Sse);
+        var (urlClient, urlHandler) = await Sut.GetTestClientAsync(true, Snapshots.MultimodalGeneration.PdfUrlSse);
+        var withOssLink = new ModelRequest<MultimodalInput, IMultimodalParameters>
+        {
+            Model = "qwen3.8-flash",
+            Input = new MultimodalInput
+            {
+                Messages = new List<MultimodalMessage>
+                {
+                    MultimodalMessage.User(
+                        new List<MultimodalMessageContent>
+                        {
+                            MultimodalMessageContent.FileContent("oss://dashscope-instant/report.pdf"),
+                            MultimodalMessageContent.TextContent("总结这个文档")
+                        })
+                }
+            },
+            Parameters = new MultimodalParameters { IncrementalOutput = true }
+        };
+
+        // Act
+        await ossClient.GetMultimodalGenerationStreamAsync(withOssLink).ToListAsync();
+        await urlClient.GetMultimodalGenerationStreamAsync(Snapshots.MultimodalGeneration.PdfUrlSse.RequestModel).ToListAsync();
+
+        // Assert
+        // a temporary oss link is resolved by the service when asked for, a public url needs no resolving
+        _ = ossHandler.Received(1).MockSend(
+            Arg.Is<HttpRequestMessage>(m
+                => m.Headers.Contains("X-DashScope-OssResourceResolve")
+                   && m.Headers.GetValues("X-DashScope-OssResourceResolve").First() == "enable"),
+            Arg.Any<CancellationToken>());
+        _ = urlHandler.Received(1).MockSend(
+            Arg.Is<HttpRequestMessage>(m => m.Headers.Contains("X-DashScope-OssResourceResolve") == false),
+            Arg.Any<CancellationToken>());
+    }
 }

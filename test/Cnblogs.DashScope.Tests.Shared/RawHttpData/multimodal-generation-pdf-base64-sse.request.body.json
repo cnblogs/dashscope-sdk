@@ -1,0 +1,23 @@
+{
+  "model": "qwen3.8-flash",
+  "input": {
+    "messages": [
+      {
+        "role": "user",
+        "content": [
+          {
+            "file_data": "data:application/pdf;base64,JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA0MjAgMjAwXSAvQ29udGVudHMgNCAwIFIgL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgNSAwIFIgPj4gPj4gPj4KZW5kb2JqCjQgMCBvYmoKPDwgL0xlbmd0aCAyMTUgPj4Kc3RyZWFtCkJUIC9GMSAxNCBUZiAyMCAxNjAgVGQgMTggVEwKKFF1YXJ0ZXJseSByZXBvcnQgb2YgdGhlIENuYmxvZ3MgRGFzaFNjb3BlIFNESyBwcm9qZWN0LikgVGogVCoKKFRoZSByZWxlYXNlIGNvZGVuYW1lIGZvciB0aGlzIHF1YXJ0ZXIgaXMgUElORUFQUExFLTQyLikgVGogVCoKKFRoZSB0ZWFtIHNoaXBwZWQgaG9zdGVkIGZpbGUgc3VwcG9ydCBpbiBEZWNlbWJlci4pIFRqIFQqCkVUCmVuZHN0cmVhbQplbmRvYmoKNSAwIG9iago8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2EgPj4KZW5kb2JqCnhyZWYKMCA2CjAwMDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMDAwOSAwMDAwMCBuIAowMDAwMDAwMDU4IDAwMDAwIG4gCjAwMDAwMDAxMTUgMDAwMDAgbiAKMDAwMDAwMDI0MSAwMDAwMCBuIAowMDAwMDAwNTA3IDAwMDAwIG4gCnRyYWlsZXIKPDwgL1NpemUgNiAvUm9vdCAxIDAgUiA+PgpzdGFydHhyZWYKNTc3CiUlRU9GCg==",
+            "filename": "report.pdf"
+          },
+          {
+            "text": "What is the release codename written in the document? Reply with the codename only."
+          }
+        ]
+      }
+    ]
+  },
+  "parameters": {
+    "incremental_output": true,
+    "enable_thinking": false
+  }
+}
