@@ -107,6 +107,15 @@ var chatClient = dashScopeClient.AsChatClient(
     new DashScopeChatClientOptions(AutoSyncModelList: true));
 ```
 
+#### Telemetry
+
+The chat client and the embedding generator describe themselves to the M.E.AI telemetry and logging pipelines with a `ChatClientMetadata` / `EmbeddingGeneratorMetadata`: the provider name `dashscope`, the endpoint of the client, the default model and, for embeddings, the default dimensions. They are also returned by `GetService<ChatClientMetadata>()` / `GetService<EmbeddingGeneratorMetadata>()`. A pipeline built with `UseOpenTelemetry()` reports them as `gen_ai.provider.name`, `gen_ai.request.model`, `server.address` and `server.port` (plus `gen_ai.embeddings.dimension.count` for embeddings):
+
+```csharp
+var chatClient = client.AsChatClient("qwen-plus").AsBuilder().UseOpenTelemetry().Build();
+var generator = client.AsEmbeddingGenerator("text-embedding-v4", 1024).AsBuilder().UseOpenTelemetry().Build();
+```
+
 #### ToolCall
 
 ```csharp

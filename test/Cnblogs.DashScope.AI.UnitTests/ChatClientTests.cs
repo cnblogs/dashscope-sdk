@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Text;
 using System.Text.Json;
@@ -2897,6 +2898,68 @@ public class ChatClientTests
         Assert.Same(raw, Assert.Single(Assert.Single(textRequests).Input.Messages!));
     }
 
+    [Fact]
+    public void ChatClient_GetService_ReturnsMetadataAndClients()
+    {
+        // Arrange
+        var baseAddress = new Uri("https://dashscope.aliyuncs.com/api/v1/");
+        var dashScopeClient = Substitute.For<IDashScopeClient>();
+        dashScopeClient.BaseAddress.Returns(baseAddress);
+        var client = dashScopeClient.AsChatClient("qwen-plus");
+        IChatClient chatClient = client;
+
+        // Act
+        var metadata = chatClient.GetService<ChatClientMetadata>();
+        var innerClient = chatClient.GetService<IDashScopeClient>();
+        var self = chatClient.GetService<IChatClient>();
+        var withKey = chatClient.GetService(typeof(ChatClientMetadata), "key");
+
+        // Assert
+        Assert.Equal("dashscope", metadata?.ProviderName);
+        Assert.Equal(baseAddress, metadata?.ProviderUri);
+        Assert.Equal("qwen-plus", metadata?.DefaultModelId);
+        Assert.Same(dashScopeClient, innerClient);
+        Assert.Same(client, self);
+        Assert.Null(withKey);
+    }
+
+    [Fact]
+    public async Task ChatClient_UseOpenTelemetry_ReportsProviderInActivityAsync()
+    {
+        // Arrange
+        var testCase = Snapshots.MicrosoftExtensionsAi.SingleChatClientMessage;
+        var baseAddress = new Uri("https://dashscope.aliyuncs.com/api/v1/");
+        var dashScopeClient = Substitute.For<IDashScopeClient>();
+        dashScopeClient.BaseAddress.Returns(baseAddress);
+        dashScopeClient.Configure()
+            .GetTextCompletionAsync(
+                Arg.Any<ModelRequest<TextGenerationInput, ITextGenerationParameters>>(),
+                Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(testCase.ResponseModel));
+        IChatClient client = dashScopeClient
+            .AsChatClient(testCase.RequestModel.Model)
+            .AsBuilder()
+            .UseOpenTelemetry(sourceName: TelemetrySourceName)
+            .Build();
+        var activities = new List<Activity>();
+        using var listener = new ActivityListener();
+        listener.ShouldListenTo = source => source.Name == TelemetrySourceName;
+        listener.Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded;
+        listener.ActivityStarted = activities.Add;
+        ActivitySource.AddActivityListener(listener);
+
+        // Act
+        await client.GetResponseAsync("请问 1+1 是多少？");
+
+        // Assert
+        var activity = Assert.Single(activities);
+        Assert.Equal($"chat {testCase.RequestModel.Model}", activity.OperationName);
+        Assert.Equal("dashscope", activity.GetTagItem("gen_ai.provider.name"));
+        Assert.Equal(testCase.RequestModel.Model, activity.GetTagItem("gen_ai.request.model"));
+        Assert.Equal(baseAddress.Host, activity.GetTagItem("server.address"));
+        Assert.Equal(baseAddress.Port, (int)activity.GetTagItem("server.port")!);
+    }
+
     /// <summary>
     /// Creates a client that answers on both endpoints and records the request each of them receives.
     /// </summary>
@@ -3008,6 +3071,12 @@ public class ChatClientTests
                 new MultimodalChoice("tool_calls", MultimodalMessage.Assistant([], toolCalls: toolCalls.ToList()))
             ])
         };
+
+    /// <summary>
+    /// The name of the activity source the telemetry tests listen to. Each test class uses its own,
+    /// so the classes running in parallel do not see each other's activities.
+    /// </summary>
+    private const string TelemetrySourceName = "Cnblogs.DashScope.AI.UnitTests.ChatClientTests";
 
     private const string HostedFileId = "file-fe-5d5eb068893f4b5e8551ada4";
     private const string Answer = "摩根大通将目标价上调至245美元。\n港股报185.1港元。";
