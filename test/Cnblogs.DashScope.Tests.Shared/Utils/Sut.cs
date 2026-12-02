@@ -65,10 +65,19 @@ public static class Sut
         return (client, dsWebSocket, socket);
     }
 
-    // The text to speech client of the Microsoft.Extensions.AI layer gets its sessions from
-    // IDashScopeClient, and the session type is sealed: hand it a session over a fake socket.
-    internal static async Task<(SpeechSynthesizerSocketSession Session, FakeClientWebSocket Server)>
+    // The clients of the Microsoft.Extensions.AI layer get their sessions from IDashScopeClient,
+    // and the session types are sealed: hand them sessions over a fake socket.
+    internal static Task<(SpeechSynthesizerSocketSession Session, FakeClientWebSocket Server)>
         GetSpeechSynthesizerSessionAsync(string modelId)
+        => GetSessionAsync(socket => new SpeechSynthesizerSocketSession(socket, modelId));
+
+    internal static Task<(SpeechRecognitionSocketSession Session, FakeClientWebSocket Server)>
+        GetSpeechRecognitionSessionAsync(string modelId)
+        => GetSessionAsync(socket => new SpeechRecognitionSocketSession(socket, modelId));
+
+    private static async Task<(TSession Session, FakeClientWebSocket Server)> GetSessionAsync<TSession>(
+        Func<DashScopeClientWebSocketWrapper, TSession> factory)
+        where TSession : IDisposable
     {
         var server = new FakeClientWebSocket();
         var socket = new DashScopeClientWebSocket(server);
@@ -76,6 +85,6 @@ public static class Sut
             new Uri(DashScopeDefaults.WebsocketBaseAddress()),
             CancellationToken.None);
         var pool = new DashScopeClientWebSocketPool(new List<DashScopeClientWebSocket> { socket });
-        return (new SpeechSynthesizerSocketSession(new DashScopeClientWebSocketWrapper(socket, pool), modelId), server);
+        return (factory(new DashScopeClientWebSocketWrapper(socket, pool)), server);
     }
 }

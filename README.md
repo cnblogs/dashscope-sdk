@@ -109,12 +109,13 @@ var chatClient = dashScopeClient.AsChatClient(
 
 #### Telemetry
 
-The chat client, the embedding generator and the text-to-speech client describe themselves to the M.E.AI telemetry and logging pipelines with a `ChatClientMetadata` / `EmbeddingGeneratorMetadata` / `TextToSpeechClientMetadata`: the provider name `dashscope`, the endpoint of the client, the default model and, for embeddings, the default dimensions. They are also returned by `GetService<ChatClientMetadata>()` / `GetService<EmbeddingGeneratorMetadata>()` / `GetService<TextToSpeechClientMetadata>()`. A pipeline built with `UseOpenTelemetry()` reports them as `gen_ai.provider.name`, `gen_ai.request.model`, `server.address` and `server.port` (plus `gen_ai.embeddings.dimension.count` for embeddings):
+The chat client, the embedding generator, the text-to-speech client and the speech-to-text client describe themselves to the M.E.AI telemetry and logging pipelines with a `ChatClientMetadata` / `EmbeddingGeneratorMetadata` / `TextToSpeechClientMetadata` / `SpeechToTextClientMetadata`: the provider name `dashscope`, the endpoint of the client, the default model and, for embeddings, the default dimensions. They are also returned by `GetService<ChatClientMetadata>()` / `GetService<EmbeddingGeneratorMetadata>()` / `GetService<TextToSpeechClientMetadata>()` / `GetService<SpeechToTextClientMetadata>()`. A pipeline built with `UseOpenTelemetry()` reports them as `gen_ai.provider.name`, `gen_ai.request.model`, `server.address` and `server.port` (plus `gen_ai.embeddings.dimension.count` for embeddings):
 
 ```csharp
 var chatClient = client.AsChatClient("qwen-plus").AsBuilder().UseOpenTelemetry().Build();
 var generator = client.AsEmbeddingGenerator("text-embedding-v4", 1024).AsBuilder().UseOpenTelemetry().Build();
 var ttsClient = client.AsTextToSpeechClient("cosyvoice-v2").AsBuilder().UseOpenTelemetry().Build();
+var sttClient = client.AsSpeechToTextClient("paraformer-realtime-v2").AsBuilder().UseOpenTelemetry().Build();
 ```
 
 #### ToolCall
@@ -224,6 +225,39 @@ var response = await ttsClient.GetAudioAsync("欢迎来到博客园。", new Tex
 - The settings the options don't expose (sample rate, bit rate, seed, instruction, word timestamps, SSML ...) go into a `SpeechSynthesizerParameters` returned by `RawRepresentationFactory` or passed as `AdditionalProperties["raw"]`. The members it leaves unset are filled from the options, and the instance is never edited in place.
 - The streaming updates are of the kind `AudioUpdating` with one `DataContent` each, the audio of one message of the service: an mp3 frame is 3360 bytes, a longer one (the 8000 bytes of a pcm frame for example) arrives in parts of at most 4096 bytes. They are followed by a `SessionClose` update that carries the usage: the characters of the task in `AdditionalCounts["Characters"]`, plus the token counts the qwen-audio-tts models report. A task the service fails (an unknown voice, a wrong format ...) throws a `DashScopeException`, so does a connection that breaks or an event the SDK can not read.
 - The Sambert models synthesize with another calling mode and are not served by the text-to-speech client, use the session API below for them.
+
+#### Speech to text client
+
+`AsSpeechToTextClient()` returns an `ISpeechToTextClient` over the real-time speech recognition websocket API (`CreateSpeechRecognitionSocketSessionAsync`), which serves the paraformer-realtime models, fun-asr-realtime and the qwen-audio-*-asr-flash models. The speech-to-text client of `Microsoft.Extensions.AI` is experimental as well, suppress the `MEAI001` diagnostic to use it:
+
+```csharp
+var sttClient = dashScopeClient.AsSpeechToTextClient("paraformer-realtime-v2");
+
+// streaming: the recognized sentences arrive while the audio is still being sent
+await using (var audio = File.OpenRead("speech.wav"))
+{
+    await foreach (var update in sttClient.GetStreamingTextAsync(audio, new SpeechToTextOptions { SpeechLanguage = "zh" }))
+    {
+        if (update.Kind == SpeechToTextResponseUpdateKind.TextUpdated)
+        {
+            Console.WriteLine($"{update.StartTime} - {update.EndTime}: {update.Text}");
+        }
+    }
+}
+
+// not streaming: one TextContent per recognized sentence
+await using var file = File.OpenRead("speech.wav");
+var response = await sttClient.GetTextAsync(file, new SpeechToTextOptions { SpeechLanguage = "zh" });
+Console.WriteLine(response.Text);
+```
+
+- Every call runs a recognition of its own on a session rented from the socket pool, so a client can be shared and called concurrently. `SpeechToTextOptions.ModelId` overrides the model passed to `AsSpeechToTextClient()`.
+- `SpeechLanguage` is sent as the language hint with its primary subtag (`en-US` becomes `en`), `SpeechSampleRate` as the sample rate. `TextLanguage` has no mapping, the API transcribes in the language of the audio and does not translate: asking for the text in another language throws a `NotSupportedException`.
+- The options name no audio format, so it is read from the first bytes of the audio when the stream can rewind to its start: a RIFF/WAVE header names `wav` along with the sample rate of the file, an ID3 tag or an MPEG frame header `mp3`, an Ogg page `opus`. The sample rate matters: the service takes the audio by the one it is given, an 8 kHz pcm declared as 16000 Hz is recognized at double speed, with half the timestamps and the billing duration. Without such a header, or for a stream that cannot rewind (a live source), the `format` of the raw parameters applies, `pcm` by default.
+- The settings the options don't expose (disfluency removal, punctuation, sentence splitting, hot words, the sensitive word filter ...) go into a `SpeechRecognitionParameters` returned by `RawRepresentationFactory` or passed as `AdditionalProperties["raw"]`, the conversation context of the qwen-audio models into a `SpeechRecognitionInput` passed as `AdditionalProperties["input"]`. The members the parameters leave unset are filled from the options, and the instances are never edited in place.
+- An intermediate result of the service (its text may still be revised) is an update of the kind `TextUpdating` with the text so far, the final result of a sentence one of the kind `TextUpdated` with the text and its start and end time, the message of the service being the `RawRepresentation` of each. They are followed by a `SessionClose` update that carries the usage: the audio duration in seconds in `AdditionalCounts["Duration"]` for the paraformer and fun-asr models, plus the token counts the qwen-audio-3.1 models report. A task the service fails (an unsupported format ...) throws a `DashScopeException`, so does a connection that breaks before the task finished.
+- `GetTextAsync` leaves the intermediate results out and answers one `TextContent` per recognized sentence, the start of the first and the end of the last one as `StartTime` / `EndTime`, and the messages of the task as its `RawRepresentation`.
+- The recorded speech recognition APIs (`qwen3-asr-flash`, the file transcription models) take a file url instead of a stream and are not served by the speech-to-text client, use `GetMultimodalGenerationAsync` / `CreateSpeechTranscriptionTaskAsync` for them.
 
 #### Message roles and author names
 
@@ -2676,6 +2710,8 @@ var taskId = await asr.RunTaskAsync(
 ```
 
 Read the usage from the final result of each sentence, the `task-finished` event does not always carry it.
+
+With `Microsoft.Extensions.AI` the same API is available as an `ISpeechToTextClient` (`AsSpeechToTextClient()`, see [Speech to text client](#speech-to-text-client)), which runs the session for each call.
 
 ### Qwen3-ASR-Flash-Realtime
 `qwen3-asr-flash-realtime` models use a separate realtime session (`CreateAsrRealtimeSocketSessionAsync`), which talks to the `/api-ws/v1/realtime` endpoint with event-based messages: configure the session (audio format, language, VAD) with `UpdateSessionAsync`, stream the audio with `AppendAudioAsync` (base64 encoded inside the messages, no binary frames) and end it with `FinishAsync`. The server closes the connection after `session.finished`, so a session cannot be reused.

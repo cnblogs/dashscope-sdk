@@ -107,12 +107,13 @@ var chatClient = dashScopeClient.AsChatClient(
 
 #### 遥测
 
-chat client、embedding generator 和语音合成客户端通过 `ChatClientMetadata` / `EmbeddingGeneratorMetadata` / `TextToSpeechClientMetadata` 向 M.E.AI 的遥测、日志管道描述自身：provider 名 `dashscope`、客户端的端点地址、默认模型（embedding 还有默认维度），`GetService<ChatClientMetadata>()` / `GetService<EmbeddingGeneratorMetadata>()` / `GetService<TextToSpeechClientMetadata>()` 也可以直接取到。用 `UseOpenTelemetry()` 搭建的管道会把它们上报为 `gen_ai.provider.name`、`gen_ai.request.model`、`server.address`、`server.port`（embedding 另有 `gen_ai.embeddings.dimension.count`）：
+chat client、embedding generator、语音合成客户端和语音识别客户端通过 `ChatClientMetadata` / `EmbeddingGeneratorMetadata` / `TextToSpeechClientMetadata` / `SpeechToTextClientMetadata` 向 M.E.AI 的遥测、日志管道描述自身：provider 名 `dashscope`、客户端的端点地址、默认模型（embedding 还有默认维度），`GetService<ChatClientMetadata>()` / `GetService<EmbeddingGeneratorMetadata>()` / `GetService<TextToSpeechClientMetadata>()` / `GetService<SpeechToTextClientMetadata>()` 也可以直接取到。用 `UseOpenTelemetry()` 搭建的管道会把它们上报为 `gen_ai.provider.name`、`gen_ai.request.model`、`server.address`、`server.port`（embedding 另有 `gen_ai.embeddings.dimension.count`）：
 
 ```csharp
 var chatClient = client.AsChatClient("qwen-plus").AsBuilder().UseOpenTelemetry().Build();
 var generator = client.AsEmbeddingGenerator("text-embedding-v4", 1024).AsBuilder().UseOpenTelemetry().Build();
 var ttsClient = client.AsTextToSpeechClient("cosyvoice-v2").AsBuilder().UseOpenTelemetry().Build();
+var sttClient = client.AsSpeechToTextClient("paraformer-realtime-v2").AsBuilder().UseOpenTelemetry().Build();
 ```
 
 #### 工具调用示例
@@ -231,6 +232,39 @@ var response = await ttsClient.GetAudioAsync("欢迎来到博客园。", new Tex
 - 选项没有暴露的参数（采样率、码率、随机种子、指令、字级别时间戳、SSML 等）放在 `RawRepresentationFactory` 返回的或 `AdditionalProperties["raw"]` 传入的 `SpeechSynthesizerParameters` 里：其中留空的成员由上面的选项填充，传入的实例本身不会被修改。
 - 流式的音频 update 类型为 `AudioUpdating`，每个带一个 `DataContent`，内容是服务端一条消息里的音频：mp3 一帧 3360 字节，更长的消息（如 pcm 一帧的 8000 字节）按最多 4096 字节分几次到达；最后是一个 `SessionClose` update，携带用量：合成的字符数在 `AdditionalCounts["Characters"]` 里，qwen-audio-tts 模型另外还有 Token 用量。服务端让任务失败时（音色不存在、格式错误等）抛出 `DashScopeException`，连接中断或 SDK 读不懂某个事件时也是如此。
 - Sambert 模型使用另一种调用模式，语音合成客户端不支持，请使用下文的会话接口。
+
+#### 语音识别客户端
+
+`AsSpeechToTextClient()` 基于实时语音识别 WebSocket 接口（`CreateSpeechRecognitionSocketSessionAsync`）返回一个 `ISpeechToTextClient`，后者适用于 paraformer-realtime 系列、fun-asr-realtime 和 qwen-audio-*-asr-flash 系列模型。`Microsoft.Extensions.AI` 的语音识别客户端同样是实验性的，使用前需要消除 `MEAI001` 诊断：
+
+```csharp
+var sttClient = dashScopeClient.AsSpeechToTextClient("paraformer-realtime-v2");
+
+// 流式：识别出的句子在音频还在发送时就陆续到达
+await using (var audio = File.OpenRead("speech.wav"))
+{
+    await foreach (var update in sttClient.GetStreamingTextAsync(audio, new SpeechToTextOptions { SpeechLanguage = "zh" }))
+    {
+        if (update.Kind == SpeechToTextResponseUpdateKind.TextUpdated)
+        {
+            Console.WriteLine($"{update.StartTime} - {update.EndTime}: {update.Text}");
+        }
+    }
+}
+
+// 非流式：每个识别出的句子一个 TextContent
+await using var file = File.OpenRead("speech.wav");
+var response = await sttClient.GetTextAsync(file, new SpeechToTextOptions { SpeechLanguage = "zh" });
+Console.WriteLine(response.Text);
+```
+
+- 每次调用都从连接池租一个会话、独立跑一次识别，因此客户端可以共享、并发调用。`SpeechToTextOptions.ModelId` 会覆盖传给 `AsSpeechToTextClient()` 的模型。
+- `SpeechLanguage` 取主语言子标签（`en-US` 变成 `en`）作为 `language_hints` 发送，`SpeechSampleRate` 对应接口的 `sample_rate`。`TextLanguage` 没有对应的参数：接口按音频本身的语言转写，不做翻译，要求输出另一种语言的文本会抛出 `NotSupportedException`。
+- 选项里没有音频格式，所以流能回绕到开头时从音频的前几个字节识别：RIFF/WAVE 头是 `wav`（连文件的采样率一起读取），ID3 标签或 MPEG 帧头是 `mp3`，Ogg 页是 `opus`。采样率是有意义的：服务端按传入的采样率解读音频，8 kHz 的 pcm 声明成 16000 Hz 会被当成两倍速识别，时间戳和计费时长都只有一半。没有这些文件头，或流不能回绕（实时采集的音频）时，使用 raw 参数里的 `format`，默认是 `pcm`。
+- 选项没有暴露的参数（过滤语气词、标点、断句、热词、敏感词过滤等）放在 `RawRepresentationFactory` 返回的或 `AdditionalProperties["raw"]` 传入的 `SpeechRecognitionParameters` 里，qwen-audio 系列的对话上下文放在 `AdditionalProperties["input"]` 传入的 `SpeechRecognitionInput` 里：其中留空的成员由上面的选项填充，传入的实例本身不会被修改。
+- 服务端的中间结果（文本还可能被修正）是 `TextUpdating` 类型的 update，带到目前为止的文本；句子的最终结果是 `TextUpdated` 类型的 update，带文本和起止时间；每个 update 的 `RawRepresentation` 是服务端的那条消息。最后是一个 `SessionClose` update，携带用量：paraformer 和 fun-asr 模型的音频时长（秒）在 `AdditionalCounts["Duration"]` 里，qwen-audio-3.1 模型另外还有 Token 用量。服务端让任务失败时（格式不支持等）抛出 `DashScopeException`，连接在任务结束前中断时也是如此。
+- `GetTextAsync` 不包含中间结果，每个识别出的句子一个 `TextContent`，第一句的开始和最后一句的结束作为 `StartTime` / `EndTime`，整个任务收到的消息作为 `RawRepresentation`。
+- 录音文件识别接口（`qwen3-asr-flash`、文件转写系列模型）接收的是文件 URL 而不是流，语音识别客户端不支持，请使用 `GetMultimodalGenerationAsync` / `CreateSpeechTranscriptionTaskAsync`。
 
 #### 消息角色与作者名
 
@@ -4519,6 +4553,8 @@ var taskId = await asr.RunTaskAsync(
 ```
 
 用量请从每句话最终结果的事件中读取，`task-finished` 事件并不总是携带用量。
+
+使用 `Microsoft.Extensions.AI` 时，同一个接口以 `ISpeechToTextClient` 的形式提供（`AsSpeechToTextClient()`，见[语音识别客户端](#语音识别客户端)），它为每次调用运行一个会话。
 
 ### Qwen3-ASR-Flash-Realtime
 `qwen3-asr-flash-realtime` 模型使用独立的 realtime 会话（`CreateAsrRealtimeSocketSessionAsync`），走 `/api-ws/v1/realtime` 端点的事件协议：用 `UpdateSessionAsync` 配置会话（音频格式、语种、VAD），用 `AppendAudioAsync` 流式发送音频（base64 编码在消息里，不是二进制帧），最后 `FinishAsync` 结束。`session.finished` 之后服务端会关闭连接，会话不能复用。
