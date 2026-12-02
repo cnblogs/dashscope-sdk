@@ -1,0 +1,1 @@
+{"request_id":"800b178f-367b-94db-a266-98ddb9b5ad5f","code":"InvalidParameter","message":"<400> InternalError.Algo.InvalidParameter: Role must be in [\"user\", \"assistant\", \"system\", \"function\", \"plugin\", \"tool\"] and the role in last message must be in [\"user\", \"function\", \"tool\"]"}

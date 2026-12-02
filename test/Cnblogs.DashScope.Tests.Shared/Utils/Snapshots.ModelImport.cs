@@ -6,8 +6,9 @@ public static partial class Snapshots
 {
     public static class ModelImport
     {
-        // The jobs of the captures were deleted afterwards, their lookups answer 404 now;
-        // CONTRIBUTING tells how to capture them again.
+        // The jobs of the captures were deleted afterwards, their lookups answer 404 now.
+        // How to capture such a case again is in CONTRIBUTING ("Replaying existing cases"),
+        // what an import needs in docs/probe-notes.md.
         public const string SucceededJobId = "8c717d47-7def-4ec2-9792-6cebb7989481";
         public const string SucceededModelId = "qwen3-8b-offline-202611292254-61b3";
 

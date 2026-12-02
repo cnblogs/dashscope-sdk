@@ -194,6 +194,20 @@ var response = await chatClient.GetResponseAsync(
 
 请求使用其他模型时服务端不会读取文件，所以请求走多模态接口时，`HostedFileContent` 会让聊天客户端抛出 `NotSupportedException`。内联传入的 PDF 会改走多模态接口，见 [PDF 理解](#pdf-理解)；其他内联文档（媒体类型不是图片、视频、音频或 PDF 的 `DataContent` / `UriContent`）在两个接口上都会抛出 `NotSupportedException`：需要先上传再以 `HostedFileContent` 传入 id。这些情况以前都会被静默丢弃。
 
+#### 消息角色与作者名
+
+聊天客户端发送 `system`、`user`、`assistant` 和 `tool` 四个角色，百炼接口对角色的匹配区分大小写。developer 角色（`new ChatRole("developer")`，OpenAI 的推理模型用它取代 system 消息，Microsoft.Extensions.AI 以自定义角色的形式把它透传下来）的消息会作为 system 消息发送。其他角色的消息会抛出 `NotSupportedException`，而不是像以前的 developer 消息那样被静默丢弃。
+
+```csharp
+var response = await chatClient.GetResponseAsync(
+[
+    new ChatMessage(new ChatRole("developer"), "你是一个专业翻译助手。"),
+    new ChatMessage(ChatRole.User, "hello")
+]);
+```
+
+消息的 `AuthorName` 不会被发送：百炼接口的消息没有作者名。带上 `name` 字段服务端不会报错，但文档里没有列出它，模型也看不到它（带不带它的 prompt token 数完全一样），说明它和任何未知字段一样被忽略了，所以聊天客户端直接不发送。如果希望模型知道这个名字，把它写进消息的文本里。
+
 #### 直接调用 SDK 能力
 
 有一些领域模型的输入没有被 `Microsoft.Extensions.AI` 直接支持，此时你可以通过 `RawRepresentation` 直接传入 `TextChatMessage` 或者 `MultimodalMessage` 来绕过不必要的抽象。

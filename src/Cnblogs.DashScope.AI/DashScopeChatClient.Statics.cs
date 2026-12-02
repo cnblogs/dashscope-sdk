@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using Cnblogs.DashScope.AI.Internals;
 using Cnblogs.DashScope.Core;
+using Microsoft.Extensions.AI;
 
 namespace Cnblogs.DashScope.AI;
 
@@ -18,6 +19,13 @@ public sealed partial class DashScopeChatClient
     /// is not set: the service requires a name with the data of a document.
     /// </summary>
     private const string DefaultPdfFileName = "document.pdf";
+
+    /// <summary>
+    /// The developer role, which Microsoft.Extensions.AI has no constant for: it comes in as
+    /// <c>new ChatRole("developer")</c> and is sent as a system message, see
+    /// <see cref="DashScopeChatClient.EnsureSupportedRole" />.
+    /// </summary>
+    private static readonly ChatRole DeveloperRole = new("developer");
 
     /// <summary>
     /// Model prefixes that support <c>response_format</c> of type <c>json_schema</c>, see

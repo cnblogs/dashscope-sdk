@@ -66,6 +66,44 @@ public class ErrorTests
             Arg.Any<CancellationToken>());
     }
 
+    [Fact]
+    public async Task Error_DeveloperRoleNoSse_ExceptionAsync()
+    {
+        // Arrange
+        const bool sse = false;
+        var testCase = Snapshots.Error.DeveloperRoleError;
+        var (client, handler) = await Sut.GetTestClientAsync(sse, testCase);
+
+        // Act
+        var act = async () => await client.GetTextCompletionAsync(testCase.RequestModel);
+
+        // Assert
+        var ex = await Assert.ThrowsAsync<DashScopeException>(act);
+        Assert.Equivalent(testCase.ResponseModel, ex.Error);
+        handler.Received().MockSend(
+            Arg.Is<HttpRequestMessage>(m => Checkers.IsJsonEquivalent(m.Content!, testCase.GetRequestJson(sse))),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Error_MultimodalDeveloperRoleNoSse_ExceptionAsync()
+    {
+        // Arrange
+        const bool sse = false;
+        var testCase = Snapshots.Error.MultimodalDeveloperRoleError;
+        var (client, handler) = await Sut.GetTestClientAsync(sse, testCase);
+
+        // Act
+        var act = async () => await client.GetMultimodalGenerationAsync(testCase.RequestModel);
+
+        // Assert
+        var ex = await Assert.ThrowsAsync<DashScopeException>(act);
+        Assert.Equivalent(testCase.ResponseModel, ex.Error);
+        handler.Received().MockSend(
+            Arg.Is<HttpRequestMessage>(m => Checkers.IsJsonEquivalent(m.Content!, testCase.GetRequestJson(sse))),
+            Arg.Any<CancellationToken>());
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

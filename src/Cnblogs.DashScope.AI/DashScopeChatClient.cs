@@ -23,7 +23,10 @@ namespace Cnblogs.DashScope.AI;
 /// qwen3.8-27b and kimi-k3.1-pro from a user message. Any other document, a PDF on the text
 /// generation endpoint and a PDF outside a user message throw a <see cref="NotSupportedException" />:
 /// upload the document first (see <see cref="DashScopeHostedFileClient" />) and pass its id as a
-/// <see cref="HostedFileContent" />.
+/// <see cref="HostedFileContent" />. A message of the developer role (<c>new ChatRole("developer")</c>)
+/// is sent as a system message, the DashScope API knows no such role; a message of any other role
+/// throws a <see cref="NotSupportedException" />. The <see cref="ChatMessage.AuthorName" /> of a
+/// message is not sent: the DashScope API has no name for a message.
 /// </remarks>
 public sealed partial class DashScopeChatClient : IChatClient
 {
@@ -799,15 +802,49 @@ public sealed partial class DashScopeChatClient : IChatClient
 
     /// <summary>
     /// The messages of the request with the instructions of <paramref name="options" /> in front,
-    /// after the contents the endpoint of the request cannot carry were rejected.
+    /// a developer message turned into a system message, after the contents the endpoint of the
+    /// request cannot carry were rejected.
     /// </summary>
-    /// <exception cref="NotSupportedException">Throws when a message carries a document inline, or
-    /// a hosted file on the multimodal generation endpoint, see <see cref="EnsureSupportedContents" />.</exception>
+    /// <exception cref="NotSupportedException">Throws when a message carries a document inline, a
+    /// hosted file on the multimodal generation endpoint (see <see cref="EnsureSupportedContents" />),
+    /// or a role the DashScope API does not know (see <see cref="EnsureSupportedRole" />).</exception>
     private static List<ChatMessage> PrepareMessages(IEnumerable<ChatMessage> chatMessages, ChatOptions? options, bool useVl)
     {
-        var messages = WithInstructions(chatMessages, options).ToList();
+        var messages = WithInstructions(chatMessages, options).Select(EnsureSupportedRole).ToList();
         EnsureSupportedContents(messages, useVl);
         return messages;
+    }
+
+    /// <summary>
+    /// Rejects the roles the DashScope API does not know instead of dropping the messages silently:
+    /// both endpoints answer them with <c>Role must be in ["user", "assistant", "system", "function",
+    /// "plugin", "tool"]</c>. A developer message is not among them. The role is the one OpenAI's
+    /// reasoning models read in place of a system message, Microsoft.Extensions.AI passes it on as a
+    /// custom role. It carries instructions like a system message, so it is sent as one.
+    /// </summary>
+    /// <exception cref="NotSupportedException">Throws when the role is neither system, user,
+    /// assistant, tool nor developer.</exception>
+    private static ChatMessage EnsureSupportedRole(ChatMessage message)
+    {
+        if (message.Role == ChatRole.System || message.Role == ChatRole.User
+            || message.Role == ChatRole.Assistant || message.Role == ChatRole.Tool)
+        {
+            return message;
+        }
+
+        if (message.Role == DeveloperRole)
+        {
+            return new ChatMessage(ChatRole.System, message.Contents)
+            {
+                AuthorName = message.AuthorName,
+                RawRepresentation = message.RawRepresentation,
+                AdditionalProperties = message.AdditionalProperties
+            };
+        }
+
+        throw new NotSupportedException(
+            $"The role '{message.Role.Value}' is not supported: the chat client sends system, user, assistant"
+            + " and tool messages, and a developer message as a system message.");
     }
 
     /// <summary>
@@ -917,6 +954,8 @@ public sealed partial class DashScopeChatClient : IChatClient
             }
             else
             {
+                // the roles go out in lower case: the service matches them case sensitively (System is
+                // answered with the role error), Microsoft.Extensions.AI compares them without regard to case
                 var contents = ToMultimodalMessageContents(from.Contents);
                 yield return from.Role == ChatRole.System
                     ? MultimodalMessage.System(contents)
@@ -1027,6 +1066,8 @@ public sealed partial class DashScopeChatClient : IChatClient
     /// <c>fileid://{id}</c>: the service only injects the file into the context from a system message,
     /// in a user message the model sees the id as text and answers that it cannot access the file.
     /// Only the models qwen-long and qwen-doc-turbo read a hosted file, the others ignore it.
+    /// The roles go out in lower case: the service matches them case sensitively (<c>System</c> is
+    /// answered with the role error), Microsoft.Extensions.AI compares them without regard to case.
     /// </summary>
     private IEnumerable<TextChatMessage> ToTextChatMessages(ChatMessage from)
     {
@@ -1047,10 +1088,8 @@ public sealed partial class DashScopeChatClient : IChatClient
                     yield return TextChatMessage.File(fileIds);
                 }
 
-                yield return new TextChatMessage(
-                    from.Role.Value,
-                    from.Text,
-                    from.AuthorName);
+                var role = from.Role == ChatRole.System ? DashScopeRoleNames.System : DashScopeRoleNames.User;
+                yield return new TextChatMessage(role, from.Text);
             }
         }
         else if (from.Role == ChatRole.Tool)
@@ -1072,7 +1111,7 @@ public sealed partial class DashScopeChatClient : IChatClient
                         }
                     }
 
-                    yield return new TextChatMessage(from.Role.Value, result ?? string.Empty, resultContent.CallId);
+                    yield return TextChatMessage.Tool(result ?? string.Empty, resultContent.CallId);
                 }
             }
         }
@@ -1089,13 +1128,7 @@ public sealed partial class DashScopeChatClient : IChatClient
 
             // function all array must be null when empty
             // <400> InternalError.Algo.InvalidParameter: Empty tool_calls is not supported in message
-            yield return new TextChatMessage(
-                from.Role.Value,
-                from.Text,
-                from.AuthorName,
-                null,
-                null,
-                functionCall.Count > 0 ? functionCall : null);
+            yield return TextChatMessage.Assistant(from.Text, toolCalls: functionCall.Count > 0 ? functionCall : null);
         }
     }
 

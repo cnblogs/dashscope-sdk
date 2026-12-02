@@ -1,0 +1,17 @@
+HTTP/1.1 400 Bad Request
+Vary: Origin
+Vary: Access-Control-Request-Method
+Vary: Access-Control-Request-Headers
+Vary: Accept-Encoding
+X-Request-ID: 25e06129-1d7a-920b-ab43-c99860983bb8
+x-dashscope-call-gateway: true
+x-dashscope-finished: false
+x-dashscope-timeout: 3600
+req-cost-time: 251
+req-arrive-time: 1796182141950
+resp-start-time: 1796182142202
+x-envoy-upstream-service-time: 244
+Date: Wed, 02 Dec 2026 03:29:01 GMT
+Server: istio-envoy
+Transfer-Encoding: chunked
+Content-Type: application/json

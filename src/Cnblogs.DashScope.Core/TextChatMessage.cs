@@ -147,18 +147,16 @@ public record TextChatMessage : IMessage<TextChatMessageContent>
     /// </summary>
     /// <param name="content">The content of the message.</param>
     /// <param name="partial">When set to true, content of this message would be the prefix of next model output.</param>
-    /// <param name="name">Author name.</param>
     /// <param name="reasoningContent">Think content when reasoning.</param>
     /// <param name="toolCalls">Tool calls by model.</param>
     /// <returns></returns>
     public static TextChatMessage Assistant(
         string content,
         bool? partial = null,
-        string? name = null,
         string? reasoningContent = null,
         List<ToolCall>? toolCalls = null)
     {
-        return new TextChatMessage(DashScopeRoleNames.Assistant, content, name, partial, reasoningContent, toolCalls);
+        return new TextChatMessage(DashScopeRoleNames.Assistant, content, null, partial, reasoningContent, toolCalls);
     }
 
     /// <summary>
