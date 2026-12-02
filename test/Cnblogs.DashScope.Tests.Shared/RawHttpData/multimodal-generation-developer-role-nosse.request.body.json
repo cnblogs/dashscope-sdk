@@ -1,0 +1,26 @@
+{
+  "model": "qwen3.6-plus",
+  "input": {
+    "messages": [
+      {
+        "role": "developer",
+        "content": [
+          {
+            "text": "你是一个专业翻译助手，把用户的话翻译成英文。"
+          }
+        ]
+      },
+      {
+        "role": "user",
+        "content": [
+          {
+            "text": "早上好"
+          }
+        ]
+      }
+    ]
+  },
+  "parameters": {
+    "incremental_output": false
+  }
+}

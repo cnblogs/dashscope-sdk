@@ -129,6 +129,69 @@ public static partial class Snapshots
                     RequestId = "d2858503-019e-9575-89af-e8c784d6528a"
                 });
 
+        /// <summary>
+        /// Neither endpoint knows the developer role: the chat client sends a developer message
+        /// as a system message instead.
+        /// </summary>
+        public static readonly
+            RequestSnapshot<ModelRequest<TextGenerationInput, ITextGenerationParameters>, DashScopeError>
+            DeveloperRoleError = new(
+                "single-generation-message-developer-role",
+                new ModelRequest<TextGenerationInput, ITextGenerationParameters>
+                {
+                    Model = "qwen-plus",
+                    Input = new TextGenerationInput
+                    {
+                        Messages = new List<TextChatMessage>
+                        {
+                            new("developer", "你是一个专业翻译助手，把用户的话翻译成英文。"),
+                            TextChatMessage.User("早上好")
+                        }
+                    },
+                    Parameters = new TextGenerationParameters { ResultFormat = "message" }
+                },
+                new DashScopeError
+                {
+                    Code = "InvalidParameter",
+                    Message =
+                        "<400> InternalError.Algo.InvalidParameter: Role must be in [\"user\", \"assistant\", \"system\", \"function\", \"plugin\", \"tool\"] and the role in last message must be in [\"user\", \"function\", \"tool\"]",
+                    RequestId = "25e06129-1d7a-920b-ab43-c99860983bb8"
+                });
+
+        /// <summary>
+        /// The developer role on the multimodal generation endpoint, refused like
+        /// <see cref="DeveloperRoleError" />.
+        /// </summary>
+        public static readonly RequestSnapshot<ModelRequest<MultimodalInput, IMultimodalParameters>, DashScopeError>
+            MultimodalDeveloperRoleError = new(
+                "multimodal-generation-developer-role",
+                new ModelRequest<MultimodalInput, IMultimodalParameters>
+                {
+                    Model = "qwen3.6-plus",
+                    Input = new MultimodalInput
+                    {
+                        Messages = new List<MultimodalMessage>
+                        {
+                            new(
+                                "developer",
+                                new List<MultimodalMessageContent>
+                                {
+                                    MultimodalMessageContent.TextContent("你是一个专业翻译助手，把用户的话翻译成英文。")
+                                }),
+                            MultimodalMessage.User(
+                                new List<MultimodalMessageContent> { MultimodalMessageContent.TextContent("早上好") })
+                        }
+                    },
+                    Parameters = new MultimodalParameters { IncrementalOutput = false }
+                },
+                new DashScopeError
+                {
+                    Code = "InvalidParameter",
+                    Message =
+                        "<400> InternalError.Algo.InvalidParameter: Role must be in [\"user\", \"assistant\", \"system\", \"function\", \"plugin\", \"tool\"] and the role in last message must be in [\"user\", \"function\", \"tool\"]",
+                    RequestId = "800b178f-367b-94db-a266-98ddb9b5ad5f"
+                });
+
         public static readonly RequestSnapshot<DashScopeError> UploadErrorNoSse = new(
             "upload-file-error",
             new DashScopeError

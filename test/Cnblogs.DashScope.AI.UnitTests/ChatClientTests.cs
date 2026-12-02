@@ -1901,6 +1901,187 @@ public class ChatClientTests
     }
 
     [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task ChatClient_DeveloperRoleMessage_IsSentAsSystemMessageAsync(bool useVl, bool streaming)
+    {
+        // Arrange
+        var dashScopeClient = CreateEndpointRecordingClient(out var textRequests, out var multimodalRequests);
+        var client = dashScopeClient.AsChatClient("qwen-plus", new DashScopeChatClientOptions(UseVl: useVl));
+        var messages = new List<ChatMessage>
+        {
+            new(new ChatRole("developer"), "你是一个专业翻译助手"),
+            new(ChatRole.User, "hello")
+        };
+
+        // Act
+        // the DashScope API knows no developer role, the message goes out as a system message
+        Func<Task> act = streaming ? StreamAsync : () => client.GetResponseAsync(messages);
+        await act();
+
+        // Assert
+        if (useVl)
+        {
+            var sent = Assert.Single(multimodalRequests).Input.Messages!.ToList();
+            Assert.Equal(new[] { "system", "user" }, sent.Select(m => m.Role).ToList());
+            Assert.Equal("你是一个专业翻译助手", Assert.Single(sent[0].Content).Text);
+            Assert.Empty(textRequests);
+        }
+        else
+        {
+            var sent = Assert.Single(textRequests).Input.Messages!.ToList();
+            Assert.Equal(new[] { "system", "user" }, sent.Select(m => m.Role).ToList());
+            Assert.Equal("你是一个专业翻译助手", sent[0].Content.Text);
+            Assert.Empty(multimodalRequests);
+        }
+
+        async Task StreamAsync()
+        {
+            await client.GetStreamingResponseAsync(messages).ToListAsync();
+        }
+    }
+
+    [Fact]
+    public async Task ChatClient_PdfInDeveloperMessageOnMultimodalEndpoint_ThrowsAsync()
+    {
+        // Arrange
+        var dashScopeClient = CreateEndpointRecordingClient(out var textRequests, out var multimodalRequests);
+        var client = dashScopeClient.AsChatClient("qwen3.8-flash");
+        var messages = new List<ChatMessage>
+        {
+            new(
+                new ChatRole("developer"),
+                new List<AIContent>
+                {
+                    new DataContent("document"u8.ToArray(), "application/pdf"), new TextContent("总结这个文件")
+                })
+        };
+
+        // Act
+        var exception =
+            await Assert.ThrowsAsync<NotSupportedException>(() => client.GetResponseAsync(messages));
+
+        // Assert
+        // a developer message is a system message to the service, which reads a PDF from a user message only
+        Assert.Contains("user message", exception.Message);
+        Assert.Empty(textRequests);
+        Assert.Empty(multimodalRequests);
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task ChatClient_UnsupportedRole_ThrowsAsync(bool useVl, bool streaming)
+    {
+        // Arrange
+        var dashScopeClient = CreateEndpointRecordingClient(out var textRequests, out var multimodalRequests);
+        var client = dashScopeClient.AsChatClient("qwen-plus", new DashScopeChatClientOptions(UseVl: useVl));
+        var messages = new List<ChatMessage> { new(new ChatRole("function"), "好的"), new(ChatRole.User, "hello") };
+
+        // Act
+        Func<Task> act = streaming ? StreamAsync : () => client.GetResponseAsync(messages);
+        var exception = await Assert.ThrowsAsync<NotSupportedException>(act);
+
+        // Assert
+        Assert.Contains("function", exception.Message);
+        Assert.Empty(textRequests);
+        Assert.Empty(multimodalRequests);
+
+        async Task StreamAsync()
+        {
+            await client.GetStreamingResponseAsync(messages).ToListAsync();
+        }
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task ChatClient_AuthorName_IsDroppedAsync(bool useVl, bool streaming)
+    {
+        // Arrange
+        var dashScopeClient = CreateEndpointRecordingClient(out var textRequests, out var multimodalRequests);
+        var client = dashScopeClient.AsChatClient("qwen-plus", new DashScopeChatClientOptions(UseVl: useVl));
+        var messages = new List<ChatMessage>
+        {
+            new(ChatRole.System, "你是一个专业翻译助手") { AuthorName = "translator" },
+            new(ChatRole.User, "你好") { AuthorName = "张三" },
+            new(ChatRole.Assistant, "Hello") { AuthorName = "Alice" },
+            new(ChatRole.User, "早上好")
+        };
+
+        // Act
+        Func<Task> act = streaming ? StreamAsync : () => client.GetResponseAsync(messages);
+        await act();
+
+        // Assert
+        // the DashScope API has no name for a message, the author names are left out; they used to
+        // go out as the tool call id on the text generation endpoint
+        string[] texts = ["你是一个专业翻译助手", "你好", "Hello", "早上好"];
+        if (useVl)
+        {
+            var sent = Assert.Single(multimodalRequests).Input.Messages!.ToList();
+            Assert.Equal(new[] { "system", "user", "assistant", "user" }, sent.Select(m => m.Role).ToList());
+            Assert.Equal(texts, sent.Select(m => Assert.Single(m.Content).Text).ToList());
+            Assert.All(sent, m => Assert.Null(m.ToolCallId));
+            Assert.Empty(textRequests);
+        }
+        else
+        {
+            var sent = Assert.Single(textRequests).Input.Messages!.ToList();
+            Assert.Equal(new[] { "system", "user", "assistant", "user" }, sent.Select(m => m.Role).ToList());
+            Assert.Equal(texts, sent.Select(m => m.Content.Text).ToList());
+            Assert.All(sent, m => Assert.Null(m.ToolCallId));
+            Assert.Empty(multimodalRequests);
+        }
+
+        async Task StreamAsync()
+        {
+            await client.GetStreamingResponseAsync(messages).ToListAsync();
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ChatClient_RoleInUpperCase_IsSentInLowerCaseAsync(bool useVl)
+    {
+        // Arrange
+        var dashScopeClient = CreateEndpointRecordingClient(out var textRequests, out var multimodalRequests);
+        var client = dashScopeClient.AsChatClient("qwen-plus", new DashScopeChatClientOptions(UseVl: useVl));
+        var messages = new List<ChatMessage>
+        {
+            new(new ChatRole("System"), "你是一个专业翻译助手"),
+            new(new ChatRole("USER"), "hello"),
+            new(new ChatRole("Assistant"), "hi"),
+            new(new ChatRole("Tool"), new List<AIContent> { new FunctionResultContent("call_1", "ok") }),
+            new(new ChatRole("User"), "hello")
+        };
+
+        // Act
+        await client.GetResponseAsync(messages);
+
+        // Assert
+        // the service matches the role case sensitively
+        string[] expected = ["system", "user", "assistant", "tool", "user"];
+        if (useVl)
+        {
+            Assert.Equal(expected, Assert.Single(multimodalRequests).Input.Messages!.Select(m => m.Role).ToList());
+            Assert.Empty(textRequests);
+        }
+        else
+        {
+            Assert.Equal(expected, Assert.Single(textRequests).Input.Messages!.Select(m => m.Role).ToList());
+            Assert.Empty(multimodalRequests);
+        }
+    }
+
+    [Theory]
     [InlineData("qwen3.5-plus")]
     [InlineData("qwen3.6-flash")]
     [InlineData("qwen3.7-plus")]

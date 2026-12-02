@@ -187,6 +187,20 @@ var response = await chatClient.GetResponseAsync(
 
 The service answers a request of any other model without the file, so the chat client throws a `NotSupportedException` for a `HostedFileContent` in a request that goes to the multimodal API. A PDF passed inline goes to the multimodal API instead, see [PDF understanding](#pdf-understanding); any other document passed inline (a `DataContent` or `UriContent` with anything but an image, a video, an audio or a PDF) throws a `NotSupportedException` on both endpoints: upload it first and pass its id as a `HostedFileContent`. All of them used to be dropped silently.
 
+#### Message roles and author names
+
+The chat client sends the roles `system`, `user`, `assistant` and `tool`, which the DashScope API matches case sensitively. A message of the developer role (`new ChatRole("developer")`, the role OpenAI's reasoning models read in place of a system message, which Microsoft.Extensions.AI passes on as a custom role) is sent as a system message. A message of any other role throws a `NotSupportedException` instead of being dropped silently, which is what used to happen to the developer message.
+
+```csharp
+var response = await chatClient.GetResponseAsync(
+[
+    new ChatMessage(new ChatRole("developer"), "You are a professional translator."),
+    new ChatMessage(ChatRole.User, "hello")
+]);
+```
+
+The `AuthorName` of a message is not sent: the DashScope API has no name for a message. The service answers a `name` field without an error, but the documentation does not list it and the model does not see it (the prompt tokens are the same with and without it), so the field is ignored like any unknown one and the chat client leaves it out. Put a name into the text of the message when the model is meant to know it.
+
 #### Fallback to raw messages
 
 If you need to use input data or parameters not supported by `Microsoft.Extensions.AI`, you can directly invoke the underlying SDK by passing a raw `TextChatMessage` or `MultimodalMessage` via `RawRepresentation`.
