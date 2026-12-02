@@ -53,6 +53,14 @@ public static class DashScopeClientExtensions
     public static ITextToSpeechClient AsTextToSpeechClient(this IDashScopeClient dashScopeClient, string modelId)
         => new DashScopeTextToSpeechClient(dashScopeClient, modelId);
 
+    /// <summary>Gets an <see cref="ISpeechToTextClient"/> for use with this <see cref="IDashScopeClient"/>.</summary>
+    /// <param name="dashScopeClient">The client.</param>
+    /// <param name="modelId">The model, <see cref="SpeechToTextOptions.ModelId"/> overrides it when set.</param>
+    /// <returns>An <see cref="ISpeechToTextClient"/> that transcribes speech via the real-time speech recognition websocket API of the <see cref="IDashScopeClient"/>, see <see cref="DashScopeSpeechToTextClient"/>.</returns>
+    [Experimental("MEAI001")]
+    public static ISpeechToTextClient AsSpeechToTextClient(this IDashScopeClient dashScopeClient, string modelId)
+        => new DashScopeSpeechToTextClient(dashScopeClient, modelId);
+
     /// <summary>Gets an <see cref="IHostedFileClient"/> for use with this <see cref="IDashScopeClient"/>.</summary>
     /// <param name="dashScopeClient">The client.</param>
     /// <returns>An <see cref="IHostedFileClient"/> that uploads, downloads, lists and deletes the files of the account via the <see cref="IDashScopeClient"/>.</returns>

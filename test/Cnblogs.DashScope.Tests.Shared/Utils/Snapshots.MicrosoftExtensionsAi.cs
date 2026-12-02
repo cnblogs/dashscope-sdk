@@ -952,6 +952,53 @@ public static partial class Snapshots
                             new SpeechSynthesizerOutput(null),
                             new DashScopeWebSocketResponseUsage(Characters: 34, InputTokens: 18, OutputTokens: 38, TotalTokens: 56))));
 
+        public static readonly
+            AiClientSnapshot<DashScopeWebSocketRequest<SpeechRecognitionInput, SpeechRecognitionParameters>,
+                DashScopeWebSocketResponse<SpeechRecognitionOutput>> SpeechToTextMappedOptions =
+                new(
+                    new DashScopeWebSocketRequest<SpeechRecognitionInput, SpeechRecognitionParameters>
+                    {
+                        Header = new DashScopeWebSocketRequestHeader
+                        {
+                            Action = "run-task",
+                            Streaming = "duplex",
+                            TaskId = "3f1a2a5c-0000-4000-8000-000000000002"
+                        },
+                        Payload = new DashScopeWebSocketRequestPayload<SpeechRecognitionInput, SpeechRecognitionParameters>
+                        {
+                            TaskGroup = "audio",
+                            Task = "asr",
+                            Function = "recognition",
+                            Model = "paraformer-realtime-8k-v2",
+                            // the context of the SpeechRecognitionInput passed as the "input" additional property
+                            Input = new SpeechRecognitionInput
+                            {
+                                Context = new List<SpeechRecognitionContext>
+                                {
+                                    new("user", new[] { new SpeechRecognitionContextContent("input_text", "博客园是什么时候成立的") })
+                                }
+                            },
+                            // SpeechSampleRate 8000 and SpeechLanguage "zh-CN" of the options, the rest from the raw parameters
+                            Parameters = new SpeechRecognitionParameters
+                            {
+                                SampleRate = 8000,
+                                LanguageHints = new List<string> { "zh" },
+                                MaxSentenceSilence = 600,
+                                PunctuationPredictionEnabled = false
+                            }
+                        }
+                    },
+                    new DashScopeWebSocketResponse<SpeechRecognitionOutput>(
+                        new DashScopeWebSocketResponseHeader(
+                            "3f1a2a5c-0000-4000-8000-000000000002",
+                            "task-finished",
+                            null,
+                            null,
+                            new DashScopeWebSocketResponseHeaderAttributes(null)),
+                        new DashScopeWebSocketResponsePayload<SpeechRecognitionOutput>(
+                            new SpeechRecognitionOutput(null),
+                            null)));
+
         private static MultimodalOutput MultimodalAssistantReply(
             string? reasoning = null,
             string? text = null,

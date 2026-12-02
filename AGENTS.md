@@ -27,7 +27,8 @@ dotnet test Cnblogs.DashScope.Sdk.sln --no-build --nologo     # Sdk.UnitTests ×
 
 - MSEAI 层的测试（`ChatClientTests` / `EmbeddingClientTests`）：NSubstitute Mock `IDashScopeClient`，调用 chat/embedding client，用 `IsEquivalent` 断言 SDK 收到的 `ModelRequest` 与期望等价。**不验证真实快照**——它只关心映射后的对象形状。
 - `ITextToSpeechClient`（`TextToSpeechClientTests`）拿到的是会话而不是 `ModelRequest`，而会话类型是 sealed 的：让 Mock 的 `CreateSpeechSynthesizerSocketSessionAsync` 返回 `Sut.GetSpeechSynthesizerSessionAsync()` 造的、跑在 `FakeClientWebSocket` 上的会话，用 `Playlist` 编排服务端应答，再把客户端发出的 run-task 消息反序列化后与类型化期望比较。fake socket 等一条消息 1 秒就超时，这类测试放进 `DisableParallelization` 的 collection。
-- 真实快照永远属于 wire 层，用于验证 DashScope SDK → 阿里云的映射。不要给 MSEAI 层的期望值加 Name 或关联 RawHttpData 抓包；快照放 `Snapshots.MicrosoftExtensionsAi.cs`，用 `AiClientSnapshot<TRequest, TResponse>`（非流式）或 `SdkMessageSnapshot<TRequest, TResponse>`（流式）。真实快照允许两层共用（如 `ConversationMessageWithDocUrlsIncremental`）。
+- `ISpeechToTextClient`（`SpeechToTextClientTests`）同理，会话用 `Sut.GetSpeechRecognitionSessionAsync()` 造，服务端应答直接读 `Snapshots.SpeechRecognition` / `Snapshots.QwenAsrMessage` 的抓包。它的音频边发边收，`Playlist` 要给 run-task 之后每 3200 字节一帧的音频各排一个条目，最后才是 finish-task 触发的事件；要在音频发完前拿到结果、或不想让发送方走到 finish-task 时，用测试类里首帧之后暂停的 `PausingStream`。
+- 真实快照永远属于 wire 层，用于验证 DashScope SDK → 阿里云的映射。不要给 MSEAI 层的期望值加 Name 或关联 RawHttpData 抓包；快照放 `Snapshots.MicrosoftExtensionsAi.cs`，用 `AiClientSnapshot<TRequest, TResponse>`（非流式）或 `SdkMessageSnapshot<TRequest, TResponse>`（流式）。真实快照允许两层共用（如 `ConversationMessageWithDocUrlsIncremental`、`SpeechRecognition` 分组的事件）。
 - 实操含义：给 MSEAI 层加测试不需要真机；给 wire 层加用例必须走真机捕获流程（见下）。
 
 ## API 同步工作流（issue → PR）

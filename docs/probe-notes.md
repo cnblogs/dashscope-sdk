@@ -58,6 +58,15 @@ PDF 是唯一能被多模态端点内联读取的文档；后者的字节放在�
 - **字级时间戳的事件会超过接收缓冲**：`word_timestamp_enabled: true` 时，带 `sentence` 的 `result-generated` 事件是累积快照，每条都带到目前为止的全部 `words`（每个词约 120 字节）：300 字的文本里这种文本消息从 4501 字节一路涨到 40958 字节。`DashScopeClientWebSocket.ReceiveMessageAsync` 以前对文本消息只 `ReceiveAsync` 一次（4096 字节的缓冲，不看 `EndOfMessage`），多出来的部分被丢掉，截断的 JSON 反序列化抛 `JsonReaderException`，`catch` 里把套接字关掉：cosyvoice-v2（mp3）上 40 字及以上的文本，消息流停在 `result-generated`、没有 `task-finished`，音频在 139771 字节处截断，消费方拿不到任何异常；19 字的文本碰巧不超限。现在文本消息按 `EndOfMessage` 拼接（`ReceiveMessageAsync_ReceiveLongText_AssembleThePartsOfTheMessageAsync`、`GetMessagesAsync_SentenceEndLongerThanTheReceiveBuffer_YieldsTheWholeEventAsync`），修复后 300 字的文本收到 401 条消息（其中 38 条超过 4096 字节）、以 `task-finished` 结束，1191931 字节的音频长 59.6 秒，最后一个词的 `end_time` 是 59525 毫秒。走这个接收循环的只有语音合成和语音识别（`SpeechRecognitionSocketSession`）两个会话；realtime 系列的会话各有自己的接收循环，一直按 `EndOfMessage` 拼接，它们的 `response.audio.delta` 事件本来就常有 10–26 KB（`socket-qwen-*-realtime*.response.audio.delta*.json`）。
 - **提前中断**：消费方在 `task-finished` 之前放弃枚举时，会话释放、套接字关闭而不归还连接池，之后的调用照常可用。`finish-task` 的 `directive: cancel` 只有北京地域的 CosyVoice v2 及以上支持，所以 `ITextToSpeechClient` 清理时不发取消指令。
 
+## 语音识别
+
+用例：`speech-recognition`、`speech-recognition-8k`、`speech-recognition-en`、`speech-recognition-invalid`、`fun-asr-realtime`、`qwen-audio-asr-streaming`、`qwen-asr-message`（抓包）；`SpeechToTextClientTests`（`ISpeechToTextClient` 的映射，跑在 fake socket 上）。下面的结论来自 2026-12-02 对 `wss://dashscope.aliyuncs.com/api-ws/v1/inference/` 的直接探测，模型为 paraformer-realtime-v2，音频是 3.86 秒的 16 kHz 单声道 speech.wav 及其重采样版本。
+
+- **服务端按 `sample_rate` 解读音频**：同一段 8 kHz 的裸 PCM 不声明采样率（默认 16000）时被当成两倍速，句子的 `end_time` 是 1920 ms、计费时长 2 秒；声明 `sample_rate: 8000` 后是 3600 ms、4 秒。`ISpeechToTextClient` 因此在流能回绕时从头几个字节识别格式，wav 文件连采样率一起从 `fmt ` 块读取（`SpeechToTextOptions.SpeechSampleRate` 优先）。
+- **格式识别**：`RIFF....WAVE` → `wav`；`ID3` 或合法的 MPEG 帧头 → `mp3`（11 个同步位之外还要求版本、层级都不是保留值，码率索引和采样率索引也都不是保留值，裸 PCM 开头的两个采样碰巧以 0xFF 打头时不会误判）；`OggS` → `opus`；其余按参数里的 `format`。8 kHz 的 wav 和英文 mp3（`socket-speech-recognition-en.input.mp3`）不声明格式都能正确识别，时间戳和计费时长与实际一致。
+- **推送速率**：整段音频以最快速度推完再发 finish-task，中间结果照常逐句返回（3.86 秒的音频有 8 条中间结果和 1 条最终结果），不需要按实时速率发送。
+- **用量**：paraformer 和 fun-asr 按音频时长计费，`usage.duration` 按文档是当前任务的计费时长，随每句的最终结果返回，`task-finished` 不一定带；qwen-audio-3.1 系列另外带 `input_tokens` / `output_tokens` / `total_tokens`。`ISpeechToTextClient` 把最后一次上报的用量放进 `SessionClose` 更新。
+
 ## 限流与配额
 
 - 调优路由：一秒内连发 7 个请求，第 7 个被返回 429 `Throttling.RateQuota`（已留存为 `create-fine-tune-rate-limited-nosse`），约两分钟后同一请求正常通过。
