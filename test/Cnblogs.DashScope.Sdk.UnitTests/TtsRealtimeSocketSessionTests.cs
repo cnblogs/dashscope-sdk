@@ -149,6 +149,75 @@ public class TtsRealtimeSocketSessionTests
         Assert.Equal("invalid_value", exception.Error?.Code);
     }
 
+    [Fact]
+    public async Task GetAudioChunks_TwoAudioDeltas_OneChunkPerDeltaAsync()
+    {
+        // Arrange
+        var server = new FakeClientWebSocket();
+        var first = Snapshots.TtsRealtime.AudioDelta;
+        var second = new SocketMessageSnapshot("qwen-tts-realtime", "response.audio.delta-2");
+        await server.WriteServerMessageAsync(Snapshots.TtsRealtime.SessionCreated.GetMessageJson());
+        using var session = new TtsRealtimeSocketSession(server);
+        await session.StartAsync();
+
+        // Act
+        await server.WriteServerMessageAsync(first.GetMessageJson());
+        await server.WriteServerMessageAsync(second.GetMessageJson());
+        await server.WriteServerCloseAsync();
+        var chunks = await session.GetAudioChunksAsync().ToListAsync();
+
+        // Assert
+        Assert.Equal(2, chunks.Count);
+        Assert.Equal(Convert.FromBase64String(Snapshots.TtsRealtime.AudioDeltaBase64), chunks[0].ToArray());
+        Assert.Equal(ReadDelta(second), chunks[1].ToArray());
+    }
+
+    [Fact]
+    public async Task Start_ServerClosesBeforeSessionCreated_ThrowsAsync()
+    {
+        // Arrange
+        var server = new FakeClientWebSocket();
+        // the server closes the connection instead of sending session.created
+        await server.WriteServerCloseAsync();
+        using var session = new TtsRealtimeSocketSession(server);
+
+        // Act
+        var call = session.StartAsync();
+
+        // Assert
+        // the wait gives up instead of staying pending forever
+        Assert.Same(call, await Task.WhenAny(call, Task.Delay(5000)));
+        var exception = await Assert.ThrowsAsync<DashScopeException>(() => call);
+        Assert.Equal(0, exception.Status);
+        Assert.Contains("session.created", exception.Message);
+    }
+
+    [Fact]
+    public async Task UpdateSession_ServerEndsSession_ThrowsAsync()
+    {
+        // Arrange
+        var server = new FakeClientWebSocket();
+        await server.WriteServerMessageAsync(Snapshots.TtsRealtime.SessionCreated.GetMessageJson());
+        // the server closes the connection instead of answering the session.update
+        server.Playlist.Enqueue(async s => await s.WriteServerCloseAsync());
+        using var session = new TtsRealtimeSocketSession(server);
+        await session.StartAsync();
+
+        // Act
+        var call = session.UpdateSessionAsync(new TtsRealtimeSession { Voice = "Cherry" });
+
+        // Assert
+        // the wait gives up instead of staying pending forever
+        Assert.Same(call, await Task.WhenAny(call, Task.Delay(5000)));
+        var exception = await Assert.ThrowsAsync<DashScopeException>(() => call);
+        Assert.Equal(0, exception.Status);
+        Assert.Contains("session.updated", exception.Message);
+    }
+
+    private static byte[] ReadDelta(SocketMessageSnapshot snapshot)
+        => Convert.FromBase64String(
+            JsonDocument.Parse(snapshot.GetMessageJson()).RootElement.GetProperty("delta").GetString()!);
+
     private static ArraySegment<byte> NormalizeEventId(FakeClientWebSocket server, int index, string fixtureJson)
     {
         var sentJson = System.Text.Encoding.UTF8.GetString(server.ServerReceivedMessages[index].ToArray());

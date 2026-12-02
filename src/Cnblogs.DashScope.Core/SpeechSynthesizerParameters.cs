@@ -17,7 +17,8 @@ public class SpeechSynthesizerParameters
     public string? Voice { get; set; }
 
     /// <summary>
-    /// Output file format, can be pcm, wav, mp3 (default) or opus.
+    /// Output file format, can be pcm, wav, mp3 or opus. The documentation names mp3 as the
+    /// default, the service answers pcm when this is left out (see docs/probe-notes.md).
     /// </summary>
     public string? Format { get; set; }
 

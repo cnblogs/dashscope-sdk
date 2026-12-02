@@ -41,6 +41,7 @@ The SDK is essentially two layers of mapping, and each layer has its own kind of
 ## Layer 1: M.E.AI mapping tests (`test/Cnblogs.DashScope.AI.UnitTests`)
 
 - These tests verify the mapping only, so expectations are plain in-memory objects with no raw files behind them. Mock `IDashScopeClient` with NSubstitute, call the chat/embedding client, and assert that the mapped `ModelRequest` is equivalent to the snapshot via `IsEquivalent`.
+- The text-to-speech client (`TextToSpeechClientTests`) consumes a socket session instead of handing over a `ModelRequest`, and the session type is sealed. Its tests mock `IDashScopeClient.CreateSpeechSynthesizerSocketSessionAsync` to return a session that `Sut.GetSpeechSynthesizerSessionAsync` builds over a `FakeClientWebSocket`, script the answers of the server through `Playlist`, and compare the run-task message the client sent (deserialized) with the typed snapshot. The fake socket gives up on a message after a second, so these tests run in a collection with `DisableParallelization`.
 - Snapshots live in `Snapshots.MicrosoftExtensionsAi.cs` and deliberately carry no `Name`:
   - `AiClientSnapshot<TRequest, TResponse>` — non-streaming (`RequestModel` + `ResponseModel`)
   - `SdkMessageSnapshot<TRequest, TResponse>` — streaming (`Request` + a list of `Response`s)

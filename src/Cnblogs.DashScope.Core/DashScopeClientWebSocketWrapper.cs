@@ -11,9 +11,14 @@ public sealed record DashScopeClientWebSocketWrapper(DashScopeClientWebSocket So
     : IDisposable
 {
     /// <summary>
-    /// The binary output.
+    /// The binary output, one byte at a time.
     /// </summary>
     public IAsyncEnumerable<byte> BinaryOutput => Socket.BinaryOutput.ReadAllAsync();
+
+    /// <summary>
+    /// The binary output in chunks, one chunk per part of a message read from the socket.
+    /// </summary>
+    public IAsyncEnumerable<ReadOnlyMemory<byte>> BinaryChunks => Socket.BinaryChunks.ReadAllAsync();
 
     /// <summary>
     /// The json message output.
@@ -26,7 +31,8 @@ public sealed record DashScopeClientWebSocketWrapper(DashScopeClientWebSocket So
     public void ResetTask() => Socket.ResetOutput();
 
     /// <summary>
-    /// The task that completes when received task-started event from server.
+    /// The task that completes when received task-started event from server, with an error when
+    /// the connection is closed before that.
     /// </summary>
     public Task TaskStarted => Socket.TaskStarted;
 

@@ -33,7 +33,11 @@ public sealed class AudioChatSocketSession : IDisposable
 
     private readonly IClientWebSocket _socket;
     private readonly Channel<AudioChatServerEvent> _eventOutput = Channel.CreateUnbounded<AudioChatServerEvent>(ChannelOptions);
-    private readonly Channel<byte> _audioOutput = Channel.CreateUnbounded<byte>(ChannelOptions);
+    private readonly Channel<ReadOnlyMemory<byte>> _audioOutput = Channel.CreateUnbounded<ReadOnlyMemory<byte>>(ChannelOptions);
+    private readonly FlatteningChannelReader _audioOutputReader;
+    // cancelled once the connection is over, the methods waiting for a server event give up on it
+    private readonly CancellationTokenSource _ended = new();
+    private int _endedSignalled;
     private TaskCompletionSource<AudioChatSession> _sessionCreatedSignal = NewSignal<AudioChatSession>();
     private TaskCompletionSource<AudioChatSession> _sessionUpdatedSignal = NewSignal<AudioChatSession>();
     private TaskCompletionSource<AudioChatServerEvent> _itemCreatedSignal = NewSignal<AudioChatServerEvent>();
@@ -47,6 +51,7 @@ public sealed class AudioChatSocketSession : IDisposable
     internal AudioChatSocketSession(IClientWebSocket socket)
     {
         _socket = socket;
+        _audioOutputReader = new FlatteningChannelReader(_audioOutput.Reader);
     }
 
     private static TaskCompletionSource<T> NewSignal<T>() => new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -60,7 +65,7 @@ public sealed class AudioChatSocketSession : IDisposable
     internal async Task<AudioChatSession> StartAsync(CancellationToken cancellationToken = default)
     {
         _ = ReceiveMessagesAsync(cancellationToken);
-        return await WaitAsync(_sessionCreatedSignal, cancellationToken);
+        return await WaitAsync(_sessionCreatedSignal, "session.created", cancellationToken);
     }
 
     /// <summary>
@@ -92,7 +97,7 @@ public sealed class AudioChatSocketSession : IDisposable
                 ["session"] = sessionJson
             },
             cancellationToken);
-        return await WaitAsync(_sessionUpdatedSignal, cancellationToken);
+        return await WaitAsync(_sessionUpdatedSignal, "session.updated", cancellationToken);
     }
 
     /// <summary>
@@ -136,7 +141,7 @@ public sealed class AudioChatSocketSession : IDisposable
         await SendEventAsync(
             new { event_id = NewEventId(), type = "input_audio_buffer.commit" },
             cancellationToken);
-        return await WaitAsync(_committedSignal, cancellationToken);
+        return await WaitAsync(_committedSignal, "input_audio_buffer.committed", cancellationToken);
     }
 
     /// <summary>
@@ -150,7 +155,7 @@ public sealed class AudioChatSocketSession : IDisposable
         await SendEventAsync(
             new { event_id = NewEventId(), type = "input_audio_buffer.clear" },
             cancellationToken);
-        await WaitAsync(_clearedSignal, cancellationToken);
+        await WaitAsync(_clearedSignal, "input_audio_buffer.cleared", cancellationToken);
     }
 
     /// <summary>
@@ -171,7 +176,7 @@ public sealed class AudioChatSocketSession : IDisposable
         await SendEventAsync(
             new { event_id = NewEventId(), type = "conversation.item.create", previous_item_id = previousItemId, item },
             cancellationToken);
-        return await WaitAsync(_itemCreatedSignal, cancellationToken);
+        return await WaitAsync(_itemCreatedSignal, "conversation.item.created", cancellationToken);
     }
 
     /// <summary>
@@ -187,7 +192,7 @@ public sealed class AudioChatSocketSession : IDisposable
         await SendEventAsync(
             new { event_id = NewEventId(), type = "conversation.item.retrieve", item_id = itemId },
             cancellationToken);
-        return await WaitAsync(_itemRetrievedSignal, cancellationToken);
+        return await WaitAsync(_itemRetrievedSignal, "conversation.item.retrieved", cancellationToken);
     }
 
     /// <summary>
@@ -202,7 +207,7 @@ public sealed class AudioChatSocketSession : IDisposable
         await SendEventAsync(
             new { event_id = NewEventId(), type = "conversation.item.delete", item_id = itemId },
             cancellationToken);
-        return await WaitAsync(_itemDeletedSignal, cancellationToken);
+        return await WaitAsync(_itemDeletedSignal, "conversation.item.deleted", cancellationToken);
     }
 
     /// <summary>
@@ -224,7 +229,7 @@ public sealed class AudioChatSocketSession : IDisposable
         await SendEventAsync(
             new { event_id = NewEventId(), type = "response.create", response = new { modalities, voice } },
             cancellationToken);
-        return await WaitAsync(_responseDoneSignal, cancellationToken);
+        return await WaitAsync(_responseDoneSignal, "response.done", cancellationToken);
     }
 
     /// <summary>
@@ -239,7 +244,7 @@ public sealed class AudioChatSocketSession : IDisposable
         await SendEventAsync(
             new { event_id = NewEventId(), type = "response.cancel" },
             cancellationToken);
-        return await WaitAsync(_responseDoneSignal, cancellationToken);
+        return await WaitAsync(_responseDoneSignal, "response.done", cancellationToken);
     }
 
     /// <summary>
@@ -249,10 +254,17 @@ public sealed class AudioChatSocketSession : IDisposable
     public IAsyncEnumerable<AudioChatServerEvent> GetEventsAsync() => _eventOutput.Reader.ReadAllAsync();
 
     /// <summary>
-    /// Get the synthesized audio of the responses as a continuous byte stream, decoded from
-    /// the base64 payloads of the response.audio.delta events (24kHz 16bit mono pcm).
+    /// Get the synthesized audio of the responses as a continuous byte stream, one byte at a
+    /// time, decoded from the base64 payloads of the response.audio.delta events (24kHz 16bit
+    /// mono pcm). Read <see cref="GetAudioChunksAsync"/> to get it in chunks.
     /// </summary>
-    public IAsyncEnumerable<byte> GetAudioAsync() => _audioOutput.Reader.ReadAllAsync();
+    public IAsyncEnumerable<byte> GetAudioAsync() => _audioOutputReader.ReadAllAsync();
+
+    /// <summary>
+    /// Get the synthesized audio of the responses in chunks, one chunk per response.audio.delta
+    /// event. The audio is the same as the one of <see cref="GetAudioAsync"/>.
+    /// </summary>
+    public IAsyncEnumerable<ReadOnlyMemory<byte>> GetAudioChunksAsync() => _audioOutput.Reader.ReadAllAsync();
 
     private async Task SendEventAsync(object clientEvent, CancellationToken cancellationToken)
     {
@@ -266,14 +278,23 @@ public sealed class AudioChatSocketSession : IDisposable
 
     private static string NewEventId() => Guid.NewGuid().ToString();
 
-    private async Task<TResult> WaitAsync<TResult>(TaskCompletionSource<TResult> signal, CancellationToken cancellationToken)
+    private async Task<TResult> WaitAsync<TResult>(
+        TaskCompletionSource<TResult> signal,
+        string eventName,
+        CancellationToken cancellationToken)
     {
+        await using var endedRegistration = _ended.Token.Register(
+            () => signal.TrySetException(
+                new DashScopeException(null, 0, null, $"The realtime session ended{DescribeClose()} before the {eventName} event arrived.")));
         await using var registration = cancellationToken.Register(
             () => signal.TrySetCanceled(cancellationToken));
-        var completed = await Task.WhenAny(signal.Task, _errorSignal.Task);
-        if (completed == _errorSignal.Task)
+        // the error event wins even when the connection ends right behind it, its detail is
+        // more helpful than "the session ended"; every wait in flight sees the same error
+        var errorTask = _errorSignal.Task;
+        await Task.WhenAny(signal.Task, errorTask);
+        if (errorTask.IsCompleted)
         {
-            var error = await _errorSignal.Task;
+            var error = await errorTask;
             _errorSignal = NewSignal<AudioChatError>();
             throw new DashScopeException(
                 null,
@@ -283,6 +304,23 @@ public sealed class AudioChatSocketSession : IDisposable
         }
 
         return await signal.Task;
+    }
+
+    /// <summary>
+    /// How the server closed the connection, e.g. " (InvalidPayloadData: Invalid modalities: ...)";
+    /// empty while it is still open.
+    /// </summary>
+    private string DescribeClose()
+    {
+        if (_socket.CloseStatus == null)
+        {
+            return string.Empty;
+        }
+
+        var description = _socket.CloseStatusDescription;
+        return string.IsNullOrEmpty(description)
+            ? $" ({_socket.CloseStatus})"
+            : $" ({_socket.CloseStatus}: {description})";
     }
 
     private async Task ReceiveMessagesAsync(CancellationToken cancellationToken)
@@ -376,16 +414,20 @@ public sealed class AudioChatSocketSession : IDisposable
             return;
         }
 
-        foreach (var b in Convert.FromBase64String(delta))
-        {
-            _audioOutput.Writer.TryWrite(b);
-        }
+        _audioOutput.Writer.TryWrite(Convert.FromBase64String(delta));
     }
 
     private void CompleteOutputs()
     {
         _eventOutput.Writer.TryComplete();
         _audioOutput.Writer.TryComplete();
+
+        // fail the waits in flight instead of leaving them pending forever; exactly once, because
+        // the receive loop may still get here after Dispose cancelled the token and disposed the source
+        if (Interlocked.Exchange(ref _endedSignalled, 1) == 0)
+        {
+            _ended.Cancel();
+        }
     }
 
     private void Dispose(bool disposing)
@@ -394,6 +436,7 @@ public sealed class AudioChatSocketSession : IDisposable
         {
             _socket.Dispose();
             CompleteOutputs();
+            _ended.Dispose();
         }
     }
 

@@ -194,6 +194,133 @@ public partial class Snapshots
 
         public static readonly byte[] AudioTts =
             System.IO.File.ReadAllBytes(Path.Combine("RawHttpData", "socket-speech-synthesizer.audio.mp3"))[..1000];
+
+        /// <summary>
+        /// The whole captured audio. It is longer than the 4096 bytes the socket reads at once,
+        /// so it comes in several parts when the server sends it as one message.
+        /// </summary>
+        public static readonly byte[] AudioTtsFull =
+            System.IO.File.ReadAllBytes(Path.Combine("RawHttpData", "socket-speech-synthesizer.audio.mp3"));
+
+        /// <summary>
+        /// The json of <see cref="ResultGenerated" /> with the words of its sentence replaced by
+        /// copies of the first one, 130 by default. A text synthesized with word timestamps gets a
+        /// sentence-end event for every sentence that repeats all the words spoken so far, so
+        /// those events outgrow the 4096 bytes the socket reads at once.
+        /// </summary>
+        public static string GetLongResultGeneratedJson(int wordCount = 130)
+        {
+            const string word =
+                "{\"text\":\"代\",\"begin_index\":0,\"end_index\":1,\"begin_time\":41,\"end_time\":292}";
+            var json = ResultGenerated.GetMessageJson();
+            // the words array holds no nested array, it ends at the first closing bracket
+            var start = json.IndexOf("[{\"text\"", StringComparison.Ordinal);
+            var end = json.IndexOf(']', start + 1);
+            return json[..(start + 1)] + string.Join(",", Enumerable.Repeat(word, wordCount)) + json[end..];
+        }
+    }
+
+    /// <summary>
+    /// A synthesis with a voice the service doesn't know: the task starts, and fails after the
+    /// finish-task. The task-failed event is captured without the attributes the other events carry.
+    /// </summary>
+    public static class SpeechSynthesizerInvalidVoice
+    {
+        private const string GroupName = "speech-synthesizer-invalid-voice";
+
+        public static readonly
+            SocketMessageSnapshot<DashScopeWebSocketRequest<SpeechSynthesizerInput, SpeechSynthesizerParameters>>
+            RunTask = new(
+                GroupName,
+                "run-task",
+                new DashScopeWebSocketRequest<SpeechSynthesizerInput, SpeechSynthesizerParameters>
+                {
+                    Header = new DashScopeWebSocketRequestHeader
+                    {
+                        Action = "run-task",
+                        Streaming = "duplex",
+                        TaskId = "7c1f2a9e-3b4d-4e5f-8a6b-9c0d1e2f3a4b"
+                    },
+                    Payload =
+                        new DashScopeWebSocketRequestPayload<SpeechSynthesizerInput, SpeechSynthesizerParameters>
+                        {
+                            Task = "tts",
+                            TaskGroup = "audio",
+                            Function = "SpeechSynthesizer",
+                            Model = "cosyvoice-v2",
+                            Parameters = new SpeechSynthesizerParameters
+                            {
+                                Voice = "longxiaochun-not-exist",
+                                Format = "mp3",
+                                SampleRate = 24000
+                            },
+                            Input = new SpeechSynthesizerInput()
+                        }
+                });
+
+        public static readonly
+            SocketMessageSnapshot<DashScopeWebSocketRequest<SpeechSynthesizerInput, SpeechSynthesizerParameters>>
+            ContinueTask = new(
+                GroupName,
+                "continue-task",
+                new DashScopeWebSocketRequest<SpeechSynthesizerInput, SpeechSynthesizerParameters>
+                {
+                    Header = new DashScopeWebSocketRequestHeader
+                    {
+                        Action = "continue-task",
+                        TaskId = "7c1f2a9e-3b4d-4e5f-8a6b-9c0d1e2f3a4b",
+                        Streaming = null
+                    },
+                    Payload = new DashScopeWebSocketRequestPayload<SpeechSynthesizerInput, SpeechSynthesizerParameters>
+                    {
+                        Input = new SpeechSynthesizerInput { Text = "今天天气不错" }
+                    }
+                });
+
+        public static readonly
+            SocketMessageSnapshot<DashScopeWebSocketRequest<SpeechSynthesizerInput, SpeechSynthesizerParameters>>
+            FinishTask = new(
+                GroupName,
+                "finish-task",
+                new DashScopeWebSocketRequest<SpeechSynthesizerInput, SpeechSynthesizerParameters>
+                {
+                    Header = new DashScopeWebSocketRequestHeader
+                    {
+                        Action = "finish-task",
+                        TaskId = "7c1f2a9e-3b4d-4e5f-8a6b-9c0d1e2f3a4b",
+                        Streaming = null
+                    },
+                    Payload = new DashScopeWebSocketRequestPayload<SpeechSynthesizerInput,
+                        SpeechSynthesizerParameters> { Input = new SpeechSynthesizerInput() }
+                });
+
+        public static readonly SocketMessageSnapshot<DashScopeWebSocketResponse<SpeechSynthesizerOutput>> TaskStarted =
+            new(
+                GroupName,
+                "task-started",
+                new DashScopeWebSocketResponse<SpeechSynthesizerOutput>(
+                    new DashScopeWebSocketResponseHeader(
+                        "7c1f2a9e-3b4d-4e5f-8a6b-9c0d1e2f3a4b",
+                        "task-started",
+                        null,
+                        null,
+                        new DashScopeWebSocketResponseHeaderAttributes(null),
+                        "dc8c7c7d09d0429c93330bbf71379db7"),
+                    new DashScopeWebSocketResponsePayload<SpeechSynthesizerOutput>(null, null)));
+
+        // the service answers this event without the attributes, so they read as null
+        public static readonly SocketMessageSnapshot<DashScopeWebSocketResponse<SpeechSynthesizerOutput>> TaskFailed =
+            new(
+                GroupName,
+                "task-failed",
+                new DashScopeWebSocketResponse<SpeechSynthesizerOutput>(
+                    new DashScopeWebSocketResponseHeader(
+                        "7c1f2a9e-3b4d-4e5f-8a6b-9c0d1e2f3a4b",
+                        "task-failed",
+                        "InvalidParameter",
+                        "[cosyvoice:]Engine return error code: 418",
+                        null!),
+                    new DashScopeWebSocketResponsePayload<SpeechSynthesizerOutput>(null, null)));
     }
 
     public static class Sambert

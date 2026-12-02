@@ -12,6 +12,12 @@ namespace Cnblogs.DashScope.Core;
 /// </summary>
 public sealed class DashScopeClientWebSocket : IDisposable
 {
+    /// <summary>
+    /// The bytes read from the socket at once. A longer message of the service arrives in several
+    /// parts, and so do the chunks of <see cref="BinaryChunks"/>.
+    /// </summary>
+    private const int ReceiveBufferSize = 1024 * 4;
+
     private static readonly UnboundedChannelOptions UnboundedChannelOptions =
         new()
         {
@@ -24,7 +30,8 @@ public sealed class DashScopeClientWebSocket : IDisposable
     // ReSharper disable once NotAccessedField.Local
     private Task? _receiveTask;
     private TaskCompletionSource<bool> _taskStartedSignal = new();
-    private Channel<byte>? _binaryOutput;
+    private Channel<ReadOnlyMemory<byte>>? _binaryOutput;
+    private FlatteningChannelReader? _binaryOutputReader;
     private Channel<DashScopeWebSocketResponse<JsonElement>>? _jsonOutput;
 
     /// <summary>
@@ -33,14 +40,32 @@ public sealed class DashScopeClientWebSocket : IDisposable
     internal Guid Id { get; } = Guid.NewGuid();
 
     /// <summary>
-    /// The binary output.
+    /// The binary output, one byte at a time. The data is the same as <see cref="BinaryChunks"/>,
+    /// read that one to get it in chunks.
     /// </summary>
+    /// <exception cref="InvalidOperationException">Throws when ResetOutput is not called.</exception>
+    /// <remarks>
+    /// Like every output, it completes with the error that ended the connection, e.g. a
+    /// <see cref="JsonException"/> for a message the SDK can not read, once everything received
+    /// before was read. A connection closed by the server, a cancellation or a disposed socket
+    /// complete it without an error.
+    /// </remarks>
     public ChannelReader<byte> BinaryOutput
+        => _binaryOutputReader
+           ?? throw new InvalidOperationException("Please call ResetOutput() before accessing output");
+
+    /// <summary>
+    /// The binary output in chunks, one chunk per part of a message read from the socket. A
+    /// message of the service longer than 4096 bytes comes as several chunks. It completes like
+    /// <see cref="BinaryOutput"/>.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">Throws when ResetOutput is not called.</exception>
+    public ChannelReader<ReadOnlyMemory<byte>> BinaryChunks
         => _binaryOutput?.Reader
            ?? throw new InvalidOperationException("Please call ResetOutput() before accessing output");
 
     /// <summary>
-    /// The json output.
+    /// The json output. It completes like <see cref="BinaryOutput"/>.
     /// </summary>
     /// <exception cref="InvalidOperationException">Throws when ResetOutput is not called.</exception>
     public ChannelReader<DashScopeWebSocketResponse<JsonElement>> JsonOutput
@@ -48,7 +73,8 @@ public sealed class DashScopeClientWebSocket : IDisposable
            ?? throw new InvalidOperationException("Please call ResetOutput() before accessing output");
 
     /// <summary>
-    /// A task that completed when received task-started event.
+    /// A task that completes when the task-started event arrived. It completes with an error
+    /// when the connection is closed, or the socket disposed, before that.
     /// </summary>
     public Task<bool> TaskStarted => _taskStartedSignal.Task;
 
@@ -116,7 +142,8 @@ public sealed class DashScopeClientWebSocket : IDisposable
     public void ResetOutput()
     {
         _binaryOutput?.Writer.TryComplete();
-        _binaryOutput = Channel.CreateUnbounded<byte>(UnboundedChannelOptions);
+        _binaryOutput = Channel.CreateUnbounded<ReadOnlyMemory<byte>>(UnboundedChannelOptions);
+        _binaryOutputReader = new FlatteningChannelReader(_binaryOutput.Reader);
         _jsonOutput?.Writer.TryComplete();
         _jsonOutput = Channel.CreateUnbounded<DashScopeWebSocketResponse<JsonElement>>(UnboundedChannelOptions);
         _taskStartedSignal.TrySetResult(false);
@@ -179,12 +206,12 @@ public sealed class DashScopeClientWebSocket : IDisposable
     private async Task<DashScopeWebSocketResponse<TOutput>?> ReceiveMessageAsync<TOutput>(
         CancellationToken cancellationToken = default)
     {
-        var buffer = new byte[1024 * 4];
-        var segment = new ArraySegment<byte>(buffer);
+        // a buffer of its own per receive: a binary part is handed out in it, see below
+        var buffer = new byte[ReceiveBufferSize];
 
         try
         {
-            var result = await _socket.ReceiveAsync(segment, cancellationToken);
+            var result = await _socket.ReceiveAsync(new ArraySegment<byte>(buffer), cancellationToken);
             if (result.MessageType == WebSocketMessageType.Close)
             {
                 await CloseAsync(cancellationToken);
@@ -193,20 +220,51 @@ public sealed class DashScopeClientWebSocket : IDisposable
 
             if (result.MessageType == WebSocketMessageType.Binary)
             {
-                for (var i = 0; i < result.Count; i++)
+                if (result.Count > 0)
                 {
-                    await _binaryOutput!.Writer.WriteAsync(buffer[i], cancellationToken);
+                    _binaryOutput!.Writer.TryWrite(new ReadOnlyMemory<byte>(buffer, 0, result.Count));
                 }
 
                 return null;
             }
 
-            var message = Encoding.UTF8.GetString(buffer, 0, result.Count);
+            // a message of the service can be longer than the buffer (a sentence-end event with
+            // the word timestamps of a long text takes tens of kilobytes), the socket delivers
+            // it in parts that belong to the same message
+            var count = result.Count;
+            while (result.EndOfMessage == false)
+            {
+                if (count == buffer.Length)
+                {
+                    Array.Resize(ref buffer, buffer.Length * 2);
+                }
+
+                result = await _socket.ReceiveAsync(
+                    new ArraySegment<byte>(buffer, count, buffer.Length - count),
+                    cancellationToken);
+                count += result.Count;
+            }
+
+            var message = Encoding.UTF8.GetString(buffer, 0, count);
             var jsonResponse =
                 JsonSerializer.Deserialize<DashScopeWebSocketResponse<TOutput>>(
                     message,
                     DashScopeDefaults.SerializationOptions);
+            if (jsonResponse?.Header is null)
+            {
+                // e.g. an event of another API: the loop below reads the event name off the header
+                throw new JsonException("The message of the service carries no header.");
+            }
+
             return jsonResponse;
+        }
+        catch (Exception e) when (e is not OperationCanceledException && State != DashScopeWebSocketState.Closed)
+        {
+            // a message the SDK can not read, or a connection that broke: the consumers get the
+            // error after what was received, instead of streams that just end
+            _binaryOutput?.Writer.TryComplete(e);
+            _jsonOutput?.Writer.TryComplete(e);
+            await CloseAsync(cancellationToken);
         }
         catch
         {
@@ -232,10 +290,9 @@ public sealed class DashScopeClientWebSocket : IDisposable
                 continue;
             }
 
-            if (_jsonOutput is not null)
-            {
-                await _jsonOutput.Writer.WriteAsync(json, cancellationToken);
-            }
+            // the output is completed once the task finished, an event the server sends after it
+            // belongs to no task and is dropped
+            _jsonOutput?.Writer.TryWrite(json);
 
             var eventStr = json.Header.Event;
             switch (eventStr)
@@ -246,13 +303,14 @@ public sealed class DashScopeClientWebSocket : IDisposable
                     break;
                 case "task-finished":
                     State = DashScopeWebSocketState.Ready;
-                    _binaryOutput?.Writer.Complete();
-                    _jsonOutput?.Writer.Complete();
+                    _binaryOutput?.Writer.TryComplete();
+                    _jsonOutput?.Writer.TryComplete();
                     break;
                 case "task-failed":
+                    // closes the socket and completes both outputs; completing them again would
+                    // throw a ChannelClosedException in place of the error of the task
                     await CloseAsync(cancellationToken);
-                    _binaryOutput?.Writer.Complete();
-                    _jsonOutput?.Writer.Complete();
+                    // the task-failed events of the speech synthesis tasks carry no attributes
                     throw new DashScopeException(
                         null,
                         400,
@@ -260,7 +318,7 @@ public sealed class DashScopeClientWebSocket : IDisposable
                         {
                             Code = json.Header.ErrorCode ?? string.Empty,
                             Message = json.Header.ErrorMessage ?? string.Empty,
-                            RequestId = json.Header.Attributes.RequestUuid ?? string.Empty
+                            RequestId = json.Header.Attributes?.RequestUuid ?? string.Empty
                         },
                         json.Header.ErrorMessage ?? "The task was failed");
             }
@@ -270,26 +328,43 @@ public sealed class DashScopeClientWebSocket : IDisposable
     }
 
     /// <summary>
-    /// Close the underlying websocket.
+    /// Close the underlying websocket. The outputs of the task at hand end with it.
     /// </summary>
     /// <param name="cancellationToken">A cancellation token used to propagate notification that this operation should be canceled.</param>
     /// <returns></returns>
     public async Task CloseAsync(CancellationToken cancellationToken = default)
     {
-        await _socket.CloseAsync(WebSocketCloseStatus.NormalClosure, "Closing", cancellationToken);
-        State = DashScopeWebSocketState.Closed;
+        try
+        {
+            await _socket.CloseAsync(WebSocketCloseStatus.NormalClosure, "Closing", cancellationToken);
+        }
+        finally
+        {
+            // whatever became of the handshake, the socket is over and the outputs end with it
+            State = DashScopeWebSocketState.Closed;
+            CompleteOutputs();
+        }
+    }
+
+    // Ends the outputs of the task at hand. A task that did not start can not start anymore once
+    // the socket is closed or disposed: its waiters get an error instead of staying pending forever.
+    private void CompleteOutputs()
+    {
         _binaryOutput?.Writer.TryComplete();
         _jsonOutput?.Writer.TryComplete();
+        _taskStartedSignal.TrySetException(
+            new DashScopeException(null, 0, null, "The connection was closed before the task started."));
     }
 
     private void Dispose(bool disposing)
     {
         if (disposing)
         {
-            // Dispose managed resources.
+            // Dispose managed resources. The state goes first: the receive loop reads it to tell
+            // the disposal apart from a connection that broke.
+            State = DashScopeWebSocketState.Closed;
             _socket.Dispose();
-            _binaryOutput?.Writer.TryComplete();
-            _jsonOutput?.Writer.TryComplete();
+            CompleteOutputs();
         }
     }
 

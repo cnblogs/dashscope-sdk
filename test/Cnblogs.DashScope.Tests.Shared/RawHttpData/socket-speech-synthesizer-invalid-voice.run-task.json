@@ -1,0 +1,20 @@
+{
+  "header": {
+    "action": "run-task",
+    "task_id": "7c1f2a9e-3b4d-4e5f-8a6b-9c0d1e2f3a4b",
+    "streaming": "duplex"
+  },
+  "payload": {
+    "task_group": "audio",
+    "task": "tts",
+    "function": "SpeechSynthesizer",
+    "model": "cosyvoice-v2",
+    "parameters": {
+      "text_type": "PlainText",
+      "voice": "longxiaochun-not-exist",
+      "format": "mp3",
+      "sample_rate": 24000
+    },
+    "input": {}
+  }
+}

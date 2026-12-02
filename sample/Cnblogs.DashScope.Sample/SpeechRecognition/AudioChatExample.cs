@@ -51,9 +51,9 @@ public class AudioChatExample : SpeechRecognitionSample
         {
             await using var output = File.Create("audiochat-reply.pcm");
             // ReSharper disable once AccessToDisposedClosure
-            await foreach (var b in session.GetAudioAsync())
+            await foreach (var chunk in session.GetAudioChunksAsync())
             {
-                output.WriteByte(b);
+                await output.WriteAsync(chunk);
             }
         });
 

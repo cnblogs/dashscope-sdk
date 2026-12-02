@@ -109,11 +109,12 @@ var chatClient = dashScopeClient.AsChatClient(
 
 #### Telemetry
 
-The chat client and the embedding generator describe themselves to the M.E.AI telemetry and logging pipelines with a `ChatClientMetadata` / `EmbeddingGeneratorMetadata`: the provider name `dashscope`, the endpoint of the client, the default model and, for embeddings, the default dimensions. They are also returned by `GetService<ChatClientMetadata>()` / `GetService<EmbeddingGeneratorMetadata>()`. A pipeline built with `UseOpenTelemetry()` reports them as `gen_ai.provider.name`, `gen_ai.request.model`, `server.address` and `server.port` (plus `gen_ai.embeddings.dimension.count` for embeddings):
+The chat client, the embedding generator and the text-to-speech client describe themselves to the M.E.AI telemetry and logging pipelines with a `ChatClientMetadata` / `EmbeddingGeneratorMetadata` / `TextToSpeechClientMetadata`: the provider name `dashscope`, the endpoint of the client, the default model and, for embeddings, the default dimensions. They are also returned by `GetService<ChatClientMetadata>()` / `GetService<EmbeddingGeneratorMetadata>()` / `GetService<TextToSpeechClientMetadata>()`. A pipeline built with `UseOpenTelemetry()` reports them as `gen_ai.provider.name`, `gen_ai.request.model`, `server.address` and `server.port` (plus `gen_ai.embeddings.dimension.count` for embeddings):
 
 ```csharp
 var chatClient = client.AsChatClient("qwen-plus").AsBuilder().UseOpenTelemetry().Build();
 var generator = client.AsEmbeddingGenerator("text-embedding-v4", 1024).AsBuilder().UseOpenTelemetry().Build();
+var ttsClient = client.AsTextToSpeechClient("cosyvoice-v2").AsBuilder().UseOpenTelemetry().Build();
 ```
 
 #### ToolCall
@@ -195,6 +196,34 @@ var response = await chatClient.GetResponseAsync(
 ```
 
 The service answers a request of any other model without the file, so the chat client throws a `NotSupportedException` for a `HostedFileContent` in a request that goes to the multimodal API. A PDF passed inline goes to the multimodal API instead, see [PDF understanding](#pdf-understanding); any other document passed inline (a `DataContent` or `UriContent` with anything but an image, a video, an audio or a PDF) throws a `NotSupportedException` on both endpoints: upload it first and pass its id as a `HostedFileContent`. All of them used to be dropped silently.
+
+#### Text to speech client
+
+`AsTextToSpeechClient()` returns an `ITextToSpeechClient` over the speech synthesizer websocket API (`CreateSpeechSynthesizerSocketSessionAsync`), which serves the cosyvoice models and the qwen-audio-tts models. The text-to-speech client of `Microsoft.Extensions.AI` is experimental as well, suppress the `MEAI001` diagnostic to use it:
+
+```csharp
+var ttsClient = dashScopeClient.AsTextToSpeechClient("cosyvoice-v2");
+
+// streaming: the audio arrives in DataContent chunks, the last update carries the usage
+await foreach (var update in ttsClient.GetStreamingAudioAsync(
+                   "博客园成立于2004年，代码改变世界。",
+                   new TextToSpeechOptions { VoiceId = "longxiaochun_v2", AudioFormat = "mp3", Speed = 1.1f }))
+{
+    foreach (var audio in update.Contents.OfType<DataContent>())
+    {
+        await stream.WriteAsync(audio.Data); // audio/mpeg, one update per audio frame of the service
+    }
+}
+
+// not streaming: the whole audio in one DataContent
+var response = await ttsClient.GetAudioAsync("欢迎来到博客园。", new TextToSpeechOptions { VoiceId = "longxiaochun_v2", AudioFormat = "wav" });
+```
+
+- Every call runs a synthesis of its own on a session rented from the socket pool, so a client can be shared and called concurrently. `TextToSpeechOptions.ModelId` overrides the model passed to `AsTextToSpeechClient()`.
+- `VoiceId` is required, the API has no default voice. `AudioFormat` is the format of the API (`pcm`, `wav`, `mp3` or `opus`; a media type such as `audio/mpeg` is accepted too) and names the media type of the audio. Without it the service picks the format, which is pcm today (the documentation names mp3), so the media type is read from the first bytes of the audio then. `Speed` and `Pitch` are multipliers around 1.0 like `rate` and `pitch` of the API, `Volume` is a multiplier from 0.0 (silent) to 1.0 (full volume) for the volume of the API (0 to 100), and `Language` is sent as the language hint with its primary subtag (`en-US` becomes `en`).
+- The settings the options don't expose (sample rate, bit rate, seed, instruction, word timestamps, SSML ...) go into a `SpeechSynthesizerParameters` returned by `RawRepresentationFactory` or passed as `AdditionalProperties["raw"]`. The members it leaves unset are filled from the options, and the instance is never edited in place.
+- The streaming updates are of the kind `AudioUpdating` with one `DataContent` each, the audio of one message of the service: an mp3 frame is 3360 bytes, a longer one (the 8000 bytes of a pcm frame for example) arrives in parts of at most 4096 bytes. They are followed by a `SessionClose` update that carries the usage: the characters of the task in `AdditionalCounts["Characters"]`, plus the token counts the qwen-audio-tts models report. A task the service fails (an unknown voice, a wrong format ...) throws a `DashScopeException`, so does a connection that breaks or an event the SDK can not read.
+- The Sambert models synthesize with another calling mode and are not served by the text-to-speech client, use the session API below for them.
 
 #### Message roles and author names
 
@@ -2458,7 +2487,9 @@ await foreach (var b in tts.GetAudioAsync())
 }
 Console.WriteLine($"Audio saved to {file.FullName}");
 ```
-The session is shared by the cosyvoice models and the qwen-audio-3.1-tts / qwen-audio-3.0-tts models (e.g. `qwen-audio-3.1-tts-flash`), which report token based usage (`InputTokens` / `OutputTokens` / `TotalTokens` alongside `Characters`) in sentence-end and task-finished events, and additionally support the opus output format.
+`GetAudioAsync()` yields the audio one byte at a time; `GetAudioChunksAsync()` yields the same audio in chunks (one per message of the service, at most 4096 bytes), which is the faster way to write it to a stream. The streams of a session end with the error that broke the connection, e.g. a `JsonException` for an event the SDK can not read, once what was received before was read; a connection closed by the server, or a disposed session, ends them without an error.
+
+The session is shared by the cosyvoice models and the qwen-audio-3.1-tts / qwen-audio-3.0-tts models (e.g. `qwen-audio-3.1-tts-flash`), which report token based usage (`InputTokens` / `OutputTokens` / `TotalTokens` alongside `Characters`) in sentence-end and task-finished events, and additionally support the opus output format. With `Microsoft.Extensions.AI` the same API is available as an `ITextToSpeechClient` (`AsTextToSpeechClient()`, see [Text to speech client](#text-to-speech-client)), which runs the session for each call.
 
 The Sambert models (`sambert-*-v1`, Beijing region only, the voice is part of the model name) use the one-shot calling mode instead: the whole text is passed to `SynthesizeAsync` in a single run-task (streaming: out) and continue-task / finish-task are not supported. Sambert sentence events carry sentence level `BeginTime`/`EndTime`, word timestamps without index fields, and phoneme level timestamps (enable `WordTimestampEnabled` + `PhonemeTimestampEnabled`):
 ```csharp
@@ -2469,7 +2500,7 @@ await tts.SynthesizeAsync(
 // audio in tts.GetAudioAsync(), sentences with phoneme timestamps in tts.GetMessagesAsync()
 ```
 
-The qwen3-tts-*-realtime models (e.g. `qwen3-tts-flash-realtime`) use a different realtime API (`CreateTtsRealtimeSocketSessionAsync`): the connection is established and `session.created` awaited before the session is returned, configure it with `UpdateSessionAsync` (voice, output format, and the `server_commit` / `commit` interaction mode), append text with `AppendTextAsync`, force the synthesis with `CommitTextAsync` and end it with `FinishAsync`. The audio is delivered as base64 chunks inside `response.audio.delta` events and exposed decoded via `GetAudioAsync()`, the raw events (including `response.done` with the billing usage) via `GetEventsAsync()`. Unlike the speech synthesizer session, the server closes the connection after `session.finished`, so a realtime session cannot be reused for a second run:
+The qwen3-tts-*-realtime models (e.g. `qwen3-tts-flash-realtime`) use a different realtime API (`CreateTtsRealtimeSocketSessionAsync`): the connection is established and `session.created` awaited before the session is returned, configure it with `UpdateSessionAsync` (voice, output format, and the `server_commit` / `commit` interaction mode), append text with `AppendTextAsync`, force the synthesis with `CommitTextAsync` and end it with `FinishAsync`. The audio is delivered as base64 chunks inside `response.audio.delta` events and exposed decoded via `GetAudioAsync()` or in chunks via `GetAudioChunksAsync()` (one chunk per event), the raw events (including `response.done` with the billing usage) via `GetEventsAsync()`. Unlike the speech synthesizer session, the server closes the connection after `session.finished`, so a realtime session cannot be reused for a second run:
 ```csharp
 using var tts = await dashScopeClient.CreateTtsRealtimeSocketSessionAsync("qwen3-tts-flash-realtime");
 await tts.UpdateSessionAsync(new TtsRealtimeSession { Voice = "Cherry", ResponseFormat = "mp3", SampleRate = 24000 });
@@ -2712,7 +2743,7 @@ await using var audio = File.OpenRead("speech.pcm"); // raw pcm, 16kHz 16bit mon
 await chat.AppendAudioAsync(audio);
 ```
 
-In the server_vad / smart_turn mode the server detects the speech boundaries and triggers the inference automatically; the interim ASR results arrive as `conversation.item.input_audio_transcription.delta` events (`Text` is the confirmed part, `Stash` the tentative remainder), the streamed response text and audio as `response.audio_transcript.delta` / `response.audio.delta` (base64 pcm, 24kHz — also available decoded via `GetAudioAsync()`), and a turn ends with `response.done`:
+In the server_vad / smart_turn mode the server detects the speech boundaries and triggers the inference automatically; the interim ASR results arrive as `conversation.item.input_audio_transcription.delta` events (`Text` is the confirmed part, `Stash` the tentative remainder), the streamed response text and audio as `response.audio_transcript.delta` / `response.audio.delta` (base64 pcm, 24kHz — also available decoded via `GetAudioAsync()`, or in chunks via `GetAudioChunksAsync()`), and a turn ends with `response.done`:
 
 ```csharp
 var consuming = Task.Run(async () =>
@@ -2767,7 +2798,7 @@ await chat.AppendAudioAsync(audio);
 // AppendImageAsync(frame) sends video frames as base64 jpg, about one per second
 ```
 
-In the VAD mode the server detects the speech boundaries, commits the audio and triggers the response by itself: the recognized speech arrives as `conversation.item.input_audio_transcription.delta` events (`Text` is the confirmed part, `Stash` the tentative remainder), the response text as `response.audio_transcript.delta` events, the audio as `response.audio.delta` (base64 pcm, 24kHz — also available decoded via `GetAudioAsync()`), and a turn ends with `response.done` carrying the usage:
+In the VAD mode the server detects the speech boundaries, commits the audio and triggers the response by itself: the recognized speech arrives as `conversation.item.input_audio_transcription.delta` events (`Text` is the confirmed part, `Stash` the tentative remainder), the response text as `response.audio_transcript.delta` events, the audio as `response.audio.delta` (base64 pcm, 24kHz — also available decoded via `GetAudioAsync()`, or in chunks via `GetAudioChunksAsync()`), and a turn ends with `response.done` carrying the usage:
 
 ```csharp
 var consuming = Task.Run(async () =>
@@ -2840,7 +2871,7 @@ For an MCP tool use `new OmniRealtimeTool(Type: "mcp", ServerLabel: "deepwiki", 
 
 Beyond that the session takes the output modalities (`Modalities = ["text"]` answers in text only, delivered as `response.text.delta` events; the default `["text", "audio"]` answers in both), the audio formats with their sample rates (`Audio.Input.Format` / `Audio.Output.Format`: pcm or wav, 8000 to 48000 Hz; qwen3.8-omni-flash-realtime also takes multichannel input via `Channels` and `ChannelLayout`), the voice of the audio configuration (`Audio.Output.Voice`, preferred over `Voice` by qwen3.8-omni-flash-realtime), the input transcription (`InputAudioTranscription = null` turns the `conversation.item.input_audio_transcription.*` events off), the web search (`EnableSearch` with `SearchOptions.EnableSource`, billed as `Usage.Plugins.Search`), the video frame aggregation (`Video.Input.RepresentationCompact = "normal"`, a quarter of the image tokens) and the sampling parameters (`Temperature`, `TopP`, `TopK`, `MaxTokens`, `RepetitionPenalty`, `PresencePenalty`, `Seed`). Images are billed as `Usage.InputTokensDetails.VideoTokens`.
 
-`CancelResponseAsync` interrupts the response in progress and returns the cancelled response; when no response is in progress the server answers nothing at all, so pass a cancellation token if that can happen. An `error` event makes the waiting method throw a `DashScopeException`: a rejected `session.update` (e.g. an unsupported combination of modalities) ends the session - the server closes the connection right after it - while the other errors (e.g. committing an empty buffer) leave it usable. The session ends when it is disposed, there is no session.finish.
+`CancelResponseAsync` interrupts the response in progress and returns the cancelled response; when no response is in progress the server answers nothing at all, so pass a cancellation token if that can happen. An `error` event makes the waiting method throw a `DashScopeException`: a rejected `session.update` (e.g. an unsupported combination of modalities) ends the session - the server closes the connection right after it - while the other errors (e.g. committing an empty buffer) leave it usable. The session ends when it is disposed, there is no session.finish. A connection that ends before the event a method waits for has arrived - the server closes it, or the network drops it - makes the method throw a `DashScopeException` instead of waiting forever; the same holds for the TTS realtime, audio chat and live translate sessions.
 
 ## Real-Time Live Translation (Qwen-Livetranslate-Realtime)
 The qwen3.5 / qwen3.8-livetranslate-flash-realtime models translate live speech (and video frames) into a target language. Create a session with `CreateLiveTranslateSocketSessionAsync`, configure the translation and stream the source audio:
@@ -2873,7 +2904,7 @@ await translator.AppendAudioAsync(audio);
 await translator.FinishAsync(); // the server finishes the remaining translation, then ends the session
 ```
 
-The source text arrives as `conversation.item.input_audio_transcription.*` events and the translated text as `response.audio_transcript.text` / `.delta` events (`Text` + `Stash` accumulate the interim translation, the final one arrives in `response.audio_transcript.done` and `response.done`); the synthesized translation audio is available via `GetAudioAsync()`:
+The source text arrives as `conversation.item.input_audio_transcription.*` events and the translated text as `response.audio_transcript.text` / `.delta` events (`Text` + `Stash` accumulate the interim translation, the final one arrives in `response.audio_transcript.done` and `response.done`); the synthesized translation audio is available via `GetAudioAsync()`, or in chunks via `GetAudioChunksAsync()`:
 
 ```csharp
 await foreach (var e in translator.GetEventsAsync())

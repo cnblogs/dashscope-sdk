@@ -1,0 +1,11 @@
+{
+  "header": {
+    "action": "continue-task",
+    "task_id": "7c1f2a9e-3b4d-4e5f-8a6b-9c0d1e2f3a4b"
+  },
+  "payload": {
+    "input": {
+      "text": "今天天气不错"
+    }
+  }
+}

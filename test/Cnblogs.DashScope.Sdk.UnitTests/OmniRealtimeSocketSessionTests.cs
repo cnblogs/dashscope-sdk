@@ -814,6 +814,29 @@ public class OmniRealtimeSocketSessionTests
     }
 
     [Fact]
+    public async Task GetAudioChunks_TwoAudioDeltas_OneChunkPerDeltaAsync()
+    {
+        // Arrange
+        var server = new FakeClientWebSocket();
+        var first = Snapshots.OmniRealtime.ResponseAudioDelta;
+        var second = Snapshots.OmniRealtime.ResponseAudioDelta2;
+        await server.WriteServerMessageAsync(Snapshots.OmniRealtime.SessionCreated.GetMessageJson());
+        using var session = new OmniRealtimeSocketSession(server);
+        await session.StartAsync();
+
+        // Act
+        await server.WriteServerMessageAsync(first.GetMessageJson());
+        await server.WriteServerMessageAsync(second.GetMessageJson());
+        await server.WriteServerCloseAsync();
+        var chunks = await session.GetAudioChunksAsync().ToListAsync();
+
+        // Assert
+        Assert.Equal(2, chunks.Count);
+        Assert.Equal(ReadDelta(first), chunks[0].ToArray());
+        Assert.Equal(ReadDelta(second), chunks[1].ToArray());
+    }
+
+    [Fact]
     public async Task CreateResponse_ServerEndsSession_ThrowAsync()
     {
         // Arrange

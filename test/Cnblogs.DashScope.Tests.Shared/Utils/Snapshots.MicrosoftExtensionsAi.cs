@@ -867,6 +867,91 @@ public static partial class Snapshots
                     }
                 });
 
+        /// <summary>
+        /// The audio the fake socket answers to the text to speech client: 9000 bytes, so a frame
+        /// of 8000 of them is longer than what the socket reads at once (4096 bytes) and comes as
+        /// several chunks. It starts with zeros, so it reads as the default format (pcm).
+        /// </summary>
+        public static readonly byte[] TextToSpeechAudio =
+            Enumerable.Range(0, 9000).Select(i => (byte)i).ToArray();
+
+        public static readonly
+            AiClientSnapshot<DashScopeWebSocketRequest<SpeechSynthesizerInput, SpeechSynthesizerParameters>,
+                DashScopeWebSocketResponse<SpeechSynthesizerOutput>> TextToSpeechMappedOptions =
+                new(
+                    new DashScopeWebSocketRequest<SpeechSynthesizerInput, SpeechSynthesizerParameters>
+                    {
+                        Header = new DashScopeWebSocketRequestHeader
+                        {
+                            Action = "run-task",
+                            Streaming = "duplex",
+                            TaskId = "6d5c4b3a-0000-4000-8000-000000000001"
+                        },
+                        Payload = new DashScopeWebSocketRequestPayload<SpeechSynthesizerInput, SpeechSynthesizerParameters>
+                        {
+                            TaskGroup = "audio",
+                            Task = "tts",
+                            Function = "SpeechSynthesizer",
+                            Model = "cosyvoice-v2",
+                            Input = new SpeechSynthesizerInput(),
+                            // VoiceId, AudioFormat "audio/mpeg", Speed, Pitch, Volume 0.8 and Language "en-US" of the options
+                            Parameters = new SpeechSynthesizerParameters
+                            {
+                                Voice = "longxiaochun_v2",
+                                Format = "mp3",
+                                Rate = 1.5f,
+                                Pitch = 1.2f,
+                                Volume = 80,
+                                LanguageHints = new List<string> { "en" }
+                            }
+                        }
+                    },
+                    // the task-finished event, the usage of the cosyvoice models is the character count
+                    new DashScopeWebSocketResponse<SpeechSynthesizerOutput>(
+                        new DashScopeWebSocketResponseHeader(
+                            "6d5c4b3a-0000-4000-8000-000000000001",
+                            "task-finished",
+                            null,
+                            null,
+                            new DashScopeWebSocketResponseHeaderAttributes(null)),
+                        new DashScopeWebSocketResponsePayload<SpeechSynthesizerOutput>(
+                            new SpeechSynthesizerOutput(null),
+                            new DashScopeWebSocketResponseUsage(34))));
+
+        public static readonly
+            AiClientSnapshot<DashScopeWebSocketRequest<SpeechSynthesizerInput, SpeechSynthesizerParameters>,
+                DashScopeWebSocketResponse<SpeechSynthesizerOutput>> TextToSpeechTokenUsage =
+                new(
+                    new DashScopeWebSocketRequest<SpeechSynthesizerInput, SpeechSynthesizerParameters>
+                    {
+                        Header = new DashScopeWebSocketRequestHeader
+                        {
+                            Action = "run-task",
+                            Streaming = "duplex",
+                            TaskId = "6d5c4b3a-0000-4000-8000-000000000001"
+                        },
+                        Payload = new DashScopeWebSocketRequestPayload<SpeechSynthesizerInput, SpeechSynthesizerParameters>
+                        {
+                            TaskGroup = "audio",
+                            Task = "tts",
+                            Function = "SpeechSynthesizer",
+                            Model = "qwen-audio-3.1-tts-flash",
+                            Input = new SpeechSynthesizerInput(),
+                            Parameters = new SpeechSynthesizerParameters { Voice = "longanhuan_v3.1" }
+                        }
+                    },
+                    // the qwen-audio-tts models report tokens alongside the character count
+                    new DashScopeWebSocketResponse<SpeechSynthesizerOutput>(
+                        new DashScopeWebSocketResponseHeader(
+                            "6d5c4b3a-0000-4000-8000-000000000001",
+                            "task-finished",
+                            null,
+                            null,
+                            new DashScopeWebSocketResponseHeaderAttributes(null)),
+                        new DashScopeWebSocketResponsePayload<SpeechSynthesizerOutput>(
+                            new SpeechSynthesizerOutput(null),
+                            new DashScopeWebSocketResponseUsage(Characters: 34, InputTokens: 18, OutputTokens: 38, TotalTokens: 56))));
+
         private static MultimodalOutput MultimodalAssistantReply(
             string? reasoning = null,
             string? text = null,
