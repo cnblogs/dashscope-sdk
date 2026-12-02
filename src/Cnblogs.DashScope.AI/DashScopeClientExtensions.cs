@@ -45,6 +45,14 @@ public static class DashScopeClientExtensions
         int? dimensions = null)
         => new DashScopeTextEmbeddingGenerator(dashScopeClient, modelId, dimensions);
 
+    /// <summary>Gets an <see cref="ITextToSpeechClient"/> for use with this <see cref="IDashScopeClient"/>.</summary>
+    /// <param name="dashScopeClient">The client.</param>
+    /// <param name="modelId">The model, <see cref="TextToSpeechOptions.ModelId"/> overrides it when set.</param>
+    /// <returns>An <see cref="ITextToSpeechClient"/> that synthesizes speech via the speech synthesizer websocket API of the <see cref="IDashScopeClient"/>, see <see cref="DashScopeTextToSpeechClient"/>.</returns>
+    [Experimental("MEAI001")]
+    public static ITextToSpeechClient AsTextToSpeechClient(this IDashScopeClient dashScopeClient, string modelId)
+        => new DashScopeTextToSpeechClient(dashScopeClient, modelId);
+
     /// <summary>Gets an <see cref="IHostedFileClient"/> for use with this <see cref="IDashScopeClient"/>.</summary>
     /// <param name="dashScopeClient">The client.</param>
     /// <returns>An <see cref="IHostedFileClient"/> that uploads, downloads, lists and deletes the files of the account via the <see cref="IDashScopeClient"/>.</returns>

@@ -35,7 +35,8 @@ public sealed class OmniRealtimeSocketSession : IDisposable
 
     private readonly IClientWebSocket _socket;
     private readonly Channel<OmniRealtimeServerEvent> _eventOutput = Channel.CreateUnbounded<OmniRealtimeServerEvent>(ChannelOptions);
-    private readonly Channel<byte> _audioOutput = Channel.CreateUnbounded<byte>(ChannelOptions);
+    private readonly Channel<ReadOnlyMemory<byte>> _audioOutput = Channel.CreateUnbounded<ReadOnlyMemory<byte>>(ChannelOptions);
+    private readonly FlatteningChannelReader _audioOutputReader;
     // cancelled once the connection is over, the methods waiting for a server event give up on it
     private readonly CancellationTokenSource _ended = new();
     private int _endedSignalled;
@@ -53,6 +54,7 @@ public sealed class OmniRealtimeSocketSession : IDisposable
     internal OmniRealtimeSocketSession(IClientWebSocket socket)
     {
         _socket = socket;
+        _audioOutputReader = new FlatteningChannelReader(_audioOutput.Reader);
     }
 
     private static TaskCompletionSource<T> NewSignal<T>() => new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -303,11 +305,18 @@ public sealed class OmniRealtimeSocketSession : IDisposable
     public IAsyncEnumerable<OmniRealtimeServerEvent> GetEventsAsync() => _eventOutput.Reader.ReadAllAsync();
 
     /// <summary>
-    /// Get the synthesized audio of the responses as a continuous byte stream, decoded from
-    /// the base64 payloads of the response.audio.delta events (24kHz 16bit mono pcm, or what the
-    /// session configures).
+    /// Get the synthesized audio of the responses as a continuous byte stream, one byte at a
+    /// time, decoded from the base64 payloads of the response.audio.delta events (24kHz 16bit
+    /// mono pcm, or what the session configures). Read <see cref="GetAudioChunksAsync"/> to get
+    /// it in chunks.
     /// </summary>
-    public IAsyncEnumerable<byte> GetAudioAsync() => _audioOutput.Reader.ReadAllAsync();
+    public IAsyncEnumerable<byte> GetAudioAsync() => _audioOutputReader.ReadAllAsync();
+
+    /// <summary>
+    /// Get the synthesized audio of the responses in chunks, one chunk per response.audio.delta
+    /// event. The audio is the same as the one of <see cref="GetAudioAsync"/>.
+    /// </summary>
+    public IAsyncEnumerable<ReadOnlyMemory<byte>> GetAudioChunksAsync() => _audioOutput.Reader.ReadAllAsync();
 
     private async Task SendEventAsync(object clientEvent, CancellationToken cancellationToken)
     {
@@ -461,10 +470,7 @@ public sealed class OmniRealtimeSocketSession : IDisposable
             return;
         }
 
-        foreach (var b in Convert.FromBase64String(delta))
-        {
-            _audioOutput.Writer.TryWrite(b);
-        }
+        _audioOutput.Writer.TryWrite(Convert.FromBase64String(delta));
     }
 
     private void CompleteOutputs()

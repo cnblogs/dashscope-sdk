@@ -64,4 +64,18 @@ public static class Sut
         var client = new DashScopeClientCore(new HttpClient(), pool, new HttpClient());
         return (client, dsWebSocket, socket);
     }
+
+    // The text to speech client of the Microsoft.Extensions.AI layer gets its sessions from
+    // IDashScopeClient, and the session type is sealed: hand it a session over a fake socket.
+    internal static async Task<(SpeechSynthesizerSocketSession Session, FakeClientWebSocket Server)>
+        GetSpeechSynthesizerSessionAsync(string modelId)
+    {
+        var server = new FakeClientWebSocket();
+        var socket = new DashScopeClientWebSocket(server);
+        await socket.ConnectAsync(
+            new Uri(DashScopeDefaults.WebsocketBaseAddress()),
+            CancellationToken.None);
+        var pool = new DashScopeClientWebSocketPool(new List<DashScopeClientWebSocket> { socket });
+        return (new SpeechSynthesizerSocketSession(new DashScopeClientWebSocketWrapper(socket, pool), modelId), server);
+    }
 }

@@ -157,6 +157,9 @@ public sealed class FakeClientWebSocket : IClientWebSocket
         var finishedTask = await Task.WhenAny(messageTask, timeout);
         if (finishedTask == timeout)
         {
+            // a cancellation completes both tasks, and either may come first: like a real socket,
+            // it is reported as the cancellation, not as a timeout
+            cancellationToken.ThrowIfCancellationRequested();
             throw new TimeoutException("waiting for next socket message timeouts");
         }
 

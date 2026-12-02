@@ -1,4 +1,5 @@
-﻿using Cnblogs.DashScope.Tests.Shared.Utils;
+﻿using Cnblogs.DashScope.Core;
+using Cnblogs.DashScope.Tests.Shared.Utils;
 
 namespace Cnblogs.DashScope.Sdk.UnitTests;
 
@@ -39,6 +40,26 @@ public class SpeechRecognitionSerializationTests
         // Assert
         var json = snapshot.GetMessageJson().Replace(snapshot.Message.Header.TaskId, taskId);
         Assert.True(Checkers.IsJsonEquivalent(server.ServerReceivedMessages.First(), json));
+    }
+
+    [Fact]
+    public async Task RunTask_ConnectionClosedBeforeTaskStarted_ThrowsAsync()
+    {
+        // Arrange
+        var (client, _, server) = await Sut.GetSocketTestClientAsync();
+        var snapshot = Snapshots.SpeechRecognition.RunTask;
+        // the server closes the connection instead of answering the run-task
+        server.Playlist.Enqueue(async s => await s.WriteServerCloseAsync());
+
+        // Act
+        using var session = await client.CreateSpeechRecognitionSocketSessionAsync(snapshot.Message.Payload.Model!);
+        var call = session.RunTaskAsync(snapshot.Message.Header.TaskId, snapshot.Message.Payload.Parameters!);
+
+        // Assert
+        // the wait used to stay pending forever
+        Assert.Same(call, await Task.WhenAny(call, Task.Delay(5000)));
+        var exception = await Assert.ThrowsAsync<DashScopeException>(() => call);
+        Assert.Contains("before the task started", exception.Message);
     }
 
     [Fact]

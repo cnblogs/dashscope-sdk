@@ -107,11 +107,12 @@ var chatClient = dashScopeClient.AsChatClient(
 
 #### 遥测
 
-chat client 和 embedding generator 通过 `ChatClientMetadata` / `EmbeddingGeneratorMetadata` 向 M.E.AI 的遥测、日志管道描述自身：provider 名 `dashscope`、客户端的端点地址、默认模型（embedding 还有默认维度），`GetService<ChatClientMetadata>()` / `GetService<EmbeddingGeneratorMetadata>()` 也可以直接取到。用 `UseOpenTelemetry()` 搭建的管道会把它们上报为 `gen_ai.provider.name`、`gen_ai.request.model`、`server.address`、`server.port`（embedding 另有 `gen_ai.embeddings.dimension.count`）：
+chat client、embedding generator 和语音合成客户端通过 `ChatClientMetadata` / `EmbeddingGeneratorMetadata` / `TextToSpeechClientMetadata` 向 M.E.AI 的遥测、日志管道描述自身：provider 名 `dashscope`、客户端的端点地址、默认模型（embedding 还有默认维度），`GetService<ChatClientMetadata>()` / `GetService<EmbeddingGeneratorMetadata>()` / `GetService<TextToSpeechClientMetadata>()` 也可以直接取到。用 `UseOpenTelemetry()` 搭建的管道会把它们上报为 `gen_ai.provider.name`、`gen_ai.request.model`、`server.address`、`server.port`（embedding 另有 `gen_ai.embeddings.dimension.count`）：
 
 ```csharp
 var chatClient = client.AsChatClient("qwen-plus").AsBuilder().UseOpenTelemetry().Build();
 var generator = client.AsEmbeddingGenerator("text-embedding-v4", 1024).AsBuilder().UseOpenTelemetry().Build();
+var ttsClient = client.AsTextToSpeechClient("cosyvoice-v2").AsBuilder().UseOpenTelemetry().Build();
 ```
 
 #### 工具调用示例
@@ -202,6 +203,34 @@ var response = await chatClient.GetResponseAsync(
 ```
 
 请求使用其他模型时服务端不会读取文件，所以请求走多模态接口时，`HostedFileContent` 会让聊天客户端抛出 `NotSupportedException`。内联传入的 PDF 会改走多模态接口，见 [PDF 理解](#pdf-理解)；其他内联文档（媒体类型不是图片、视频、音频或 PDF 的 `DataContent` / `UriContent`）在两个接口上都会抛出 `NotSupportedException`：需要先上传再以 `HostedFileContent` 传入 id。这些情况以前都会被静默丢弃。
+
+#### 语音合成客户端
+
+`AsTextToSpeechClient()` 基于语音合成 WebSocket 接口（`CreateSpeechSynthesizerSocketSessionAsync`）返回一个 `ITextToSpeechClient`，后者适用于 cosyvoice 系列和 qwen-audio-tts 系列模型。`Microsoft.Extensions.AI` 的语音合成客户端同样是实验性的，使用前需要消除 `MEAI001` 诊断：
+
+```csharp
+var ttsClient = dashScopeClient.AsTextToSpeechClient("cosyvoice-v2");
+
+// 流式：音频以 DataContent 分片到达，最后一个 update 携带用量
+await foreach (var update in ttsClient.GetStreamingAudioAsync(
+                   "博客园成立于2004年，代码改变世界。",
+                   new TextToSpeechOptions { VoiceId = "longxiaochun_v2", AudioFormat = "mp3", Speed = 1.1f }))
+{
+    foreach (var audio in update.Contents.OfType<DataContent>())
+    {
+        await stream.WriteAsync(audio.Data); // audio/mpeg，服务端每发一帧音频对应一个 update
+    }
+}
+
+// 非流式：整段音频在一个 DataContent 里
+var response = await ttsClient.GetAudioAsync("欢迎来到博客园。", new TextToSpeechOptions { VoiceId = "longxiaochun_v2", AudioFormat = "wav" });
+```
+
+- 每次调用都从连接池租一个会话、独立跑一次合成，因此客户端可以共享、并发调用。`TextToSpeechOptions.ModelId` 会覆盖传给 `AsTextToSpeechClient()` 的模型。
+- `VoiceId` 必填，百炼接口没有默认音色。`AudioFormat` 对应接口的 `format`（`pcm`、`wav`、`mp3`、`opus`，也接受 `audio/mpeg` 这样的媒体类型），同时决定音频的媒体类型；不设置时由服务端选择格式——目前是 pcm（文档写的是 mp3），这时媒体类型从音频的前几个字节识别。`Speed` 和 `Pitch` 与接口的 `rate`、`pitch` 一样是以 1.0 为基准的倍率，`Volume` 是 0.0（静音）到 1.0（最大音量）的倍率，对应接口的 0 到 100 的音量；`Language` 取主语言子标签（`en-US` 变成 `en`）作为 `language_hints` 发送。
+- 选项没有暴露的参数（采样率、码率、随机种子、指令、字级别时间戳、SSML 等）放在 `RawRepresentationFactory` 返回的或 `AdditionalProperties["raw"]` 传入的 `SpeechSynthesizerParameters` 里：其中留空的成员由上面的选项填充，传入的实例本身不会被修改。
+- 流式的音频 update 类型为 `AudioUpdating`，每个带一个 `DataContent`，内容是服务端一条消息里的音频：mp3 一帧 3360 字节，更长的消息（如 pcm 一帧的 8000 字节）按最多 4096 字节分几次到达；最后是一个 `SessionClose` update，携带用量：合成的字符数在 `AdditionalCounts["Characters"]` 里，qwen-audio-tts 模型另外还有 Token 用量。服务端让任务失败时（音色不存在、格式错误等）抛出 `DashScopeException`，连接中断或 SDK 读不懂某个事件时也是如此。
+- Sambert 模型使用另一种调用模式，语音合成客户端不支持，请使用下文的会话接口。
 
 #### 消息角色与作者名
 
@@ -4300,7 +4329,9 @@ Console.WriteLine($"audio saved to {file.FullName}, token usage: {tokenUsage}");
 break;
 ```
 
-该会话同时适用于 cosyvoice 系列和 qwen-audio-3.1-tts / qwen-audio-3.0-tts 系列模型（如 `qwen-audio-3.1-tts-flash`），后者的 sentence-end 和 task-finished 事件会额外返回按 Token 计费的用量（`InputTokens` / `OutputTokens` / `TotalTokens`，与 `Characters` 并列），并支持 opus 输出格式。
+`GetAudioAsync()` 逐字节输出音频；`GetAudioChunksAsync()` 输出同样的音频，但按块返回（服务端一条消息一块，最多 4096 字节），写文件或流时更快。会话的这些流在连接出错时（例如 SDK 读不懂某个事件而抛出 `JsonException`）会先吐出已收到的内容、再以该异常结束；服务端关闭连接或会话被释放时则正常结束。
+
+该会话同时适用于 cosyvoice 系列和 qwen-audio-3.1-tts / qwen-audio-3.0-tts 系列模型（如 `qwen-audio-3.1-tts-flash`），后者的 sentence-end 和 task-finished 事件会额外返回按 Token 计费的用量（`InputTokens` / `OutputTokens` / `TotalTokens`，与 `Characters` 并列），并支持 opus 输出格式。使用 `Microsoft.Extensions.AI` 时，同一个接口以 `ITextToSpeechClient` 的形式提供（`AsTextToSpeechClient()`，见[语音合成客户端](#语音合成客户端)），它为每次调用运行一个会话。
 
 Sambert 系列模型（`sambert-*-v1`，仅北京地域，音色编码在模型名中）则使用一次性调用模式：全部文本通过 `SynthesizeAsync` 随 run-task（streaming: out）一次发送，不支持 continue-task / finish-task。Sambert 的句子事件带句级 `BeginTime`/`EndTime`、不带索引字段的字级时间戳，以及音素级时间戳（需同时开启 `WordTimestampEnabled` 和 `PhonemeTimestampEnabled`）：
 ```csharp
@@ -4311,7 +4342,7 @@ await tts.SynthesizeAsync(
 // 音频在 tts.GetAudioAsync()，带音素时间戳的句子在 tts.GetMessagesAsync()
 ```
 
-qwen3-tts-*-realtime 系列模型（如 `qwen3-tts-flash-realtime`）使用另一套实时接口（`CreateTtsRealtimeSocketSessionAsync`）：连接建立并等待 `session.created` 后返回会话，用 `UpdateSessionAsync` 配置（音色、输出格式、`server_commit` / `commit` 交互模式），`AppendTextAsync` 追加文本，`CommitTextAsync` 强制合成，`FinishAsync` 结束。音频以 base64 形式放在 `response.audio.delta` 事件里返回，SDK 解码后通过 `GetAudioAsync()` 输出，原始事件（含计费用量的 `response.done`）通过 `GetEventsAsync()` 输出。与语音合成会话不同，服务端在 `session.finished` 后会关闭连接，realtime 会话不能复用开启第二个任务：
+qwen3-tts-*-realtime 系列模型（如 `qwen3-tts-flash-realtime`）使用另一套实时接口（`CreateTtsRealtimeSocketSessionAsync`）：连接建立并等待 `session.created` 后返回会话，用 `UpdateSessionAsync` 配置（音色、输出格式、`server_commit` / `commit` 交互模式），`AppendTextAsync` 追加文本，`CommitTextAsync` 强制合成，`FinishAsync` 结束。音频以 base64 形式放在 `response.audio.delta` 事件里返回，SDK 解码后通过 `GetAudioAsync()` 逐字节输出，或通过 `GetAudioChunksAsync()` 按块输出（一条事件一块），原始事件（含计费用量的 `response.done`）通过 `GetEventsAsync()` 输出。与语音合成会话不同，服务端在 `session.finished` 后会关闭连接，realtime 会话不能复用开启第二个任务：
 ```csharp
 using var tts = await dashScopeClient.CreateTtsRealtimeSocketSessionAsync("qwen3-tts-flash-realtime");
 await tts.UpdateSessionAsync(new TtsRealtimeSession { Voice = "Cherry", ResponseFormat = "mp3", SampleRate = 24000 });
@@ -4554,7 +4585,7 @@ await using var audio = File.OpenRead("speech.pcm"); // 裸 pcm，16kHz 16bit �
 await chat.AppendAudioAsync(audio);
 ```
 
-server_vad / smart_turn 模式下服务端自动检测语音边界并触发推理：ASR 中间结果经 `conversation.item.input_audio_transcription.delta` 事件到达（`Text` 是已确定部分、`Stash` 是暂定的剩余部分），流式的回复文本和音频经 `response.audio_transcript.delta` / `response.audio.delta`（base64 pcm，24kHz —— 也可通过 `GetAudioAsync()` 获取解码后的字节流）到达，一轮以 `response.done` 结束：
+server_vad / smart_turn 模式下服务端自动检测语音边界并触发推理：ASR 中间结果经 `conversation.item.input_audio_transcription.delta` 事件到达（`Text` 是已确定部分、`Stash` 是暂定的剩余部分），流式的回复文本和音频经 `response.audio_transcript.delta` / `response.audio.delta`（base64 pcm，24kHz —— 也可通过 `GetAudioAsync()` 获取解码后的字节流，或通过 `GetAudioChunksAsync()` 按块获取）到达，一轮以 `response.done` 结束：
 
 ```csharp
 var consuming = Task.Run(async () =>
@@ -4609,7 +4640,7 @@ await chat.AppendAudioAsync(audio);
 // AppendImageAsync(frame) 以 base64 jpg 发送视频帧，大约每秒一帧
 ```
 
-VAD 模式下服务端自己检测语音边界、提交音频并触发响应：识别到的语音通过 `conversation.item.input_audio_transcription.delta` 事件返回（`Text` 是已确认的部分，`Stash` 是可能被修正的临时部分），回复文本通过 `response.audio_transcript.delta` 事件返回，音频通过 `response.audio.delta` 返回（base64 pcm，24kHz，也可以通过 `GetAudioAsync()` 拿到解码后的字节流），一轮对话以携带用量的 `response.done` 结束：
+VAD 模式下服务端自己检测语音边界、提交音频并触发响应：识别到的语音通过 `conversation.item.input_audio_transcription.delta` 事件返回（`Text` 是已确认的部分，`Stash` 是可能被修正的临时部分），回复文本通过 `response.audio_transcript.delta` 事件返回，音频通过 `response.audio.delta` 返回（base64 pcm，24kHz，也可以通过 `GetAudioAsync()` 拿到解码后的字节流，或通过 `GetAudioChunksAsync()` 按块获取），一轮对话以携带用量的 `response.done` 结束：
 
 ```csharp
 var consuming = Task.Run(async () =>
@@ -4682,7 +4713,7 @@ MCP 工具改用 `new OmniRealtimeTool(Type: "mcp", ServerLabel: "deepwiki", Ser
 
 此外，会话还支持配置输出模态（`Modalities = ["text"]` 只回答文本，通过 `response.text.delta` 事件返回；默认的 `["text", "audio"]` 两者都回答）、带采样率的音频格式（`Audio.Input.Format` / `Audio.Output.Format`：pcm 或 wav，8000 到 48000 Hz；qwen3.8-omni-flash-realtime 还支持通过 `Channels` 和 `ChannelLayout` 配置多声道输入）、音频配置里的音色（`Audio.Output.Voice`，qwen3.8-omni-flash-realtime 优先使用它而不是 `Voice`）、输入转写（`InputAudioTranscription = null` 关闭 `conversation.item.input_audio_transcription.*` 事件）、联网搜索（`EnableSearch` 配合 `SearchOptions.EnableSource`，用量记在 `Usage.Plugins.Search`）、视频帧聚合（`Video.Input.RepresentationCompact = "normal"`，图像 token 数缩减为四分之一）以及采样参数（`Temperature`、`TopP`、`TopK`、`MaxTokens`、`RepetitionPenalty`、`PresencePenalty`、`Seed`）。图片按 `Usage.InputTokensDetails.VideoTokens` 计费。
 
-`CancelResponseAsync` 打断进行中的响应并返回已取消的响应；没有响应在进行时服务端不会有任何回应，所以可能遇到这种情况时请传入取消 token。`error` 事件会让正在等待的方法抛出 `DashScopeException`：被拒绝的 `session.update`（例如不支持的模态组合）会结束会话——服务端在错误事件之后立即关闭连接——而其他错误（例如提交空缓冲区）之后会话仍可使用。会话在 Dispose 时结束，没有 session.finish。
+`CancelResponseAsync` 打断进行中的响应并返回已取消的响应；没有响应在进行时服务端不会有任何回应，所以可能遇到这种情况时请传入取消 token。`error` 事件会让正在等待的方法抛出 `DashScopeException`：被拒绝的 `session.update`（例如不支持的模态组合）会结束会话——服务端在错误事件之后立即关闭连接——而其他错误（例如提交空缓冲区）之后会话仍可使用。会话在 Dispose 时结束，没有 session.finish。方法等待的事件到达之前连接就结束（服务端关闭或网络断开）时，该方法会抛出 `DashScopeException` 而不是一直等下去；TTS realtime、语音对话和同传会话也是如此。
 
 ## 实时音视频翻译（Qwen-Livetranslate-Realtime）
 qwen3.5 / qwen3.8-livetranslate-flash-realtime 模型将实时语音（和视频帧）翻译成目标语言。用 `CreateLiveTranslateSocketSessionAsync` 创建会话，配置翻译并流入源音频：
@@ -4715,7 +4746,7 @@ await translator.AppendAudioAsync(audio);
 await translator.FinishAsync(); // 服务端完成剩余翻译后结束会话
 ```
 
-原文经 `conversation.item.input_audio_transcription.*` 事件到达，译文经 `response.audio_transcript.text` / `.delta` 事件到达（`Text` + `Stash` 累积中间译文，最终译文在 `response.audio_transcript.done` 和 `response.done` 中）；合成译文音频可经 `GetAudioAsync()` 获取：
+原文经 `conversation.item.input_audio_transcription.*` 事件到达，译文经 `response.audio_transcript.text` / `.delta` 事件到达（`Text` + `Stash` 累积中间译文，最终译文在 `response.audio_transcript.done` 和 `response.done` 中）；合成译文音频可经 `GetAudioAsync()` 获取，或经 `GetAudioChunksAsync()` 按块获取：
 
 ```csharp
 await foreach (var e in translator.GetEventsAsync())

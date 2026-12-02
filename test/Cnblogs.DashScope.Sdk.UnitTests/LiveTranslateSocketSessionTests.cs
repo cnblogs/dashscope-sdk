@@ -205,4 +205,73 @@ public class LiveTranslateSocketSessionTests
         Assert.Equal("completed", events[9].Response!.Status);
         Assert.NotEmpty(audioBytes); // the base64 deltas are decoded into the audio stream
     }
+
+    [Fact]
+    public async Task GetAudioChunks_TwoAudioDeltas_OneChunkPerDeltaAsync()
+    {
+        // Arrange
+        var server = new FakeClientWebSocket();
+        var first = Snapshots.LiveTranslate.ResponseAudioDelta;
+        var second = Snapshots.LiveTranslate.ResponseAudioDelta2;
+        await server.WriteServerMessageAsync(Snapshots.LiveTranslate.SessionCreated.GetMessageJson());
+        using var session = new LiveTranslateSocketSession(server);
+        await session.StartAsync();
+
+        // Act
+        await server.WriteServerMessageAsync(first.GetMessageJson());
+        await server.WriteServerMessageAsync(second.GetMessageJson());
+        await server.WriteServerCloseAsync();
+        var chunks = await session.GetAudioChunksAsync().ToListAsync();
+
+        // Assert
+        Assert.Equal(2, chunks.Count);
+        Assert.Equal(ReadDelta(first), chunks[0].ToArray());
+        Assert.Equal(ReadDelta(second), chunks[1].ToArray());
+    }
+
+    [Fact]
+    public async Task Start_ServerClosesBeforeSessionCreated_ThrowsAsync()
+    {
+        // Arrange
+        var server = new FakeClientWebSocket();
+        // the server closes the connection instead of sending session.created
+        await server.WriteServerCloseAsync();
+        using var session = new LiveTranslateSocketSession(server);
+
+        // Act
+        var call = session.StartAsync();
+
+        // Assert
+        // the wait gives up instead of staying pending forever
+        Assert.Same(call, await Task.WhenAny(call, Task.Delay(5000)));
+        var exception = await Assert.ThrowsAsync<DashScopeException>(() => call);
+        Assert.Equal(0, exception.Status);
+        Assert.Contains("session.created", exception.Message);
+    }
+
+    [Fact]
+    public async Task UpdateSession_ServerEndsSession_ThrowsAsync()
+    {
+        // Arrange
+        var server = new FakeClientWebSocket();
+        await server.WriteServerMessageAsync(Snapshots.LiveTranslate.SessionCreated.GetMessageJson());
+        // the server closes the connection instead of answering the session.update
+        server.Playlist.Enqueue(async s => await s.WriteServerCloseAsync());
+        using var session = new LiveTranslateSocketSession(server);
+        await session.StartAsync();
+
+        // Act
+        var call = session.UpdateSessionAsync(new LiveTranslateSession { Voice = "Tina" });
+
+        // Assert
+        // the wait gives up instead of staying pending forever
+        Assert.Same(call, await Task.WhenAny(call, Task.Delay(5000)));
+        var exception = await Assert.ThrowsAsync<DashScopeException>(() => call);
+        Assert.Equal(0, exception.Status);
+        Assert.Contains("session.updated", exception.Message);
+    }
+
+    private static byte[] ReadDelta(SocketMessageSnapshot snapshot)
+        => Convert.FromBase64String(
+            System.Text.Json.JsonDocument.Parse(snapshot.GetMessageJson()).RootElement.GetProperty("delta").GetString()!);
 }

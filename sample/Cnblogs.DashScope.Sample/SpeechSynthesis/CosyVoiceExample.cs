@@ -30,9 +30,9 @@ public class CosyVoiceExample : SpeechSynthesisSample
 
         var file = new FileInfo("tts.mp3");
         await using var stream = file.OpenWrite();
-        await foreach (var b in session.GetAudioAsync())
+        await foreach (var chunk in session.GetAudioChunksAsync())
         {
-            stream.WriteByte(b);
+            await stream.WriteAsync(chunk);
         }
 
         Console.WriteLine($"Audio saved to {file.FullName}");

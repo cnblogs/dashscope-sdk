@@ -69,6 +69,8 @@ public sealed class SpeechRecognitionSocketSession
     /// <param name="input">The input of the task, e.g. the conversation context.</param>
     /// <param name="cancellationToken">The cancellation token to use.</param>
     /// <returns><paramref name="taskId"/>.</returns>
+    /// <exception cref="DashScopeException">The connection was closed before the task-started event arrived.</exception>
+    /// <exception cref="OperationCanceledException">The <paramref name="cancellationToken"/> was canceled while waiting for the task-started event.</exception>
     public async Task<string> RunTaskAsync(
         string taskId,
         SpeechRecognitionParameters parameters,
@@ -94,7 +96,7 @@ public sealed class SpeechRecognitionSocketSession
 
         _socket.ResetTask();
         await _socket.SendMessageAsync(command, cancellationToken);
-        await _socket.TaskStarted;
+        await _socket.TaskStarted.WaitAsync(cancellationToken);
         return taskId;
     }
 
@@ -174,7 +176,9 @@ public sealed class SpeechRecognitionSocketSession
     /// <summary>
     /// Get the message stream, which contains result-generated, task-finished and task-failed events.
     /// The usage of a sentence comes with its final result-generated event, do not rely on the
-    /// task-finished event for the usage (it does not always carry it).
+    /// task-finished event for the usage (it does not always carry it). The stream ends with the
+    /// error that broke the connection, e.g. a <see cref="System.Text.Json.JsonException"/> for an
+    /// event the SDK can not read, once the events received before were yielded.
     /// </summary>
     public async IAsyncEnumerable<DashScopeWebSocketResponse<SpeechRecognitionOutput>> GetMessagesAsync()
     {

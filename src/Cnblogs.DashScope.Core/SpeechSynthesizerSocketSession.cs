@@ -43,6 +43,8 @@ public sealed class SpeechSynthesizerSocketSession
     /// <param name="text">Input text.</param>
     /// <param name="cancellationToken">The cancellation token to use.</param>
     /// <returns><paramref name="taskId"/>.</returns>
+    /// <exception cref="DashScopeException">The connection was closed before the task-started event arrived.</exception>
+    /// <exception cref="OperationCanceledException">The <paramref name="cancellationToken"/> was canceled while waiting for the task-started event.</exception>
     public async Task<string> RunTaskAsync(
         string taskId,
         SpeechSynthesizerParameters parameters,
@@ -68,7 +70,7 @@ public sealed class SpeechSynthesizerSocketSession
 
         _socket.ResetTask();
         await _socket.SendMessageAsync(command, cancellationToken);
-        await _socket.TaskStarted;
+        await _socket.TaskStarted.WaitAsync(cancellationToken);
         return taskId;
     }
 
@@ -99,6 +101,8 @@ public sealed class SpeechSynthesizerSocketSession
     /// <param name="text">Whole text to synthesize.</param>
     /// <param name="cancellationToken">The cancellation token to use.</param>
     /// <returns><paramref name="taskId"/>.</returns>
+    /// <exception cref="DashScopeException">The connection was closed before the task-started event arrived.</exception>
+    /// <exception cref="OperationCanceledException">The <paramref name="cancellationToken"/> was canceled while waiting for the task-started event.</exception>
     public async Task<string> SynthesizeAsync(
         string taskId,
         SpeechSynthesizerParameters parameters,
@@ -126,7 +130,7 @@ public sealed class SpeechSynthesizerSocketSession
 
         _socket.ResetTask();
         await _socket.SendMessageAsync(command, cancellationToken);
-        await _socket.TaskStarted;
+        await _socket.TaskStarted.WaitAsync(cancellationToken);
         return taskId;
     }
 
@@ -191,7 +195,9 @@ public sealed class SpeechSynthesizerSocketSession
     }
 
     /// <summary>
-    /// Get the audio stream.
+    /// Get the audio stream, one byte at a time. Like every stream of this session, it ends with
+    /// the error that broke the connection, e.g. a <see cref="System.Text.Json.JsonException"/>
+    /// for an event the SDK can not read, once what was received before was read.
     /// </summary>
     /// <returns></returns>
     public IAsyncEnumerable<byte> GetAudioAsync()
@@ -200,7 +206,21 @@ public sealed class SpeechSynthesizerSocketSession
     }
 
     /// <summary>
-    /// Get the message stream.
+    /// Get the audio in chunks, one chunk per part of a message read from the socket (at most
+    /// 4096 bytes). The audio is the same as the one of <see cref="GetAudioAsync"/>, and so is
+    /// the way it ends; every chunk has a buffer of its own and stays valid after the
+    /// enumeration moves on.
+    /// </summary>
+    /// <returns></returns>
+    public IAsyncEnumerable<ReadOnlyMemory<byte>> GetAudioChunksAsync()
+    {
+        return _socket.BinaryChunks;
+    }
+
+    /// <summary>
+    /// Get the message stream. It ends with the error that broke the connection, e.g. a
+    /// <see cref="System.Text.Json.JsonException"/> for an event the SDK can not read, once the
+    /// events received before were yielded.
     /// </summary>
     /// <returns></returns>
     public async IAsyncEnumerable<DashScopeWebSocketResponse<SpeechSynthesizerOutput>> GetMessagesAsync()
