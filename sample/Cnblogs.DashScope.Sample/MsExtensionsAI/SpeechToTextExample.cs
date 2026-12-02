@@ -14,7 +14,7 @@ public class SpeechToTextExample : MsExtensionsAiSample
     /// <inheritdoc />
     public override async Task RunAsync(IDashScopeClient client)
     {
-        var sttClient = client.AsSpeechToTextClient("paraformer-realtime-v2");
+        var sttClient = client.AsSpeechToTextClient("qwen-audio-3.1-asr-flash-streaming");
         var options = new SpeechToTextOptions { SpeechLanguage = "zh" };
 
         // Streaming: the sentences arrive while the audio is being sent. An interim result may
