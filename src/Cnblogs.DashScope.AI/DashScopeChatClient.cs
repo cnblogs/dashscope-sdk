@@ -1134,7 +1134,7 @@ public sealed partial class DashScopeChatClient : IChatClient
     {
         MapFromChatOptions((IProbabilityParameter)parameters, options);
         MapFromChatOptions((IPenaltyParameter)parameters, options);
-        MapMaxOutputTokens((IMaxTokenParameter)parameters, options);
+        MapFromChatOptions((IMaxTokenParameter)parameters, options);
         MapFromChatOptions((IStopTokenParameter)parameters, options);
         MapFromChatOptions((ISeedParameter)parameters, options);
         MapFromChatOptions((IStructuredOutputParameter)parameters, options);
@@ -1232,7 +1232,7 @@ public sealed partial class DashScopeChatClient : IChatClient
         parameters.PresencePenalty = options.PresencePenalty;
     }
 
-    private void MapMaxOutputTokens(IMaxTokenParameter parameters, ChatOptions options)
+    private void MapFromChatOptions(IMaxTokenParameter parameters, ChatOptions options)
     {
         // max_completion_tokens limits the reasoning output and the answer together, but only the
         // models of the whitelist read it, the others silently ignore it and read max_tokens only
