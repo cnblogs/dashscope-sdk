@@ -34,6 +34,7 @@ public sealed partial class DashScopeChatClient : IChatClient
     private readonly string _modelId;
     private readonly DashScopeChatClientOptions _options;
     private readonly DashScopeModelCache _modelCache;
+    private readonly ChatClientMetadata _metadata;
 
     /// <summary>
     /// Initialize a new instance of the <see cref="DashScopeChatClient"/>.
@@ -90,6 +91,7 @@ public sealed partial class DashScopeChatClient : IChatClient
         _modelId = modelId;
         _options = options ?? DashScopeChatClientOptions.Default;
         _modelCache = modelCache;
+        _metadata = new ChatClientMetadata("dashscope", dashScopeClient.BaseAddress, modelId);
     }
 
     /// <inheritdoc />
@@ -414,6 +416,7 @@ public sealed partial class DashScopeChatClient : IChatClient
     {
         return
             serviceKey is not null ? null :
+            serviceType == typeof(ChatClientMetadata) ? _metadata :
             serviceType == typeof(IDashScopeClient) ? _dashScopeClient :
             serviceType.IsInstanceOfType(this) ? this :
             null;

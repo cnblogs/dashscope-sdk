@@ -105,6 +105,15 @@ var chatClient = dashScopeClient.AsChatClient(
     new DashScopeChatClientOptions(AutoSyncModelList: true));
 ```
 
+#### 遥测
+
+chat client 和 embedding generator 通过 `ChatClientMetadata` / `EmbeddingGeneratorMetadata` 向 M.E.AI 的遥测、日志管道描述自身：provider 名 `dashscope`、客户端的端点地址、默认模型（embedding 还有默认维度），`GetService<ChatClientMetadata>()` / `GetService<EmbeddingGeneratorMetadata>()` 也可以直接取到。用 `UseOpenTelemetry()` 搭建的管道会把它们上报为 `gen_ai.provider.name`、`gen_ai.request.model`、`server.address`、`server.port`（embedding 另有 `gen_ai.embeddings.dimension.count`）：
+
+```csharp
+var chatClient = client.AsChatClient("qwen-plus").AsBuilder().UseOpenTelemetry().Build();
+var generator = client.AsEmbeddingGenerator("text-embedding-v4", 1024).AsBuilder().UseOpenTelemetry().Build();
+```
+
 #### 工具调用示例
 
 ```csharp

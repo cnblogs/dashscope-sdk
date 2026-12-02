@@ -14,6 +14,7 @@ public sealed class DashScopeTextEmbeddingGenerator
     private readonly IDashScopeClient _dashScopeClient;
     private readonly string _modelId;
     private readonly TextEmbeddingParameters _parameters;
+    private readonly EmbeddingGeneratorMetadata _metadata;
 
     /// <summary>
     /// Initialize a new instance of the <see cref="DashScopeTextEmbeddingGenerator"/> class.
@@ -29,6 +30,7 @@ public sealed class DashScopeTextEmbeddingGenerator
         _dashScopeClient = dashScopeClient;
         _modelId = modelId;
         _parameters = new TextEmbeddingParameters { Dimension = dimensions };
+        _metadata = new EmbeddingGeneratorMetadata("dashscope", dashScopeClient.BaseAddress, modelId, dimensions);
     }
 
     /// <inheritdoc />
@@ -60,6 +62,7 @@ public sealed class DashScopeTextEmbeddingGenerator
     {
         return
             serviceKey is not null ? null :
+            serviceType == typeof(EmbeddingGeneratorMetadata) ? _metadata :
             serviceType == typeof(IDashScopeClient) ? _dashScopeClient :
             serviceType.IsInstanceOfType(this) ? this :
             null;
