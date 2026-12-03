@@ -109,13 +109,14 @@ var chatClient = dashScopeClient.AsChatClient(
 
 #### Telemetry
 
-The chat client, the embedding generator, the text-to-speech client and the speech-to-text client describe themselves to the M.E.AI telemetry and logging pipelines with a `ChatClientMetadata` / `EmbeddingGeneratorMetadata` / `TextToSpeechClientMetadata` / `SpeechToTextClientMetadata`: the provider name `dashscope`, the endpoint of the client, the default model and, for embeddings, the default dimensions. They are also returned by `GetService<ChatClientMetadata>()` / `GetService<EmbeddingGeneratorMetadata>()` / `GetService<TextToSpeechClientMetadata>()` / `GetService<SpeechToTextClientMetadata>()`. A pipeline built with `UseOpenTelemetry()` reports them as `gen_ai.provider.name`, `gen_ai.request.model`, `server.address` and `server.port` (plus `gen_ai.embeddings.dimension.count` for embeddings):
+The chat client, the embedding generator, the text-to-speech client, the speech-to-text client and the image generator describe themselves to the M.E.AI telemetry and logging pipelines with a `ChatClientMetadata` / `EmbeddingGeneratorMetadata` / `TextToSpeechClientMetadata` / `SpeechToTextClientMetadata` / `ImageGeneratorMetadata`: the provider name `dashscope`, the endpoint of the client, the default model and, for embeddings, the default dimensions. They are also returned by `GetService<ChatClientMetadata>()` / `GetService<EmbeddingGeneratorMetadata>()` / `GetService<TextToSpeechClientMetadata>()` / `GetService<SpeechToTextClientMetadata>()` / `GetService<ImageGeneratorMetadata>()`. A pipeline built with `UseOpenTelemetry()` reports them as `gen_ai.provider.name`, `gen_ai.request.model`, `server.address` and `server.port` (plus `gen_ai.embeddings.dimension.count` for embeddings):
 
 ```csharp
 var chatClient = client.AsChatClient("qwen-plus").AsBuilder().UseOpenTelemetry().Build();
 var generator = client.AsEmbeddingGenerator("text-embedding-v4", 1024).AsBuilder().UseOpenTelemetry().Build();
 var ttsClient = client.AsTextToSpeechClient("cosyvoice-v2").AsBuilder().UseOpenTelemetry().Build();
 var sttClient = client.AsSpeechToTextClient("paraformer-realtime-v2").AsBuilder().UseOpenTelemetry().Build();
+var imageGenerator = client.AsImageGenerator("qwen-image-3.0").AsBuilder().UseOpenTelemetry().Build();
 ```
 
 #### ToolCall
@@ -258,6 +259,62 @@ Console.WriteLine(response.Text);
 - An intermediate result of the service (its text may still be revised) is an update of the kind `TextUpdating` with the text so far, the final result of a sentence one of the kind `TextUpdated` with the text and its start and end time, the message of the service being the `RawRepresentation` of each. They are followed by a `SessionClose` update that carries the usage: the audio duration in seconds in `AdditionalCounts["Duration"]` for the paraformer and fun-asr models, plus the token counts the qwen-audio-3.1 models report. A task the service fails (an unsupported format ...) throws a `DashScopeException`, so does a connection that breaks before the task finished.
 - `GetTextAsync` leaves the intermediate results out and answers one `TextContent` per recognized sentence, the start of the first and the end of the last one as `StartTime` / `EndTime`, and the messages of the task as its `RawRepresentation`.
 - The recorded speech recognition APIs (`qwen3-asr-flash`, the file transcription models) take a file url instead of a stream and are not served by the speech-to-text client, use `GetMultimodalGenerationAsync` / `CreateSpeechTranscriptionTaskAsync` for them.
+
+#### Image generator
+
+`AsImageGenerator()` returns an `IImageGenerator` over the image generation APIs of DashScope. The image generator of `Microsoft.Extensions.AI` is experimental as well, suppress the `MEAI001` diagnostic to use it:
+
+```csharp
+var imageGenerator = dashScopeClient.AsImageGenerator("qwen-image-3.0");
+
+// text to image: one UriContent per image, the urls are valid for 24 hours
+var response = await imageGenerator.GenerateImagesAsync(
+    "一只在月球上骑自行车的熊猫，水彩风格",
+    new ImageGenerationOptions { ImageSize = new Size(1024, 1024) });
+foreach (var image in response.Contents.OfType<UriContent>())
+{
+    Console.WriteLine(image.Uri);
+}
+
+// image editing: the original images and the prompt
+var edited = await imageGenerator.EditImageAsync(
+    new DataContent(await File.ReadAllBytesAsync("cat.png"), "image/png"),
+    "给猫戴上一顶红色的帽子");
+
+// the images as bytes instead of urls
+var downloaded = await imageGenerator.GenerateImagesAsync(
+    "a lighthouse at dawn",
+    new ImageGenerationOptions { ResponseFormat = ImageGenerationResponseFormat.Data });
+foreach (var image in downloaded.Contents.OfType<DataContent>())
+{
+    await File.WriteAllBytesAsync("lighthouse.png", image.Data.ToArray());
+}
+```
+
+- `GenerateImagesAsync` / `EditImagesAsync` always answer the finished images. The API is picked by the model of the request (`ImageGenerationOptions.ModelId`, or the model passed to `AsImageGenerator()`): the models with a synchronous API (the qwen-image models including the edit ones, the wan2.6 / wan2.7 image models, z-image) are called via `GetMultimodalGenerationAsync`; the models that are served asynchronously only create a task that the generator queries until it ends: the kling and vidu image models (`CreateImageGenerationTaskAsync`), the wanx2.0 / wanx2.1 / wan2.2 / wan2.5 text-to-image models (`CreateImageSynthesisTaskAsync`) and wan2.5-i2i-preview / wanx2.1-imageedit (`CreateImage2ImageSynthesisTaskAsync`). An unknown model goes to the synchronous API, where the service rejects the models it does not serve. Fix the API with `AsImageGenerator(modelId, new DashScopeImageGeneratorOptions { Endpoint = DashScopeImageGenerationEndpoint.ImageGenerationTask })` when the SDK picks wrong, e.g. for a model released after the version of the SDK.
+- A task is queried every 5 seconds (`PollingInterval`). A task that fails, is cancelled or produces no image throws a `DashScopeException` with the code and the message of the service. `TaskTimeout` bounds the wait (a `TimeoutException`) and the cancellation token cancels it (an `OperationCanceledException`); the task keeps running on the service in both cases.
+- `Count` is sent as `n`, 1 when it is left out (the service would default to 4 for the wan text-to-image models, which costs four times as much), and `ImageSize` as `size` (`width*height`). The service answers png images only, so `MediaType` has no mapping. Leave `ImageSize` out and qwen-image picks the resolution itself: an edit of qwen-image-3.0 came back with 2048*2048 (5.5 MB, billed by the pixel area) on 2026-12-03, so set it to control the price.
+- The original images are sent the way the service takes them: the url of a `UriContent`, the bytes of a `DataContent` as a base64 data uri. Any other content throws a `NotSupportedException`. wanx2.1-imageedit edits one image by function: it gets `description_edit` as the function unless the raw input names one.
+- The settings the options don't expose (prompt_extend, seed, watermark, enable_thinking, aspect_ratio, a size tier such as `1K` ...) go into the parameters of the API the request goes to (`MultimodalParameters`, `ImageSynthesisParameters` or `Image2ImageSynthesisParameters`) returned by `RawRepresentationFactory` or passed as `AdditionalProperties["raw"]`. The members the asynchronous text-to-image and image-to-image APIs read from their input instead (negative_prompt, function, mask_image_url ...) go into an `ImageSynthesisInput` / `Image2ImageSynthesisInput` passed as `AdditionalProperties["input"]`. The members they leave unset are filled from the options, and the instances are never edited in place.
+
+```csharp
+var response = await imageGenerator.GenerateImagesAsync("a panda riding a bicycle", new ImageGenerationOptions
+{
+    ImageSize = new Size(1664, 928),
+    RawRepresentationFactory = _ => new MultimodalParameters { PromptExtend = false, Watermark = true }
+});
+
+// wanx2.1-t2i-turbo is served asynchronously only: the generator polls the task, the negative prompt goes into the raw input
+var drawn = await dashScopeClient.AsImageGenerator("wanx2.1-t2i-turbo").GenerateImagesAsync(
+    "a lighthouse at dawn",
+    new ImageGenerationOptions
+    {
+        AdditionalProperties = new AdditionalPropertiesDictionary { { "input", new ImageSynthesisInput { NegativePrompt = "低分辨率" } } }
+    });
+```
+
+- The images come back as `UriContent`s. With `ResponseFormat = ImageGenerationResponseFormat.Data` they are downloaded into `DataContent`s by `DownloadFromUrlAsync`: the urls are signed, so the download is made by the HTTP client that carries no api key, and the media type is the one the storage answered, else the one the extension of the url names; `ImageGenerationResponseFormat.Hosted` throws a `NotSupportedException`. The message content or the result that carried an image is the `RawRepresentation` of the content, the response of the call (or the last task query) the `RawRepresentation` of the `ImageGenerationResponse`. The usage counts the images in `AdditionalCounts["ImageCount"]`, plus the input images, the width, the height and the token counts the model reports.
+- The models that edit by other means than a prompt (the functions of wanx2.1-imageedit other than `description_edit`, sketch-to-image, style repaint, image translation ...) and the models that output text and images interleaved are not served by the image generator, use `GetMultimodalGenerationAsync` / `CreateImage2ImageSynthesisTaskAsync` for them.
 
 #### Message roles and author names
 
@@ -957,6 +1014,14 @@ With `Microsoft.Extensions.AI`, pass the id of an uploaded file as a `HostedFile
 
 ```csharp
 await using var content = await dashScopeClient.DownloadFileAsync(uploadedFile.Id);
+```
+
+`DownloadFromUrlAsync` downloads any resource by the url the service answered, e.g. a generated image. The urls are signed, so the request is made by the HTTP client that carries no api key, the one `DownloadFileAsync` follows the download links with (the named client `Cnblogs.DashScope.FileStorage` with ASP.NET Core). The content comes back as a `DashScopeDownloadStream`, a stream that also tells the media type the response named:
+
+```csharp
+await using var image = await dashScopeClient.DownloadFromUrlAsync(response.Output.Choices[0].Message.Content[0].Image);
+Console.WriteLine(image.MediaType); // image/png
+await image.CopyToAsync(File.Create("image.png"));
 ```
 
 ### Code Interpreter

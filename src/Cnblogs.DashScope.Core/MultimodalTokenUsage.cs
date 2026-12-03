@@ -63,6 +63,43 @@ public class MultimodalTokenUsage
     public int? ImageCount { get; set; }
 
     /// <summary>
+    /// The width of the final output image. Returned by qwen-image-3.0 series
+    /// in place of <see cref="Width"/>.
+    /// </summary>
+    public int? OutputWidth { get; set; }
+
+    /// <summary>
+    /// The height of the final output image. Returned by qwen-image-3.0 series
+    /// in place of <see cref="Height"/>.
+    /// </summary>
+    public int? OutputHeight { get; set; }
+
+    /// <summary>
+    /// The count of the input images, 0 for text-to-image. Returned by qwen-image-3.0 series.
+    /// </summary>
+    public int? InputImageCount { get; set; }
+
+    /// <summary>
+    /// The count of the output images. Returned by qwen-image-3.0 series
+    /// in place of <see cref="ImageCount"/>.
+    /// </summary>
+    public int? OutputImageCount { get; set; }
+
+    /// <summary>
+    /// The billing tier of the input images by the pixel area of the output resolution:
+    /// <c>qima_input_1k</c> (at most 2250000 pixels) or <c>qima_input_2k</c>.
+    /// Returned by qwen-image-3.0 series.
+    /// </summary>
+    public string? InputImageType { get; set; }
+
+    /// <summary>
+    /// The billing tier of the output images by the pixel area of the output resolution:
+    /// <c>qima_output_1k</c> (at most 2250000 pixels) or <c>qima_output_2k</c>.
+    /// Returned by qwen-image-3.0 series.
+    /// </summary>
+    public string? OutputImageType { get; set; }
+
+    /// <summary>
     /// The size of the generated image, in <c>width*height</c> pixels.
     /// Returned by image generation tasks of kling / vidu models.
     /// </summary>

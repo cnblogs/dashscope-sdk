@@ -107,13 +107,14 @@ var chatClient = dashScopeClient.AsChatClient(
 
 #### 遥测
 
-chat client、embedding generator、语音合成客户端和语音识别客户端通过 `ChatClientMetadata` / `EmbeddingGeneratorMetadata` / `TextToSpeechClientMetadata` / `SpeechToTextClientMetadata` 向 M.E.AI 的遥测、日志管道描述自身：provider 名 `dashscope`、客户端的端点地址、默认模型（embedding 还有默认维度），`GetService<ChatClientMetadata>()` / `GetService<EmbeddingGeneratorMetadata>()` / `GetService<TextToSpeechClientMetadata>()` / `GetService<SpeechToTextClientMetadata>()` 也可以直接取到。用 `UseOpenTelemetry()` 搭建的管道会把它们上报为 `gen_ai.provider.name`、`gen_ai.request.model`、`server.address`、`server.port`（embedding 另有 `gen_ai.embeddings.dimension.count`）：
+chat client、embedding generator、语音合成客户端、语音识别客户端和图像生成器通过 `ChatClientMetadata` / `EmbeddingGeneratorMetadata` / `TextToSpeechClientMetadata` / `SpeechToTextClientMetadata` / `ImageGeneratorMetadata` 向 M.E.AI 的遥测、日志管道描述自身：provider 名 `dashscope`、客户端的端点地址、默认模型（embedding 还有默认维度），`GetService<ChatClientMetadata>()` / `GetService<EmbeddingGeneratorMetadata>()` / `GetService<TextToSpeechClientMetadata>()` / `GetService<SpeechToTextClientMetadata>()` / `GetService<ImageGeneratorMetadata>()` 也可以直接取到。用 `UseOpenTelemetry()` 搭建的管道会把它们上报为 `gen_ai.provider.name`、`gen_ai.request.model`、`server.address`、`server.port`（embedding 另有 `gen_ai.embeddings.dimension.count`）：
 
 ```csharp
 var chatClient = client.AsChatClient("qwen-plus").AsBuilder().UseOpenTelemetry().Build();
 var generator = client.AsEmbeddingGenerator("text-embedding-v4", 1024).AsBuilder().UseOpenTelemetry().Build();
 var ttsClient = client.AsTextToSpeechClient("cosyvoice-v2").AsBuilder().UseOpenTelemetry().Build();
 var sttClient = client.AsSpeechToTextClient("paraformer-realtime-v2").AsBuilder().UseOpenTelemetry().Build();
+var imageGenerator = client.AsImageGenerator("qwen-image-3.0").AsBuilder().UseOpenTelemetry().Build();
 ```
 
 #### 工具调用示例
@@ -265,6 +266,62 @@ Console.WriteLine(response.Text);
 - 服务端的中间结果（文本还可能被修正）是 `TextUpdating` 类型的 update，带到目前为止的文本；句子的最终结果是 `TextUpdated` 类型的 update，带文本和起止时间；每个 update 的 `RawRepresentation` 是服务端的那条消息。最后是一个 `SessionClose` update，携带用量：paraformer 和 fun-asr 模型的音频时长（秒）在 `AdditionalCounts["Duration"]` 里，qwen-audio-3.1 模型另外还有 Token 用量。服务端让任务失败时（格式不支持等）抛出 `DashScopeException`，连接在任务结束前中断时也是如此。
 - `GetTextAsync` 不包含中间结果，每个识别出的句子一个 `TextContent`，第一句的开始和最后一句的结束作为 `StartTime` / `EndTime`，整个任务收到的消息作为 `RawRepresentation`。
 - 录音文件识别接口（`qwen3-asr-flash`、文件转写系列模型）接收的是文件 URL 而不是流，语音识别客户端不支持，请使用 `GetMultimodalGenerationAsync` / `CreateSpeechTranscriptionTaskAsync`。
+
+#### 图像生成器
+
+`AsImageGenerator()` 基于百炼的图像生成接口返回一个 `IImageGenerator`。`Microsoft.Extensions.AI` 的图像生成器同样还是实验性的，使用前需要消除 `MEAI001` 诊断：
+
+```csharp
+var imageGenerator = dashScopeClient.AsImageGenerator("qwen-image-3.0");
+
+// 文生图：每张图一个 UriContent，URL 24 小时内有效
+var response = await imageGenerator.GenerateImagesAsync(
+    "一只在月球上骑自行车的熊猫，水彩风格",
+    new ImageGenerationOptions { ImageSize = new Size(1024, 1024) });
+foreach (var image in response.Contents.OfType<UriContent>())
+{
+    Console.WriteLine(image.Uri);
+}
+
+// 图像编辑：原图加提示词
+var edited = await imageGenerator.EditImageAsync(
+    new DataContent(await File.ReadAllBytesAsync("cat.png"), "image/png"),
+    "给猫戴上一顶红色的帽子");
+
+// 要图片字节而不是 URL
+var downloaded = await imageGenerator.GenerateImagesAsync(
+    "a lighthouse at dawn",
+    new ImageGenerationOptions { ResponseFormat = ImageGenerationResponseFormat.Data });
+foreach (var image in downloaded.Contents.OfType<DataContent>())
+{
+    await File.WriteAllBytesAsync("lighthouse.png", image.Data.ToArray());
+}
+```
+
+- `GenerateImagesAsync` / `EditImagesAsync` 总是返回生成完毕的图片。调用哪个接口由请求的模型决定（`ImageGenerationOptions.ModelId`，或传给 `AsImageGenerator()` 的模型）：有同步接口的模型（qwen-image 全系含编辑模型、wan2.6 / wan2.7 图像模型、z-image）走 `GetMultimodalGenerationAsync`；只有异步接口的模型创建任务后由生成器轮询到结束：kling、vidu 的图像模型（`CreateImageGenerationTaskAsync`），wanx2.0 / wanx2.1 / wan2.2 / wan2.5 文生图模型（`CreateImageSynthesisTaskAsync`），以及 wan2.5-i2i-preview / wanx2.1-imageedit（`CreateImage2ImageSynthesisTaskAsync`）。SDK 不认识的模型走同步接口，由服务端拒绝它不支持的模型。SDK 选错接口时（例如 SDK 发布后才上线的新模型）用 `AsImageGenerator(modelId, new DashScopeImageGeneratorOptions { Endpoint = DashScopeImageGenerationEndpoint.ImageGenerationTask })` 固定接口。
+- 任务每 5 秒查询一次（`PollingInterval`）。任务失败、被取消或没有产出图片时抛出 `DashScopeException`，带上服务端的错误码和信息。`TaskTimeout` 限制等待时长（抛出 `TimeoutException`），取消令牌也可以取消等待（抛出 `OperationCanceledException`）；这两种情况下任务都继续在服务端运行。
+- `Count` 作为 `n` 发送，不设置时为 1（服务端对万相文生图模型默认 4 张，费用是 4 倍）；`ImageSize` 作为 `size`（`width*height`）发送。服务端只输出 png 图片，所以 `MediaType` 没有对应的参数。不设置 `ImageSize` 时 qwen-image 自行选择分辨率：2026-12-03 的一次 qwen-image-3.0 编辑返回了 2048*2048（5.5 MB，按像素面积计费），要控制价格请显式设置。
+- 原图按服务端接受的形式发送：`UriContent` 的 URL，`DataContent` 的字节转成 base64 data uri。其他内容会抛出 `NotSupportedException`。wanx2.1-imageedit 按函数编辑单张图片：raw input 没有指定函数时使用 `description_edit`。
+- 选项没有暴露的参数（prompt_extend、seed、watermark、enable_thinking、aspect_ratio、`1K` 这类分辨率档位等）放在请求所走接口的参数对象（`MultimodalParameters`、`ImageSynthesisParameters` 或 `Image2ImageSynthesisParameters`）里，由 `RawRepresentationFactory` 返回或作为 `AdditionalProperties["raw"]` 传入。异步文生图、图生图接口从 input 读取的成员（negative_prompt、function、mask_image_url 等）则放在 `AdditionalProperties["input"]` 传入的 `ImageSynthesisInput` / `Image2ImageSynthesisInput` 里。其中留空的成员由上面的选项填充，传入的实例本身不会被修改。
+
+```csharp
+var response = await imageGenerator.GenerateImagesAsync("a panda riding a bicycle", new ImageGenerationOptions
+{
+    ImageSize = new Size(1664, 928),
+    RawRepresentationFactory = _ => new MultimodalParameters { PromptExtend = false, Watermark = true }
+});
+
+// wanx2.1-t2i-turbo 只有异步接口：生成器轮询任务，反向提示词放在 raw input 里
+var drawn = await dashScopeClient.AsImageGenerator("wanx2.1-t2i-turbo").GenerateImagesAsync(
+    "a lighthouse at dawn",
+    new ImageGenerationOptions
+    {
+        AdditionalProperties = new AdditionalPropertiesDictionary { { "input", new ImageSynthesisInput { NegativePrompt = "低分辨率" } } }
+    });
+```
+
+- 图片以 `UriContent` 返回。设置 `ResponseFormat = ImageGenerationResponseFormat.Data` 时通过 `DownloadFromUrlAsync` 下载成 `DataContent`：URL 是签名的，所以用那个不带 API Key 的 HttpClient 请求，媒体类型取存储响应里的那个，没有再看 URL 的扩展名；`ImageGenerationResponseFormat.Hosted` 抛出 `NotSupportedException`。承载图片的消息内容或结果是该内容的 `RawRepresentation`，调用的响应（或最后一次任务查询）是 `ImageGenerationResponse` 的 `RawRepresentation`。用量在 `AdditionalCounts["ImageCount"]` 里统计图片数量，另外还有输入图片数、宽、高和模型上报的 Token 用量。
+- 以提示词以外的方式编辑的模型（wanx2.1-imageedit 除 `description_edit` 外的函数、草图生图、风格重绘、图像翻译等）以及图文混排输出的模型不在图像生成器的支持范围内，请使用 `GetMultimodalGenerationAsync` / `CreateImage2ImageSynthesisTaskAsync`。
 
 #### 消息角色与作者名
 
@@ -1756,6 +1813,14 @@ messages.Add(TextChatMessage.User("这两篇文章分别讲了什么？"));
 
 ```csharp
 await using var content = await dashScopeClient.DownloadFileAsync(uploadedFile.Id);
+```
+
+`DownloadFromUrlAsync` 按服务端返回的 URL 下载任意资源，例如生成的图片。URL 是签名的，所以请求由那个不带 API Key 的 HttpClient 发出，也就是 `DownloadFileAsync` 跟进下载链接用的那个（ASP.NET Core 下是命名客户端 `Cnblogs.DashScope.FileStorage`）。内容以 `DashScopeDownloadStream` 返回，它是一个流，同时带上了响应里的媒体类型：
+
+```csharp
+await using var image = await dashScopeClient.DownloadFromUrlAsync(response.Output.Choices[0].Message.Content[0].Image);
+Console.WriteLine(image.MediaType); // image/png
+await image.CopyToAsync(File.Create("image.png"));
 ```
 
 ```csharp

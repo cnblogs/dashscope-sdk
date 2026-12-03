@@ -1371,6 +1371,8 @@ public interface IDashScopeClient
     /// HTTPS whatever scheme the service writes it with, by a client of its own that carries no api
     /// key. The detail comes from the native file API, which the service offers in the Beijing
     /// region (cn-beijing) only, so downloading a file that is not a batch output fails elsewhere.
+    /// A file read from such a link comes back as a <see cref="DashScopeDownloadStream"/>, which
+    /// also tells the media type the storage named.
     /// </para>
     /// </remarks>
     /// <param name="id">The id of the file.</param>
@@ -1386,6 +1388,38 @@ public interface IDashScopeClient
     /// </code>
     /// </example>
     Task<Stream> DownloadFileAsync(DashScopeFileId id, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Download a resource by its url with the client that talks to the file storage of DashScope,
+    /// which carries no api key: the urls the service answers are signed, e.g. the images of the
+    /// text-to-image APIs (valid for 24 hours) and the download links of the file details.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// An url written with <c>http</c> is requested over <c>https</c> instead: the links of the
+    /// service answer over HTTPS whatever scheme it writes them with. The content is not read
+    /// into memory at once, it flows from the response.
+    /// </para>
+    /// </remarks>
+    /// <param name="url">The url of the resource.</param>
+    /// <param name="cancellationToken">The <see cref="CancellationToken"/> to use.</param>
+    /// <returns>The content of the resource, a stream that also tells the media type the response
+    /// named (<see cref="DashScopeDownloadStream.MediaType"/>); dispose it when it is not needed any
+    /// more.</returns>
+    /// <exception cref="ArgumentException">Throws when <paramref name="url"/> is empty or whitespace.</exception>
+    /// <exception cref="UriFormatException">Throws when <paramref name="url"/> is not an absolute
+    /// http or https url.</exception>
+    /// <exception cref="DashScopeException">Throws when the resource cannot be read (e.g. Status is
+    /// 403 when the signature expired, 404 when it is gone). Status is 0 when no response is
+    /// received.</exception>
+    /// <example>
+    /// <code>
+    /// await using var image = await client.DownloadFromUrlAsync(response.Output.Choices[0].Message.Content[0].Image);
+    /// Console.WriteLine(image.MediaType); // image/png
+    /// await image.CopyToAsync(File.Create("image.png"));
+    /// </code>
+    /// </example>
+    Task<DashScopeDownloadStream> DownloadFromUrlAsync(string url, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// List the models of Bailian via <c>GET /api/v1/models</c>, one page per call. Every model

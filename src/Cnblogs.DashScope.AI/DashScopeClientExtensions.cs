@@ -61,6 +61,21 @@ public static class DashScopeClientExtensions
     public static ISpeechToTextClient AsSpeechToTextClient(this IDashScopeClient dashScopeClient, string modelId)
         => new DashScopeSpeechToTextClient(dashScopeClient, modelId);
 
+    /// <summary>Gets an <see cref="IImageGenerator"/> for use with this <see cref="IDashScopeClient"/>.</summary>
+    /// <param name="dashScopeClient">The client.</param>
+    /// <param name="modelId">The model, <see cref="ImageGenerationOptions.ModelId"/> overrides it when set.</param>
+    /// <param name="options">The API to call, the polling of the tasks and the downloads, <c>null</c> (or
+    /// leave it out) to pick the API by the model of each request and poll every 5 seconds, see
+    /// <see cref="DashScopeImageGeneratorOptions"/>.</param>
+    /// <returns>An <see cref="IImageGenerator"/> that generates and edits images via the image generation
+    /// APIs of the <see cref="IDashScopeClient"/>, see <see cref="DashScopeImageGenerator"/>.</returns>
+    [Experimental("MEAI001")]
+    public static IImageGenerator AsImageGenerator(
+        this IDashScopeClient dashScopeClient,
+        string modelId,
+        DashScopeImageGeneratorOptions? options = null)
+        => new DashScopeImageGenerator(dashScopeClient, modelId, options);
+
     /// <summary>Gets an <see cref="IHostedFileClient"/> for use with this <see cref="IDashScopeClient"/>.</summary>
     /// <param name="dashScopeClient">The client.</param>
     /// <returns>An <see cref="IHostedFileClient"/> that uploads, downloads, lists and deletes the files of the account via the <see cref="IDashScopeClient"/>.</returns>
