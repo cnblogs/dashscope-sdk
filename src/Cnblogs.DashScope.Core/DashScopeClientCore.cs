@@ -1,10 +1,10 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json;
-using System.Text.Json.Nodes;
 using Cnblogs.DashScope.Core.Internals;
 
 namespace Cnblogs.DashScope.Core;
@@ -12,7 +12,7 @@ namespace Cnblogs.DashScope.Core;
 /// <summary>
 /// Core implementations for <see cref="IDashScopeClient"/>, should only been created by DI container.
 /// </summary>
-public class DashScopeClientCore : IDashScopeClient
+public partial class DashScopeClientCore : IDashScopeClient
 {
     private readonly HttpClient _httpClient;
     private readonly HttpClient _fileStorageClient;
@@ -24,9 +24,10 @@ public class DashScopeClientCore : IDashScopeClient
     /// <param name="httpClient">Pre-configured httpclient.</param>
     /// <param name="pool">Websocket pool.</param>
     /// <param name="fileStorageClient">The client that talks to the file storage of DashScope on
-    /// its own: it reads the download links of the file details (see <see cref="DownloadFileAsync"/>)
-    /// and posts the temporary uploads. It must carry no api key: the storage authenticates a
-    /// request by its signed link or by its policy fields, not by the key of DashScope.</param>
+    /// its own: it downloads the signed urls (<see cref="DownloadFromUrlAsync"/>, e.g. the download
+    /// links of the file details behind <see cref="DownloadFileAsync"/>) and posts the temporary
+    /// uploads. It must carry no api key: the storage authenticates a request by its signed link
+    /// or by its policy fields, not by the key of DashScope.</param>
     public DashScopeClientCore(HttpClient httpClient, DashScopeClientWebSocketPool pool, HttpClient fileStorageClient)
     {
         _httpClient = httpClient;
@@ -40,7 +41,7 @@ public class DashScopeClientCore : IDashScopeClient
     /// <summary>
     /// Maximum upload speed in byte/s, -1 means no limit.
     /// </summary>
-    public int MaximumUploadSpeed { get; set; } = -1;
+    protected int MaximumUploadSpeed { get; set; } = -1;
 
     /// <summary>
     /// Default content inspection configuration for all requests, can be overridden
@@ -127,9 +128,10 @@ public class DashScopeClientCore : IDashScopeClient
     }
 
     /// <inheritdoc />
-    public async Task<ModelResponse<SpeechTranscriptionOutput, SpeechTranscriptionUsage>> CreateSpeechTranscriptionTaskAsync(
-        ModelRequest<SpeechTranscriptionInput, SpeechTranscriptionParameters> input,
-        CancellationToken cancellationToken = default)
+    public async Task<ModelResponse<SpeechTranscriptionOutput, SpeechTranscriptionUsage>>
+        CreateSpeechTranscriptionTaskAsync(
+            ModelRequest<SpeechTranscriptionInput, SpeechTranscriptionParameters> input,
+            CancellationToken cancellationToken = default)
     {
         var request = BuildRequest(HttpMethod.Post, ApiLinks.AsrTranscription, input, isTask: true);
         return (await SendAsync<ModelResponse<SpeechTranscriptionOutput, SpeechTranscriptionUsage>>(
@@ -242,12 +244,15 @@ public class DashScopeClientCore : IDashScopeClient
     }
 
     /// <inheritdoc />
-    public async Task<ModelResponse<Image2ImageSynthesisOutput, ImageSynthesisUsage>> CreateImage2ImageSynthesisTaskAsync(
-        ModelRequest<Image2ImageSynthesisInput, IImage2ImageSynthesisParameters> input,
-        CancellationToken cancellationToken = default)
+    public async Task<ModelResponse<Image2ImageSynthesisOutput, ImageSynthesisUsage>>
+        CreateImage2ImageSynthesisTaskAsync(
+            ModelRequest<Image2ImageSynthesisInput, IImage2ImageSynthesisParameters> input,
+            CancellationToken cancellationToken = default)
     {
         var request = BuildRequest(HttpMethod.Post, ApiLinks.Image2ImageSynthesis, input, isTask: true);
-        return (await SendAsync<ModelResponse<Image2ImageSynthesisOutput, ImageSynthesisUsage>>(request, cancellationToken))!;
+        return (await SendAsync<ModelResponse<Image2ImageSynthesisOutput, ImageSynthesisUsage>>(
+            request,
+            cancellationToken))!;
     }
 
     /// <inheritdoc />
@@ -256,7 +261,9 @@ public class DashScopeClientCore : IDashScopeClient
         CancellationToken cancellationToken = default)
     {
         var request = BuildRequest(HttpMethod.Post, ApiLinks.Image2ImageSynthesis, input);
-        return (await SendAsync<ModelResponse<Image2ImageSynthesisOutput, ImageSynthesisUsage>>(request, cancellationToken))!;
+        return (await SendAsync<ModelResponse<Image2ImageSynthesisOutput, ImageSynthesisUsage>>(
+            request,
+            cancellationToken))!;
     }
 
     /// <inheritdoc />
@@ -319,12 +326,15 @@ public class DashScopeClientCore : IDashScopeClient
     }
 
     /// <inheritdoc />
-    public async Task<ModelResponse<Image2VideoSynthesisOutput, VideoSynthesisUsage>> CreateImage2VideoSynthesisTaskAsync(
-        ModelRequest<Image2VideoSynthesisInput, IImage2VideoSynthesisParameters> input,
-        CancellationToken cancellationToken = default)
+    public async Task<ModelResponse<Image2VideoSynthesisOutput, VideoSynthesisUsage>>
+        CreateImage2VideoSynthesisTaskAsync(
+            ModelRequest<Image2VideoSynthesisInput, IImage2VideoSynthesisParameters> input,
+            CancellationToken cancellationToken = default)
     {
         var request = BuildRequest(HttpMethod.Post, ApiLinks.Image2VideoSynthesis, input, isTask: true);
-        return (await SendAsync<ModelResponse<Image2VideoSynthesisOutput, VideoSynthesisUsage>>(request, cancellationToken))!;
+        return (await SendAsync<ModelResponse<Image2VideoSynthesisOutput, VideoSynthesisUsage>>(
+            request,
+            cancellationToken))!;
     }
 
     /// <inheritdoc />
@@ -637,13 +647,13 @@ public class DashScopeClientCore : IDashScopeClient
 
         if (startTime.HasValue)
         {
-            queryString.Append($"&start_time={startTime:yyyyMMddHHmmss}");
+            queryString.Append(CultureInfo.InvariantCulture, $"&start_time={startTime:yyyyMMddHHmmss}");
         }
 
         if (endTime.HasValue)
         {
             // the doc format YYYYMMDDhhmmss means a 24-hour clock, e.g. 20230420193058 for 19:30:58
-            queryString.Append($"&end_time={endTime:yyyyMMddHHmmss}");
+            queryString.Append(CultureInfo.InvariantCulture, $"&end_time={endTime:yyyyMMddHHmmss}");
         }
 
         if (string.IsNullOrEmpty(modelName) == false)
@@ -695,7 +705,8 @@ public class DashScopeClientCore : IDashScopeClient
         CancellationToken cancellationToken = default)
     {
         var request = BuildRequest(HttpMethod.Post, ApiLinks.ImageGeneration, input, isTask: true);
-        return (await SendAsync<ModelResponse<ImageGenerationOutput, MultimodalTokenUsage>>(request, cancellationToken))!;
+        return (await SendAsync<ModelResponse<ImageGenerationOutput, MultimodalTokenUsage>>(request, cancellationToken))
+            !;
     }
 
     /// <inheritdoc />
@@ -708,176 +719,6 @@ public class DashScopeClientCore : IDashScopeClient
         return (await SendAsync<ModelResponse<BackgroundGenerationOutput, BackgroundGenerationUsage>>(
             request,
             cancellationToken))!;
-    }
-
-    /// <inheritdoc />
-    public async Task<DashScopeBatch> OpenAiCompatibleCreateBatchAsync(
-        DashScopeCreateBatchRequest input,
-        CancellationToken cancellationToken = default)
-    {
-        var request = BuildRequest(HttpMethod.Post, ApiLinks.BatchesCompatible, input);
-        return (await SendCompatibleAsync<DashScopeBatch>(request, cancellationToken))!;
-    }
-
-    /// <inheritdoc />
-    public async Task<DashScopeBatch> OpenAiCompatibleGetBatchAsync(
-        string id,
-        CancellationToken cancellationToken = default)
-    {
-        var request = BuildRequest(HttpMethod.Get, ApiLinks.BatchesCompatible + $"/{id}");
-        return (await SendCompatibleAsync<DashScopeBatch>(request, cancellationToken))!;
-    }
-
-    /// <inheritdoc />
-    public async Task<DashScopeBatchList> OpenAiCompatibleListBatchesAsync(
-        string? after = null,
-        int? limit = null,
-        string? dsName = null,
-        string? inputFileIds = null,
-        string? status = null,
-        string? createAfter = null,
-        string? createBefore = null,
-        CancellationToken cancellationToken = default)
-    {
-        var queryString = new QueryStringBuilder()
-            .Add(after)
-            .Add(limit)
-            .Add(status)
-            .Add(dsName, "ds_name")
-            .Add(createAfter, "create_after")
-            .Add(createBefore, "create_before")
-            .Add(inputFileIds, "input_file_ids");
-        var request = BuildRequest(HttpMethod.Get, ApiLinks.BatchesCompatible + queryString.Build());
-        return (await SendCompatibleAsync<DashScopeBatchList>(request, cancellationToken))!;
-    }
-
-    /// <inheritdoc />
-    public async Task<OpenAiCompatibleChatCompletion> OpenAiCompatibleGetChatCompletionAsync(
-        OpenAiCompatibleChatRequest input,
-        CancellationToken cancellationToken = default)
-    {
-        var request = BuildCompatibleChatRequest(input, stream: false);
-        return (await SendCompatibleAsync<OpenAiCompatibleChatCompletion>(request, cancellationToken))!;
-    }
-
-    /// <inheritdoc />
-    public IAsyncEnumerable<OpenAiCompatibleChatChunk> OpenAiCompatibleGetChatCompletionStreamAsync(
-        OpenAiCompatibleChatRequest input,
-        CancellationToken cancellationToken = default)
-    {
-        var request = BuildCompatibleChatRequest(input, stream: true);
-        return StreamCompatibleAsync<OpenAiCompatibleChatChunk>(request, cancellationToken);
-    }
-
-    /// <summary>
-    /// Build the request against the OpenAI compatible chat completions endpoint. The stream
-    /// flag lives in the body for this endpoint, so it is written onto the serialized payload
-    /// instead of the request type.
-    /// </summary>
-    private static HttpRequestMessage BuildCompatibleChatRequest(OpenAiCompatibleChatRequest input, bool stream)
-    {
-        var payload = JsonSerializer.SerializeToNode(input, DashScopeDefaults.SerializationOptions)!;
-        payload["stream"] = stream;
-        if (stream == false)
-        {
-            // the service rejects a non-streaming request that carries stream_options
-            ((IDictionary<string, JsonNode?>)payload).Remove("stream_options");
-        }
-
-        var message = new HttpRequestMessage(HttpMethod.Post, ApiLinks.ChatCompletionsCompatible)
-        {
-            Content = JsonContent.Create(payload, options: DashScopeDefaults.SerializationOptions)
-        };
-        if (stream)
-        {
-            // the OpenAI compatible endpoint switches on the body stream flag, the standard
-            // Accept header is all it takes (no X-DashScope-SSE)
-            message.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("text/event-stream"));
-        }
-
-        return message;
-    }
-
-    /// <inheritdoc />
-    public async Task<SystemOneDecision> OpenAiCompatibleGetSystemOneDecisionAsync(
-        SystemOneDecisionInput input,
-        CancellationToken cancellationToken = default)
-    {
-        // the path is under /compatible-mode, but the errors of this endpoint take the DashScope
-        // shape (code / message / request_id) instead of the OpenAI one, so it goes the standard
-        // send pipeline to keep the error detail
-        var request = BuildRequest(HttpMethod.Post, ApiLinks.SystemOneCompatible, input);
-        return (await SendAsync<SystemOneDecision>(request, cancellationToken))!;
-    }
-
-    /// <inheritdoc />
-    public async Task<DashScopeBatch> OpenAiCompatibleCancelBatchAsync(
-        string batchId,
-        CancellationToken cancellationToken = default)
-    {
-        var request = BuildRequest(HttpMethod.Post, ApiLinks.BatchesCompatible + $"/{batchId}/cancel");
-        return (await SendCompatibleAsync<DashScopeBatch>(request, cancellationToken))!;
-    }
-
-    /// <inheritdoc />
-    public async Task<DashScopeFile> OpenAiCompatibleUploadFileAsync(
-        Stream file,
-        string filename,
-        string purpose = "file-extract",
-        CancellationToken cancellationToken = default)
-    {
-        var form = new MultipartFormDataContent();
-        form.Add(new StreamContent(file), "file", filename);
-        form.Add(new StringContent(purpose), nameof(purpose));
-        var content = new ThrottledContent(form, MaximumUploadSpeed);
-        var request = new HttpRequestMessage(HttpMethod.Post, ApiLinks.FilesCompatible) { Content = content };
-        return (await SendCompatibleAsync<DashScopeFile>(request, cancellationToken))!;
-    }
-
-    /// <inheritdoc />
-    public async Task<DashScopeFile> OpenAiCompatibleGetFileAsync(
-        DashScopeFileId id,
-        CancellationToken cancellationToken = default)
-    {
-        var request = BuildRequest(HttpMethod.Get, ApiLinks.FilesCompatible + $"/{id}");
-        return (await SendCompatibleAsync<DashScopeFile>(request, cancellationToken))!;
-    }
-
-    /// <inheritdoc />
-    public Task<Stream> OpenAiCompatibleGetFileContentAsync(
-        DashScopeFileId id,
-        CancellationToken cancellationToken = default)
-    {
-        var request = BuildRequest(HttpMethod.Get, ApiLinks.FilesCompatible + $"/{id}/content");
-        return SendCompatibleStreamAsync(request, cancellationToken);
-    }
-
-    /// <inheritdoc />
-    public async Task<DashScopeOpenAiCompatibleFileList> OpenAiCompatibleListFilesAsync(
-        string? after = null,
-        int? limit = null,
-        string? createAfter = null,
-        string? createBefore = null,
-        string? purpose = null,
-        CancellationToken cancellationToken = default)
-    {
-        var queryString = new QueryStringBuilder()
-            .Add(after)
-            .Add(limit)
-            .Add(createAfter, "create_after")
-            .Add(createBefore, "create_before")
-            .Add(purpose);
-        var request = BuildRequest(HttpMethod.Get, ApiLinks.FilesCompatible + queryString.Build());
-        return (await SendCompatibleAsync<DashScopeOpenAiCompatibleFileList>(request, cancellationToken))!;
-    }
-
-    /// <inheritdoc />
-    public async Task<DashScopeDeleteFileResult> OpenAiCompatibleDeleteFileAsync(
-        DashScopeFileId id,
-        CancellationToken cancellationToken = default)
-    {
-        var request = BuildRequest(HttpMethod.Delete, ApiLinks.FilesCompatible + $"/{id}");
-        return (await SendCompatibleAsync<DashScopeDeleteFileResult>(request, cancellationToken))!;
     }
 
     /// <inheritdoc />
@@ -1251,7 +1092,10 @@ public class DashScopeClientCore : IDashScopeClient
         DashScopeAddCapacityInstanceRequest input,
         CancellationToken cancellationToken = default)
     {
-        var request = BuildRequest(HttpMethod.Post, $"{ApiLinks.Deployments}/{deployedModel}/capacity-instances", input);
+        var request = BuildRequest(
+            HttpMethod.Post,
+            $"{ApiLinks.Deployments}/{deployedModel}/capacity-instances",
+            input);
         return (await SendAsync<DashScopeCapacityOperation>(request, cancellationToken))!;
     }
 
@@ -1371,138 +1215,6 @@ public class DashScopeClientCore : IDashScopeClient
             $"{ApiLinks.Deployments}/{deployedModel}/update-overflowstrategy",
             new UpdateOverflowStrategyRequest(overflowStrategy));
         return (await SendAsync<DashScopeDeployment>(request, cancellationToken))!;
-    }
-
-    /// <inheritdoc />
-    public async Task<HappyOysterResponse<HappyOysterWorldBuildStatus>> HappyOysterCreateWorldAsync(
-        HappyOysterMode mode,
-        HappyOysterCreateWorldInput input,
-        CancellationToken cancellationToken = default)
-    {
-        var request = BuildHappyOysterRequest(HttpMethod.Post, mode, "worlds", input);
-        return await SendHappyOysterAsync<HappyOysterWorldBuildStatus>(request, cancellationToken);
-    }
-
-    /// <inheritdoc />
-    public async Task<HappyOysterResponse<HappyOysterWorldBuildStatus>> HappyOysterGetWorldBuildStatusAsync(
-        HappyOysterMode mode,
-        string encryptedWorldId,
-        CancellationToken cancellationToken = default)
-    {
-        var query = new QueryStringBuilder().Add(encryptedWorldId).Build();
-        var request = BuildRequest(HttpMethod.Get, ApiLinks.HappyOyster(mode, $"worlds/build-status{query}"));
-        return await SendHappyOysterAsync<HappyOysterWorldBuildStatus>(request, cancellationToken);
-    }
-
-    /// <inheritdoc />
-    public async Task<HappyOysterResponse<HappyOysterTravelCredential>> HappyOysterGetTravelCredentialAsync(
-        HappyOysterMode mode,
-        string encryptedWorldId,
-        CancellationToken cancellationToken = default)
-    {
-        var request = BuildHappyOysterRequest(
-            HttpMethod.Post,
-            mode,
-            "worlds/get-travel-credential",
-            new { encryptedWorldId });
-        return await SendHappyOysterAsync<HappyOysterTravelCredential>(request, cancellationToken);
-    }
-
-    /// <inheritdoc />
-    public async Task<HappyOysterResponse<HappyOysterWorldDetail>> HappyOysterGetWorldDetailAsync(
-        HappyOysterMode mode,
-        string encryptedWorldId,
-        CancellationToken cancellationToken = default)
-    {
-        var query = new QueryStringBuilder().Add(encryptedWorldId).Build();
-        var request = BuildRequest(HttpMethod.Get, ApiLinks.HappyOyster(mode, $"worlds/detail{query}"));
-        return await SendHappyOysterAsync<HappyOysterWorldDetail>(request, cancellationToken);
-    }
-
-    /// <inheritdoc />
-    public async Task<HappyOysterResponse<HappyOysterWorldList>> HappyOysterListWorldsAsync(
-        HappyOysterMode mode,
-        int? page = null,
-        int? pageSize = null,
-        string? status = null,
-        CancellationToken cancellationToken = default)
-    {
-        var query = new QueryStringBuilder().Add(page).Add(pageSize).Add(status).Build();
-        var request = BuildRequest(HttpMethod.Get, ApiLinks.HappyOyster(mode, $"worlds{query}"));
-        return await SendHappyOysterAsync<HappyOysterWorldList>(request, cancellationToken);
-    }
-
-    /// <inheritdoc />
-    public async Task<HappyOysterResponse<HappyOysterWorldDeletion>> HappyOysterDeleteWorldAsync(
-        HappyOysterMode mode,
-        string encryptedWorldId,
-        CancellationToken cancellationToken = default)
-    {
-        var request = BuildHappyOysterRequest(HttpMethod.Post, mode, "worlds/delete", new { encryptedWorldId });
-        return await SendHappyOysterAsync<HappyOysterWorldDeletion>(request, cancellationToken);
-    }
-
-    /// <inheritdoc />
-    public async Task<HappyOysterResponse<HappyOysterTravelStatus>> HappyOysterGetTravelStatusAsync(
-        HappyOysterMode mode,
-        string encryptedTravelId,
-        string? clientStreamStatus = null,
-        long? clientStreamStatusTimeMs = null,
-        CancellationToken cancellationToken = default)
-    {
-        var query = new QueryStringBuilder()
-            .Add(encryptedTravelId)
-            .Add(clientStreamStatus)
-            .Add(clientStreamStatusTimeMs)
-            .Build();
-        var request = BuildRequest(HttpMethod.Get, ApiLinks.HappyOyster(mode, $"travels/status{query}"));
-        return await SendHappyOysterAsync<HappyOysterTravelStatus>(request, cancellationToken);
-    }
-
-    /// <inheritdoc />
-    public async Task<HappyOysterResponse<HappyOysterTravelEndResult>> HappyOysterEndTravelAsync(
-        HappyOysterMode mode,
-        string encryptedTravelId,
-        string? failCode = null,
-        string? userAgent = null,
-        CancellationToken cancellationToken = default)
-    {
-        var request = BuildHappyOysterRequest(
-            HttpMethod.Post,
-            mode,
-            "travels/end",
-            new { encryptedTravelId, failCode, userAgent });
-        return await SendHappyOysterAsync<HappyOysterTravelEndResult>(request, cancellationToken);
-    }
-
-    /// <inheritdoc />
-    public async Task<HappyOysterResponse<HappyOysterTravelList>> HappyOysterListTravelsAsync(
-        HappyOysterMode mode,
-        int? page = null,
-        int? pageSize = null,
-        string? status = null,
-        string? encryptedWorldId = null,
-        CancellationToken cancellationToken = default)
-    {
-        var query = new QueryStringBuilder()
-            .Add(page)
-            .Add(pageSize)
-            .Add(status)
-            .Add(encryptedWorldId)
-            .Build();
-        var request = BuildRequest(HttpMethod.Get, ApiLinks.HappyOyster(mode, $"travels{query}"));
-        return await SendHappyOysterAsync<HappyOysterTravelList>(request, cancellationToken);
-    }
-
-    /// <inheritdoc />
-    public async Task<HappyOysterResponse<HappyOysterTravelArtifacts>> HappyOysterGetTravelArtifactsAsync(
-        HappyOysterMode mode,
-        string encryptedTravelId,
-        CancellationToken cancellationToken = default)
-    {
-        var query = new QueryStringBuilder().Add(encryptedTravelId).Build();
-        var request = BuildRequest(HttpMethod.Get, ApiLinks.HappyOyster(mode, $"travels/artifacts{query}"));
-        return await SendHappyOysterAsync<HappyOysterTravelArtifacts>(request, cancellationToken);
     }
 
     /// <inheritdoc />
@@ -1663,30 +1375,52 @@ public class DashScopeClientCore : IDashScopeClient
         catch (DashScopeException e) when (e.Status == 400)
         {
             var detail = await GetFileAsync(id, cancellationToken);
-            return await DownloadFromLinkAsync(id, detail.Data.Url, cancellationToken);
+            if (string.IsNullOrWhiteSpace(detail.Data.Url))
+            {
+                throw new InvalidOperationException($"The detail of the file {id} carries no download link.");
+            }
+
+            return await DownloadFromUrlAsync(detail.Data.Url, cancellationToken);
         }
     }
 
-    /// <summary>
-    /// Reads a stored file from the download link of its detail. The link is signed for a GET and
-    /// answers over HTTPS whatever scheme the service writes it with; it belongs to the file
-    /// storage, so it is requested by the file storage client, which carries no api key.
-    /// </summary>
-    private async Task<Stream> DownloadFromLinkAsync(
-        DashScopeFileId id,
-        string link,
-        CancellationToken cancellationToken)
+    /// <inheritdoc />
+    public async Task<DashScopeDownloadStream> DownloadFromUrlAsync(string url, CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrWhiteSpace(link))
+        // the Core targets net6.0 as well, which has no ArgumentException.ThrowIfNullOrWhiteSpace
+        if (string.IsNullOrWhiteSpace(url))
         {
-            throw new InvalidOperationException($"The detail of the file {id} carries no download link.");
+            throw new ArgumentException("The url of the resource is empty.", nameof(url));
         }
 
-        var uri = new UriBuilder(link) { Scheme = "https", Port = 443 }.Uri;
+        // only the links of the service are read: an UriBuilder takes about anything for a host otherwise
+        if (Uri.TryCreate(url, UriKind.Absolute, out var absolute) == false
+            || (absolute.Scheme != Uri.UriSchemeHttp && absolute.Scheme != Uri.UriSchemeHttps))
+        {
+            throw new UriFormatException($"'{url}' is not an absolute http or https url.");
+        }
+
+        // the links of the service are signed for a GET and answer over HTTPS whatever scheme it writes them with
+        var builder = new UriBuilder(url);
+        if (absolute.Scheme == Uri.UriSchemeHttp)
+        {
+            builder.Scheme = Uri.UriSchemeHttps;
+            if (builder.Port == 80)
+            {
+                builder.Port = 443;
+            }
+        }
+
+        var uri = builder.Uri;
+
+        // the url is signed, so the request goes to the client that carries no api key
         HttpResponseMessage response;
         try
         {
-            response = await _fileStorageClient.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+            response = await _fileStorageClient.GetAsync(
+                uri,
+                HttpCompletionOption.ResponseHeadersRead,
+                cancellationToken);
         }
         catch (HttpRequestException e)
         {
@@ -1695,7 +1429,9 @@ public class DashScopeClientCore : IDashScopeClient
 
         if (response.IsSuccessStatusCode)
         {
-            return await response.Content.ReadAsStreamAsync(cancellationToken);
+            var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
+            // the stream carries the response: disposing it is what releases the response
+            return new DashScopeDownloadStream(stream, response.Content.Headers.ContentType?.MediaType);
         }
 
         var content = await response.Content.ReadAsStringAsync(cancellationToken);
@@ -1812,7 +1548,7 @@ public class DashScopeClientCore : IDashScopeClient
             message.Headers.Add("X-DashScope-OssResourceResolve", "enable");
         }
 
-        if (payload is IDataInspectionConfig inspectionConfig && inspectionConfig.DataInspection is not null)
+        if (payload is IDataInspectionConfig { DataInspection: not null } inspectionConfig)
         {
             // pass the request level decision to the send pipeline, where it takes precedence over client level configuration.
             message.Options.Set(DataInspectionOptions.RequestOptionKey, inspectionConfig.DataInspection);
@@ -1820,18 +1556,6 @@ public class DashScopeClientCore : IDashScopeClient
 
         return message;
     }
-
-    private static HttpRequestMessage BuildHappyOysterRequest<TPayload>(
-        HttpMethod method,
-        HappyOysterMode mode,
-        string resource,
-        TPayload payload)
-        where TPayload : class
-        => BuildRequest(
-            method,
-            ApiLinks.HappyOyster(mode, resource),
-            payload,
-            serializationOptions: DashScopeDefaults.HappyOysterSerializationOptions);
 
     private void ApplyDataInspection(HttpRequestMessage message)
     {
@@ -1848,44 +1572,6 @@ public class DashScopeClientCore : IDashScopeClient
         {
             message.Headers.Add(headerName, clientValue);
         }
-    }
-
-    private async Task<Stream> SendCompatibleStreamAsync(
-        HttpRequestMessage message,
-        CancellationToken cancellationToken)
-    {
-        var response = await GetSuccessResponseAsync<OpenAiErrorResponse>(
-            message,
-            r => new DashScopeError
-            {
-                Code = r.Error.Type,
-                Message = r.Error.Message,
-                RequestId = string.Empty
-            },
-            HttpCompletionOption.ResponseHeadersRead,
-            cancellationToken);
-
-        return await response.Content.ReadAsStreamAsync(cancellationToken);
-    }
-
-    private async Task<TResponse?> SendCompatibleAsync<TResponse>(
-        HttpRequestMessage message,
-        CancellationToken cancellationToken)
-        where TResponse : class
-    {
-        var response = await GetSuccessResponseAsync<OpenAiErrorResponse>(
-            message,
-            r => new DashScopeError
-            {
-                Code = r.Error.Type,
-                Message = r.Error.Message,
-                RequestId = string.Empty
-            },
-            HttpCompletionOption.ResponseContentRead,
-            cancellationToken);
-        return await response.Content.ReadFromJsonAsync<TResponse>(
-            DashScopeDefaults.SerializationOptions,
-            cancellationToken);
     }
 
     private async Task<TResponse?> SendAsync<TResponse>(HttpRequestMessage message, CancellationToken cancellationToken)
@@ -1930,43 +1616,6 @@ public class DashScopeClientCore : IDashScopeClient
         }
 
         return envelope;
-    }
-
-    /// <summary>
-    /// Send a HappyOyster Open API request and unwrap its envelope. The service answers business
-    /// failures (an invalid parameter, an unknown world, ...) with status 200 and a non-zero
-    /// business code; they are thrown like the gateway failures, with the business code as the
-    /// error code.
-    /// </summary>
-    private async Task<HappyOysterResponse<TData>> SendHappyOysterAsync<TData>(
-        HttpRequestMessage message,
-        CancellationToken cancellationToken)
-        where TData : class
-    {
-        var response = await GetSuccessResponseAsync(
-            message,
-            HttpCompletionOption.ResponseContentRead,
-            cancellationToken);
-        var envelope = await response.Content.ReadFromJsonAsync<HappyOysterEnvelope<TData>>(
-            DashScopeDefaults.HappyOysterSerializationOptions,
-            cancellationToken);
-        var output = envelope?.Output;
-        if (output == null || output.Code != 0)
-        {
-            var error = new DashScopeError
-            {
-                Code = output?.Code.ToString() ?? string.Empty,
-                Message = output?.Message ?? string.Empty,
-                RequestId = envelope?.RequestId ?? string.Empty
-            };
-            throw new DashScopeException(
-                message.RequestUri?.ToString(),
-                (int)response.StatusCode,
-                error,
-                string.IsNullOrEmpty(error.Message) ? "Failed to call the HappyOyster Open API." : error.Message);
-        }
-
-        return new HappyOysterResponse<TData>(envelope!.RequestId ?? string.Empty, output.Data!);
     }
 
     /// <summary>

@@ -1196,6 +1196,14 @@ public static partial class Snapshots
                         }),
                     RequestId = "422e725f-a2dc-93d3-bd19-8e6f536cab2a",
                     Usage = new MultimodalTokenUsage()
+                    {
+                        InputImageCount = 0,
+                        InputImageType = "qima_input_1k",
+                        OutputImageCount = 1,
+                        OutputImageType = "qima_output_1k",
+                        OutputWidth = 1664,
+                        OutputHeight = 928
+                    }
                 });
 
         public static readonly RequestSnapshot<ModelRequest<MultimodalInput, IMultimodalParameters>,

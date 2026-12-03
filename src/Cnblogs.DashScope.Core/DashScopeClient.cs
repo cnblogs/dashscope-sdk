@@ -12,9 +12,9 @@ public class DashScopeClient : DashScopeClientCore
     private static readonly Dictionary<string, DashScopeClientWebSocketPool> SocketPools = new();
 
     /// <summary>
-    /// The client that talks to the file storage of DashScope: it reads the download links of the
-    /// file details and posts the temporary uploads. Unlike the cached clients it carries no api
-    /// key, so one serves every client of the process.
+    /// The client that talks to the file storage of DashScope: it downloads the signed urls (the
+    /// download links of the file details, the generated images) and posts the temporary uploads.
+    /// Unlike the cached clients it carries no api key, so one serves every client of the process.
     /// </summary>
     private static readonly HttpClient FileStorageClient = new(new SocketsHttpHandler
     {

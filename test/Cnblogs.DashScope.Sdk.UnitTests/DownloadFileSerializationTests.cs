@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Headers;
 using Cnblogs.DashScope.Core;
 using Cnblogs.DashScope.Tests.Shared.Utils;
 using NSubstitute;
@@ -68,6 +69,8 @@ public class DownloadFileSerializationTests
         await stream.CopyToAsync(buffer);
 
         // Assert
+        // the link is read like any signed url, so the stream tells the media type the storage named
+        Assert.IsType<DashScopeDownloadStream>(stream);
         Assert.Equal(fileContent, buffer.ToArray());
         _ = handler.Received(1).MockSend(
             Arg.Is<HttpRequestMessage>(r => r.RequestUri!.PathAndQuery == $"/compatible-mode/v1/files/{fileId}/content"),
@@ -147,5 +150,171 @@ public class DownloadFileSerializationTests
         Assert.Equivalent(testCase.ResponseModel, exception.Error);
         // a 404 is not the refusal of the content endpoint, no detail was asked for
         _ = handler.Received(1).MockSend(Arg.Any<HttpRequestMessage>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task DownloadFromUrl_SignedUrl_ReadsWithoutTheApiKeyAsync()
+    {
+        // Arrange
+        // the url of a generated image: signed, it belongs to the storage of the result, not to DashScope
+        const string url = "https://dashscope-result-bj.oss-cn-beijing.aliyuncs.com/xxx.png?Expires=1796316562&OSSAccessKeyId=key&Signature=abc%3D";
+        var image = new byte[] { 0x89, 0x50, 0x4E, 0x47, 1, 2, 3 };
+        var (client, handler) = Sut.GetAuthenticatedTestClient();
+        handler.Configure()
+            .MockSend(Arg.Any<HttpRequestMessage>(), Arg.Any<CancellationToken>())
+            .Returns(new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(image) });
+
+        // Act
+        await using var stream = await client.DownloadFromUrlAsync(url);
+        using var buffer = new MemoryStream();
+        await stream.CopyToAsync(buffer);
+
+        // Assert
+        Assert.Equal(image, buffer.ToArray());
+        // the client is authenticated, the url is signed: the download carries neither the api key nor the workspace
+        _ = handler.Received(1).MockSend(
+            Arg.Is<HttpRequestMessage>(r
+                => r.Method == HttpMethod.Get
+                   && r.RequestUri == new Uri(url)
+                   && r.Headers.Authorization == null
+                   && r.Headers.Contains("X-DashScope-WorkSpace") == false),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Theory]
+    [InlineData("image/png", "image/png")]
+    [InlineData("text/plain; charset=utf-8", "text/plain")]
+    [InlineData(null, null)]
+    public async Task DownloadFromUrl_ReportsTheMediaTypeTheResponseNamedAsync(string? contentType, string? mediaType)
+    {
+        // Arrange
+        const string url = "https://dashscope-result-bj.oss-cn-beijing.aliyuncs.com/xxx.png?Expires=1&Signature=abc";
+        var (client, handler) = Sut.GetTestClient();
+        var image = new ByteArrayContent(new byte[] { 0x89, 0x50, 0x4E, 0x47 });
+        image.Headers.ContentType = contentType is null ? null : MediaTypeHeaderValue.Parse(contentType);
+        handler.Configure()
+            .MockSend(Arg.Any<HttpRequestMessage>(), Arg.Any<CancellationToken>())
+            .Returns(new HttpResponseMessage(HttpStatusCode.OK) { Content = image });
+
+        // Act
+        await using var stream = await client.DownloadFromUrlAsync(url);
+        using var buffer = new MemoryStream();
+        await stream.CopyToAsync(buffer);
+
+        // Assert
+        Assert.Equal(new byte[] { 0x89, 0x50, 0x4E, 0x47 }, buffer.ToArray());
+        // the media type of the Content-Type header without its parameters, null when the response named none
+        Assert.Equal(mediaType, stream.MediaType);
+    }
+
+    [Theory]
+    [InlineData(
+        "http://dashscope-result-sh.oss-cn-shanghai.aliyuncs.com/1d/4/image.png",
+        "https://dashscope-result-sh.oss-cn-shanghai.aliyuncs.com/1d/4/image.png")]
+    [InlineData(
+        "http://dashscope-file-mgr.oss-cn-beijing.aliyuncs.com:80/a/b.jsonl?Signature=x",
+        "https://dashscope-file-mgr.oss-cn-beijing.aliyuncs.com/a/b.jsonl?Signature=x")]
+    [InlineData(
+        "https://p4-fdl.klingai.com/ksc2/image.png?cacheKey=x",
+        "https://p4-fdl.klingai.com/ksc2/image.png?cacheKey=x")]
+    public async Task DownloadFromUrl_HttpLink_IsRequestedOverHttpsAsync(string url, string requested)
+    {
+        // Arrange
+        var (client, handler) = Sut.GetTestClient();
+        handler.Configure()
+            .MockSend(Arg.Any<HttpRequestMessage>(), Arg.Any<CancellationToken>())
+            .Returns(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("content") });
+
+        // Act
+        await using var stream = await client.DownloadFromUrlAsync(url);
+        using var reader = new StreamReader(stream);
+        var content = await reader.ReadToEndAsync();
+
+        // Assert
+        Assert.Equal("content", content);
+        // the service writes some links with http, they answer over https: port 80 becomes 443, any other port stays
+        _ = handler.Received(1).MockSend(
+            Arg.Is<HttpRequestMessage>(r => r.RequestUri == new Uri(requested)),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task DownloadFromUrl_Refused_ThrowsAsync()
+    {
+        // Arrange
+        const string url = "https://dashscope-result-bj.oss-cn-beijing.aliyuncs.com/xxx.png?Expires=1&Signature=abc";
+        var (client, handler) = Sut.GetTestClient();
+        handler.Configure()
+            .MockSend(Arg.Any<HttpRequestMessage>(), Arg.Any<CancellationToken>())
+            .Returns(new HttpResponseMessage(HttpStatusCode.Forbidden)
+            {
+                Content = new StringContent(
+                    "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Error>\n  <Code>AccessDenied</Code>\n"
+                    + "  <Message>Request has expired</Message>\n</Error>")
+            });
+
+        // Act
+        var act = () => client.DownloadFromUrlAsync(url);
+
+        // Assert
+        var exception = await Assert.ThrowsAsync<DashScopeException>(act);
+        Assert.Equal(403, exception.Status);
+        // the signature is left out of the reported url
+        Assert.Equal("https://dashscope-result-bj.oss-cn-beijing.aliyuncs.com/xxx.png", exception.ApiUrl);
+        Assert.Contains("Request has expired", exception.Message);
+    }
+
+    [Fact]
+    public async Task DownloadFromUrl_NoResponse_ThrowsAsync()
+    {
+        // Arrange
+        var (client, handler) = Sut.GetTestClient();
+        handler.Configure()
+            .MockSend(Arg.Any<HttpRequestMessage>(), Arg.Any<CancellationToken>())
+            .Returns(_ => throw new HttpRequestException("No such host is known."));
+
+        // Act
+        var act = () => client.DownloadFromUrlAsync("https://dashscope-result-bj.oss-cn-beijing.aliyuncs.com/xxx.png");
+
+        // Assert
+        var exception = await Assert.ThrowsAsync<DashScopeException>(act);
+        Assert.Equal(0, exception.Status);
+        Assert.Contains("No such host is known.", exception.Message);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("  ")]
+    public async Task DownloadFromUrl_EmptyUrl_ThrowsAsync(string? url)
+    {
+        // Arrange
+        var (client, handler) = Sut.GetTestClient();
+
+        // Act
+        var act = () => client.DownloadFromUrlAsync(url!);
+
+        // Assert
+        await Assert.ThrowsAnyAsync<ArgumentException>(act);
+        _ = handler.DidNotReceive().MockSend(Arg.Any<HttpRequestMessage>(), Arg.Any<CancellationToken>());
+    }
+
+    [Theory]
+    [InlineData("/api/v1/files")]
+    [InlineData("example.com/a.png")]
+    [InlineData("ftp://example.com/a.png")]
+    [InlineData("--nologo")]
+    public async Task DownloadFromUrl_UrlThatIsNoHttpLink_ThrowsAsync(string url)
+    {
+        // Arrange
+        var (client, handler) = Sut.GetTestClient();
+
+        // Act
+        var act = () => client.DownloadFromUrlAsync(url);
+
+        // Assert
+        // an UriBuilder would take the last one for a host name
+        await Assert.ThrowsAsync<UriFormatException>(act);
+        _ = handler.DidNotReceive().MockSend(Arg.Any<HttpRequestMessage>(), Arg.Any<CancellationToken>());
     }
 }
