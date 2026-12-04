@@ -107,13 +107,14 @@ var chatClient = dashScopeClient.AsChatClient(
 
 #### 遥测
 
-chat client、embedding generator、语音合成客户端、语音识别客户端和图像生成器通过 `ChatClientMetadata` / `EmbeddingGeneratorMetadata` / `TextToSpeechClientMetadata` / `SpeechToTextClientMetadata` / `ImageGeneratorMetadata` 向 M.E.AI 的遥测、日志管道描述自身：provider 名 `dashscope`、客户端的端点地址、默认模型（embedding 还有默认维度），`GetService<ChatClientMetadata>()` / `GetService<EmbeddingGeneratorMetadata>()` / `GetService<TextToSpeechClientMetadata>()` / `GetService<SpeechToTextClientMetadata>()` / `GetService<ImageGeneratorMetadata>()` 也可以直接取到。用 `UseOpenTelemetry()` 搭建的管道会把它们上报为 `gen_ai.provider.name`、`gen_ai.request.model`、`server.address`、`server.port`（embedding 另有 `gen_ai.embeddings.dimension.count`）：
+chat client、embedding generator、语音合成客户端、语音识别客户端、实时对话客户端和图像生成器通过 `ChatClientMetadata` / `EmbeddingGeneratorMetadata` / `TextToSpeechClientMetadata` / `SpeechToTextClientMetadata` / `ChatClientMetadata` / `ImageGeneratorMetadata` 向 M.E.AI 的遥测、日志管道描述自身（实时对话客户端没有专属的元数据类型，它的会话同样可以通过 `GetService<ChatClientMetadata>()` 取到）：provider 名 `dashscope`、客户端的端点地址、默认模型（embedding 还有默认维度），`GetService<ChatClientMetadata>()` / `GetService<EmbeddingGeneratorMetadata>()` / `GetService<TextToSpeechClientMetadata>()` / `GetService<SpeechToTextClientMetadata>()` / `GetService<ImageGeneratorMetadata>()` 也可以直接取到。用 `UseOpenTelemetry()` 搭建的管道会把它们上报为 `gen_ai.provider.name`、`gen_ai.request.model`、`server.address`、`server.port`（embedding 另有 `gen_ai.embeddings.dimension.count`）：
 
 ```csharp
 var chatClient = client.AsChatClient("qwen-plus").AsBuilder().UseOpenTelemetry().Build();
 var generator = client.AsEmbeddingGenerator("text-embedding-v4", 1024).AsBuilder().UseOpenTelemetry().Build();
 var ttsClient = client.AsTextToSpeechClient("cosyvoice-v2").AsBuilder().UseOpenTelemetry().Build();
 var sttClient = client.AsSpeechToTextClient("paraformer-realtime-v2").AsBuilder().UseOpenTelemetry().Build();
+var realtimeClient = client.AsRealtimeClient("qwen3.8-omni-flash-realtime").AsBuilder().UseOpenTelemetry().Build();
 var imageGenerator = client.AsImageGenerator("qwen-image-3.0").AsBuilder().UseOpenTelemetry().Build();
 ```
 
@@ -266,6 +267,53 @@ Console.WriteLine(response.Text);
 - 服务端的中间结果（文本还可能被修正）是 `TextUpdating` 类型的 update，带到目前为止的文本；句子的最终结果是 `TextUpdated` 类型的 update，带文本和起止时间；每个 update 的 `RawRepresentation` 是服务端的那条消息。最后是一个 `SessionClose` update，携带用量：paraformer 和 fun-asr 模型的音频时长（秒）在 `AdditionalCounts["Duration"]` 里，qwen-audio-3.1 模型另外还有 Token 用量。服务端让任务失败时（格式不支持等）抛出 `DashScopeException`，连接在任务结束前中断时也是如此。
 - `GetTextAsync` 不包含中间结果，每个识别出的句子一个 `TextContent`，第一句的开始和最后一句的结束作为 `StartTime` / `EndTime`，整个任务收到的消息作为 `RawRepresentation`。
 - 录音文件识别接口（`qwen3-asr-flash`、文件转写系列模型）接收的是文件 URL 而不是流，语音识别客户端不支持，请使用 `GetMultimodalGenerationAsync` / `CreateSpeechTranscriptionTaskAsync`。
+
+#### 实时对话客户端
+
+`AsRealtimeClient()` 基于全模态实时交互 WebSocket 接口（`CreateOmniRealtimeSocketSessionAsync`）返回一个 `IRealtimeClient`，后者适用于 qwen3.8-omni-flash-realtime、qwen3.5-omni-plus-realtime 和 qwen3.5-omni-flash-realtime 模型：一个会话能理解语音、图像和文本，用语音和文本回答，并支持函数调用、远程 MCP 工具和联网搜索（协议见[实时多模态对话](#实时多模态对话qwen-omni-realtime)）。`Microsoft.Extensions.AI` 的实时对话客户端同样是实验性的，使用前需要消除 `MEAI001` 诊断：
+
+```csharp
+// UseFunctionInvocation 负责执行模型请求的函数并回写结果
+var realtimeClient = dashScopeClient.AsRealtimeClient("qwen3.8-omni-flash-realtime").AsBuilder().UseFunctionInvocation().Build();
+await using var session = await realtimeClient.CreateSessionAsync(
+    new RealtimeSessionOptions
+    {
+        Instructions = "你是个人助理小云，请你准确且友好地解答用户的问题。",
+        Voice = "Tina",
+        Tools = [AIFunctionFactory.Create(GetCurrentTime, "get_current_time")],
+
+        // 按下即说：由客户端提交音频并请求响应
+        VoiceActivityDetection = new VoiceActivityDetectionOptions { Enabled = false }
+    });
+
+// 消息走自己的一条流：音频往外发的同时，在一个地方读取它们
+var answering = Task.Run(async () =>
+{
+    await foreach (var message in session.GetStreamingResponseAsync())
+    {
+        switch (message)
+        {
+            case OutputTextAudioRealtimeServerMessage audio when audio.Type == RealtimeServerMessageType.OutputAudioDelta:
+                await speaker.WriteAsync(Convert.FromBase64String(audio.Audio!)); // 24kHz 16bit 单声道 pcm
+                break;
+            case ResponseCreatedRealtimeServerMessage done when done.Type == RealtimeServerMessageType.ResponseDone:
+                Console.WriteLine($"{done.Status}, {done.Usage?.TotalTokenCount} tokens");
+                break;
+        }
+    }
+});
+await session.SendAsync(new InputAudioBufferAppendRealtimeClientMessage(new DataContent(chunk, "audio/pcm"))); // 16kHz 16bit 单声道
+await session.SendAsync(new InputAudioBufferCommitRealtimeClientMessage());
+await session.SendAsync(new CreateResponseRealtimeClientMessage());
+```
+
+- 每个会话独占一条 WebSocket 连接：连接建立并等到 `session.created` 事件后才会返回会话，会话在释放时结束。`RealtimeSessionOptions.Model` 会覆盖传给 `AsRealtimeClient()` 的模型，只对要创建的会话生效；会话的模型之后无法更改。
+- `CreateSessionAsync(options)` 和 `SessionUpdateRealtimeClientMessage` 发送 `session.update` 事件并等待确认：之后 `Options` 是服务端实际生效的配置；配置被服务端拒绝时抛出 `DashScopeException`，会话随之结束。`InputAudioFormat` / `OutputAudioFormat`（`audio/pcm`、`audio/wav` 这样的媒体类型加采样率）对应音频配置的格式，`TranscriptionOptions` 开启输入音频转写（模型固定为 `qwen3-asr-flash-realtime`），`MaxOutputTokens` 是单个响应的最大 Token 数。`VoiceActivityDetection.Enabled` 保持 `true` 即 VAD 模式，服务端自己检测语音结束并作答；设为 `false` 切换到手动模式（按下即说），由客户端用 `InputAudioBufferCommitRealtimeClientMessage` 提交音频、用 `CreateResponseRealtimeClientMessage` 请求响应。
+- `Tools` 接受由客户端执行的 `AIFunction`（`UseFunctionInvocation()` 管道负责调用并回写结果），以及由服务端执行的远程 MCP 服务器 `HostedMcpServerTool`（对 `ConversationItemAdded` 消息里的 `ToolApprovalRequestContent`，发送携带它的 `CreateResponse()` 的 `CreateConversationItemRealtimeClientMessage` 作为答复；仅 qwen3.8-omni-flash-realtime）。接口没有工具选择：`ToolMode` 只能是 `ChatToolMode.Auto`，其他值会抛出 `NotSupportedException`；转写类型的会话同样如此——转写请使用语音识别客户端。
+- 选项没有暴露的参数（VAD 的类型和阈值、联网搜索、视频输入、采样参数等）放在 `RawRepresentationFactory` 返回的 `OmniRealtimeSession` 里：选项中设置了的部分会覆盖它的对应成员，传入的实例本身不会被修改。
+- `CreateResponseRealtimeClientMessage` 会先创建它的 `Items` 再触发响应；它的单次响应覆盖项（指令、音色等）没有对应的参数，会被忽略。`CreateConversationItemRealtimeClientMessage` 接受文本消息、函数调用结果和 MCP 审批答复，其他内容会抛出 `NotSupportedException`：音频通过输入音频缓冲区发送，视频帧通过会话用 `GetService<OmniRealtimeSocketSession>()` 交出的 `OmniRealtimeSocketSession` 的 `AppendImageAsync` 发送，抽象层没有对应消息的客户端事件（`response.cancel` 等）通过 `RealtimeClientMessage` 的 `RawRepresentation`（事件的 JSON）发送。
+- 服务端消息方面：识别出的语音是 `InputAudioTranscriptionDelta` / `InputAudioTranscriptionCompleted`，回答是带文本的 `OutputAudioTranscriptionDelta` / `OutputTextDelta` 和带 base64 音频（`Audio`）的 `OutputAudioDelta`，一轮对话以 `ResponseDone` 结束，携带输出项和用量（视频 Token 和联网搜索次数在 `AdditionalCounts` 里），`error` 事件对应 `Error`。模型请求的函数调用是 `ResponseOutputItemDone` 消息里的 `FunctionCallContent`，MCP 调用以 `McpCallInProgress` / `McpCallCompleted` / `McpCallFailed` 上报。其他事件（语音开始 / 结束、参数增量等）是 `RawContentOnly`，每条消息都把它的 `OmniRealtimeServerEvent` 带在 `RawRepresentation` 里。
+- `SendAsync` 可以被多个线程同时调用；`GetStreamingResponseAsync` 同一时刻只能在一个地方枚举。
 
 #### 图像生成器
 
@@ -4814,7 +4862,9 @@ MCP 工具改用 `new OmniRealtimeTool(Type: "mcp", ServerLabel: "deepwiki", Ser
 
 此外，会话还支持配置输出模态（`Modalities = ["text"]` 只回答文本，通过 `response.text.delta` 事件返回；默认的 `["text", "audio"]` 两者都回答）、带采样率的音频格式（`Audio.Input.Format` / `Audio.Output.Format`：pcm 或 wav，8000 到 48000 Hz；qwen3.8-omni-flash-realtime 还支持通过 `Channels` 和 `ChannelLayout` 配置多声道输入）、音频配置里的音色（`Audio.Output.Voice`，qwen3.8-omni-flash-realtime 优先使用它而不是 `Voice`）、输入转写（`InputAudioTranscription = null` 关闭 `conversation.item.input_audio_transcription.*` 事件）、联网搜索（`EnableSearch` 配合 `SearchOptions.EnableSource`，用量记在 `Usage.Plugins.Search`）、视频帧聚合（`Video.Input.RepresentationCompact = "normal"`，图像 token 数缩减为四分之一）以及采样参数（`Temperature`、`TopP`、`TopK`、`MaxTokens`、`RepetitionPenalty`、`PresencePenalty`、`Seed`）。图片按 `Usage.InputTokensDetails.VideoTokens` 计费。
 
-`CancelResponseAsync` 打断进行中的响应并返回已取消的响应；没有响应在进行时服务端不会有任何回应，所以可能遇到这种情况时请传入取消 token。`error` 事件会让正在等待的方法抛出 `DashScopeException`：被拒绝的 `session.update`（例如不支持的模态组合）会结束会话——服务端在错误事件之后立即关闭连接——而其他错误（例如提交空缓冲区）之后会话仍可使用。会话在 Dispose 时结束，没有 session.finish。方法等待的事件到达之前连接就结束（服务端关闭或网络断开）时，该方法会抛出 `DashScopeException` 而不是一直等下去；TTS realtime、语音对话和同传会话也是如此。
+`CancelResponseAsync` 打断进行中的响应并返回已取消的响应；没有响应在进行时服务端不会有任何回应，所以可能遇到这种情况时请传入取消 token。`error` 事件会让正在等待的方法抛出 `DashScopeException`：被拒绝的 `session.update`（例如不支持的模态组合）会结束会话——服务端在错误事件之后立即关闭连接——而其他错误（例如提交空缓冲区）之后会话仍可使用。会话在 Dispose 时结束，没有 session.finish。方法等待的事件到达之前连接就结束（服务端关闭或网络断开）时，该方法会抛出 `DashScopeException` 而不是一直等下去；TTS realtime、语音对话和同传会话也是如此。客户端事件也可以用 `SendEventAsync` 发送而不等待服务端的回应——传事件的 JSON，或成员名与接口一致的匿名对象——回应和别的事件一样从 `GetEventsAsync` 到达。
+
+使用 `Microsoft.Extensions.AI` 时，同一套接口以 `IRealtimeClient` 的形式提供（`AsRealtimeClient()`，见[实时对话客户端](#实时对话客户端)），它把抽象层的消息映射到会话的事件上。
 
 ## 实时音视频翻译（Qwen-Livetranslate-Realtime）
 qwen3.5 / qwen3.8-livetranslate-flash-realtime 模型将实时语音（和视频帧）翻译成目标语言。用 `CreateLiveTranslateSocketSessionAsync` 创建会话，配置翻译并流入源音频：

@@ -109,13 +109,14 @@ var chatClient = dashScopeClient.AsChatClient(
 
 #### Telemetry
 
-The chat client, the embedding generator, the text-to-speech client, the speech-to-text client and the image generator describe themselves to the M.E.AI telemetry and logging pipelines with a `ChatClientMetadata` / `EmbeddingGeneratorMetadata` / `TextToSpeechClientMetadata` / `SpeechToTextClientMetadata` / `ImageGeneratorMetadata`: the provider name `dashscope`, the endpoint of the client, the default model and, for embeddings, the default dimensions. They are also returned by `GetService<ChatClientMetadata>()` / `GetService<EmbeddingGeneratorMetadata>()` / `GetService<TextToSpeechClientMetadata>()` / `GetService<SpeechToTextClientMetadata>()` / `GetService<ImageGeneratorMetadata>()`. A pipeline built with `UseOpenTelemetry()` reports them as `gen_ai.provider.name`, `gen_ai.request.model`, `server.address` and `server.port` (plus `gen_ai.embeddings.dimension.count` for embeddings):
+The chat client, the embedding generator, the text-to-speech client, the speech-to-text client, the realtime client and the image generator describe themselves to the M.E.AI telemetry and logging pipelines with a `ChatClientMetadata` / `EmbeddingGeneratorMetadata` / `TextToSpeechClientMetadata` / `SpeechToTextClientMetadata` / `ChatClientMetadata` / `ImageGeneratorMetadata` (the realtime client has no metadata type of its own, its sessions answer `GetService<ChatClientMetadata>()` as well): the provider name `dashscope`, the endpoint of the client, the default model and, for embeddings, the default dimensions. They are also returned by `GetService<ChatClientMetadata>()` / `GetService<EmbeddingGeneratorMetadata>()` / `GetService<TextToSpeechClientMetadata>()` / `GetService<SpeechToTextClientMetadata>()` / `GetService<ImageGeneratorMetadata>()`. A pipeline built with `UseOpenTelemetry()` reports them as `gen_ai.provider.name`, `gen_ai.request.model`, `server.address` and `server.port` (plus `gen_ai.embeddings.dimension.count` for embeddings):
 
 ```csharp
 var chatClient = client.AsChatClient("qwen-plus").AsBuilder().UseOpenTelemetry().Build();
 var generator = client.AsEmbeddingGenerator("text-embedding-v4", 1024).AsBuilder().UseOpenTelemetry().Build();
 var ttsClient = client.AsTextToSpeechClient("cosyvoice-v2").AsBuilder().UseOpenTelemetry().Build();
 var sttClient = client.AsSpeechToTextClient("paraformer-realtime-v2").AsBuilder().UseOpenTelemetry().Build();
+var realtimeClient = client.AsRealtimeClient("qwen3.8-omni-flash-realtime").AsBuilder().UseOpenTelemetry().Build();
 var imageGenerator = client.AsImageGenerator("qwen-image-3.0").AsBuilder().UseOpenTelemetry().Build();
 ```
 
@@ -259,6 +260,53 @@ Console.WriteLine(response.Text);
 - An intermediate result of the service (its text may still be revised) is an update of the kind `TextUpdating` with the text so far, the final result of a sentence one of the kind `TextUpdated` with the text and its start and end time, the message of the service being the `RawRepresentation` of each. They are followed by a `SessionClose` update that carries the usage: the audio duration in seconds in `AdditionalCounts["Duration"]` for the paraformer and fun-asr models, plus the token counts the qwen-audio-3.1 models report. A task the service fails (an unsupported format ...) throws a `DashScopeException`, so does a connection that breaks before the task finished.
 - `GetTextAsync` leaves the intermediate results out and answers one `TextContent` per recognized sentence, the start of the first and the end of the last one as `StartTime` / `EndTime`, and the messages of the task as its `RawRepresentation`.
 - The recorded speech recognition APIs (`qwen3-asr-flash`, the file transcription models) take a file url instead of a stream and are not served by the speech-to-text client, use `GetMultimodalGenerationAsync` / `CreateSpeechTranscriptionTaskAsync` for them.
+
+#### Realtime client
+
+`AsRealtimeClient()` returns an `IRealtimeClient` over the omni realtime websocket API (`CreateOmniRealtimeSocketSessionAsync`), which serves the qwen3.8-omni-flash-realtime, qwen3.5-omni-plus-realtime and qwen3.5-omni-flash-realtime models: a session understands speech, images and text and answers in speech and text, with function calling, remote MCP tools and web search on top (see [Real-Time Multimodal Conversation](#real-time-multimodal-conversation-qwen-omni-realtime) for the protocol). The realtime client of `Microsoft.Extensions.AI` is experimental as well, suppress the `MEAI001` diagnostic to use it:
+
+```csharp
+// UseFunctionInvocation runs the functions the model asks for and writes their results back
+var realtimeClient = dashScopeClient.AsRealtimeClient("qwen3.8-omni-flash-realtime").AsBuilder().UseFunctionInvocation().Build();
+await using var session = await realtimeClient.CreateSessionAsync(
+    new RealtimeSessionOptions
+    {
+        Instructions = "你是个人助理小云，请你准确且友好地解答用户的问题。",
+        Voice = "Tina",
+        Tools = [AIFunctionFactory.Create(GetCurrentTime, "get_current_time")],
+
+        // push-to-talk: the client commits the audio and requests the response
+        VoiceActivityDetection = new VoiceActivityDetectionOptions { Enabled = false }
+    });
+
+// the messages arrive on their own stream: read them from one place while the audio goes out
+var answering = Task.Run(async () =>
+{
+    await foreach (var message in session.GetStreamingResponseAsync())
+    {
+        switch (message)
+        {
+            case OutputTextAudioRealtimeServerMessage audio when audio.Type == RealtimeServerMessageType.OutputAudioDelta:
+                await speaker.WriteAsync(Convert.FromBase64String(audio.Audio!)); // 24kHz 16bit mono pcm
+                break;
+            case ResponseCreatedRealtimeServerMessage done when done.Type == RealtimeServerMessageType.ResponseDone:
+                Console.WriteLine($"{done.Status}, {done.Usage?.TotalTokenCount} tokens");
+                break;
+        }
+    }
+});
+await session.SendAsync(new InputAudioBufferAppendRealtimeClientMessage(new DataContent(chunk, "audio/pcm"))); // 16kHz 16bit mono
+await session.SendAsync(new InputAudioBufferCommitRealtimeClientMessage());
+await session.SendAsync(new CreateResponseRealtimeClientMessage());
+```
+
+- Every session runs over a websocket connection of its own: the connection is established and the `session.created` event awaited before the session is returned, the session ends when it is disposed. `RealtimeSessionOptions.Model` overrides the model passed to `AsRealtimeClient()` for the session to create; the model of a session cannot change afterwards.
+- `CreateSessionAsync(options)` and a `SessionUpdateRealtimeClientMessage` send a `session.update` event and wait for the confirmation: `Options` is the configuration the server applied afterwards, a configuration the server rejects throws a `DashScopeException` and ends the session. `InputAudioFormat` / `OutputAudioFormat` (a media type such as `audio/pcm` or `audio/wav`, plus the sample rate) become the format of the audio configuration, `TranscriptionOptions` turns the input audio transcription on (the model is fixed to `qwen3-asr-flash-realtime`), `MaxOutputTokens` the maximal token count of a response. `VoiceActivityDetection.Enabled` left at `true` is the VAD mode, the server detects the end of the speech and answers on its own; `false` switches to the manual mode (push-to-talk), where the audio is committed with an `InputAudioBufferCommitRealtimeClientMessage` and the response requested with a `CreateResponseRealtimeClientMessage`.
+- `Tools` takes `AIFunction`s, which the client executes - the `UseFunctionInvocation()` pipeline invokes them and writes the results back - and `HostedMcpServerTool`s, remote MCP servers the server executes (answer the `ToolApprovalRequestContent` of a `ConversationItemAdded` message with a `CreateConversationItemRealtimeClientMessage` carrying its `CreateResponse()`, qwen3.8-omni-flash-realtime). The API has no tool choice: `ToolMode` is limited to `ChatToolMode.Auto`, anything else throws a `NotSupportedException`, so does the transcription session kind - use the speech-to-text client for transcription.
+- The settings the options don't expose (the type of the turn detection and its thresholds, the web search, the video input, the sampling parameters ...) go into an `OmniRealtimeSession` returned by `RawRepresentationFactory`. The options that are set replace the members of it, and the instance is never edited in place.
+- A `CreateResponseRealtimeClientMessage` creates its `Items` before it triggers the response; its per-response overrides (instructions, voice, ...) have no counterpart and are ignored. A `CreateConversationItemRealtimeClientMessage` takes text messages, function call results and MCP approval responses, other content throws a `NotSupportedException`: audio goes in through the input audio buffer, video frames with `AppendImageAsync` of the `OmniRealtimeSocketSession` the session hands out by `GetService<OmniRealtimeSocketSession>()`, the client events the abstraction has no message for (`response.cancel` ...) through the `RawRepresentation` of a `RealtimeClientMessage`, as the JSON of the event.
+- Of the server messages: the recognized speech is `InputAudioTranscriptionDelta` / `InputAudioTranscriptionCompleted`, the reply is `OutputAudioTranscriptionDelta` / `OutputTextDelta` with the text and `OutputAudioDelta` with base64 audio in `Audio`, a turn ends with `ResponseDone` carrying the output items and the usage (the video tokens and the web searches in `AdditionalCounts`), an `error` event is `Error`. The function call the model asks for is the `FunctionCallContent` of a `ResponseOutputItemDone` message, an MCP call is reported as `McpCallInProgress` / `McpCallCompleted` / `McpCallFailed`. Every other event (speech started / stopped, argument deltas ...) is `RawContentOnly`, and every message carries its `OmniRealtimeServerEvent` as the `RawRepresentation`.
+- `SendAsync` takes messages from several threads at once; `GetStreamingResponseAsync` is enumerated from one place at a time.
 
 #### Image generator
 
@@ -2972,7 +3020,9 @@ For an MCP tool use `new OmniRealtimeTool(Type: "mcp", ServerLabel: "deepwiki", 
 
 Beyond that the session takes the output modalities (`Modalities = ["text"]` answers in text only, delivered as `response.text.delta` events; the default `["text", "audio"]` answers in both), the audio formats with their sample rates (`Audio.Input.Format` / `Audio.Output.Format`: pcm or wav, 8000 to 48000 Hz; qwen3.8-omni-flash-realtime also takes multichannel input via `Channels` and `ChannelLayout`), the voice of the audio configuration (`Audio.Output.Voice`, preferred over `Voice` by qwen3.8-omni-flash-realtime), the input transcription (`InputAudioTranscription = null` turns the `conversation.item.input_audio_transcription.*` events off), the web search (`EnableSearch` with `SearchOptions.EnableSource`, billed as `Usage.Plugins.Search`), the video frame aggregation (`Video.Input.RepresentationCompact = "normal"`, a quarter of the image tokens) and the sampling parameters (`Temperature`, `TopP`, `TopK`, `MaxTokens`, `RepetitionPenalty`, `PresencePenalty`, `Seed`). Images are billed as `Usage.InputTokensDetails.VideoTokens`.
 
-`CancelResponseAsync` interrupts the response in progress and returns the cancelled response; when no response is in progress the server answers nothing at all, so pass a cancellation token if that can happen. An `error` event makes the waiting method throw a `DashScopeException`: a rejected `session.update` (e.g. an unsupported combination of modalities) ends the session - the server closes the connection right after it - while the other errors (e.g. committing an empty buffer) leave it usable. The session ends when it is disposed, there is no session.finish. A connection that ends before the event a method waits for has arrived - the server closes it, or the network drops it - makes the method throw a `DashScopeException` instead of waiting forever; the same holds for the TTS realtime, audio chat and live translate sessions.
+`CancelResponseAsync` interrupts the response in progress and returns the cancelled response; when no response is in progress the server answers nothing at all, so pass a cancellation token if that can happen. An `error` event makes the waiting method throw a `DashScopeException`: a rejected `session.update` (e.g. an unsupported combination of modalities) ends the session - the server closes the connection right after it - while the other errors (e.g. committing an empty buffer) leave it usable. The session ends when it is disposed, there is no session.finish. A connection that ends before the event a method waits for has arrived - the server closes it, or the network drops it - makes the method throw a `DashScopeException` instead of waiting forever; the same holds for the TTS realtime, audio chat and live translate sessions. A client event may go out without waiting for the answer of the server with `SendEventAsync` - the JSON of the event, or an object with the member names of the API - the answer arrives on `GetEventsAsync` like every event.
+
+With `Microsoft.Extensions.AI` the same API is available as an `IRealtimeClient` (`AsRealtimeClient()`, see [Realtime client](#realtime-client)), which maps the messages of the abstraction onto the events of the session.
 
 ## Real-Time Live Translation (Qwen-Livetranslate-Realtime)
 The qwen3.5 / qwen3.8-livetranslate-flash-realtime models translate live speech (and video frames) into a target language. Create a session with `CreateLiveTranslateSocketSessionAsync`, configure the translation and stream the source audio:

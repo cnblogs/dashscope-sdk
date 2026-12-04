@@ -318,9 +318,22 @@ public sealed class OmniRealtimeSocketSession : IDisposable
     /// </summary>
     public IAsyncEnumerable<ReadOnlyMemory<byte>> GetAudioChunksAsync() => _audioOutput.Reader.ReadAllAsync();
 
-    private async Task SendEventAsync(object clientEvent, CancellationToken cancellationToken)
+    /// <summary>
+    /// Send a client event and do not wait for the answer of the server, unlike the methods
+    /// above: the confirmation, the response events or an error arrive on
+    /// <see cref="GetEventsAsync"/> like every event. An event that is a string is sent as it is,
+    /// it has to be the JSON of the event; anything else is serialized with the member names of
+    /// the API, so an anonymous object such as
+    /// <c>new { event_id = Guid.NewGuid().ToString(), type = "response.create" }</c> works. The
+    /// event_id is taken over, not generated. The session does not serialize concurrent sends,
+    /// the underlying websocket takes one send at a time.
+    /// </summary>
+    /// <param name="clientEvent">The client event: its JSON, or an object to serialize.</param>
+    /// <param name="cancellationToken">The cancellation token to use.</param>
+    public async Task SendEventAsync(object clientEvent, CancellationToken cancellationToken = default)
     {
-        var json = JsonSerializer.Serialize(clientEvent, DashScopeDefaults.SerializationOptions);
+        var json = clientEvent as string
+                   ?? JsonSerializer.Serialize(clientEvent, DashScopeDefaults.SerializationOptions);
         await _socket.SendAsync(
             new ArraySegment<byte>(Encoding.UTF8.GetBytes(json)),
             WebSocketMessageType.Text,
