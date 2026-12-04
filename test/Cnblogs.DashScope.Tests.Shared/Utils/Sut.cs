@@ -75,6 +75,22 @@ public static class Sut
         GetSpeechRecognitionSessionAsync(string modelId)
         => GetSessionAsync(socket => new SpeechRecognitionSocketSession(socket, modelId));
 
+    // A realtime session runs over a connection of its own that is never pooled: hand it the
+    // fake socket directly, with the session.created event the client waits for already in.
+    internal static async Task<(OmniRealtimeSocketSession Session, FakeClientWebSocket Server)>
+        GetOmniRealtimeSessionAsync(SocketMessageSnapshot<OmniRealtimeServerEvent> sessionCreated)
+    {
+        var server = new FakeClientWebSocket();
+        var session = new OmniRealtimeSocketSession(server);
+
+        // the event arrives once the receive loop waits for it: the client does not give it up
+        // after a while then, the way it does with an event nobody is reading
+        var starting = session.StartAsync();
+        await server.WriteServerMessageAsync(sessionCreated.GetMessageJson());
+        await starting;
+        return (session, server);
+    }
+
     private static async Task<(TSession Session, FakeClientWebSocket Server)> GetSessionAsync<TSession>(
         Func<DashScopeClientWebSocketWrapper, TSession> factory)
         where TSession : IDisposable

@@ -61,6 +61,15 @@ public static class DashScopeClientExtensions
     public static ISpeechToTextClient AsSpeechToTextClient(this IDashScopeClient dashScopeClient, string modelId)
         => new DashScopeSpeechToTextClient(dashScopeClient, modelId);
 
+    /// <summary>Gets an <see cref="IRealtimeClient"/> for use with this <see cref="IDashScopeClient"/>.</summary>
+    /// <param name="dashScopeClient">The client.</param>
+    /// <param name="modelId">The model, <see cref="RealtimeSessionOptions.Model"/> overrides it when set.</param>
+    /// <returns>An <see cref="IRealtimeClient"/> that converses in real time via the omni realtime websocket API of the
+    /// <see cref="IDashScopeClient"/>, see <see cref="DashScopeRealtimeClient"/>.</returns>
+    [Experimental("MEAI001")]
+    public static IRealtimeClient AsRealtimeClient(this IDashScopeClient dashScopeClient, string modelId)
+        => new DashScopeRealtimeClient(dashScopeClient, modelId);
+
     /// <summary>Gets an <see cref="IImageGenerator"/> for use with this <see cref="IDashScopeClient"/>.</summary>
     /// <param name="dashScopeClient">The client.</param>
     /// <param name="modelId">The model, <see cref="ImageGenerationOptions.ModelId"/> overrides it when set.</param>
