@@ -24,7 +24,7 @@
 ## 前提条件 <span id="bcad59b409rk8" />
 
 - 已[获取 API Key](/zh/model-studio/get-api-key)并[配置API Key到环境变量](/zh/model-studio/configure-api-key-through-environment-variables)。如果通过OpenAI SDK进行调用，还需要[安装SDK](/zh/model-studio/install-sdk)。
-- 已创建[阿里云百炼应用](/zh/model-studio/application-introduction)，并已获取应用ID：在[应用管理](https://bailian.console.aliyun.com/?tab=app#/app-center)页面的应用卡片上复制其ID。
+- 已创建[阿里云百炼应用](/zh/model-studio/flow-agent-introduction)，并已获取应用ID：在[应用管理](https://bailian.console.aliyun.com/?tab=app#/app-center)页面的应用卡片上复制其ID。
 
 ## 快速开始 <span id="7226dca8fe4ld" />
 
@@ -263,7 +263,7 @@
 
     <strong>工作流应用配置</strong>
 
-    <table className="table-wide" autofit="false" tablewidth="811" style={{ display: "table", tableLayout: "fixed", width: "100%" }}>
+    <table className="table-wide" autofit="false" tablewidth="811" style={{ display: "table", overflowWrap: "anywhere" }}>
       <colgroup>
         <col style={{ width: "49.691739%" }} />
 
@@ -272,7 +272,7 @@
 
       <tbody>
         <tr>
-          <td>
+          <td style={{ verticalAlign: "top" }}>
             <strong>自定义参数传递</strong>
 
             > 此处以查询城市美食作为示例。
@@ -284,7 +284,7 @@
             在<strong>模型配置</strong>中选择<strong>通义千问-Plus-Latest</strong>模型，在<strong>提示词</strong>中输入`请介绍 /city 这个城市的五个特色美食，仅返回名称，用逗号分隔。`，其中`/city`通过输入"/"插入，引用<strong>开始</strong>节点的自定义参数。
           </td>
 
-          <td>
+          <td style={{ verticalAlign: "top" }}>
             <strong>插件参数传递</strong>
 
             > 此处以寝室公约查询工具作为示例。
@@ -545,7 +545,7 @@
 
 #### 请求字段说明 <span id="d42aadc9d9w8i" />
 
-<table style={{ display: "table", tableLayout: "fixed", width: "100%" }}><colgroup><col style={{ width: "22.094926%" }} /><col style={{ width: "19.639935%" }} /><col style={{ width: "12.274959%" }} /><col style={{ width: "45.99018%" }} /></colgroup><thead><tr><th><p><strong>字段名</strong></p></th><th><p><strong>类型</strong></p></th><th><p><strong>必填</strong></p></th><th><p><strong>描述</strong></p></th></tr></thead><tbody><tr><td><p><code>input</code></p></td><td><p>string/array</p></td><td><p>是</p></td><td><p>请求的核心输入内容。可以是单个字符串，或是一个包含多轮对话历史的消息数组。</p></td></tr><tr><td><p><code>background</code></p></td><td><p>boolean</p></td><td><p>是</p></td><td><p>是否以异步方式执行任务。</p> <ul><li><p><code>false</code>（默认值）：启用同步模式。API将保持连接直到任务完成。</p></li> <li><p><code>true</code>：启用异步模式。API将立即返回一个任务ID，可通过查询接口来获取任务状态和结果。</p></li></ul></td></tr><tr><td><p>extra\_body</p></td><td><p><em>object</em></p></td><td><p>否</p></td><td><p>额外参数字段。</p></td></tr><tr><td><p>extra\_body.biz\_params</p></td><td><p><em>object</em></p></td><td><p>否</p></td><td><p>应用通过自定义变量、节点或插件传递参数时，使用该字段进行传递。</p></td></tr><tr><td><p>user\_defined\_params</p></td><td><p><em>object</em></p></td><td><p>否</p></td><td><p>表示自定义插件参数信息。</p> <p>一个应用内添加的插件不可重复，且上限 10 个。</p></td></tr><tr><td><p>user\_defined\_tokens</p></td><td><p><em>object</em></p></td><td><p>否</p></td><td><p>表示自定义插件的用户级鉴权信息。</p> <p>一个应用内添加的插件不可重复，且上限 10 个。</p></td></tr><tr><td><p>user\_defined\_tokens.user\_token</p></td><td><p><em>string</em></p></td><td><p>否</p></td><td><p>传递该插件需要的用户鉴权信息。</p></td></tr></tbody></table>
+<table style={{ display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere" }}><colgroup><col style={{ width: "22.094926%" }} /><col style={{ width: "19.639935%" }} /><col style={{ width: "12.274959%" }} /><col style={{ width: "45.99018%" }} /></colgroup><thead><tr><th style={{ verticalAlign: "top" }}><p><strong>字段名</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>类型</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>必填</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>描述</strong></p></th></tr></thead><tbody><tr><td style={{ verticalAlign: "top" }}><p><code>input</code></p></td><td style={{ verticalAlign: "top" }}><p>string/array</p></td><td style={{ verticalAlign: "top" }}><p>是</p></td><td style={{ verticalAlign: "top" }}><p>请求的核心输入内容。可以是单个字符串，或是一个包含多轮对话历史的消息数组。</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p><code>background</code></p></td><td style={{ verticalAlign: "top" }}><p>boolean</p></td><td style={{ verticalAlign: "top" }}><p>是</p></td><td style={{ verticalAlign: "top" }}><p>是否以异步方式执行任务。</p> <ul><li><p><code>false</code>（默认值）：启用同步模式。API将保持连接直到任务完成。</p></li> <li><p><code>true</code>：启用异步模式。API将立即返回一个任务ID，可通过查询接口来获取任务状态和结果。</p></li></ul></td></tr><tr><td style={{ verticalAlign: "top" }}><p>extra\_body</p></td><td style={{ verticalAlign: "top" }}><p><em>object</em></p></td><td style={{ verticalAlign: "top" }}><p>否</p></td><td style={{ verticalAlign: "top" }}><p>额外参数字段。</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p>extra\_body.biz\_params</p></td><td style={{ verticalAlign: "top" }}><p><em>object</em></p></td><td style={{ verticalAlign: "top" }}><p>否</p></td><td style={{ verticalAlign: "top" }}><p>应用通过自定义变量、节点或插件传递参数时，使用该字段进行传递。</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p>user\_defined\_params</p></td><td style={{ verticalAlign: "top" }}><p><em>object</em></p></td><td style={{ verticalAlign: "top" }}><p>否</p></td><td style={{ verticalAlign: "top" }}><p>表示自定义插件参数信息。</p> <p>一个应用内添加的插件不可重复，且上限 10 个。</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p>user\_defined\_tokens</p></td><td style={{ verticalAlign: "top" }}><p><em>object</em></p></td><td style={{ verticalAlign: "top" }}><p>否</p></td><td style={{ verticalAlign: "top" }}><p>表示自定义插件的用户级鉴权信息。</p> <p>一个应用内添加的插件不可重复，且上限 10 个。</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p>user\_defined\_tokens.user\_token</p></td><td style={{ verticalAlign: "top" }}><p><em>string</em></p></td><td style={{ verticalAlign: "top" }}><p>否</p></td><td style={{ verticalAlign: "top" }}><p>传递该插件需要的用户鉴权信息。</p></td></tr></tbody></table>
 
 #### 响应示例 <span id="d36eb6ccd9leh" />
 
@@ -586,7 +586,7 @@
 
 #### 响应字段说明 <span id="625318021422x" />
 
-<table style={{ display: "table", tableLayout: "fixed", width: "100%" }}><colgroup><col style={{ width: "25.951557%" }} /><col style={{ width: "17.647059%" }} /><col style={{ width: "56.401384%" }} /></colgroup><thead><tr><th><p><strong>字段名</strong></p></th><th><p><strong>类型</strong></p></th><th><p><strong>描述</strong></p></th></tr></thead><tbody><tr><td><p><code>id</code></p></td><td><p>string</p></td><td><p>异步任务的唯一标识符，用于后续查询、取消或删除操作。</p></td></tr><tr><td><p><code>status</code></p></td><td><p>string</p></td><td><p>任务的初始状态，通常为 <code>queued</code>。</p></td></tr><tr><td><p><code>created\_at</code></p></td><td><p>integer</p></td><td><p>任务创建时间的Unix时间戳（秒）。</p></td></tr><tr><td><p><code>object</code></p></td><td><p>string</p></td><td><p>对象类型，固定为<code>response</code>。</p></td></tr></tbody></table>
+<table style={{ display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere" }}><colgroup><col style={{ width: "25.951557%" }} /><col style={{ width: "17.647059%" }} /><col style={{ width: "56.401384%" }} /></colgroup><thead><tr><th style={{ verticalAlign: "top" }}><p><strong>字段名</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>类型</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>描述</strong></p></th></tr></thead><tbody><tr><td style={{ verticalAlign: "top" }}><p><code>id</code></p></td><td style={{ verticalAlign: "top" }}><p>string</p></td><td style={{ verticalAlign: "top" }}><p>异步任务的唯一标识符，用于后续查询、取消或删除操作。</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p><code>status</code></p></td><td style={{ verticalAlign: "top" }}><p>string</p></td><td style={{ verticalAlign: "top" }}><p>任务的初始状态，通常为 <code>queued</code>。</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p><code>created\_at</code></p></td><td style={{ verticalAlign: "top" }}><p>integer</p></td><td style={{ verticalAlign: "top" }}><p>任务创建时间的Unix时间戳（秒）。</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p><code>object</code></p></td><td style={{ verticalAlign: "top" }}><p>string</p></td><td style={{ verticalAlign: "top" }}><p>对象类型，固定为<code>response</code>。</p></td></tr></tbody></table>
 
 ### 查询任务 <span id="d32a504fb9m3c" />
 
@@ -708,7 +708,7 @@
 
 #### 响应字段说明 <span id="d5ac8508f3ml7" />
 
-<table style={{ display: "table", tableLayout: "fixed", width: "100%" }}><colgroup><col style={{ width: "22.807018%" }} /><col style={{ width: "22.647528%" }} /><col style={{ width: "54.545455%" }} /></colgroup><thead><tr><th><p><strong>字段名</strong></p></th><th><p><strong>类型</strong></p></th><th><p><strong>描述</strong></p></th></tr></thead><tbody><tr><td><p><code>id</code></p></td><td><p>string</p></td><td><p>异步任务的唯一标识符。</p></td></tr><tr><td><p><code>status</code></p></td><td><p>string</p></td><td><p>任务的当前状态，详见<a href="/zh/model-studio/asynchronous-call-api-reference#2627a01eaf9z0">任务生命周期</a>。</p></td></tr><tr><td><p><code>output</code></p></td><td><p>array</p></td><td><p>任务的输出结果。当 <code>status</code> 为 <code>completed</code> 时，此字段包含最终结果。</p></td></tr></tbody></table>
+<table style={{ display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere" }}><colgroup><col style={{ width: "22.807018%" }} /><col style={{ width: "22.647528%" }} /><col style={{ width: "54.545455%" }} /></colgroup><thead><tr><th style={{ verticalAlign: "top" }}><p><strong>字段名</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>类型</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>描述</strong></p></th></tr></thead><tbody><tr><td style={{ verticalAlign: "top" }}><p><code>id</code></p></td><td style={{ verticalAlign: "top" }}><p>string</p></td><td style={{ verticalAlign: "top" }}><p>异步任务的唯一标识符。</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p><code>status</code></p></td><td style={{ verticalAlign: "top" }}><p>string</p></td><td style={{ verticalAlign: "top" }}><p>任务的当前状态，详见<a href="/zh/model-studio/asynchronous-call-api-reference#2627a01eaf9z0">任务生命周期</a>。</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p><code>output</code></p></td><td style={{ verticalAlign: "top" }}><p>array</p></td><td style={{ verticalAlign: "top" }}><p>任务的输出结果。当 <code>status</code> 为 <code>completed</code> 时，此字段包含最终结果。</p></td></tr></tbody></table>
 
 ### 取消任务 <span id="6af325d2b07kn" />
 
@@ -796,7 +796,7 @@
 
 #### 响应字段说明 <span id="db6dc2e84bvik" />
 
-<table style={{ display: "table", tableLayout: "fixed", width: "100%" }}><colgroup><col style={{ width: "25.691057%" }} /><col style={{ width: "26.01626%" }} /><col style={{ width: "48.292683%" }} /></colgroup><thead><tr><th><p><strong>字段名</strong></p></th><th><p><strong>类型</strong></p></th><th><p><strong>描述</strong></p></th></tr></thead><tbody><tr><td><p><code>id</code></p></td><td><p>string</p></td><td><p>被操作任务的唯一标识符。</p></td></tr><tr><td><p><code>status</code></p></td><td><p>string</p></td><td><p><code>cancelled</code>：表示任务已成功取消。</p> <p><code>failed</code>：表示取消失败，因为任务已经处于终态（如<code>completed</code>或<code>failed</code>）。</p></td></tr><tr><td><p><code>object</code></p></td><td><p>string</p></td><td><p>对象类型，固定为<code>response</code>。</p></td></tr></tbody></table>
+<table style={{ display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere" }}><colgroup><col style={{ width: "25.691057%" }} /><col style={{ width: "26.01626%" }} /><col style={{ width: "48.292683%" }} /></colgroup><thead><tr><th style={{ verticalAlign: "top" }}><p><strong>字段名</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>类型</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>描述</strong></p></th></tr></thead><tbody><tr><td style={{ verticalAlign: "top" }}><p><code>id</code></p></td><td style={{ verticalAlign: "top" }}><p>string</p></td><td style={{ verticalAlign: "top" }}><p>被操作任务的唯一标识符。</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p><code>status</code></p></td><td style={{ verticalAlign: "top" }}><p>string</p></td><td style={{ verticalAlign: "top" }}><p><code>cancelled</code>：表示任务已成功取消。</p> <p><code>failed</code>：表示取消失败，因为任务已经处于终态（如<code>completed</code>或<code>failed</code>）。</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p><code>object</code></p></td><td style={{ verticalAlign: "top" }}><p>string</p></td><td style={{ verticalAlign: "top" }}><p>对象类型，固定为<code>response</code>。</p></td></tr></tbody></table>
 
 ### 删除任务记录 <span id="54279eb5690js" />
 
@@ -884,13 +884,13 @@
 
 #### 响应字段说明 <span id="daf6eee6f2fhj" />
 
-<table style={{ display: "table", tableLayout: "fixed", width: "100%" }}><colgroup><col style={{ width: "18.72%" }} /><col style={{ width: "18.08%" }} /><col style={{ width: "63.2%" }} /></colgroup><thead><tr><th><p><strong>字段名</strong></p></th><th><p><strong>类型</strong></p></th><th><p><strong>描述</strong></p></th></tr></thead><tbody><tr><td><p><code>id</code></p></td><td><p>string</p></td><td><p>被删除任务的唯一标识符。</p></td></tr><tr><td><p><code>deleted</code></p></td><td><p>boolean</p></td><td><p><code>true</code> 表示任务记录已成功删除。</p></td></tr><tr><td><p><code>object</code></p></td><td><p>string</p></td><td><p>对象类型，固定为<code>response</code>。</p></td></tr></tbody></table>
+<table style={{ display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere" }}><colgroup><col style={{ width: "18.72%" }} /><col style={{ width: "18.08%" }} /><col style={{ width: "63.2%" }} /></colgroup><thead><tr><th style={{ verticalAlign: "top" }}><p><strong>字段名</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>类型</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>描述</strong></p></th></tr></thead><tbody><tr><td style={{ verticalAlign: "top" }}><p><code>id</code></p></td><td style={{ verticalAlign: "top" }}><p>string</p></td><td style={{ verticalAlign: "top" }}><p>被删除任务的唯一标识符。</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p><code>deleted</code></p></td><td style={{ verticalAlign: "top" }}><p>boolean</p></td><td style={{ verticalAlign: "top" }}><p><code>true</code> 表示任务记录已成功删除。</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p><code>object</code></p></td><td style={{ verticalAlign: "top" }}><p>string</p></td><td style={{ verticalAlign: "top" }}><p>对象类型，固定为<code>response</code>。</p></td></tr></tbody></table>
 
 ## 任务生命周期 <span id="2627a01eaf9z0" />
 
 异步任务的生命周期包含以下状态：
 
-<table style={{ display: "table", tableLayout: "fixed", width: "100%" }}><colgroup><col style={{ width: "27.244094%" }} /><col style={{ width: "72.755906%" }} /></colgroup><thead><tr><th><p><strong>状态值</strong></p></th><th><p><strong>描述</strong></p></th></tr></thead><tbody><tr><td><p><code>queued</code></p></td><td><p>任务已成功创建，正在队列中等待系统调度。</p></td></tr><tr><td><p><code>running</code></p></td><td><p>任务正在执行中。</p></td></tr><tr><td><p><code>completed</code></p></td><td><p>任务已成功完成。可在响应的 <code>output</code> 字段中获取结果。</p></td></tr><tr><td><p><code>cancelled</code></p></td><td><p>任务在执行完成前被用户主动取消。</p></td></tr><tr><td><p><code>failed</code></p></td><td><p>任务执行失败。可在响应的 <code>output</code> 字段中查看错误信息。</p></td></tr></tbody></table>
+<table style={{ display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere" }}><colgroup><col style={{ width: "27.244094%" }} /><col style={{ width: "72.755906%" }} /></colgroup><thead><tr><th style={{ verticalAlign: "top" }}><p><strong>状态值</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>描述</strong></p></th></tr></thead><tbody><tr><td style={{ verticalAlign: "top" }}><p><code>queued</code></p></td><td style={{ verticalAlign: "top" }}><p>任务已成功创建，正在队列中等待系统调度。</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p><code>running</code></p></td><td style={{ verticalAlign: "top" }}><p>任务正在执行中。</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p><code>completed</code></p></td><td style={{ verticalAlign: "top" }}><p>任务已成功完成。可在响应的 <code>output</code> 字段中获取结果。</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p><code>cancelled</code></p></td><td style={{ verticalAlign: "top" }}><p>任务在执行完成前被用户主动取消。</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p><code>failed</code></p></td><td style={{ verticalAlign: "top" }}><p>任务执行失败。可在响应的 <code>output</code> 字段中查看错误信息。</p></td></tr></tbody></table>
 
 ## 错误码 <span id="1f1a8d78e3wck" />
 

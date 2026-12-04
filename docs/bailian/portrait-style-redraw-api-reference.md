@@ -18,7 +18,7 @@
   其中 `{WorkspaceId}` 为您的业务空间 ID，可在阿里云百炼控制台的<strong>业务空间详情</strong>页面查看。现有域名仍可正常使用。
 </Note>
 
-<table><tbody><tr><td><p><strong>快速入口：</strong><Link href="/zh/model-studio/style-repaint">使用指南</Link> ｜ <Link href="/zh/model-studio/first-call-to-image-and-video-api">HTTP调用新手指南</Link> ｜ <Link href="/zh/model-studio/new-free-quota">新人免费额度</Link> ｜ <Link href="/zh/model-studio/style-repaint#d34d4c23aew5n">计费与限流</Link></p></td></tr></tbody></table>
+<table><tbody><tr><td><p><strong>快速入口：</strong><Link href="/zh/model-studio/style-repaint">使用指南</Link> ｜ <Link href="/zh/model-studio/new-free-quota">新人免费额度</Link> ｜ <Link href="/zh/model-studio/style-repaint#d34d4c23aew5n">计费与限流</Link></p></td></tr></tbody></table>
 
 ## 模型概览 <span id="72e2f172021m9" />
 
@@ -26,7 +26,7 @@
 
 ## 前提条件 <span id="cd03ebba5cblt" />
 
-您需要已[获取与配置 API Key](/zh/model-studio/get-api-key)并[配置API Key到环境变量](/zh/model-studio/configure-api-key-through-environment-variables)。请将示例代码中的 `DASHSCOPE_API_HOST` 替换为获取的 API Host。
+您需要已[获取与配置 API Key](/zh/model-studio/get-api-key)并[配置API Key到环境变量](/zh/model-studio/configure-api-key-through-environment-variables)。
 
 ## HTTP调用 <span id="65796f7146azl" />
 
@@ -38,7 +38,6 @@
 <Note>
   - 创建任务后，系统将立即返回一个 `task_id`。在步骤2中使用该 `task_id` 查询任务结果，有效期24小时。
   - 如需集成至现有项目，需自行实现对应语言的 HTTP 调用逻辑。部分示例代码请参见[人像风格重绘](/zh/model-studio/style-repaint)。
-  - HTTP调用新手指南请参见[Postman](/zh/model-studio/first-call-to-image-and-video-api)。
 </Note>
 
 ### 步骤1：创建任务获取任务ID <span id="161d4c0111m87" />

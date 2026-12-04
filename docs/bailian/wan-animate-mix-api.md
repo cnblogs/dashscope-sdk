@@ -75,7 +75,7 @@
 
 ## HTTP调用 <span id="42703589880ts" />
 
-您需要已[获取与配置 API Key](/zh/model-studio/get-api-key)并[配置API Key到环境变量](/zh/model-studio/configure-api-key-through-environment-variables)。请将示例代码中的 `DASHSCOPE_API_HOST` 替换为获取的 API Host。
+您需要已[获取与配置 API Key](/zh/model-studio/get-api-key)并[配置API Key到环境变量](/zh/model-studio/configure-api-key-through-environment-variables)。
 
 <Tip>
   华北2（北京）和新加坡地域拥有独立的 <strong>API Key</strong>与<strong>请求地址</strong>，不可混用，跨地域调用将导致鉴权失败或服务报错。
@@ -105,7 +105,6 @@
 
 <Note>
   - 创建成功后，使用接口返回的 `task_id` 查询结果，task\_id 有效期为 24 小时。<strong>请勿重复创建任务</strong>，轮询获取即可。
-  - 新手指引请参见[Postman](/zh/model-studio/first-call-to-image-and-video-api)。
 </Note>
 
 <table bordertype="no-border" style={{ display: "table", tableLayout: "fixed", width: "100%" }}>

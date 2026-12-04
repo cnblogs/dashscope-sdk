@@ -8,5 +8,5 @@
 
 - [长期记忆 API 参考](/zh/model-studio/long-term-memory-api-reference)
 - [通用](/zh/model-studio/memory/api-overview)
-- [事实记忆](/zh/model-studio/memory/fragments-overview)
+- [记忆管理](/zh/model-studio/memory/fragments-overview)
 - [用户画像](/zh/model-studio/memory/profiles-overview)

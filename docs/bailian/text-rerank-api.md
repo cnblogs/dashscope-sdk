@@ -32,7 +32,7 @@
 
 调用时请将`{WorkspaceId}`替换为真实的[业务空间ID](/zh/model-studio/regions#h2_migrate_domain)。
 
-> 本节介绍 DashScope HTTP 接口。
+> 本节介绍 DashScope HTTP 接口。`qwen3-rerank`和`qwen3.7-text-rerank`还支持 OpenAI 兼容接口，参见[OpenAI 兼容接口](#openai-compatible-rerank)。
 
 <table bordertype="no-border" style={{ display: "table", tableLayout: "fixed", width: "100%" }}>
   <colgroup>
@@ -124,7 +124,7 @@
 
           <strong>fps</strong> `float` <strong>可选</strong>
 
-          仅`qwen3-vl-rerank`模型支持此参数。控制视频的帧数，比例越小，实际抽取的帧数越少，范围为 \[0,1]。默认值为1.0。
+          仅 `qwen3-vl-rerank` 模型支持此参数。控制每秒从视频中抽取的帧数，值越小，抽取的帧数越少。取值范围为 (0, 5]，默认值为 1.0。
         </Accordion>
       </td>
 
@@ -430,6 +430,67 @@
   </tbody>
 </table>
 
+## OpenAI 兼容接口 <span id="openai-compatible-rerank" />
+
+`qwen3-rerank`和`qwen3.7-text-rerank`支持通过 OpenAI 兼容接口调用；`gte-rerank-v2`和`qwen3-vl-rerank`不支持，调用时会返回`model_not_supported`错误。
+
+请求地址：`POST https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/compatible-api/v1/reranks`
+
+与 DashScope HTTP 接口的差异：
+
+- 请求体为扁平结构，`query`、`documents`、`top_n`、`instruct`、`return_documents`与`model`同级，不嵌套在`input`和`parameters`中。
+- 排序结果位于响应的`results`数组中，每项包含`index`（文档在请求中的序号）和`relevance_score`（相关性得分）；`return_documents`为`true`时额外返回`document.text`。
+
+### 请求示例 <span id="openai-compatible-rerank-request" />
+
+```bash
+curl --request POST \
+  --url https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/compatible-api/v1/reranks \
+  --header "Authorization: Bearer $DASHSCOPE_API_KEY" \
+  --header "Content-Type: application/json" \
+  --data '{
+    "model": "qwen3-rerank",
+    "query": "什么是重排序模型",
+    "documents": [
+      "重排序模型广泛应用于搜索引擎和推荐系统",
+      "量子计算是计算科学的前沿领域"
+    ],
+    "top_n": 2,
+    "return_documents": true
+}'
+```
+
+### 响应示例 <span id="openai-compatible-rerank-response" />
+
+```json
+{
+  "object": "list",
+  "results": [
+    {
+      "document": {
+        "text": "重排序模型广泛应用于搜索引擎和推荐系统"
+      },
+      "index": 0,
+      "relevance_score": 0.8019987834170111
+    },
+    {
+      "document": {
+        "text": "量子计算是计算科学的前沿领域"
+      },
+      "index": 1,
+      "relevance_score": 0.33869324986016763
+    }
+  ],
+  "model": "qwen3-rerank",
+  "id": "1a295f99-89ff-901f-a57f-9a38a6d963fa",
+  "usage": {
+    "total_tokens": 59
+  }
+}
+```
+
+Python 和 Node.js 调用示例请参见[重排序](/zh/model-studio/rerank)。
+
 ## SDK调用 <span id="EKM4W" />
 
 ### 调用示例 <span id="9858bdb0cf7xi" />
@@ -439,13 +500,19 @@
 > SDK 的参数命名与HTTP接口基本一致，参数结构进行了一定封装。比如 HTTP 使用嵌套的 `input` 和 `parameters` 结构，但SDK 使用扁平参数。请在开发时注意区分。
 
 ```python expandable
+import os
 import dashscope
-from http import HTTPStatus
-# 以下为华北2（北京）地域的配置，调用时请将{WorkspaceId}替换为真实的业务空间ID，各地域的配置不同。
-dashscope.base_http_api_url = "https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1"
+# 以下为华北2（北京）地域的配置，调用时请将{WorkspaceId}替换为真实的业务空间ID，各地域的region取值不同。
+client = dashscope.Client(
+    # 若没有配置环境变量，请用阿里云百炼API Key将下行替换为：api_key="sk-xxx",
+    # 各地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
+    api_key=os.getenv("DASHSCOPE_API_KEY"),
+    workspace="{WorkspaceId}",
+    region="cn-beijing",
+)
 
 def text_rerank():
-    resp = dashscope.TextReRank.call(
+    resp = client.rerank.create(
         model="qwen3.7-text-rerank",
         query="什么是文本排序模型",
         documents=[
@@ -456,10 +523,7 @@ def text_rerank():
         top_n=10,
         instruct="Given a web search query, retrieve relevant passages that answer the query."
     )
-    if resp.status_code == HTTPStatus.OK:
-        print(resp)
-    else:
-        print(resp)
+    print(resp)
 
 if __name__ == '__main__':
     text_rerank()
@@ -468,14 +532,20 @@ if __name__ == '__main__':
 以下示例展示了使用`qwen3-vl-rerank`模型进行多模态排序（以图片作为查询）的代码示例。
 
 ```python expandable
+import os
 import dashscope
-from http import HTTPStatus
 import json
-# 以下为华北2（北京）地域的配置，调用时请将{WorkspaceId}替换为真实的业务空间ID。
-dashscope.base_http_api_url = "https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1"
+# 以下为华北2（北京）地域的配置，调用时请将{WorkspaceId}替换为真实的业务空间ID，各地域的region取值不同。
+client = dashscope.Client(
+    # 若没有配置环境变量，请用阿里云百炼API Key将下行替换为：api_key="sk-xxx",
+    # 各地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
+    api_key=os.getenv("DASHSCOPE_API_KEY"),
+    workspace="{WorkspaceId}",
+    region="cn-beijing",
+)
 
 def vl_rerank():
-    resp = dashscope.TextReRank.call(
+    resp = client.rerank.create(
         model="qwen3-vl-rerank",
         query={"image": "https://img.alicdn.com/imgextra/i3/O1CN01rdstgY1uiZWt8gqSL_!!6000000006071-0-tps-1970-356.jpg"},
         documents=[
@@ -486,10 +556,7 @@ def vl_rerank():
         top_n=2,
         return_documents=True
     )
-    if resp.status_code == HTTPStatus.OK:
-        print(json.dumps(resp, default=str, ensure_ascii=False, indent=4))
-    else:
-        print(resp)
+    print(json.dumps(resp.model_dump(), ensure_ascii=False, indent=4))
 
 if __name__ == '__main__':
     vl_rerank()
@@ -498,15 +565,12 @@ if __name__ == '__main__':
 ### 输出示例 <span id="abfe95f4ab4tt" />
 
 <Note>
-  SDK对原始HTTP响应进行了封装，成功时会固定返回`code`和`message`字段，值为空字符串。
+  SDK 2.0 返回结构化响应对象，排序结果通过 `resp.results` 访问（`resp.results[i].index` / `.relevance_score` / `.document`）；请求失败时抛出 `DashScopeError` 异常。
 </Note>
 
 ```json expandable
 {
-    "status_code": 200,
     "request_id": "4b0805c0-6b36-490d-8bc1-4365f4c89905",
-    "code": "",
-    "message": "",
     "output": {
         "results": [
             {

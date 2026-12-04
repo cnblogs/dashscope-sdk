@@ -15,7 +15,7 @@
 - 调用本接口前，请确保您的知识库已经创建完成且未被删除（即知识库 IDIndexId有效）。
 - 仅能删除知识库中状态为导入失败（INSERT\_ERROR）或导入成功（FINISH）的文件。如需查询指定知识库下的文件状态，可调用 ListIndexDocuments 接口。
 - 删除操作不可逆，被删的文件内容将无法恢复，且 Retrieve 接口将无法再获取其相关信息，请谨慎操作。
-- 调用本接口不会删除应用数据中已导入的文档。
+- 调用本接口不会删除数据集中已导入的文档。
 - 本接口具有幂等性。
 
 <strong>限流说明：</strong>
@@ -50,7 +50,7 @@ POST /{WorkspaceId}/index/delete_index_document HTTP/1.1
 
 ## 请求参数 <span id="api-detail-36" />
 
-<table><thead><tr><th>名称</th><th>类型</th><th>必填</th><th>描述</th><th>示例值</th></tr></thead><tbody><tr><td><span>WorkspaceId</span></td><td>string</td><td>是</td><td><div><p>知识库所属的业务空间 ID。获取方式请参见<a href="/zh/model-studio/use-workspace">如何使用业务空间</a>。</p></div></td><td><span>llm-3z7uw7fwz0vxxxx</span></td></tr><tr><td><span>IndexId</span></td><td>string</td><td>是</td><td><div><p>知识库 ID，即 <strong>CreateIndex</strong> 接口返回的<code>Data.Id</code>。</p></div></td><td><span>79c0alxxxx</span></td></tr><tr><td><span /><span>DocumentIds</span></td><td>array</td><td>是</td><td><div><p>文件 ID 列表。</p></div></td><td><span /></td></tr><tr><td><span /></td><td>string</td><td>是</td><td><div><p>文件 ID，即 <strong>AddFile</strong> 接口返回的<code>FileId</code>。您也可以在<a href="https://bailian.console.aliyun.com/cn-beijing/?tab=app#/data-center">应用数据</a>-文件页签，单击文件名称旁的 ID 图标获取。</p></div></td><td><span>file\_5f03dfea56da4050ab68d61871fc4cb3\_xxxxxxxx</span></td></tr></tbody></table>
+<table><thead><tr><th>名称</th><th>类型</th><th>必填</th><th>描述</th><th>示例值</th></tr></thead><tbody><tr><td><span>WorkspaceId</span></td><td>string</td><td>是</td><td><div><p>知识库所属的业务空间 ID。获取方式请参见<a href="/zh/model-studio/use-workspace">如何使用业务空间</a>。</p></div></td><td><span>llm-3z7uw7fwz0vxxxx</span></td></tr><tr><td><span>IndexId</span></td><td>string</td><td>是</td><td><div><p>知识库 ID，即 <strong>CreateIndex</strong> 接口返回的<code>Data.Id</code>。</p></div></td><td><span>79c0alxxxx</span></td></tr><tr><td><span /><span>DocumentIds</span></td><td>array</td><td>是</td><td><div><p>文件 ID 列表。</p></div></td><td><span /></td></tr><tr><td><span /></td><td>string</td><td>是</td><td><div><p>文件 ID，即 <strong>AddFile</strong> 接口返回的<code>FileId</code>。<br />1. 打开<a href="https://bailian.console.aliyun.com/cn-beijing/rag/connector/list"><strong>数据集</strong></a>，在目标文件数据集上单击<strong>详情</strong>。<br />2. 单击目标文件的 <strong>ID</strong> 图标，再单击提示中的复制图标，复制文件 ID。</p></div></td><td><span>file\_5f03dfea56da4050ab68d61871fc4cb3\_xxxxxxxx</span></td></tr></tbody></table>
 
 ## 返回参数 <span id="api-detail-41" />
 

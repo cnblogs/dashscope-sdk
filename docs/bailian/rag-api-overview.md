@@ -2,17 +2,24 @@
 > Fetch the complete documentation index at: https://docs.bailian.console.aliyun.com/llms.txt
 > Use this file to discover all available pages before exploring further.
 
-# 概览
+# Knowledge（原RAG） API 概览
 
-> RAG API 的服务地址、协议约定、请求格式、接口清单与限流规则。
+> Knowledge API（原RAG API）的服务地址、协议约定、请求格式、接口清单、限流规则，以及与阿里云 OpenAPI 的区别。
 
-<meta property="og:title" content="概览" />
+<meta property="og:title" content="Knowledge（原RAG） API 概览" />
 
-通过 RAG API，您可以以编程方式管理知识库、导入文档、执行检索以及调用知识问答服务。所有接口均通过 DashScope 网关提供服务。
+通过 Knowledge API（原RAG API），您可以以编程方式管理知识库、导入文档、执行检索以及调用知识问答服务。所有接口均通过 DashScope 网关提供服务。
 
 <Note>
   调用 API 前，请先[获取 API Key](/zh/model-studio/rag-api-authentication)。
 </Note>
+
+## 与阿里云 OpenAPI 的区别 <span id="h-ragapi-overview-openapi" />
+
+百炼知识库提供两套 API，调用方式和鉴权凭证不同：
+
+- **Knowledge API（原RAG API，本文）**：DashScope 网关的 HTTP REST 接口，使用 API Key 鉴权（`Authorization: Bearer <API-Key>`）。全部接口见[接口清单](#h-ragapi-overview-list)。
+- **阿里云 OpenAPI（bailian 2023-12-29）**：如 `CreateIndex`、`ListIndices`、`SubmitIndexJob`，通过阿里云 SDK 或签名机制调用，使用 AccessKey 鉴权。使用 SDK 接入现有业务系统时，参见[知识库API指南](/zh/model-studio/rag-knowledge-base-api-guide)和[OpenAPI 知识库目录](/zh/model-studio/api-bailian-2023-12-29-dir-knowledge-base)。
 
 ## 服务地址 <span id="h-ragapi-overview-endpoint" />
 
@@ -24,12 +31,12 @@
 https://{workspace_id}.cn-beijing.maas.aliyuncs.com
 ```
 
-RAG API 包含三组接口，路径前缀不同：
+Knowledge API（原RAG API） 包含三组接口，路径前缀不同：
 
 | 接口组   | 路径前缀                      | 说明                    |
 | ----- | ------------------------- | --------------------- |
 | 知识库管理 | `/api/v1/indices/`        | 知识库 CRUD、文档管理、切片管理、检索 |
-| 数据导入  | `/api/v1/connector/dash/` | 类目管理、文件上传、连接器配置       |
+| 数据导入  | `/api/v1/connector/dash/` | 类目管理、文件上传、数据集配置       |
 | 知识问答  | `/api/v2/apps/knowledge/` | 知识问答服务（SSE 流式）        |
 
 例如，检索接口的完整地址为：
@@ -90,8 +97,8 @@ https://llm-xxxxxxxxxxxx.cn-beijing.maas.aliyuncs.com/api/v1/indices/rag/index/r
 | 适用接口                                                   | 方法   | 页码参数                  | 每页条数        | 传参位置         |
 | ------------------------------------------------------ | ---- | --------------------- | ----------- | ------------ |
 | [查询知识库列表](/zh/model-studio/rag-api-list-indices)       | GET  | `page_number`（从 1 开始） | `page_size` | Query String |
-| [查询文档列表](/zh/model-studio/rag-api-list-documents)      | GET  | `page_num`            | `page_size` | Query String |
-| [查询切片列表](/zh/model-studio/rag-api-list-chunks)         | POST | `page_num`            | `page_size` | Request Body |
+| [查询文档列表](/zh/model-studio/rag-api-list-documents)      | GET  | `page_number`（从 1 开始） | `page_size` | Query String |
+| [查询切片列表](/zh/model-studio/rag-api-list-chunks)         | POST | `pageNum`（从 1 开始）     | `pageSize`  | Request Body |
 | [查询文件详情列表](/zh/model-studio/rag-api-list-file-details) | POST | `pageNumber`（从 1 开始）  | `pageSize`  | Request Body |
 
 <Note>
@@ -148,8 +155,8 @@ https://llm-xxxxxxxxxxxx.cn-beijing.maas.aliyuncs.com/api/v1/indices/rag/index/r
 | [申请上传租约](/zh/model-studio/rag-api-upload-lease)     | 上传文件到数据中心的第一步，返回 OSS 预签名 URL 和租约 ID |
 | [注册文件](/zh/model-studio/rag-api-add-file)           | 上传文件的最后一步，将通过 OSS 上传的文件注册到数据中心      |
 | [从 OSS 批量导入](/zh/model-studio/rag-api-oss-import)   | 从已授权的阿里云 OSS Bucket 批量导入文件到数据中心     |
-| [新增连接器](/zh/model-studio/rag-api-add-connector)     | 创建新的数据连接器，用于管理数据导入来源                |
-| [查询连接器](/zh/model-studio/rag-api-get-connector)     | 查询指定连接器的详细信息                        |
+| [新增数据集](/zh/model-studio/rag-api-add-connector)     | 创建新的数据集，用于管理数据导入来源                  |
+| [查询数据集](/zh/model-studio/rag-api-get-connector)     | 查询指定数据集的详细信息                        |
 
 ### 知识检索与问答 <span id="h-ragapi-overview-list-qa" />
 
@@ -160,16 +167,16 @@ https://llm-xxxxxxxxxxxx.cn-beijing.maas.aliyuncs.com/api/v1/indices/rag/index/r
 
 ### Agent 管理 <span id="h-ragapi-overview-list-agent" />
 
-| 接口                                                    | 说明                           |
-| ----------------------------------------------------- | ---------------------------- |
-| [Agent 管理概述](/zh/model-studio/rag-api-agent-overview) | RAG Agent 实例的全生命周期管理 API     |
-| [创建 Agent](/zh/model-studio/rag-api-agent-create)     | 创建一个新的 RAG Agent，初始状态为 draft |
-| [更新 Agent](/zh/model-studio/rag-api-agent-update)     | 更新 Agent 的名称、描述或草稿配置         |
-| [发布 Agent](/zh/model-studio/rag-api-agent-deploy)     | 将 beta 草稿发布为新版本              |
-| [删除 Agent](/zh/model-studio/rag-api-agent-delete)     | 软删除 Agent，标记状态为 deleted      |
-| [查询 Agent 列表](/zh/model-studio/rag-api-agent-list)    | 分页查询当前租户下的 Agent 列表          |
-| [查询 Agent 详情](/zh/model-studio/rag-api-agent-get)     | 获取 Agent 完整信息，支持指定版本         |
-| [复制 Agent](/zh/model-studio/rag-api-agent-copy)       | 复制已有 Agent，生成新的草稿            |
+| 接口                                                    | 说明                                       |
+| ----------------------------------------------------- | ---------------------------------------- |
+| [Agent 管理概述](/zh/model-studio/rag-api-agent-overview) | Knowledge（原RAG） Agent 实例的全生命周期管理 API     |
+| [创建 Agent](/zh/model-studio/rag-api-agent-create)     | 创建一个新的 Knowledge（原RAG） Agent，初始状态为 draft |
+| [更新 Agent](/zh/model-studio/rag-api-agent-update)     | 更新 Agent 的名称、描述或草稿配置                     |
+| [发布 Agent](/zh/model-studio/rag-api-agent-deploy)     | 将 beta 草稿发布为新版本                          |
+| [删除 Agent](/zh/model-studio/rag-api-agent-delete)     | 软删除 Agent，标记状态为 deleted                  |
+| [查询 Agent 列表](/zh/model-studio/rag-api-agent-list)    | 分页查询当前租户下的 Agent 列表                      |
+| [查询 Agent 详情](/zh/model-studio/rag-api-agent-get)     | 获取 Agent 完整信息，支持指定版本                     |
+| [复制 Agent](/zh/model-studio/rag-api-agent-copy)       | 复制已有 Agent，生成新的草稿                        |
 
 ## 限流 <span id="h-ragapi-overview-ratelimit" />
 

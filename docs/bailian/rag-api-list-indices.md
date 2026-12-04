@@ -129,7 +129,7 @@ curl -G "$BASE_URL/api/v1/indices/rag/index/list" \
 | `docIds`                       | `array<string>` | 关联的类目/文档 ID 列表                                                              |
 | `columns`                      | `array<object>` | 列信息，结构化知识库时返回。子字段 `IsSearch`（boolean，是否参与知识库检索。为 `true` 时表示允许知识库在此列数据中进行搜索） |
 | `structuredIndexConfig`        | object          | 数据查询或图片问答类知识库的索引配置信息                                                        |
-| `connectorId`                  | string          | 关联的连接器 ID                                                                   |
+| `connectorId`                  | string          | 关联的数据集 ID                                                                   |
 | `enableRewrite`                | boolean         | 是否启用查询改写                                                                    |
 | `sparseSimilarityTopK`         | integer         | 稀疏检索 TopK                                                                   |
 | `denseSimilarityTopK`          | integer         | 稠密检索 TopK                                                                   |

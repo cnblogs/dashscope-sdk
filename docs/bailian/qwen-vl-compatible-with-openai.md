@@ -299,7 +299,7 @@ if __name__ == "__main__":
 以下示例展示通过`CURL`命令来调用API的脚本。
 
 <Note>
-  如果您没有配置API-KEY为环境变量，需将\$DASHSCOPE\_API\_KEY更换为您的API-KEY\*。\*
+  如果您没有配置API-KEY为环境变量，需将\$DASHSCOPE\_API\_KEY更换为您的API-KEY*。*
 </Note>
 
 #### 非流式输出 <span id="4ce0604d0104l" />

@@ -16,7 +16,7 @@
 
 <strong>POST</strong> `/api/v1/indices/rag/app/create`
 
-创建一个新的 RAG Agent。Agent 是知识问答/检索能力的封装实体，包含模型配置、检索策略、安全策略等。创建后 Agent 处于草稿（`draft`）状态，版本号为 `beta`，可通过[更新 Agent](/zh/model-studio/rag-api-agent-update)接口修改配置，通过[发布 Agent](/zh/model-studio/rag-api-agent-deploy)接口发布。`agent_name` 在同租户同场景下唯一。
+创建一个新的 Knowledge（原RAG） Agent。Agent 是知识问答/检索能力的封装实体，包含模型配置、检索策略、安全策略等。创建后 Agent 处于草稿（`draft`）状态，版本号为 `beta`，可通过[更新 Agent](/zh/model-studio/rag-api-agent-update)接口修改配置，通过[发布 Agent](/zh/model-studio/rag-api-agent-deploy)接口发布。`agent_name` 在同租户同场景下唯一。
 
 ## agent\_config 结构 <span id="h-ragapi-create-config" />
 
@@ -64,17 +64,17 @@
 
 <strong>agent\_config.kb\_search\_configs\[] 元素</strong>
 
-| 字段                        | 必填 | 类型      | 说明                                               |
-| ------------------------- | -- | ------- | ------------------------------------------------ |
-| `credibility_level`       | 否  | string  | 知识库可信度等级：`low`、`medium`、`high`。不传时默认回填 `medium`。 |
-| `dense_similarity_top_k`  | 否  | integer | 稠密检索返回的 Top-K 数量，范围 \[1, 100]。                   |
-| `id`                      | 否  | string  | 关联的知识库 Pipeline ID。                              |
-| `rerank`                  | 否  | object  | 重排序配置。子字段见下表。                                    |
-| `rerank_min_score`        | 否  | number  | 重排序最低分数阈值，范围 \[0, 1]，分数低于此值的切片会被过滤。              |
-| `rerank_top_n`            | 否  | integer | 重排序后保留的 Top-N 数量，范围 \[1, 20]。                    |
-| `search_filters`          | 否  | array   | 检索过滤条件，按知识库 schema 校验。                           |
-| `sparse_similarity_top_k` | 否  | integer | 稀疏检索 Top K，范围 \[0, 100]。                         |
-| `weight`                  | 否  | number  | 知识库权重。                                           |
+| 字段                        | 必填 | 类型      | 说明                                                                                                                                                                                                                                               |
+| ------------------------- | -- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `credibility_level`       | 否  | string  | 知识库可信度等级：`low`、`medium`、`high`。不传时默认回填 `medium`。                                                                                                                                                                                                 |
+| `dense_similarity_top_k`  | 否  | integer | 稠密检索返回的 Top-K 数量，范围 \[1, 100]。                                                                                                                                                                                                                   |
+| `id`                      | 否  | string  | 关联的知识库 Pipeline ID。                                                                                                                                                                                                                              |
+| `rerank`                  | 否  | object  | 重排序配置。子字段见下表。                                                                                                                                                                                                                                    |
+| `rerank_min_score`        | 否  | number  | 重排序最低分数阈值，范围 \[0, 1]，分数低于此值的切片会被过滤。注意：search 场景下应显式配置 `rerank_min_score`、`rerank_top_n`、`dense_similarity_top_k`、`sparse_similarity_top_k` 等检索参数；缺失时服务发布后查询会报缺参错误（如 `rerank_min_score is required`、`dense_similarity_top_k missing or invalid`）。 |
+| `rerank_top_n`            | 否  | integer | 重排序后保留的 Top-N 数量，范围 \[1, 20]。                                                                                                                                                                                                                    |
+| `search_filters`          | 否  | array   | 检索过滤条件，按知识库 schema 校验。                                                                                                                                                                                                                           |
+| `sparse_similarity_top_k` | 否  | integer | 稀疏检索 Top K，范围 \[0, 100]。                                                                                                                                                                                                                         |
+| `weight`                  | 否  | number  | 知识库权重，默认 1。取值须大于 0；控制台知识检索服务可配置范围为 0.5～2，知识问答控制台当前不展示该参数。权重越大，该知识库检索结果在最终排序中优先级越高。                                                                                                                                                               |
 
 <strong>kb\_search\_configs\[].rerank 子字段</strong>
 

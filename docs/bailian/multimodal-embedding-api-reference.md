@@ -36,11 +36,11 @@
 
 <Tabs>
   <Tab title="北京">
-    <table style={{ display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere" }}><colgroup><col style={{ width: "14.3%" }} /><col style={{ width: "14.3%" }} /><col style={{ width: "14.3%" }} /><col style={{ width: "14.3%" }} /><col style={{ width: "14.3%" }} /><col style={{ width: "14.3%" }} /><col style={{ width: "14.2%" }} /></colgroup><thead><tr><th style={{ verticalAlign: "top" }}><p><strong>模型名称</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>向量维度</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>文本长度限制</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>图片大小限制</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>视频大小限制</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>单价（每千输入Token）</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>免费额度</strong><a href="/zh/model-studio/new-free-quota#977b13081ab56">（注）</a></p></th></tr></thead><tbody><tr><td style={{ verticalAlign: "top" }}><p>qwen3-vl-embedding</p></td><td style={{ verticalAlign: "top" }}><p>2560（默认）, 2048, 1536, 1024, 768, 512, 256</p></td><td style={{ verticalAlign: "top" }} rowSpan={2}><p>32,000 Token</p></td><td style={{ verticalAlign: "top" }}><p>单张大小不超过<strong>10 MB</strong></p></td><td style={{ verticalAlign: "top" }} rowSpan={2}><p>视频文件大小不超过 <strong>50 MB</strong></p></td><td style={{ verticalAlign: "top" }} rowSpan={2}><p>图片/视频：0.0018元</p> <p>文本：0.0007元</p></td><td style={{ verticalAlign: "top" }} rowSpan={7}><p>100万Token</p> <p>有效期：自开通百炼/模型发布/申请通过之日起90天（以较晚者为准）</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p>qwen2.5-vl-embedding</p></td><td style={{ verticalAlign: "top" }}><p>2048, 1024（默认）, 768, 512</p></td><td style={{ verticalAlign: "top" }}><p>单张大小不超过<strong>5 MB</strong></p></td></tr><tr><td style={{ verticalAlign: "top" }}><p>tongyi-embedding-vision-plus-2026-03-06</p></td><td style={{ verticalAlign: "top" }}><p>1152（默认）, 1024, 512, 256, 128, 64</p></td><td style={{ verticalAlign: "top" }} rowSpan={4}><p>1,024 Token</p></td><td style={{ verticalAlign: "top" }} rowSpan={2}><p>建议单张大小不超过<strong>5 MB</strong>，最大<strong>10 MB。</strong>支持多图，最多支持输入<strong>64张</strong></p></td><td style={{ verticalAlign: "top" }} rowSpan={2}><p>视频文件大小不超过 <strong>50 MB</strong></p> <p>且编码类型为H.264/H.265</p></td><td style={{ verticalAlign: "top" }}><p>0.0005元</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p>tongyi-embedding-vision-flash-2026-03-06</p></td><td style={{ verticalAlign: "top" }}><p>768（默认）, 512, 256, 128, 64</p></td><td style={{ verticalAlign: "top" }}><p>0.00015元</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p>tongyi-embedding-vision-plus</p></td><td style={{ verticalAlign: "top" }}><p>1152</p></td><td style={{ verticalAlign: "top" }} rowSpan={2}><p>单张大小不超过<strong>3 MB</strong>。支持多图，最多支持输入<strong>8张</strong></p></td><td style={{ verticalAlign: "top" }} rowSpan={2}><p>视频文件大小不超过 <strong>10 MB</strong></p></td><td style={{ verticalAlign: "top" }}><p>0.0005元</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p>tongyi-embedding-vision-flash</p></td><td style={{ verticalAlign: "top" }}><p>768</p></td><td style={{ verticalAlign: "top" }}><p>0.00015元</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p>multimodal-embedding-v1</p></td><td style={{ verticalAlign: "top" }}><p>1,024</p></td><td style={{ verticalAlign: "top" }}><p>512 Token</p></td><td style={{ verticalAlign: "top" }}><p>单张大小不超过<strong>3 MB</strong></p></td><td style={{ verticalAlign: "top" }}><p>视频文件大小不超过 <strong>10 MB</strong></p></td><td style={{ verticalAlign: "top" }}><p>图片/视频：0.0009 元</p> <p>文本：0.0007 元</p></td></tr></tbody></table>
+    <table style={{ display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere" }}><colgroup><col style={{ width: "14.3%" }} /><col style={{ width: "14.3%" }} /><col style={{ width: "14.3%" }} /><col style={{ width: "14.3%" }} /><col style={{ width: "14.3%" }} /><col style={{ width: "14.3%" }} /><col style={{ width: "14.2%" }} /></colgroup><thead><tr><th style={{ verticalAlign: "top" }}><p><strong>模型名称</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>向量维度</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>文本长度限制</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>图片大小限制</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>视频大小限制</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>单价（每千输入Token）</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>免费额度</strong><a href="/zh/model-studio/new-free-quota#977b13081ab56">（注）</a></p></th></tr></thead><tbody><tr><td style={{ verticalAlign: "top" }}><p>qwen3-vl-embedding</p></td><td style={{ verticalAlign: "top" }}><p>2560（默认）, 2048, 1536, 1024, 768, 512, 256</p></td><td style={{ verticalAlign: "top" }} rowSpan={2}><p>32,000 Token</p></td><td style={{ verticalAlign: "top" }}><p>单张大小不超过<strong>10 MB</strong></p></td><td style={{ verticalAlign: "top" }} rowSpan={2}><p>视频文件大小不超过 <strong>50 MB</strong></p></td><td style={{ verticalAlign: "top" }} rowSpan={2}><p>图片/视频：0.0018元</p> <p>文本：0.0007元</p></td><td style={{ verticalAlign: "top" }}><p>100万Token</p> <p>有效期：自开通百炼/模型发布/申请通过之日起90天（以较晚者为准）</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p>qwen2.5-vl-embedding</p></td><td style={{ verticalAlign: "top" }}><p>2048, 1024（默认）, 768, 512</p></td><td style={{ verticalAlign: "top" }}><p>单张大小不超过<strong>5 MB</strong></p></td><td style={{ verticalAlign: "top" }}><p>无免费额度</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p>tongyi-embedding-vision-plus-2026-03-06</p></td><td style={{ verticalAlign: "top" }}><p>1152（默认）, 1024, 512, 256, 128, 64</p></td><td style={{ verticalAlign: "top" }} rowSpan={4}><p>1,024 Token</p></td><td style={{ verticalAlign: "top" }} rowSpan={2}><p>建议单张大小不超过<strong>5 MB</strong>，最大<strong>10 MB。</strong>支持多图，最多支持输入<strong>64张</strong></p></td><td style={{ verticalAlign: "top" }} rowSpan={2}><p>视频文件大小不超过 <strong>50 MB</strong></p> <p>且编码类型为H.264/H.265</p></td><td style={{ verticalAlign: "top" }}><p>0.0005元</p></td><td style={{ verticalAlign: "top" }}><p>无免费额度</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p>tongyi-embedding-vision-flash-2026-03-06</p></td><td style={{ verticalAlign: "top" }}><p>768（默认）, 512, 256, 128, 64</p></td><td style={{ verticalAlign: "top" }}><p>0.00015元</p></td><td style={{ verticalAlign: "top" }}><p>无免费额度</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p>tongyi-embedding-vision-plus</p></td><td style={{ verticalAlign: "top" }}><p>1152（默认）, 1024, 512, 256, 128, 64</p></td><td style={{ verticalAlign: "top" }} rowSpan={2}><p>单张大小不超过<strong>3 MB</strong>。支持多图，最多支持输入<strong>8张</strong></p></td><td style={{ verticalAlign: "top" }} rowSpan={2}><p>视频文件大小不超过 <strong>10 MB</strong></p></td><td style={{ verticalAlign: "top" }}><p>0.0005元</p></td><td style={{ verticalAlign: "top" }}><p>100万Token</p> <p>有效期：自开通百炼/模型发布/申请通过之日起90天（以较晚者为准）</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p>tongyi-embedding-vision-flash</p></td><td style={{ verticalAlign: "top" }}><p>768（默认）, 512, 256, 128, 64</p></td><td style={{ verticalAlign: "top" }}><p>0.00015元</p></td><td style={{ verticalAlign: "top" }}><p>100万Token</p> <p>有效期：自开通百炼/模型发布/申请通过之日起90天（以较晚者为准）</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p>multimodal-embedding-v1</p></td><td style={{ verticalAlign: "top" }}><p>1,024</p></td><td style={{ verticalAlign: "top" }}><p>512 Token</p></td><td style={{ verticalAlign: "top" }}><p>单张大小不超过<strong>3 MB</strong></p></td><td style={{ verticalAlign: "top" }}><p>视频文件大小不超过 <strong>10 MB</strong></p></td><td style={{ verticalAlign: "top" }}><p>图片/视频：0.0009 元</p> <p>文本：0.0007 元</p></td><td style={{ verticalAlign: "top" }}><p>无免费额度</p></td></tr></tbody></table>
   </Tab>
 
   <Tab title="新加坡">
-    <table style={{ display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere" }}><colgroup><col style={{ width: "23.796549%" }} /><col style={{ width: "11.080836%" }} /><col style={{ width: "11.625795%" }} /><col style={{ width: "18.80109%" }} /><col style={{ width: "18.80109%" }} /><col style={{ width: "15.894641%" }} /></colgroup><thead><tr><th style={{ verticalAlign: "top" }}><p><strong>模型名称</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>向量维度</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>文本长度限制</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>图片大小限制</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>视频大小限制</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>单价（每千输入Token）</strong></p></th></tr></thead><tbody><tr><td style={{ verticalAlign: "top" }}><p>tongyi-embedding-vision-plus</p></td><td style={{ verticalAlign: "top" }}><p>1152</p></td><td style={{ verticalAlign: "top" }}><p>1,024 Token</p></td><td style={{ verticalAlign: "top" }} rowSpan={2}><p>最多 <strong>8 张</strong>且单张大小不超过<strong>3 MB</strong></p></td><td style={{ verticalAlign: "top" }} rowSpan={2}><p>视频文件大小不超过 <strong>10 MB</strong></p></td><td style={{ verticalAlign: "top" }}><p>0.0005元</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p>tongyi-embedding-vision-flash</p></td><td style={{ verticalAlign: "top" }}><p>768</p></td><td style={{ verticalAlign: "top" }}><p>1,024 Token</p></td><td style={{ verticalAlign: "top" }}><p>0.00015元</p></td></tr></tbody></table>
+    <table style={{ display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere" }}><colgroup><col style={{ width: "23.796549%" }} /><col style={{ width: "11.080836%" }} /><col style={{ width: "11.625795%" }} /><col style={{ width: "18.80109%" }} /><col style={{ width: "18.80109%" }} /><col style={{ width: "15.894641%" }} /></colgroup><thead><tr><th style={{ verticalAlign: "top" }}><p><strong>模型名称</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>向量维度</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>文本长度限制</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>图片大小限制</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>视频大小限制</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>单价（每千输入Token）</strong></p></th></tr></thead><tbody><tr><td style={{ verticalAlign: "top" }}><p>tongyi-embedding-vision-plus</p></td><td style={{ verticalAlign: "top" }}><p>1152（默认）, 1024, 512, 256, 128, 64</p></td><td style={{ verticalAlign: "top" }}><p>1,024 Token</p></td><td style={{ verticalAlign: "top" }} rowSpan={2}><p>最多 <strong>8 张</strong>且单张大小不超过<strong>3 MB</strong></p></td><td style={{ verticalAlign: "top" }} rowSpan={2}><p>视频文件大小不超过 <strong>10 MB</strong></p></td><td style={{ verticalAlign: "top" }}><p>0.0005元</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p>tongyi-embedding-vision-flash</p></td><td style={{ verticalAlign: "top" }}><p>768（默认）, 512, 256, 128, 64</p></td><td style={{ verticalAlign: "top" }}><p>1,024 Token</p></td><td style={{ verticalAlign: "top" }}><p>0.00015元</p></td></tr></tbody></table>
   </Tab>
 </Tabs>
 
@@ -250,7 +250,7 @@
 
 ## 前提条件 <span id="f8fe5c677bv6q" />
 
-您需要已[获取与配置 API Key](/zh/model-studio/get-api-key)并[配置API Key到环境变量](/zh/model-studio/configure-api-key-through-environment-variables)。如果通过SDK调用，还需要[安装DashScope SDK](/zh/model-studio/install-sdk)。请将示例代码中的 `DASHSCOPE_API_HOST` 替换为获取的 API Host。
+您需要已[获取与配置 API Key](/zh/model-studio/get-api-key)并[配置API Key到环境变量](/zh/model-studio/configure-api-key-through-environment-variables)。如果通过SDK调用，还需要[安装DashScope SDK](/zh/model-studio/install-sdk)。
 
 ## HTTP调用 <span id="7f18c3fe662s1" />
 
@@ -437,7 +437,7 @@
         <Accordion title="属性" defaultOpen>
           <strong>output\_type</strong> `string` （可选）
 
-          用户指定输出向量表示格式，目前仅支持dense。
+          用户指定输出向量表示格式，目前仅支持dense。传入其他取值时不报错，该参数被忽略，按 dense 返回。
 
           <strong>dimension</strong> `integer` （可选）
 
@@ -445,15 +445,15 @@
 
           - `qwen3-vl-embedding` 支持 2560、2048、1536、1024、768、512、256，默认值为 2560；
           - `qwen2.5-vl-embedding` 支持 2048、1024、768、512，默认值为 1024；
-          - `tongyi-embedding-vision-plus` 不支持此参数，固定返回 1152 维向量。
-          - `tongyi-embedding-vision-flash` 不支持此参数，固定返回 768 维向量。
+          - `tongyi-embedding-vision-plus` 支持 64、128、256、512、1024、1152，默认值为 1152；
+          - `tongyi-embedding-vision-flash` 支持 64、128、256、512、768，默认值为 768；
           - `tongyi-embedding-vision-plus-2026-03-06` 支持 64、128、256、512、1024、1152，默认值为 1152；
           - `tongyi-embedding-vision-flash-2026-03-06` 支持 64、128、256、512、768，默认值为 768；
           - `multimodal-embedding-v1` 不支持此参数，固定返回 1024 维向量。
 
           <strong>fps</strong> `float` （可选）
 
-          控制视频的帧数，比例越小，实际抽取的帧数越少，范围为 \[0,1]。默认值为1.0。
+          控制视频的帧数，比例越小，实际抽取的帧数越少，范围为 \[0,1]。默认值为1.0。取值超出该范围时不报错。
 
           <strong>instruct</strong> `string` （可选）
 
@@ -577,7 +577,7 @@
 
             本 API 常见的错误码及排查方向如下。完整错误码请参见[通用错误码](/zh/model-studio/error-code)。
 
-            <table style={{ display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere" }}><colgroup><col style={{ width: "18%" }} /><col style={{ width: "12%" }} /><col style={{ width: "35%" }} /><col style={{ width: "35%" }} /></colgroup><thead><tr><th style={{ verticalAlign: "top" }}><p><strong>错误码</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>HTTP 状态码</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>触发条件</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>排查建议</strong></p></th></tr></thead><tbody><tr><td style={{ verticalAlign: "top" }}><p><code>InvalidApiKey</code></p></td><td style={{ verticalAlign: "top" }}><p>401</p></td><td style={{ verticalAlign: "top" }}><p>API Key 无效或已过期，返回 <code>Invalid API-key provided.</code></p></td><td style={{ verticalAlign: "top" }}><p>确认 <code>Authorization</code> 请求头为 <code>Bearer sk-xxx</code> 格式，且使用的是当前账号下有效的 API Key。</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p><code>BadRequest.EmptyModel</code></p></td><td style={{ verticalAlign: "top" }}><p>400</p></td><td style={{ verticalAlign: "top" }}><p>请求中缺少 <code>model</code> 字段，返回 <code>Required parameter model missing from request.</code></p></td><td style={{ verticalAlign: "top" }}><p>在请求体中补充 <code>model</code> 字段，取值使用本文模型列表中的模型名称。</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p><code>InvalidParameter</code></p></td><td style={{ verticalAlign: "top" }}><p>400</p></td><td style={{ verticalAlign: "top" }}><p><code>model</code> 取值不存在，返回 <code>Model not exist.</code></p></td><td style={{ verticalAlign: "top" }}><p>核对 <code>model</code> 拼写，并确认该模型在当前地域的模型列表中已列出。</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p><code>InvalidParameter</code></p></td><td style={{ verticalAlign: "top" }}><p>400</p></td><td style={{ verticalAlign: "top" }}><p><code>input.contents</code> 缺失或为空数组，返回 <code>input can not be empty: input.contents</code> 或 <code>contents input can not be empty: input.contents</code></p></td><td style={{ verticalAlign: "top" }}><p>确认 <code>input.contents</code> 存在且为非空数组，数组中每个元素包含有效的 <code>text</code>、<code>image</code> 或 <code>video</code> 键。</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p><code>InvalidParameter</code></p></td><td style={{ verticalAlign: "top" }}><p>400</p></td><td style={{ verticalAlign: "top" }}><p><code>dimension</code> 取值不在所选模型支持的向量维度范围内。</p></td><td style={{ verticalAlign: "top" }}><p>按本文模型列表中该模型支持的向量维度取值；<code>multimodal-embedding-v1</code> 不支持 <code>dimension</code> 参数，固定为 1024 维。</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p><code>InternalError.Algo</code></p></td><td style={{ verticalAlign: "top" }}><p>500</p></td><td style={{ verticalAlign: "top" }}><p>请求体结构不完整或 <code>input.contents</code> 元素格式异常，导致服务端处理失败。</p></td><td style={{ verticalAlign: "top" }}><p>检查请求体结构，确认 <code>input</code> 及 <code>input.contents</code> 字段存在且元素格式符合本文请求参数说明；结构无误仍持续报错时，携带 <code>request\_id</code> 联系技术支持。</p></td></tr></tbody></table>
+            <table style={{ display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere" }}><colgroup><col style={{ width: "18%" }} /><col style={{ width: "12%" }} /><col style={{ width: "35%" }} /><col style={{ width: "35%" }} /></colgroup><thead><tr><th style={{ verticalAlign: "top" }}><p><strong>错误码</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>HTTP 状态码</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>触发条件</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>排查建议</strong></p></th></tr></thead><tbody><tr><td style={{ verticalAlign: "top" }}><p><code>InvalidApiKey</code></p></td><td style={{ verticalAlign: "top" }}><p>401</p></td><td style={{ verticalAlign: "top" }}><p>API Key 无效或已过期，返回 <code>Invalid API-key provided.</code></p></td><td style={{ verticalAlign: "top" }}><p>确认 <code>Authorization</code> 请求头为 <code>Bearer sk-xxx</code> 格式，且使用的是当前账号下有效的 API Key。</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p><code>BadRequest.EmptyModel</code></p></td><td style={{ verticalAlign: "top" }}><p>400</p></td><td style={{ verticalAlign: "top" }}><p>请求中缺少 <code>model</code> 字段，返回 <code>Required parameter model missing from request.</code></p></td><td style={{ verticalAlign: "top" }}><p>在请求体中补充 <code>model</code> 字段，取值使用本文模型列表中的模型名称。</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p><code>InvalidParameter</code></p></td><td style={{ verticalAlign: "top" }}><p>400</p></td><td style={{ verticalAlign: "top" }}><p><code>model</code> 取值不存在，返回 <code>Model not exist.</code></p></td><td style={{ verticalAlign: "top" }}><p>核对 <code>model</code> 拼写，并确认该模型在当前地域的模型列表中已列出。</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p><code>InvalidParameter</code></p></td><td style={{ verticalAlign: "top" }}><p>400</p></td><td style={{ verticalAlign: "top" }}><p><code>input.contents</code> 缺失或为空数组，返回 <code>input can not be empty: input.contents</code> 或 <code>contents input can not be empty: input.contents</code>。tongyi-embedding-vision 系列模型（含 2026-03-06 快照版本）不校验该项，返回 200 和空向量数组</p></td><td style={{ verticalAlign: "top" }}><p>确认 <code>input.contents</code> 存在且为非空数组，数组中每个元素包含有效的 <code>text</code>、<code>image</code> 或 <code>video</code> 键。</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p><code>InvalidParameter</code></p></td><td style={{ verticalAlign: "top" }}><p>400</p></td><td style={{ verticalAlign: "top" }}><p><code>dimension</code> 取值不在所选模型支持的向量维度范围内。</p></td><td style={{ verticalAlign: "top" }}><p>按本文模型列表中该模型支持的向量维度取值；<code>multimodal-embedding-v1</code> 不支持 <code>dimension</code> 参数，固定为 1024 维。</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p><code>BadRequest</code></p></td><td style={{ verticalAlign: "top" }}><p>400</p></td><td style={{ verticalAlign: "top" }}><p><code>input.contents</code> 元素取值类型错误，如 <code>text</code> 传入数字。</p></td><td style={{ verticalAlign: "top" }}><p>按本文请求参数说明修正元素取值类型，例如 <code>text</code> 的取值应为字符串。</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p><code>InternalError.Algo</code></p></td><td style={{ verticalAlign: "top" }}><p>500</p></td><td style={{ verticalAlign: "top" }}><p>服务端内部处理失败。</p></td><td style={{ verticalAlign: "top" }}><p>检查请求体结构，确认 <code>input</code> 及 <code>input.contents</code> 字段存在且元素格式符合本文请求参数说明；结构无误仍持续报错时，携带 <code>request\_id</code> 联系技术支持。</p></td></tr></tbody></table>
           </Tab>
         </Tabs>
       </td>
@@ -696,28 +696,33 @@
     <Tabs>
       <Tab title="使用图片URL">
         ```python
+        import os
         import dashscope
-        import json
-        from http import HTTPStatus
+        from dashscope import DashScopeError
+        # 以下为华北2（北京）地域的配置，调用时请将{WorkspaceId}替换为真实的业务空间ID，各地域的region取值不同。
+        client = dashscope.Client(
+            # 若没有配置环境变量，请用阿里云百炼API Key将下行替换为：api_key="sk-xxx",
+            # 各地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
+            api_key=os.getenv("DASHSCOPE_API_KEY"),
+            workspace="{WorkspaceId}",
+            region="cn-beijing",
+        )
         # 实际使用中请将url地址替换为您的图片url地址
         image = "https://dashscope.oss-cn-beijing.aliyuncs.com/images/256_1.png"
         input = [{'image': image}]
-        # 调用模型接口
-        resp = dashscope.MultiModalEmbedding.call(
-            model="tongyi-embedding-vision-plus",
-            input=input
-        )
-
-        if resp.status_code == HTTPStatus.OK:
-            result = {
-                "status_code": resp.status_code,
-                "request_id": getattr(resp, "request_id", ""),
-                "code": getattr(resp, "code", ""),
-                "message": getattr(resp, "message", ""),
-                "output": resp.output,
-                "usage": resp.usage
-            }
-            print(json.dumps(result, ensure_ascii=False, indent=4))
+        try:
+            # 调用模型接口
+            resp = client.multimodal.embeddings.create(
+                model="tongyi-embedding-vision-plus",
+                input=input
+            )
+            # 向量结果：resp.embeddings[i].embedding 为向量数组，resp.embeddings[i].index 为输入序号
+            print(resp.model_dump_json(indent=4))
+        except DashScopeError as e:
+            print(f"HTTP返回码：{e.status_code}")
+            print(f"错误码：{e.code}")
+            print(f"错误信息：{e.message}")
+            print("请参考文档：https://help.aliyun.com/zh/model-studio/developer-reference/error-code")
         ```
       </Tab>
 
@@ -725,10 +730,18 @@
         将本地图片转换为 Base64 格式后进行向量化：
 
         ```python expandable
-        import dashscope
+        import os
         import base64
-        import json
-        from http import HTTPStatus
+        import dashscope
+        from dashscope import DashScopeError
+        # 以下为华北2（北京）地域的配置，调用时请将{WorkspaceId}替换为真实的业务空间ID，各地域的region取值不同。
+        client = dashscope.Client(
+            # 若没有配置环境变量，请用阿里云百炼API Key将下行替换为：api_key="sk-xxx",
+            # 各地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
+            api_key=os.getenv("DASHSCOPE_API_KEY"),
+            workspace="{WorkspaceId}",
+            region="cn-beijing",
+        )
         # 读取图片并转换为Base64,实际使用中请将xxx.png替换为您的图片文件名或路径
         image_path = "xxx.png"
         with open(image_path, "rb") as image_file:
@@ -739,22 +752,18 @@
         image_data = f"data:image/{image_format};base64,{base64_image}"
         # 输入数据
         input = [{'image': image_data}]
-
-        # 调用模型接口
-        resp = dashscope.MultiModalEmbedding.call(
-            model="tongyi-embedding-vision-plus",
-            input=input
-        )
-        if resp.status_code == HTTPStatus.OK:
-            result = {
-                "status_code": resp.status_code,
-                "request_id": getattr(resp, "request_id", ""),
-                "code": getattr(resp, "code", ""),
-                "message": getattr(resp, "message", ""),
-                "output": resp.output,
-                "usage": resp.usage
-            }
-            print(json.dumps(result, ensure_ascii=False, indent=4))
+        try:
+            # 调用模型接口
+            resp = client.multimodal.embeddings.create(
+                model="tongyi-embedding-vision-plus",
+                input=input
+            )
+            print(resp.model_dump_json(indent=4))
+        except DashScopeError as e:
+            print(f"HTTP返回码：{e.status_code}")
+            print(f"错误码：{e.code}")
+            print(f"错误信息：{e.message}")
+            print("请参考文档：https://help.aliyun.com/zh/model-studio/developer-reference/error-code")
         ```
       </Tab>
     </Tabs>
@@ -764,64 +773,78 @@
     > 多模态向量化模型目前仅支持以URL形式输入视频文件，暂不支持直接传入本地视频。
 
     ```python
+    import os
     import dashscope
-    import json
-    from http import HTTPStatus
+    from dashscope import DashScopeError
+    # 以下为华北2（北京）地域的配置，调用时请将{WorkspaceId}替换为真实的业务空间ID，各地域的region取值不同。
+    client = dashscope.Client(
+        # 若没有配置环境变量，请用阿里云百炼API Key将下行替换为：api_key="sk-xxx",
+        # 各地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
+        api_key=os.getenv("DASHSCOPE_API_KEY"),
+        workspace="{WorkspaceId}",
+        region="cn-beijing",
+    )
     # 实际使用中请将url地址替换为您的视频url地址
     video = "https://help-static-aliyun-doc.aliyuncs.com/file-manage-files/zh-CN/20250107/lbcemt/new+video.mp4"
     input = [{'video': video}]
-    # 调用模型接口
-    resp = dashscope.MultiModalEmbedding.call(
-        model="tongyi-embedding-vision-plus",
-        input=input
-    )
-
-    if resp.status_code == HTTPStatus.OK:
-        result = {
-            "status_code": resp.status_code,
-            "request_id": getattr(resp, "request_id", ""),
-            "code": getattr(resp, "code", ""),
-            "message": getattr(resp, "message", ""),
-            "output": resp.output,
-            "usage": resp.usage
-        }
-        print(json.dumps(result, ensure_ascii=False, indent=4))
+    try:
+        # 调用模型接口
+        resp = client.multimodal.embeddings.create(
+            model="tongyi-embedding-vision-plus",
+            input=input
+        )
+        print(resp.model_dump_json(indent=4))
+    except DashScopeError as e:
+        print(f"HTTP返回码：{e.status_code}")
+        print(f"错误码：{e.code}")
+        print(f"错误信息：{e.message}")
+        print("请参考文档：https://help.aliyun.com/zh/model-studio/developer-reference/error-code")
     ```
   </Tab>
 
   <Tab title="文本向量化示例">
     ```python
+    import os
     import dashscope
-    import json
-    from http import HTTPStatus
-
+    from dashscope import DashScopeError
+    # 以下为华北2（北京）地域的配置，调用时请将{WorkspaceId}替换为真实的业务空间ID，各地域的region取值不同。
+    client = dashscope.Client(
+        # 若没有配置环境变量，请用阿里云百炼API Key将下行替换为：api_key="sk-xxx",
+        # 各地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
+        api_key=os.getenv("DASHSCOPE_API_KEY"),
+        workspace="{WorkspaceId}",
+        region="cn-beijing",
+    )
     text = "通用多模态表征模型示例"
     input = [{'text': text}]
-    # 调用模型接口
-    resp = dashscope.MultiModalEmbedding.call(
-        model="tongyi-embedding-vision-plus",
-        input=input
-    )
-
-    if resp.status_code == HTTPStatus.OK:
-        result = {
-            "status_code": resp.status_code,
-            "request_id": getattr(resp, "request_id", ""),
-            "code": getattr(resp, "code", ""),
-            "message": getattr(resp, "message", ""),
-            "output": resp.output,
-            "usage": resp.usage
-        }
-        print(json.dumps(result, ensure_ascii=False, indent=4))
+    try:
+        # 调用模型接口
+        resp = client.multimodal.embeddings.create(
+            model="tongyi-embedding-vision-plus",
+            input=input
+        )
+        print(resp.model_dump_json(indent=4))
+    except DashScopeError as e:
+        print(f"HTTP返回码：{e.status_code}")
+        print(f"错误码：{e.code}")
+        print(f"错误信息：{e.message}")
+        print("请参考文档：https://help.aliyun.com/zh/model-studio/developer-reference/error-code")
     ```
   </Tab>
 
   <Tab title="融合向量化示例">
     ```python expandable
-    import dashscope
-    import json
     import os
-    from http import HTTPStatus
+    import dashscope
+    from dashscope import DashScopeError
+    # 以下为华北2（北京）地域的配置，调用时请将{WorkspaceId}替换为真实的业务空间ID，各地域的region取值不同。
+    client = dashscope.Client(
+        # 若没有配置环境变量，请用百炼API Key将下行替换为：api_key="sk-xxx",
+        # 各地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
+        api_key=os.getenv("DASHSCOPE_API_KEY"),
+        workspace="{WorkspaceId}",
+        region="cn-beijing",
+    )
 
     # 多模态融合向量：将文本、图片、视频融合成一个融合向量
     # 适用于跨模态检索、图搜等场景
@@ -836,18 +859,21 @@
         {"video": video}
     ]
 
-    # 使用 qwen3-vl-embedding 生成融合向量
-    resp = dashscope.MultiModalEmbedding.call(
-        # 若没有配置环境变量，请用百炼API Key将下行替换为：api_key="sk-xxx",
-        api_key=os.getenv("DASHSCOPE_API_KEY"),
-        model="qwen3-vl-embedding",
-        input=input_data,
-        enable_fusion=True,
-        # 可选参数：指定向量维度（支持 2560、2048、1536、1024、768、512、256，默认 2560）
-        # parameters={"dimension": 1024}
-    )
-
-    print(json.dumps(resp, ensure_ascii=False, indent=4))
+    try:
+        # 使用 qwen3-vl-embedding 生成融合向量
+        resp = client.multimodal.embeddings.create(
+            model="qwen3-vl-embedding",
+            input=input_data,
+            enable_fusion=True,
+            # 可选参数：指定向量维度（支持 2560、2048、1536、1024、768、512、256，默认 2560）
+            # dimension=1024
+        )
+        print(resp.model_dump_json(indent=4))
+    except DashScopeError as e:
+        print(f"HTTP返回码：{e.status_code}")
+        print(f"错误码：{e.code}")
+        print(f"错误信息：{e.message}")
+        print("请参考文档：https://help.aliyun.com/zh/model-studio/developer-reference/error-code")
     ```
   </Tab>
 
@@ -855,10 +881,17 @@
     使用 `qwen3-vl-embedding` 将多张图片与文本融合为 1 个向量。传入多个 `image` 条目即可实现多图融合，适用于商品多角度图片与描述文本的综合语义检索。
 
     ```python expandable
-    import dashscope
-    import json
     import os
-    from http import HTTPStatus
+    import dashscope
+    from dashscope import DashScopeError
+    # 以下为华北2（北京）地域的配置，调用时请将{WorkspaceId}替换为真实的业务空间ID，各地域的region取值不同。
+    client = dashscope.Client(
+        # 若没有配置环境变量，请用百炼API Key将下行替换为：api_key="sk-xxx",
+        # 各地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
+        api_key=os.getenv("DASHSCOPE_API_KEY"),
+        workspace="{WorkspaceId}",
+        region="cn-beijing",
+    )
 
     # 多图+文本融合向量：将多张商品图片和描述文本融合为 1 个向量
     # 适用于商品多角度图片+描述文本的综合语义检索
@@ -873,15 +906,18 @@
         {"image": image2}
     ]
 
-    resp = dashscope.MultiModalEmbedding.call(
-        # 若没有配置环境变量，请用百炼API Key将下行替换为：api_key="sk-xxx",
-        api_key=os.getenv("DASHSCOPE_API_KEY"),
-        model="qwen3-vl-embedding",
-        input=input_data,
-        enable_fusion=True
-    )
-
-    print(json.dumps(resp, ensure_ascii=False, indent=4))
+    try:
+        resp = client.multimodal.embeddings.create(
+            model="qwen3-vl-embedding",
+            input=input_data,
+            enable_fusion=True
+        )
+        print(resp.model_dump_json(indent=4))
+    except DashScopeError as e:
+        print(f"HTTP返回码：{e.status_code}")
+        print(f"错误码：{e.code}")
+        print(f"错误信息：{e.message}")
+        print("请参考文档：https://help.aliyun.com/zh/model-studio/developer-reference/error-code")
     ```
   </Tab>
 
@@ -889,10 +925,17 @@
     > 以下示例展示如何使用 `tongyi-embedding-vision-plus-2026-03-06` 模型，演示 `res_level` （多分辨率）和 `max_video_frames` （视频帧数）参数的使用。该模型基于 Qwen3 底座，支持 30+ 种语言，同时支持独立向量和融合向量生成。
 
     ```python expandable
-    import dashscope
-    import json
     import os
-    from http import HTTPStatus
+    import dashscope
+    from dashscope import DashScopeError
+    # 以下为华北2（北京）地域的配置，调用时请将{WorkspaceId}替换为真实的业务空间ID，各地域的region取值不同。
+    client = dashscope.Client(
+        # 若没有配置环境变量，请用百炼API Key将下行替换为：api_key="sk-xxx",
+        # 各地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
+        api_key=os.getenv("DASHSCOPE_API_KEY"),
+        workspace="{WorkspaceId}",
+        region="cn-beijing",
+    )
 
     # tongyi-embedding-vision-plus-2026-03-06 示例
     # 支持 res_level（多分辨率）和 max_video_frames（视频帧数）参数
@@ -906,33 +949,37 @@
         {"video": video}
     ]
 
-    # 调用 2026-03-06 快照版本模型
-    resp = dashscope.MultiModalEmbedding.call(
-        api_key=os.getenv("DASHSCOPE_API_KEY"),
-        model="tongyi-embedding-vision-plus-2026-03-06",
-        input=input_data,
-        dimension=1152,      # 支持 1152/1024/512/256/128/64
-        res_level=1,         # 分辨率档位：0/1/2/3，默认 1
-        max_video_frames=64  # 视频最大采样帧数，默认 8，最大 64
-    )
-
-    if resp.status_code == HTTPStatus.OK:
-        result = {
-            "status_code": resp.status_code,
-            "request_id": getattr(resp, "request_id", ""),
-            "output": resp.output,
-            "usage": resp.usage
-        }
-        print(json.dumps(result, ensure_ascii=False, indent=4))
+    try:
+        # 调用 2026-03-06 快照版本模型
+        resp = client.multimodal.embeddings.create(
+            model="tongyi-embedding-vision-plus-2026-03-06",
+            input=input_data,
+            dimension=1152,      # 支持 1152/1024/512/256/128/64
+            res_level=1,         # 分辨率档位：0/1/2/3，默认 1
+            max_video_frames=64  # 视频最大采样帧数，默认 8，最大 64
+        )
+        print(resp.model_dump_json(indent=4))
+    except DashScopeError as e:
+        print(f"HTTP返回码：{e.status_code}")
+        print(f"错误码：{e.code}")
+        print(f"错误信息：{e.message}")
+        print("请参考文档：https://help.aliyun.com/zh/model-studio/developer-reference/error-code")
     ```
 
     2026-03-06 版本的<strong>融合向量</strong>用法：将 text、image、video 放在同一个 content 对象中，模型将所有输入融合为 1 个向量（type 为 `fused`）。
 
     ```python expandable
-    import dashscope
-    import json
     import os
-    from http import HTTPStatus
+    import dashscope
+    from dashscope import DashScopeError
+    # 以下为华北2（北京）地域的配置，调用时请将{WorkspaceId}替换为真实的业务空间ID，各地域的region取值不同。
+    client = dashscope.Client(
+        # 若没有配置环境变量，请用百炼API Key将下行替换为：api_key="sk-xxx",
+        # 各地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
+        api_key=os.getenv("DASHSCOPE_API_KEY"),
+        workspace="{WorkspaceId}",
+        region="cn-beijing",
+    )
 
     # 融合向量：将 text/image/video 放在同一个 content 对象中
     # 模型会将所有输入融合编码为 1 个向量，type 为 "fused"
@@ -944,21 +991,18 @@
         {"text": text, "image": image}
     ]
 
-    resp = dashscope.MultiModalEmbedding.call(
-        api_key=os.getenv("DASHSCOPE_API_KEY"),
-        model="tongyi-embedding-vision-plus-2026-03-06",
-        input=input_data,
-        dimension=1152
-    )
-
-    if resp.status_code == HTTPStatus.OK:
-        result = {
-            "status_code": resp.status_code,
-            "request_id": getattr(resp, "request_id", ""),
-            "output": resp.output,
-            "usage": resp.usage
-        }
-        print(json.dumps(result, ensure_ascii=False, indent=4))
+    try:
+        resp = client.multimodal.embeddings.create(
+            model="tongyi-embedding-vision-plus-2026-03-06",
+            input=input_data,
+            dimension=1152
+        )
+        print(resp.model_dump_json(indent=4))
+    except DashScopeError as e:
+        print(f"HTTP返回码：{e.status_code}")
+        print(f"错误码：{e.code}")
+        print(f"错误信息：{e.message}")
+        print("请参考文档：https://help.aliyun.com/zh/model-studio/developer-reference/error-code")
     ```
   </Tab>
 
@@ -980,24 +1024,19 @@
 
 ```json expandable
 {
-    "status_code": 200,
     "request_id": "40532987-ba72-42aa-a178-bb58b52fb7f3",
-    "code": "",
-    "message": "",
-    "output": {
-        "embeddings": [
-            {
-                "index": 0,
-                "embedding": [
-                    -0.009490966796875,
-                    -0.024871826171875,
-                    -0.031280517578125,
-                    ...
-                ],
-                "type": "text"
-            }
-        ]
-    },
+    "embeddings": [
+        {
+            "index": 0,
+            "embedding": [
+                -0.009490966796875,
+                -0.024871826171875,
+                -0.031280517578125,
+                ...
+            ],
+            "type": "text"
+        }
+    ],
     "usage": {
         "input_tokens": 10,
         "input_tokens_details": {

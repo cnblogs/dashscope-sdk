@@ -930,18 +930,20 @@
   <Tab title="华北2（北京）地域">
     HTTP 调用配置的`endpoint`：`POST https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation`
 
-    SDK 调用无需配置 `base_url`。
+    SDK 调用无需配置 `region`（默认为`cn-beijing`）。
   </Tab>
 
   <Tab title="新加坡地域">
     HTTP 调用配置的`endpoint`：`POST https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation`
 
-    SDK调用配置的`base_url`：
+    SDK调用配置的`region`：
 
     <Tabs>
       <Tab title="Python代码">
         ```python
-        dashscope.base_http_api_url = 'https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/api/v1'
+        import dashscope
+
+        client = dashscope.Client(workspace="{WorkspaceId}", region="ap-southeast-1")
         ```
       </Tab>
 
@@ -966,12 +968,14 @@
   <Tab title="美国（弗吉尼亚）地域">
     HTTP 调用配置的`endpoint`：`POST https://{WorkspaceId}.us-east-1.maas.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation`
 
-    SDK调用配置的`base_url`：
+    SDK调用配置的`region`：
 
     <Tabs>
       <Tab title="Python代码">
         ```python
-        dashscope.base_http_api_url = 'https://{WorkspaceId}.us-east-1.maas.aliyuncs.com/api/v1'
+        import dashscope
+
+        client = dashscope.Client(workspace="{WorkspaceId}", region="us-east-1")
         ```
       </Tab>
 
@@ -1115,7 +1119,7 @@
 
           > 如需提高该参数值（4097\~8192范围），请联系商务经理进行申请，并提供以下信息：主账号ID、图像类型（如文档图、电商图、合同等）、模型名称、预计 QPS 和每日请求总数，以及模型输出长度超过4096的请求占比。
 
-        > Java SDK中为<strong>maxTokens</strong>\*。\*通过HTTP调用时，请将 <strong>max\_tokens</strong>放入 <strong>parameters</strong> 对象中。
+        > Java SDK中为<strong>maxTokens</strong>*。*通过HTTP调用时，请将 <strong>max\_tokens</strong>放入 <strong>parameters</strong> 对象中。
 
         <strong>ocr\_options</strong>*object*（可选）
 
@@ -1158,7 +1162,7 @@
           </Accordion>
         </Accordion>
 
-        > Java SDK为<strong>OcrOptions</strong>，DashScope Python SDK 最低版本为1.22.2， Java SDK 最低版本为2.18.4。
+        > Java SDK为<strong>OcrOptions</strong>，DashScope Python SDK 最低版本为2.0.1， Java SDK 最低版本为2.18.4。
 
         > 通过HTTP调用时，请将 <strong>ocr\_options</strong>放入 <strong>parameters</strong> 对象中。
 
@@ -1198,7 +1202,7 @@
 
         > 建议设置为默认值即可。
 
-        > Java SDK中为<strong>topP</strong>\*。\*通过HTTP调用时，请将 <strong>top\_p</strong>放入 <strong>parameters</strong> 对象中。
+        > Java SDK中为<strong>topP</strong>*。*通过HTTP调用时，请将 <strong>top\_p</strong>放入 <strong>parameters</strong> 对象中。
 
         <strong>top\_k</strong>`integer`（可选）默认值为1
 
@@ -1216,7 +1220,7 @@
 
         > 建议设置为默认值即可。
 
-        > Java SDK中为<strong>repetitionPenalty</strong>\*。\*通过HTTP调用时，请将 <strong>repetition\_penalty</strong>放入 <strong>parameters</strong> 对象中。
+        > Java SDK中为<strong>repetitionPenalty</strong>*。*通过HTTP调用时，请将 <strong>repetition\_penalty</strong>放入 <strong>parameters</strong> 对象中。
 
         <strong>presence\_penalty</strong> `float`（可选）默认值为0.0
 
@@ -1265,7 +1269,7 @@
         .
         ```
 
-        > Java SDK中为<strong>incrementalOutput</strong>\*。\*通过HTTP调用时，请将 <strong>incremental\_output</strong>放入 <strong>parameters</strong> 对象中。
+        > Java SDK中为<strong>incrementalOutput</strong>*。*通过HTTP调用时，请将 <strong>incremental\_output</strong>放入 <strong>parameters</strong> 对象中。
 
         <strong>stop</strong>`string 或 array`（可选）
 
@@ -1296,7 +1300,7 @@
 
         取值范围：\[0,5]
 
-        > Java SDK中为<strong>topLogprobs</strong>\*。\*通过HTTP调用时，请将 <strong>top\_logprobs</strong>放入 <strong>parameters</strong> 对象中。
+        > Java SDK中为<strong>topLogprobs</strong>*。*通过HTTP调用时，请将 <strong>top\_logprobs</strong>放入 <strong>parameters</strong> 对象中。
       </td>
 
       <td>
@@ -1620,8 +1624,14 @@
               import os
               import dashscope
 
-              # 以下为华北2（北京）地域的URL，调用时请将 {WorkspaceId} 替换为真实的业务空间ID，各地域的URL不同。
-              dashscope.base_http_api_url = "https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1"
+              # 以下为华北2（北京）地域的配置，调用时请将 {WorkspaceId} 替换为真实的业务空间ID，各地域的region取值不同。
+              client = dashscope.Client(
+                  # 若没有配置环境变量，请用百炼API Key将下行替换为：api_key="sk-xxx",
+                  # 各地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
+                  api_key=os.getenv('DASHSCOPE_API_KEY'),
+                  workspace="{WorkspaceId}",
+                  region="cn-beijing",
+              )
 
               messages = [{
                           "role": "user",
@@ -1630,21 +1640,16 @@
                               # 输入图像的最小像素阈值，小于该值图像会进行放大，直到总像素大于min_pixels
                               "min_pixels": 32 * 32 * 3,
                               # 输入图像的最大像素阈值，超过该值图像会进行缩小，直到总像素低于max_pixels
-                              "max_pixels": 32 * 32 * 8192,
-                              # 是否开启图像自动转正功能
-                              "enable_rotate": False}]
+                              "max_pixels": 32 * 32 * 8192}]
                          }]
-              response = dashscope.MultiModalConversation.call(
-                   # 各地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
-                  # 若没有配置环境变量，请用百炼API Key将下行替换为：api_key="sk-xxx",
-                  api_key=os.getenv('DASHSCOPE_API_KEY'),
+              response = client.multimodal.chat.create(
                   model='qwen3.5-ocr',
                   messages=messages,
                   # 设置内置任务为表格解析
-                  ocr_options= {"task": "table_parsing"}
+                  parameters={"ocr_options": {"task": "table_parsing"}}
               )
               # 表格解析任务以HTML格式返回结果
-              print(response["output"]["choices"][0]["message"].content[0]["text"])
+              print(response.output_text)
               ```
 
               ```java expandable
@@ -1756,8 +1761,14 @@
               import os
               import dashscope
 
-              # 以下为华北2（北京）地域的URL，调用时请将 {WorkspaceId} 替换为真实的业务空间ID，各地域的URL不同。
-              dashscope.base_http_api_url = "https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1"
+              # 以下为华北2（北京）地域的配置，调用时请将 {WorkspaceId} 替换为真实的业务空间ID，各地域的region取值不同。
+              client = dashscope.Client(
+                  # 若没有配置环境变量，请用百炼API Key将下行替换为：api_key="sk-xxx",
+                  # 各地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
+                  api_key=os.getenv('DASHSCOPE_API_KEY'),
+                  workspace="{WorkspaceId}",
+                  region="cn-beijing",
+              )
 
               messages = [{
                           "role": "user",
@@ -1766,22 +1777,17 @@
                               # 输入图像的最小像素阈值，小于该值图像会进行放大，直到总像素大于min_pixels
                               "min_pixels": 32 * 32 * 3,
                               # 输入图像的最大像素阈值，超过该值图像会进行缩小，直到总像素低于max_pixels
-                              "max_pixels": 32 * 32 * 8192,
-                              # 是否开启图像自动转正功能
-                              "enable_rotate": False}]
+                              "max_pixels": 32 * 32 * 8192}]
                           }]
 
-              response = dashscope.MultiModalConversation.call(
-                  # 若没有配置环境变量，请用百炼API Key将下行替换为：api_key="sk-xxx",
-                  # 各地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
-                  api_key=os.getenv('DASHSCOPE_API_KEY'),
+              response = client.multimodal.chat.create(
                   model='qwen3.5-ocr',
                   messages=messages,
                   # 设置内置任务为文档解析
-                  ocr_options= {"task": "document_parsing"}
+                  parameters={"ocr_options": {"task": "document_parsing"}}
               )
               # 文档解析任务以LaTeX格式返回结果
-              print(response["output"]["choices"][0]["message"].content[0]["text"])
+              print(response.output_text)
               ```
 
               ```java expandable
@@ -1890,8 +1896,14 @@
               import os
               import dashscope
 
-              # 以下为华北2（北京）地域的URL，调用时请将 {WorkspaceId} 替换为真实的业务空间ID，各地域的URL不同。
-              dashscope.base_http_api_url = "https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1"
+              # 以下为华北2（北京）地域的配置，调用时请将 {WorkspaceId} 替换为真实的业务空间ID，各地域的region取值不同。
+              client = dashscope.Client(
+                  # 若没有配置环境变量，请用百炼API Key将下行替换为：api_key="sk-xxx",
+                  # 各地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
+                  api_key=os.getenv('DASHSCOPE_API_KEY'),
+                  workspace="{WorkspaceId}",
+                  region="cn-beijing",
+              )
 
               messages = [{
                           "role": "user",
@@ -1900,22 +1912,18 @@
                               # 输入图像的最小像素阈值，小于该值图像会进行放大，直到总像素大于min_pixels
                               "min_pixels": 32 * 32 * 3,
                               # 输入图像的最大像素阈值，超过该值图像会进行缩小，直到总像素低于max_pixels
-                              "max_pixels": 32 * 32 * 8192,
-                              # 是否开启图像自动转正功能
-                              "enable_rotate": False }]
+                              "max_pixels": 32 * 32 * 8192}]
                           }]
 
-              response = dashscope.MultiModalConversation.call(
-                  # 若没有配置环境变量，请用百炼API Key将下行替换为：api_key="sk-xxx"
-                  api_key=os.getenv('DASHSCOPE_API_KEY'),
+              response = client.multimodal.chat.create(
                   model='qwen3.5-ocr',
                   messages=messages,
                   # 设置内置任务为公式识别
-                  ocr_options= {"task": "formula_recognition"}
+                  parameters={"ocr_options": {"task": "formula_recognition"}}
               )
 
               # 公式识别任务以LaTeX格式返回结果
-              print(response["output"]["choices"][0]["message"].content[0]["text"])
+              print(response.output_text)
               ```
 
               ```java expandable
@@ -2027,8 +2035,14 @@
               import os
               import dashscope
 
-              # 以下为华北2（北京）地域的URL，调用时请将 {WorkspaceId} 替换为真实的业务空间ID，各地域的URL不同。
-              dashscope.base_http_api_url = "https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1"
+              # 以下为华北2（北京）地域的配置，调用时请将 {WorkspaceId} 替换为真实的业务空间ID，各地域的region取值不同。
+              client = dashscope.Client(
+                  # 若没有配置环境变量，请用百炼API Key将下行替换为：api_key="sk-xxx",
+                  # 各地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
+                  api_key=os.getenv('DASHSCOPE_API_KEY'),
+                  workspace="{WorkspaceId}",
+                  region="cn-beijing",
+              )
 
               messages = [{
                           "role": "user",
@@ -2037,22 +2051,17 @@
                               # 输入图像的最小像素阈值，小于该值图像会进行放大，直到总像素大于min_pixels
                               "min_pixels": 32 * 32 * 3,
                               # 输入图像的最大像素阈值，超过该值图像会进行缩小，直到总像素低于max_pixels
-                              "max_pixels": 32 * 32 * 8192,
-                              # 是否开启图像自动转正功能
-                              "enable_rotate": False}]
+                              "max_pixels": 32 * 32 * 8192}]
                       }]
 
-              response = dashscope.MultiModalConversation.call(
-                  # 若没有配置环境变量，请用百炼API Key将下行替换为：api_key="sk-xxx",
-                  # 各地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
-                  api_key=os.getenv('DASHSCOPE_API_KEY'),
+              response = client.multimodal.chat.create(
                   model='qwen3.5-ocr',
                   messages=messages,
                   # 设置内置任务为通用文字识别
-                  ocr_options= {"task": "text_recognition"}
+                  parameters={"ocr_options": {"task": "text_recognition"}}
               )
               # 通用文字识别任务以纯文本格式返回结果
-              print(response["output"]["choices"][0]["message"].content[0]["text"])
+              print(response.output_text)
               ```
 
               ```java expandable
@@ -2162,8 +2171,14 @@
               import os
               import dashscope
 
-              # 以下为华北2（北京）地域的URL，调用时请将 {WorkspaceId} 替换为真实的业务空间ID，各地域的URL不同。
-              dashscope.base_http_api_url = "https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1"
+              # 以下为华北2（北京）地域的配置，调用时请将 {WorkspaceId} 替换为真实的业务空间ID，各地域的region取值不同。
+              client = dashscope.Client(
+                  # 若没有配置环境变量，请用百炼API Key将下行替换为：api_key="sk-xxx",
+                  # 各地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
+                  api_key=os.getenv('DASHSCOPE_API_KEY'),
+                  workspace="{WorkspaceId}",
+                  region="cn-beijing",
+              )
 
               messages = [{
                           "role": "user",
@@ -2172,22 +2187,17 @@
                               # 输入图像的最小像素阈值，小于该值图像会进行放大，直到总像素大于min_pixels
                               "min_pixels": 32 * 32 * 3,
                               # 输入图像的最大像素阈值，超过该值图像会进行缩小，直到总像素低于max_pixels
-                              "max_pixels": 32 * 32 * 8192,
-                              # 是否开启图像自动转正功能
-                              "enable_rotate": False }]
+                              "max_pixels": 32 * 32 * 8192}]
                           }]
 
-              response = dashscope.MultiModalConversation.call(
-                  # 若没有配置环境变量，请用百炼API Key将下行替换为：api_key="sk-xxx",
-                  # 各地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
-                  api_key=os.getenv('DASHSCOPE_API_KEY'),
+              response = client.multimodal.chat.create(
                   model='qwen3.5-ocr',
                   messages=messages,
                   # 设置内置任务为多语言识别
-                  ocr_options={"task": "multi_lan"}
+                  parameters={"ocr_options": {"task": "multi_lan"}}
               )
               # 多语言识别任务以纯文本的形式返回结果
-              print(response["output"]["choices"][0]["message"].content[0]["text"])
+              print(response.output_text)
               ```
 
               ```java expandable
@@ -2297,9 +2307,15 @@
               import os
               import dashscope
 
-              # 以下为北京地域base_url，若使用弗吉尼亚地域模型，需要将base_url换成 https://{WorkspaceId}.us-east-1.maas.aliyuncs.com/api/v1
-              # 若使用新加坡地域的模型，需将base_url替换为：https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/api/v1
-              dashscope.base_http_api_url = "https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1"
+              # 以下为华北2（北京）地域的配置，调用时请将 {WorkspaceId} 替换为真实的业务空间ID，各地域的region取值不同。
+              # 若使用弗吉尼亚地域模型，需要将region换成 us-east-1；若使用新加坡地域的模型，需将region替换为 ap-southeast-1。
+              client = dashscope.Client(
+                  # 若没有配置环境变量，请用百炼API Key将下行替换为：api_key="sk-xxx",
+                  # 各地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
+                  api_key=os.getenv("DASHSCOPE_API_KEY"),
+                  workspace="{WorkspaceId}",
+                  region="cn-beijing",
+              )
 
               PROMPT_TICKET_EXTRACTION = """
               请提取车票图像中的发票号码、车次、起始站、终点站、发车日期和时间点、座位号、席别类型、票价、身份证号码、购票人姓名。
@@ -2317,8 +2333,6 @@
                               "min_pixels": 32 * 32 * 3,
                               # 输入图像的最大像素阈值，超过该值图像会缩小，直到总像素低于max_pixels
                               "max_pixels": 32 * 32 * 8192,
-                              # 开启图像自动转正功能
-                              "enable_rotate": False,
                           },
                           # 未设置内置任务时，支持在text字段中传入Prompt，若未传入则使用默认的Prompt：Please output only the text content from the image without any additional descriptions or formatting.
                           {
@@ -2328,24 +2342,20 @@
                       ],
                   }
               ]
-              response = dashscope.MultiModalConversation.call(
-                  # 若没有配置环境变量，请用百炼API Key将下行替换为：api_key="sk-xxx",
-                  # 各地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
-                  api_key=os.getenv("DASHSCOPE_API_KEY"),
+              stream = client.multimodal.chat.create(
                   model="qwen3.5-ocr",
                   messages=messages,
                   stream=True,
-                  incremental_output=True,
+                  # 流式输出默认为增量模式：每个数据块仅包含新生成的内容。
               )
 
               full_content = ""
               print("流式输出内容为：")
-              for response in response:
-                  try:
-                      print(response["output"]["choices"][0]["message"].content[0]["text"])
-                      full_content += response["output"]["choices"][0]["message"].content[0]["text"]
-                  except:
-                      pass
+              for chunk in stream:
+                  delta = chunk.choices[0].delta
+                  if delta.content:
+                      print(delta.content)
+                      full_content += delta.content
               print(f"完整内容为：{full_content}")
               ```
 
@@ -2470,23 +2480,13 @@
       <td>
         ### chat响应对象（流式与非流式输出格式一致） <span id="0e1c44902ea1e" />
 
-        <strong>status\_code</strong>`string`
-
-        本次请求的状态码。200 表示请求成功，否则表示请求失败。
-
-        > Java SDK不会返回该参数。调用失败会抛出异常，异常信息为<strong>status\_code</strong>和<strong>message</strong>的内容。
+        > 以下为HTTP接口返回的原始响应。调用失败时，Python SDK 会抛出 `DashScopeError` 异常，可通过异常属性 `e.status_code`/`e.code`/`e.message`/`e.request_id` 获取错误信息；Java SDK 调用失败会抛出异常，异常信息为<strong>status\_code</strong>和<strong>message</strong>的内容。
 
         <strong>request\_id</strong>`string`
 
         本次调用的唯一标识符。
 
         > Java SDK返回参数为<strong>requestId。</strong>
-
-        <strong>code</strong>`string`
-
-        错误码，调用成功时为空值。
-
-        > 只有Python SDK返回该参数。
 
         <strong>output</strong>`object`
 
@@ -2675,10 +2675,8 @@
 
       <td>
         ````json expandable
-        {"status_code": 200,
+        {
           "request_id": "8f8c0f6e-6805-4056-bb65-d26d66080a41",
-          "code": "",
-          "message": "",
           "output": {
             "text": null,
             "finish_reason": null,

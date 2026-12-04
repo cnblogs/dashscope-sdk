@@ -2,11 +2,13 @@
 > Fetch the complete documentation index at: https://docs.bailian.console.aliyun.com/llms.txt
 > Use this file to discover all available pages before exploring further.
 
-# Paraformer非实时语音识别HTTP API
+# Paraformer HTTP API
 
 > 本文介绍Paraformer非实时语音识别HTTP API的参数和接口细节。
 
-<meta property="og:title" content="Paraformer非实时语音识别HTTP API" />
+<meta property="og:title" content="Paraformer HTTP API" />
+
+<style>/\* The native site keeps its existing table adaptation. \*/ .markdown-body:has(.speech-api-table) \{   overflow: clip; }  .markdown-body table.speech-api-table .speech-api-example \{   position: static;   min-width: 0;   max-width: 100%; }  @media (min-width: 1024px) and (min-height: 501px) \{   .markdown-body table.speech-api-table \{     overflow: visible;   }    .markdown-body table.speech-api-table .speech-api-example \{     position: sticky;     top: calc(var(--default-head-height, 122px) + 6px);     max-height: calc(100vh - var(--default-head-height, 122px) - 30px);     max-height: calc(100dvh - var(--default-head-height, 122px) - 30px);     overflow: auto;     overscroll-behavior: contain;     scrollbar-gutter: stable;   } }  @media print \{   .markdown-body table.speech-api-table .speech-api-example \{     position: static;     max-height: none;     overflow: visible;   } }</style>
 
 <Tip>
   阿里云百炼为华北2（北京）地域推出了业务空间专属域名，能够为推理请求提供卓越的性能和更高的稳定性，建议从 `dashscope.aliyuncs.com` 迁移至 `{WorkspaceId}.cn-beijing.maas.aliyuncs.com`。
@@ -34,7 +36,7 @@
 
 ### 基本信息 <span id="0af2cd66b6lwa" />
 
-<table style={{ display: "table", tableLayout: "fixed", width: "100%" }}>
+<table className="speech-api-table" style={{ display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere" }}>
   <colgroup>
     <col style={{ width: "50%" }} />
 
@@ -43,83 +45,89 @@
 
   <tbody>
     <tr>
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         <strong>接口描述</strong>
       </td>
 
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         提交语音识别任务。
       </td>
     </tr>
 
     <tr>
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         <strong>URL</strong>
       </td>
 
-      <td>
-        ```http
-        https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/audio/asr/transcription
-        ```
+      <td style={{ verticalAlign: "top" }}>
+        <div className="speech-api-example stick-top">
+          ```http
+          https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/audio/asr/transcription
+          ```
+        </div>
       </td>
     </tr>
 
     <tr>
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         <strong>请求方法</strong>
       </td>
 
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         POST
       </td>
     </tr>
 
     <tr>
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         <strong>请求头</strong>
       </td>
 
-      <td>
-        ```http
-        Authorization: Bearer {api-key} // 需替换为您自己的API Key
-        Content-Type: application/json
-        X-DashScope-Async: enable // 请勿遗漏该请求头，否则无法提交任务
-        ```
+      <td style={{ verticalAlign: "top" }}>
+        <div className="speech-api-example stick-top">
+          ```http
+          Authorization: Bearer {api-key} // 需替换为您自己的API Key
+          Content-Type: application/json
+          X-DashScope-Async: enable // 请勿遗漏该请求头，否则无法提交任务
+          ```
+        </div>
       </td>
     </tr>
 
     <tr>
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         <strong>消息体</strong>
       </td>
 
-      <td>
-        包含所有[请求参数](/zh/model-studio/paraformer-recorded-speech-recognition-restful-api#493b0f8f2ap0y)的消息体如下，对于可选字段，在实际业务中可根据需求省略：
+      <td style={{ verticalAlign: "top" }}>
+        <div className="speech-api-example stick-top">
+          包含所有[请求参数](/zh/model-studio/paraformer-recorded-speech-recognition-restful-api#493b0f8f2ap0y)的消息体如下，对于可选字段，在实际业务中可根据需求省略：
 
-        ```json
-        {
-            "model":"paraformer-v2", //模型名，必选
-            "input":{
-                "file_urls":[
-                    "{YOUR_AUDIO_URL}"
-                ] //待识别文件，必选
-            }
-            "parameters":{
-                "channel_id":[
-                    0
-                ], //音轨索引，可选
-                "disfluency_removal_enabled":false, //过滤语气词开关，可选
-                "timestamp_alignment_enabled": false, //是否启用时间戳校准功能，可选
-                "special_word_filter": "xxx", //敏感词，可选
-                "language_hints":[ // 当前该参数仅适用于paraformer-v2模型，其他模型不要使用该字段
-                    "zh",
-                    "en"
-                ],
-                "diarization_enabled":false, //自动说话人分离，可选
-                "speaker_count": 2 //说话人数量参考，可选
-            }
-        }
-        ```
+          ```json
+          {
+              "model":"paraformer-v2", //模型名，必选
+              "input":{
+                  "file_urls":[
+                      "{YOUR_AUDIO_URL}"
+                  ] //待识别文件，必选
+              }
+              "parameters":{
+                  "channel_id":[
+                      0
+                  ], //音轨索引，可选
+                  "disfluency_removal_enabled":false, //过滤语气词开关，可选
+                  "timestamp_alignment_enabled": false, //是否启用时间戳校准功能，可选
+                  "special_word_filter": "xxx", //敏感词，可选
+                  "language_hints":[ // 当前该参数仅适用于paraformer-v2模型，其他模型不要使用该字段
+                      "zh",
+                      "en"
+                  ],
+                  "diarization_enabled":false, //自动说话人分离，可选
+                  "speaker_count": 2 //说话人数量参考，可选
+              }
+          }
+          ```
+        </div>
       </td>
     </tr>
   </tbody>
@@ -139,7 +147,7 @@
   ```
 </Accordion>
 
-<table style={{ display: "table", tableLayout: "fixed", width: "100%" }}>
+<table style={{ display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere" }}>
   <colgroup>
     <col style={{ width: "13.55%" }} />
 
@@ -154,23 +162,23 @@
 
   <thead>
     <tr>
-      <th>
+      <th style={{ verticalAlign: "top" }}>
         <strong>参数</strong>
       </th>
 
-      <th>
+      <th style={{ verticalAlign: "top" }}>
         <strong>类型</strong>
       </th>
 
-      <th>
+      <th style={{ verticalAlign: "top" }}>
         <strong>默认值</strong>
       </th>
 
-      <th>
+      <th style={{ verticalAlign: "top" }}>
         <strong>是否必须</strong>
       </th>
 
-      <th>
+      <th style={{ verticalAlign: "top" }}>
         <strong>说明</strong>
       </th>
     </tr>
@@ -178,45 +186,45 @@
 
   <tbody>
     <tr>
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         model
       </td>
 
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         string
       </td>
 
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         -
       </td>
 
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         是
       </td>
 
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         指定用于音视频文件转写的Paraformer模型名。参见[支持的模型](/zh/model-studio/recording-file-recognition)。
       </td>
     </tr>
 
     <tr>
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         file\_urls
       </td>
 
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         array\[string]
       </td>
 
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         -
       </td>
 
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         是
       </td>
 
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         音视频文件转写的URL列表，支持HTTP / HTTPS协议，单次请求仅支持1个URL。
 
         <Tip>
@@ -234,45 +242,45 @@
     </tr>
 
     <tr>
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         vocabulary\_id
       </td>
 
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         string
       </td>
 
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         -
       </td>
 
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         否
       </td>
 
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         最新热词ID，支持最新v2系列模型并配置语种信息，此次语音识别中生效此热词ID对应的热词信息。默认不启用。使用方法请参考[定制热词](/zh/model-studio/custom-hot-words)。
       </td>
     </tr>
 
     <tr>
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         channel\_id
       </td>
 
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         array\[integer]
       </td>
 
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         \[0]
       </td>
 
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         否
       </td>
 
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         指定在多音轨音频文件中需要识别的音轨索引，索引从 0 开始。例如，\[0] 表示识别第一个音轨，\[0, 1] 表示同时识别第一和第二个音轨。如果省略此参数，则默认处理第一个音轨。
 
         <Tip>
@@ -282,67 +290,67 @@
     </tr>
 
     <tr>
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         disfluency\_removal\_enabled
       </td>
 
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         boolean
       </td>
 
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         false
       </td>
 
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         否
       </td>
 
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         过滤语气词，默认关闭。
       </td>
     </tr>
 
     <tr>
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         timestamp\_alignment\_enabled
       </td>
 
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         boolean
       </td>
 
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         false
       </td>
 
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         否
       </td>
 
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         是否启用时间戳校准功能，默认关闭。
       </td>
     </tr>
 
     <tr>
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         special\_word\_filter
       </td>
 
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         string
       </td>
 
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         -
       </td>
 
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         否
       </td>
 
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         指定在语音识别过程中需要处理的敏感词，并支持对不同敏感词设置不同的处理方式。
 
         若未传入该参数，系统将启用系统内置的敏感词过滤逻辑，识别结果中与[阿里云百炼敏感词表](https://dashscope.oss-cn-beijing.aliyuncs.com/samples/audio/paraformer/%E7%99%BE%E7%82%BC%E6%95%8F%E6%84%9F%E8%AF%8D%E5%88%97%E8%A1%A8_20230716.words.txt)匹配的词语将被替换为等长的`*`。
@@ -396,23 +404,23 @@
     </tr>
 
     <tr>
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         language\_hints
       </td>
 
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         array\[string]
       </td>
 
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         \["zh", "en"]
       </td>
 
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         否
       </td>
 
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         指定待识别语音的语言代码。
 
         该参数仅适用于paraformer-v2模型。
@@ -431,23 +439,23 @@
     </tr>
 
     <tr>
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         diarization\_enabled
       </td>
 
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         boolean
       </td>
 
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         false
       </td>
 
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         否
       </td>
 
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         自动说话人分离，默认关闭。
 
         仅适用于单声道音频，多声道音频不支持说话人分离。
@@ -463,23 +471,23 @@
     </tr>
 
     <tr>
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         speaker\_count
       </td>
 
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         integer
       </td>
 
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         -
       </td>
 
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         否
       </td>
 
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         说话人数量参考值。取值范围为2至100的整数（包含2和100）。
 
         开启说话人分离功能后（diarization\_enabled设置为true）生效。
@@ -504,13 +512,13 @@
   ```
 </Accordion>
 
-<table style={{ display: "table", tableLayout: "fixed", width: "100%" }}><colgroup><col style={{ width: "13.63%" }} /><col style={{ width: "10.81%" }} /><col style={{ width: "75.56%" }} /></colgroup><thead><tr><th><p><strong>参数</strong></p></th><th><p><strong>类型</strong></p></th><th><p><strong>说明</strong></p></th></tr></thead><tbody><tr><td><p>task\_status</p></td><td><p>string</p></td><td><p>任务状态。</p></td></tr><tr><td><p>task\_id</p></td><td><p>string</p></td><td><p>任务ID。该ID在<a href="/zh/model-studio/paraformer-recorded-speech-recognition-restful-api#480630e0582sb">查询任务接口</a>中作为<a href="/zh/model-studio/paraformer-recorded-speech-recognition-restful-api#0634617fe8jqg">请求参数</a>传入。</p></td></tr></tbody></table>
+<table style={{ display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere" }}><colgroup><col style={{ width: "13.63%" }} /><col style={{ width: "10.81%" }} /><col style={{ width: "75.56%" }} /></colgroup><thead><tr><th style={{ verticalAlign: "top" }}><p><strong>参数</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>类型</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>说明</strong></p></th></tr></thead><tbody><tr><td style={{ verticalAlign: "top" }}><p>task\_status</p></td><td style={{ verticalAlign: "top" }}><p>string</p></td><td style={{ verticalAlign: "top" }}><p>任务状态。</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p>task\_id</p></td><td style={{ verticalAlign: "top" }}><p>string</p></td><td style={{ verticalAlign: "top" }}><p>任务ID。该ID在<a href="/zh/model-studio/paraformer-recorded-speech-recognition-restful-api#480630e0582sb">查询任务接口</a>中作为<a href="/zh/model-studio/paraformer-recorded-speech-recognition-restful-api#0634617fe8jqg">请求参数</a>传入。</p></td></tr></tbody></table>
 
 ## 查询任务接口 <span id="480630e0582sb" />
 
 ### 基本信息 <span id="40b8db117f4of" />
 
-<table style={{ display: "table", tableLayout: "fixed", width: "100%" }}>
+<table className="speech-api-table" style={{ display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere" }}>
   <colgroup>
     <col style={{ width: "50%" }} />
 
@@ -519,55 +527,59 @@
 
   <tbody>
     <tr>
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         <strong>接口描述</strong>
       </td>
 
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         查询语音识别任务执行情况和结果。
       </td>
     </tr>
 
     <tr>
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         <strong>URL</strong>
       </td>
 
-      <td>
-        ```http
-        https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/tasks/{task_id}
-        ```
+      <td style={{ verticalAlign: "top" }}>
+        <div className="speech-api-example stick-top">
+          ```http
+          https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/tasks/{task_id}
+          ```
+        </div>
       </td>
     </tr>
 
     <tr>
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         <strong>请求方法</strong>
       </td>
 
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         POST
       </td>
     </tr>
 
     <tr>
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         <strong>请求头</strong>
       </td>
 
-      <td>
-        ```http
-        Authorization: Bearer {api-key} // 需替换为您自己的API Key
-        ```
+      <td style={{ verticalAlign: "top" }}>
+        <div className="speech-api-example stick-top">
+          ```http
+          Authorization: Bearer {api-key} // 需替换为您自己的API Key
+          ```
+        </div>
       </td>
     </tr>
 
     <tr>
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         <strong>消息体</strong>
       </td>
 
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         无。
       </td>
     </tr>
@@ -582,7 +594,7 @@
   ```
 </Accordion>
 
-<table style={{ display: "table", tableLayout: "fixed", width: "100%" }}><colgroup><col style={{ width: "13.55%" }} /><col style={{ width: "10.91%" }} /><col style={{ width: "8.82%" }} /><col style={{ width: "8.58%" }} /><col style={{ width: "58.14%" }} /></colgroup><thead><tr><th><p><strong>参数</strong></p></th><th><p><strong>类型</strong></p></th><th><p><strong>默认值</strong></p></th><th><p><strong>是否必须</strong></p></th><th><p><strong>说明</strong></p></th></tr></thead><tbody><tr><td><p>task\_id</p></td><td><p>string</p></td><td><p>-</p></td><td><p>是</p></td><td><p>查询任务需指定其ID，该ID为<a href="/zh/model-studio/paraformer-recorded-speech-recognition-restful-api#418f2ac8ecxm4">提交任务接口</a>被调用后返回的<code>task\_id</code>。</p></td></tr></tbody></table>
+<table style={{ display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere" }}><colgroup><col style={{ width: "13.55%" }} /><col style={{ width: "10.91%" }} /><col style={{ width: "8.82%" }} /><col style={{ width: "8.58%" }} /><col style={{ width: "58.14%" }} /></colgroup><thead><tr><th style={{ verticalAlign: "top" }}><p><strong>参数</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>类型</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>默认值</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>是否必须</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>说明</strong></p></th></tr></thead><tbody><tr><td style={{ verticalAlign: "top" }}><p>task\_id</p></td><td style={{ verticalAlign: "top" }}><p>string</p></td><td style={{ verticalAlign: "top" }}><p>-</p></td><td style={{ verticalAlign: "top" }}><p>是</p></td><td style={{ verticalAlign: "top" }}><p>查询任务需指定其ID，该ID为<a href="/zh/model-studio/paraformer-recorded-speech-recognition-restful-api#418f2ac8ecxm4">提交任务接口</a>被调用后返回的<code>task\_id</code>。</p></td></tr></tbody></table>
 
 ### 响应参数 <span id="ca477b4b6ftiz" />
 
@@ -649,7 +661,7 @@
   </Tabs>
 </Accordion>
 
-<table style={{ display: "table", tableLayout: "fixed", width: "100%" }}><colgroup><col style={{ width: "13.45%" }} /><col style={{ width: "10.94%" }} /><col style={{ width: "75.61%" }} /></colgroup><thead><tr><th><p><strong>参数</strong></p></th><th><p><strong>类型</strong></p></th><th><p><strong>说明</strong></p></th></tr></thead><tbody><tr><td><p>task\_id</p></td><td><p>string</p></td><td><p>被查询任务的ID。</p></td></tr><tr><td><p>task\_status</p></td><td><p>string</p></td><td><p>被查询任务的状态。</p> <div><p>当任务包含多个子任务时，只要存在任一子任务成功，整个任务状态将标记为<code>SUCCEEDED</code>，需通过<code>subtask\_status</code>字段判断具体子任务结果。</p></div></td></tr><tr><td><p>subtask\_status</p></td><td><p>string</p></td><td><p>子任务状态。</p></td></tr><tr><td><p>file\_url</p></td><td><p>string</p></td><td><p>文件转写任务中所处理的文件URL。</p></td></tr><tr><td><p>transcription\_url</p></td><td><p>string</p></td><td><p>获取识别结果对应的链接。该链接有效期为24小时，超时后无法查询任务或通过先前查询结果中的URL下载结果。</p> <p>识别结果保存为JSON文件，您可以通过上述链接下载该文件或直接通过HTTP请求读取该文件中的内容。</p> <p>JSON数据中各字段含义请参见<a href="/zh/model-studio/paraformer-recorded-speech-recognition-restful-api#a9021178ccl7s">识别结果说明</a>。</p></td></tr></tbody></table>
+<table style={{ display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere" }}><colgroup><col style={{ width: "13.45%" }} /><col style={{ width: "10.94%" }} /><col style={{ width: "75.61%" }} /></colgroup><thead><tr><th style={{ verticalAlign: "top" }}><p><strong>参数</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>类型</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>说明</strong></p></th></tr></thead><tbody><tr><td style={{ verticalAlign: "top" }}><p>task\_id</p></td><td style={{ verticalAlign: "top" }}><p>string</p></td><td style={{ verticalAlign: "top" }}><p>被查询任务的ID。</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p>task\_status</p></td><td style={{ verticalAlign: "top" }}><p>string</p></td><td style={{ verticalAlign: "top" }}><p>被查询任务的状态。</p> <div><p>当任务包含多个子任务时，只要存在任一子任务成功，整个任务状态将标记为<code>SUCCEEDED</code>，需通过<code>subtask\_status</code>字段判断具体子任务结果。</p></div></td></tr><tr><td style={{ verticalAlign: "top" }}><p>subtask\_status</p></td><td style={{ verticalAlign: "top" }}><p>string</p></td><td style={{ verticalAlign: "top" }}><p>子任务状态。</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p>file\_url</p></td><td style={{ verticalAlign: "top" }}><p>string</p></td><td style={{ verticalAlign: "top" }}><p>文件转写任务中所处理的文件URL。</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p>transcription\_url</p></td><td style={{ verticalAlign: "top" }}><p>string</p></td><td style={{ verticalAlign: "top" }}><p>获取识别结果对应的链接。该链接有效期为24小时，超时后无法查询任务或通过先前查询结果中的URL下载结果。</p> <p>识别结果保存为JSON文件，您可以通过上述链接下载该文件或直接通过HTTP请求读取该文件中的内容。</p> <p>JSON数据中各字段含义请参见<a href="/zh/model-studio/paraformer-recorded-speech-recognition-restful-api#a9021178ccl7s">识别结果说明</a>。</p></td></tr></tbody></table>
 
 ### 识别结果说明 <span id="a9021178ccl7s" />
 
@@ -704,7 +716,7 @@
 
 需要关注的参数如下：
 
-<table style={{ display: "table", tableLayout: "fixed", width: "100%" }}><colgroup><col style={{ width: "12.81%" }} /><col style={{ width: "11.12%" }} /><col style={{ width: "76.07%" }} /></colgroup><thead><tr><th><p><strong>参数</strong></p></th><th><p><strong>类型</strong></p></th><th><p><strong>说明</strong></p></th></tr></thead><tbody><tr><td><p>audio\_format</p></td><td><p>string</p></td><td><p>源文件中音频的格式。</p></td></tr><tr><td><p>channels</p></td><td><p>array\[integer]</p></td><td><p>源文件中音频的音轨索引信息，对单轨音频返回\[0]，对双轨音频返回\[0, 1]，以此类推。</p></td></tr><tr><td><p>original\_sampling\_rate</p></td><td><p>integer</p></td><td><p>源文件中音频的采样率（Hz）。</p></td></tr><tr><td><p>original\_duration</p></td><td><p>integer</p></td><td><p>源文件中的原始音频时长（ms）。</p></td></tr><tr><td><p>channel\_id</p></td><td><p>integer</p></td><td><p>转写结果的音轨索引，以0为起始。</p></td></tr><tr><td><p>content\_duration</p></td><td><p>integer</p></td><td><p>音轨中被判定为语音内容的时长（ms）。</p> <div><p>Paraformer语音识别模型服务仅对音轨中被判定为语音内容的时长进行语音转写，并据此进行计量计费，非语音内容不计量、不计费。通常情况下语音内容时长会短于原始音频时长。由于对是否存在语音内容的判定是由AI模型给出的，可能与实际情况存在一定误差。</p></div></td></tr><tr><td><p>transcript</p></td><td><p>string</p></td><td><p>段落级别的语音转写结果。</p></td></tr><tr><td><p>sentences</p></td><td><p>array</p></td><td><p>句子级别的语音转写结果。</p></td></tr><tr><td><p>words</p></td><td><p>array</p></td><td><p>词级别的语音转写结果。</p></td></tr><tr><td><p>begin\_time</p></td><td><p>integer</p></td><td><p>开始时间戳（ms）。</p></td></tr><tr><td><p>end\_time</p></td><td><p>integer</p></td><td><p>结束时间戳（ms）。</p></td></tr><tr><td><p>text</p></td><td><p>string</p></td><td><p>语音转写结果。</p></td></tr><tr><td><p>speaker\_id</p></td><td><p>integer</p></td><td><p>当前说话人的索引，以0为起始，用于区分不同的说话人。</p> <p>仅在启用说话人分离功能时，该字段才会显示于识别结果中。</p></td></tr><tr><td><p>punctuation</p></td><td><p>string</p></td><td><p>预测出的词之后的标点符号（如有）。</p></td></tr></tbody></table>
+<table style={{ display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere" }}><colgroup><col style={{ width: "12.81%" }} /><col style={{ width: "11.12%" }} /><col style={{ width: "76.07%" }} /></colgroup><thead><tr><th style={{ verticalAlign: "top" }}><p><strong>参数</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>类型</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>说明</strong></p></th></tr></thead><tbody><tr><td style={{ verticalAlign: "top" }}><p>audio\_format</p></td><td style={{ verticalAlign: "top" }}><p>string</p></td><td style={{ verticalAlign: "top" }}><p>源文件中音频的格式。</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p>channels</p></td><td style={{ verticalAlign: "top" }}><p>array\[integer]</p></td><td style={{ verticalAlign: "top" }}><p>源文件中音频的音轨索引信息，对单轨音频返回\[0]，对双轨音频返回\[0, 1]，以此类推。</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p>original\_sampling\_rate</p></td><td style={{ verticalAlign: "top" }}><p>integer</p></td><td style={{ verticalAlign: "top" }}><p>源文件中音频的采样率（Hz）。</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p>original\_duration</p></td><td style={{ verticalAlign: "top" }}><p>integer</p></td><td style={{ verticalAlign: "top" }}><p>源文件中的原始音频时长（ms）。</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p>channel\_id</p></td><td style={{ verticalAlign: "top" }}><p>integer</p></td><td style={{ verticalAlign: "top" }}><p>转写结果的音轨索引，以0为起始。</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p>content\_duration</p></td><td style={{ verticalAlign: "top" }}><p>integer</p></td><td style={{ verticalAlign: "top" }}><p>音轨中被判定为语音内容的时长（ms）。</p> <div><p>Paraformer语音识别模型服务仅对音轨中被判定为语音内容的时长进行语音转写，并据此进行计量计费，非语音内容不计量、不计费。通常情况下语音内容时长会短于原始音频时长。由于对是否存在语音内容的判定是由AI模型给出的，可能与实际情况存在一定误差。</p></div></td></tr><tr><td style={{ verticalAlign: "top" }}><p>transcript</p></td><td style={{ verticalAlign: "top" }}><p>string</p></td><td style={{ verticalAlign: "top" }}><p>段落级别的语音转写结果。</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p>sentences</p></td><td style={{ verticalAlign: "top" }}><p>array</p></td><td style={{ verticalAlign: "top" }}><p>句子级别的语音转写结果。</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p>words</p></td><td style={{ verticalAlign: "top" }}><p>array</p></td><td style={{ verticalAlign: "top" }}><p>词级别的语音转写结果。</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p>begin\_time</p></td><td style={{ verticalAlign: "top" }}><p>integer</p></td><td style={{ verticalAlign: "top" }}><p>开始时间戳（ms）。</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p>end\_time</p></td><td style={{ verticalAlign: "top" }}><p>integer</p></td><td style={{ verticalAlign: "top" }}><p>结束时间戳（ms）。</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p>text</p></td><td style={{ verticalAlign: "top" }}><p>string</p></td><td style={{ verticalAlign: "top" }}><p>语音转写结果。</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p>speaker\_id</p></td><td style={{ verticalAlign: "top" }}><p>integer</p></td><td style={{ verticalAlign: "top" }}><p>当前说话人的索引，以0为起始，用于区分不同的说话人。</p> <p>仅在启用说话人分离功能时，该字段才会显示于识别结果中。</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p>punctuation</p></td><td style={{ verticalAlign: "top" }}><p>string</p></td><td style={{ verticalAlign: "top" }}><p>预测出的词之后的标点符号（如有）。</p></td></tr></tbody></table>
 
 ## 其他接口：批量查询任务状态/取消任务 <span id="afbd594d9a7hx" />
 

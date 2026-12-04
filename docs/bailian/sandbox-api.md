@@ -8,6 +8,6 @@
 
 - [概览](/zh/model-studio/sandbox-api-overview)
 - [认证](/zh/model-studio/sandbox-api-authentication)
-- [错误码](/zh/model-studio/sandbox-api-errors)
+- [Sandbox API 错误码](/zh/model-studio/sandbox-api-errors)
 - [实例管理](/zh/model-studio/sandbox-api-instances)
 - [模版管理](/zh/model-studio/sandbox-api-templates)

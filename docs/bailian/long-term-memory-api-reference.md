@@ -26,19 +26,21 @@
   记忆库将于 **2026 年 8 月 20 日 10:00**（北京时间）正式商业化计费。Add 和 Search 调用均区分 **Pro** 和 **Lite** 版本：Add 的版本对应不同质量的记忆抽取模型，Search 的版本决定是否开启 Rerank。详见[计费说明](/zh/model-studio/memory/billing)。
 </Tip>
 
-**事实记忆**：
+**记忆管理**：
 
-| 接口名称                                                       | HTTP 方法 | 路径                               | 说明         |
-| ---------------------------------------------------------- | ------- | -------------------------------- | ---------- |
-| [AddMemory](/zh/model-studio/memory/add-memory)            | POST    | `/add`                           | 添加事实记忆     |
-| [AddMemoryAsync](/zh/model-studio/memory/add-memory-async) | POST    | `/add-async`                     | 异步提交记忆抽取任务 |
-| [GetEvent](/zh/model-studio/memory/get-event)              | GET     | `/events/{event_id}`             | 查询异步任务事件详情 |
-| [ListMemory](/zh/model-studio/memory/list-memory)          | GET     | `/memory_nodes`                  | 列出事实记忆     |
-| [SearchMemory](/zh/model-studio/memory/search-memory)      | POST    | `/memory_nodes/search`           | 搜索事实记忆     |
-| [GetMemoryNode](/zh/model-studio/memory/get-memory-node)   | GET     | `/memory_nodes/{memory_node_id}` | 获取单个记忆节点详情 |
-| [GetSkillExport](/zh/model-studio/memory/get-skill-export) | GET     | `/skill/export/{memory_node_id}` | 导出技能记忆节点   |
-| [UpdateMemory](/zh/model-studio/memory/update-memory)      | PATCH   | `/memory_nodes/{memory_node_id}` | 更新事实记忆     |
-| [DeleteMemory](/zh/model-studio/memory/delete-memory)      | DELETE  | `/memory_nodes/{memory_node_id}` | 删除事实记忆     |
+记忆节点的类型（`memory_type`）为事实记忆 `observation` 或技能记忆 `skill`，写入时抽取哪一类由 `project_id` 对应的记忆规则决定；传入 `profile_schema` 时额外抽取用户画像，画像通过下方的用户画像接口读取。
+
+| 接口名称                                                       | HTTP 方法 | 路径                               | 说明                  |
+| ---------------------------------------------------------- | ------- | -------------------------------- | ------------------- |
+| [AddMemory](/zh/model-studio/memory/add-memory)            | POST    | `/add`                           | 同步添加记忆，在响应中直接返回抽取结果 |
+| [AddMemoryAsync](/zh/model-studio/memory/add-memory-async) | POST    | `/add-async`                     | 异步提交记忆抽取任务          |
+| [GetEvent](/zh/model-studio/memory/get-event)              | GET     | `/events/{event_id}`             | 查询异步任务事件详情          |
+| [ListMemory](/zh/model-studio/memory/list-memory)          | GET     | `/memory_nodes`                  | 分页列出记忆节点            |
+| [SearchMemory](/zh/model-studio/memory/search-memory)      | POST    | `/memory_nodes/search`           | 相似度检索记忆节点，默认仅检索事实记忆 |
+| [GetMemoryNode](/zh/model-studio/memory/get-memory-node)   | GET     | `/memory_nodes/{memory_node_id}` | 获取单个记忆节点详情          |
+| [GetSkillExport](/zh/model-studio/memory/get-skill-export) | GET     | `/skill/export/{memory_node_id}` | 导出技能记忆节点            |
+| [UpdateMemory](/zh/model-studio/memory/update-memory)      | PATCH   | `/memory_nodes/{memory_node_id}` | 更新记忆节点内容            |
+| [DeleteMemory](/zh/model-studio/memory/delete-memory)      | DELETE  | `/memory_nodes/{memory_node_id}` | 删除记忆节点              |
 
 **用户画像**：
 
@@ -54,10 +56,10 @@
 
 限流（阿里云账号级别）：
 
-| API 接口         | 限流             |
-| -------------- | -------------- |
-| 全部接口           | 总计不超过 3000 QPM |
-| 事实记忆 add 接口    | 120 QPM        |
-| 事实记忆 search 接口 | 300 QPM        |
+| API 接口    | 限流             |
+| --------- | -------------- |
+| 全部接口      | 总计不超过 3000 QPM |
+| add 接口    | 120 QPM        |
+| search 接口 | 300 QPM        |
 
 生成的记忆片段与用户画像暂无失效日期。如需扩容限流额度，请[提交工单](https://smartservice.console.aliyun.com/service/create-ticket)申请，详见[限流说明](/zh/model-studio/memory/limits)。

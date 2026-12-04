@@ -2,249 +2,251 @@
 > Fetch the complete documentation index at: https://docs.bailian.console.aliyun.com/llms.txt
 > Use this file to discover all available pages before exploring further.
 
-# 声音复刻HTTP API参考
+# Qwen-Audio 与 CosyVoice 音色复刻 HTTP API 参考
 
-> 本文介绍声音复刻的HTTP API接口详情，包括创建音色、查询音色列表、查询音色详情、更新音色和删除音色等操作。
+> 创建、查询、更新和删除 Qwen-Audio 与 CosyVoice 复刻音色。
 
-<meta property="og:title" content="声音复刻HTTP API参考" />
+<meta property="og:title" content="Qwen-Audio 与 CosyVoice 音色复刻 HTTP API 参考" />
+
+<style>/\* API sections: shared markup, theme-aware presentation, no document JavaScript. \*/ .rkb-api \{   --rkb-api-accent: var(--adoc-color-primary, #1677ff);   --rkb-api-muted: var(--adoc-color-text-secondary, #667085);   --rkb-api-border: var(--adoc-color-border, #e4e7ec);   --rkb-api-surface: var(--adoc-color-bg-secondary, #f7f8fa);   --rkb-api-required: var(--adoc-badge-color-red, #b42318);   --rkb-api-required-bg: var(--adoc-badge-color-red-bg, #fef3f2);   --rkb-api-top: calc(var(--topbar-height, 112px) + 16px);   container-type: inline-size;   container-name: rkb-api;   margin-block: 24px 36px;   min-width: 0;   color: inherit;   font-family: inherit; }  .rkb-api, .rkb-api \* \{ box-sizing: border-box; } .dark .rkb-api, \[data-theme="dark"] .rkb-api \{   --rkb-api-required: var(--adoc-badge-color-red, #fda29b);   --rkb-api-required-bg: var(--adoc-badge-color-red-bg, #3b1d20); } .rkb-api .rkb-api-layout \{   display: grid;   grid-template-columns: minmax(0, 1fr);   align-items: start;   gap: 28px; } .rkb-api .rkb-api-fields, .rkb-api .rkb-api-examples \{ min-width: 0; } .rkb-api .rkb-api-endpoint \{   display: flex;   align-items: flex-start;   gap: 12px;   margin: 0 0 28px;   padding: 12px 14px;   border: 1px solid var(--rkb-api-border);   border-radius: 8px;   background: var(--rkb-api-surface);   line-height: 1.6; } .rkb-api .rkb-api-method \{   flex: none;   padding: 2px 7px;   border-radius: 4px;   color: var(--rkb-api-accent);   background: var(--adoc-badge-color-blue-bg, #eaf3ff);   font-size: 12px;   font-weight: 650;   line-height: 20px; } .rkb-api .rkb-api-endpoint > code \{   padding: 2px 0;   border: 0;   background: transparent;   color: inherit;   font-size: 13px;   overflow-wrap: anywhere;   white-space: normal; } .rkb-api .rkb-api-group + .rkb-api-group \{ margin-top: 32px; } /\* Keep the host's heading levels. Only trim the start of each column/group;    empty anchor spans are not content, and later headings retain their spacing. \*/ .rkb-api :is(.rkb-api-fields, .rkb-api-examples, .rkb-api-group) > :nth-child(1 of :not(span\[id]:empty)) \{   margin-top: 0; } .rkb-api .rkb-api-field \{   margin: 0;   padding: 18px 0;   border-bottom: 1px solid var(--rkb-api-border);   overflow-wrap: anywhere; } .rkb-api .rkb-api-field:last-child \{ border-bottom: 0; } .rkb-api :is(.rkb-api-fields, .rkb-api-examples, .rkb-api-group) > .rkb-api-field:nth-child(1 of :not(span\[id]:empty)) \{   padding-top: 0; } .rkb-api .rkb-api-field-head \{   display: flex;   align-items: baseline;   flex-wrap: wrap;   gap: 6px 8px;   margin: 0 0 9px;   line-height: 1.7; } .rkb-api .rkb-api-field-head > code \{   padding: 0;   border: 0;   border-radius: 0;   background: transparent;   color: var(--rkb-api-accent);   font-size: 14px;   font-weight: 600;   white-space: normal;   overflow-wrap: anywhere; } .rkb-api .rkb-api-type, .rkb-api .rkb-api-required, .rkb-api .rkb-api-optional \{   padding: 1px 6px;   border-radius: 4px;   font-size: 12px;   font-weight: 400;   line-height: 1.65;   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; } .rkb-api .rkb-api-type, .rkb-api .rkb-api-optional \{   color: var(--rkb-api-muted);   background: var(--rkb-api-surface); } .rkb-api .rkb-api-required \{   color: var(--rkb-api-required);   background: var(--rkb-api-required-bg); } .rkb-api .rkb-api-field > p, .rkb-api .rkb-api-field > \[data-as="p"], .rkb-api .rkb-api-field > ul, .rkb-api .rkb-api-field > ol \{   margin: 8px 0;   font-size: 14px;   line-height: 1.75;   color: inherit; } .rkb-api .rkb-api-field > \[data-as="p"] \{ display: block; } .rkb-api .rkb-api-field > :last-child \{ margin-bottom: 0; } .rkb-api .rkb-api-field > .rkb-api-meta \{   color: var(--rkb-api-muted);   font-size: 13px; } .rkb-api .rkb-api-children \{   margin: 16px 0 0 4px;   padding-left: 18px;   border-left: 2px solid var(--rkb-api-border); } .rkb-api .rkb-api-children > .rkb-api-field \{ padding-block: 12px; } .rkb-api .rkb-api-example-title \{   margin: 0 0 10px;   padding: 0;   color: inherit;   font-size: 14px;   font-weight: 600;   line-height: 1.6; } .rkb-api .rkb-api-examples \{   align-self: start;   scrollbar-gutter: stable;   overscroll-behavior: contain; } .rkb-api .rkb-api-examples > :last-child \{ margin-bottom: 0; } .rkb-api .rkb-api-examples :is(.code-group, .code-block, .tabbed-codeblock-box, .help-code-block) \{   margin-top: 0;   min-width: 0; } .rkb-api .rkb-api-examples pre \{ max-height: none; } /\* A readable fallback before the portal wraps a compiled code block. \*/ .rkb-api .rkb-api-examples > pre \{   margin: 0;   padding: 16px;   border: 1px solid var(--rkb-api-border);   border-radius: 8px;   background: var(--rkb-api-surface);   overflow: auto;   font-size: 13px;   line-height: 1.7; } .rkb-api .rkb-api-examples \[data-component-part="code-block-root"] \{   height: auto !important;   max-height: none !important; }  /\* The portal's overflow:hidden otherwise becomes sticky's scrolling ancestor. \*/ .markdown-body:has(.rkb-api) \{ overflow: clip; } .markdown-body .rkb-api \{ --rkb-api-top: 128px; }  /\* Use available article width, not the outer browser width. \*/ @container rkb-api (min-width: 720px) \{   .rkb-api .rkb-api-layout \{ grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 36px; }   .rkb-api .rkb-api-examples \{     position: sticky;     top: var(--rkb-api-top);     max-height: calc(100vh - var(--rkb-api-top) - 24px);     max-height: calc(100dvh - var(--rkb-api-top) - 24px);     overflow: auto;   } } @media (max-height: 500px) \{   .rkb-api .rkb-api-examples \{ position: static; max-height: none; overflow: visible; } } @media print \{   .rkb-api \{ container-type: normal; }   .rkb-api .rkb-api-layout \{ display: block; }   .rkb-api .rkb-api-examples \{ position: static; max-height: none; overflow: visible; } }</style>
+
+<style>.rkb-api .rkb-api-children \{ margin-left: 0; padding-left: 0; border-left: 0; } @container rkb-api (max-width: 719px) \{   .rkb-api details > div \{ margin-left: 8px; margin-right: 8px; }   .rkb-api details > summary \{ padding-left: 8px; padding-right: 8px; } }</style>
+
+本文适用于 Qwen-Audio-TTS、Qwen-Audio-Realtime、CosyVoice。
+
+先[获取 API Key](/zh/model-studio/get-api-key)并[配置环境变量](/zh/model-studio/get-api-key#20b17d4430qvt)。请求示例读取 `DASHSCOPE_API_KEY`。使用不同 API 管理同一音色时，请使用同一账号。
+
+SDK 定义另见 [Java SDK](/zh/model-studio/voice-clone-java-sdk) 和 [Python SDK](/zh/model-studio/voice-clone-python-sdk)。
 
 ## 接口地址 <span id="h2-url" />
 
-### Qwen-Audio-TTS/Qwen-Audio-Realtime/CosyVoice <span id="h3-url-enrollment" />
+<span id="h3-url-enrollment" />
 
 <Tabs>
   <Tab title="华北2（北京）">
     `POST https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/audio/tts/customization`
-
-    调用时请将`{WorkspaceId}`替换为真实的[Workspace ID](/zh/model-studio/regions#h2_migrate_domain)。
   </Tab>
 
   <Tab title="新加坡">
     `POST https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/api/v1/services/audio/tts/customization`
-
-    调用时请将`{WorkspaceId}`替换为真实的[Workspace ID](/zh/model-studio/regions#h2_migrate_domain)。
   </Tab>
 </Tabs>
+
+将 `{WorkspaceId}` 替换为真实的[Workspace ID](/zh/model-studio/regions#h2_migrate_domain)，可在百炼控制台的**业务空间详情**页面查看。北京和新加坡的 API Key 不同。
 
 <Tip>
   阿里云百炼为华北2（北京）、新加坡地域推出了业务空间专属域名，能够为推理请求提供卓越的性能和更高的稳定性，建议迁移至新域名：
 
-  - 华北2（北京）地域：从 `dashscope.aliyuncs.com` 迁移至 `{WorkspaceId}.cn-beijing.maas.aliyuncs.com`
-  - 新加坡地域：从 `dashscope-intl.aliyuncs.com` 迁移至 `{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com`
+  - 华北2（北京）地域：从 `dashscope.aliyuncs.com` 迁移至 `{WorkspaceId}.cn-beijing.maas.aliyuncs.com`。
+  - 新加坡地域：从 `dashscope-intl.aliyuncs.com` 迁移至 `{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com`。
+
+  现有域名仍可正常使用。
 </Tip>
-
-### MiniMax <span id="h2-mm-endpoint" />
-
-HTTP请求地址：`POST https://dashscope.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation`
-
-SDK调用配置的base\_url：`https://dashscope.aliyuncs.com/api/v1`
-
-<Note>
-  第三方模型（MiniMax）目前仅支持通过`dashscope.aliyuncs.com`域名调用，暂不支持专属域名。
-</Note>
 
 ## 请求头 <span id="h2-headers" />
 
-<table style={{ display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere" }}>
-  <colgroup>
-    <col style={{ width: "24.99%" }} />
+<div className="rkb-api">
+  <div className="rkb-api-fields">
+    <div className="rkb-api-field">
+      <div className="rkb-api-field-head"><code>Authorization</code><span className="rkb-api-type">string</span><span className="rkb-api-required">是否必选: 是</span></div>
 
-    <col style={{ width: "8.54%" }} />
+      鉴权令牌，格式为`Bearer <your_api_key>`，使用时，将"`<your_api_key>`"替换为实际的API Key。
+    </div>
 
-    <col style={{ width: "10.32%" }} />
+    <div className="rkb-api-field">
+      <div className="rkb-api-field-head"><code>Content-Type</code><span className="rkb-api-type">string</span><span className="rkb-api-required">是否必选: 是</span></div>
 
-    <col style={{ width: "56.15%" }} />
-  </colgroup>
+      固定为 `application/json`。
+    </div>
+  </div>
+</div>
 
-  <thead>
-    <tr>
-      <th style={{ verticalAlign: "top" }}><strong>参数</strong></th>
-      <th style={{ verticalAlign: "top" }}><strong>类型</strong></th>
-      <th style={{ verticalAlign: "top" }}><strong>是否必选</strong></th>
-      <th style={{ verticalAlign: "top" }}><strong>说明</strong></th>
-    </tr>
-  </thead>
+## 音频要求与费用
 
-  <tbody>
-    <tr>
-      <td style={{ verticalAlign: "top" }}>
-        Authorization
-      </td>
+参考音频要求见[声音复刻用户指南](/zh/model-studio/voice-cloning-user-guide#vc02_audio_h2)。Qwen-Audio-Realtime 的复刻流程见[实时语音对话音色复刻](/zh/model-studio/voice-cloning-user-guide#qar_vc_h3)。Qwen-Audio-Realtime 创建音色免费，模型调用按目标模型计费，详情见[计费说明](/zh/model-studio/voice-cloning-user-guide#vc07_billing_h3)，数量限制见[配额说明](/zh/model-studio/voice-cloning-user-guide#vc07_quota_h2)。
 
-      <td style={{ verticalAlign: "top" }}>
-        string
-      </td>
+## 请求体 <span id="h2-create" style={{ scrollMarginTop: "calc(var(--topbar-height, 112px) + 40px)" }} /> <span id="h3-create-enrollment" style={{ scrollMarginTop: "calc(var(--topbar-height, 112px) + 40px)" }} /> <span id="1eaa57d82did9" style={{ scrollMarginTop: "calc(var(--topbar-height, 112px) + 40px)" }} /> <span id="create-voice" style={{ scrollMarginTop: "calc(var(--topbar-height, 112px) + 40px)" }} /> <span id="h3-cr-rq" style={{ scrollMarginTop: "calc(var(--topbar-height, 112px) + 40px)" }} /> <span id="h2-list" style={{ scrollMarginTop: "calc(var(--topbar-height, 112px) + 40px)" }} /> <span id="401d33226330i" style={{ scrollMarginTop: "calc(var(--topbar-height, 112px) + 40px)" }} /> <span id="h3-ls-rq" style={{ scrollMarginTop: "calc(var(--topbar-height, 112px) + 40px)" }} /> <span id="h2-query" style={{ scrollMarginTop: "calc(var(--topbar-height, 112px) + 40px)" }} /> <span id="h3-qr-rq" style={{ scrollMarginTop: "calc(var(--topbar-height, 112px) + 40px)" }} /> <span id="h2-update" style={{ scrollMarginTop: "calc(var(--topbar-height, 112px) + 40px)" }} /> <span id="h3-up-rq" style={{ scrollMarginTop: "calc(var(--topbar-height, 112px) + 40px)" }} /> <span id="h2-delete" style={{ scrollMarginTop: "calc(var(--topbar-height, 112px) + 40px)" }} /> <span id="c2e73bd5335sz" style={{ scrollMarginTop: "calc(var(--topbar-height, 112px) + 40px)" }} /> <span id="delete-voice" style={{ scrollMarginTop: "calc(var(--topbar-height, 112px) + 40px)" }} /> <span id="h3-dl-rq" style={{ scrollMarginTop: "calc(var(--topbar-height, 112px) + 40px)" }} />
 
-      <td style={{ verticalAlign: "top" }}>
-        是
-      </td>
-
-      <td style={{ verticalAlign: "top" }}>
-        鉴权令牌，格式为`Bearer <your_api_key>`，使用时，将"`<your_api_key>`"替换为实际的API Key。
-      </td>
-    </tr>
-
-    <tr>
-      <td style={{ verticalAlign: "top" }}>
-        Content-Type
-      </td>
-
-      <td style={{ verticalAlign: "top" }}>
-        string
-      </td>
-
-      <td style={{ verticalAlign: "top" }}>
-        是
-      </td>
-
-      <td style={{ verticalAlign: "top" }}>
-        请求体的媒体类型。按模型系列设置：
-
-        - Qwen-Audio-TTS/Qwen-Audio-Realtime/CosyVoice：`application/json`。
-        - MiniMax：`application/json; charset=utf-8`。
-      </td>
-    </tr>
-  </tbody>
-</table>
-
-## 创建音色 <span id="h2-create" />
-
-### Qwen-Audio-TTS/Qwen-Audio-Realtime/CosyVoice <span id="h3-create-enrollment" />
-
-<table bordertype="no-border" style={{ display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere" }}>
-  <colgroup>
-    <col style={{ width: "50%" }} />
-
-    <col style={{ width: "50%" }} />
-  </colgroup>
-
-  <tbody>
-    <tr>
-      <td style={{ verticalAlign: "top" }}>
-        #### 请求体 <span id="h3-cr-rq" />
-
-        <strong>model</strong>`string`<strong>（必选）</strong>
+<div className="rkb-api">
+  <div className="rkb-api-layout">
+    <div className="rkb-api-fields">
+      <div className="rkb-api-field">
+        <div className="rkb-api-field-head"><code>model</code><span className="rkb-api-type">string</span><span className="rkb-api-required">（必选）</span></div>
 
         固定为 `voice-enrollment`。
+      </div>
 
-        <strong>input</strong>`object`<strong>（必选）</strong>
+      <div className="rkb-api-field">
+        <div className="rkb-api-field-head"><code>input</code><span className="rkb-api-type">object</span><span className="rkb-api-required">（必选）</span></div>
 
-        输入参数对象。
+        <div className="rkb-api-children">
+          <Accordion title="属性">
+            <div className="rkb-api-field">
+              <div className="rkb-api-field-head"><code>action</code><span className="rkb-api-type">string</span><span className="rkb-api-required">（必选）</span></div>
 
-        <Accordion title="属性" defaultOpen>
-          <strong>action</strong> `string`<strong>（必选）</strong>
+              操作类型：
 
-          固定为 `create_voice`。
+              - `create_voice`：创建音色。
+              - `list_voice`：查询音色列表。
+              - `query_voice`：查询音色详情。
+              - `update_voice`：更新音色。
+              - `delete_voice`：删除音色。
+            </div>
 
-          <strong>target\_model</strong> `string`<strong>（必选）</strong>
+            <div className="rkb-api-field">
+              <div className="rkb-api-field-head"><code>target\_model</code><span className="rkb-api-type">string</span><span className="rkb-api-required">（创建时必选）</span></div>
 
-          驱动音色的目标模型。必须与后续使用该音色的模型一致，否则调用失败。
+              后续使用音色的目标模型。必须与后续调用时使用的模型一致，否则调用失败。
 
-          <strong>audio</strong> `string`<strong>（必选）</strong>
+              目标模型可选择支持声音复刻的 Qwen-Audio-TTS、Qwen-Audio-Realtime 或 CosyVoice 型号，具体模型与地域见[支持模型](/zh/model-studio/voice-cloning-user-guide#vc01_scope_h2)。
+            </div>
 
-          用于复刻音色的参考音频，支持公网可访问的 URL 或 Base64 Data URI，例如 `data:audio/wav;base64,...`。
+            <div className="rkb-api-field">
+              <div className="rkb-api-field-head"><code>audio</code><span className="rkb-api-type">string</span><span className="rkb-api-required">（创建或更新时，未传 `url` 则必选）</span></div>
 
-          <Note>
-            兼容旧参数 `url`；使用 `url` 时可不传 `audio`。`url` 将逐步废弃，建议改用 `audio`。
-          </Note>
+              创建时提供参考音频，更新时提供新的参考音频。支持公网可访问的 URL 或 Base64 Data URI，例如 `data:audio/wav;base64,...`。
 
-          <strong>prefix</strong> `string`<strong>（必选）</strong>
+              <Note>
+                兼容旧参数 `url`；使用 `url` 时可不传 `audio`。`url` 将逐步废弃，建议改用 `audio`。
+              </Note>
+            </div>
 
-          音色名称前缀，仅允许数字和英文字母，不超过10个字符。生成的音色名格式：`{target_model}-{prefix}-{唯一标识}`。
+            <div className="rkb-api-field">
+              <div className="rkb-api-field-head"><code>prefix</code><span className="rkb-api-type">string</span><span className="rkb-api-required">（创建时必选，查询列表时可选）</span></div>
 
-          <strong>language\_hints</strong> `array[string]`（可选）
+              创建时：音色名称前缀，仅允许数字和英文字母，不超过10个字符。生成的音色名格式：`{target_model}-{prefix}-{唯一标识}`。
 
-          辅助模型识别样本音频的语种，从而更准确地提取音色特征，提升复刻效果。若设置的语种与实际音频语种不符（例如为中文音频设置 `en`），系统将忽略该设置并自动检测语种。
+              查询列表时：按前缀筛选音色。
+            </div>
 
-          此参数为数组，长度必须为 1。
+            <div className="rkb-api-field">
+              <div className="rkb-api-field-head"><code>language\_hints</code><span className="rkb-api-type">array\[string]</span><span className="rkb-api-optional">（创建时可选）</span></div>
 
-          <Note>
-            适用于 qwen-audio-3.1-tts-plus、qwen-audio-3.1-tts-flash、qwen-audio-3.0-tts-plus、qwen-audio-3.0-tts-flash、qwen-audio-3.1-realtime-plus、qwen-audio-3.0-realtime-plus、qwen-audio-3.0-realtime-flash、cosyvoice-v3.5-plus、cosyvoice-v3.5-flash、cosyvoice-v3-plus、cosyvoice-v3-flash。
-          </Note>
+              辅助模型识别样本音频的语种，从而更准确地提取音色特征，提升复刻效果。若设置的语种与实际音频语种不符（例如为中文音频设置 `en`），系统将忽略该设置并自动检测语种。
 
-          <Accordion title="点击查看各模型支持的语言">
-            - qwen-audio-3.1-tts-plus、qwen-audio-3.1-tts-flash、qwen-audio-3.0-tts-plus、qwen-audio-3.0-tts-flash、qwen-audio-3.1-realtime-plus、qwen-audio-3.0-realtime-plus、qwen-audio-3.0-realtime-flash：
+              此参数为数组，长度必须为 1。
 
-              - zh：中文
-              - en：英语
-              - fr：法语
-              - de：德语
-              - ja：日语
-              - ko：韩语
-              - ru：俄语
-              - pt：葡萄牙语
-              - th：泰语
-              - id：印尼语
-              - vi：越南语
-              - it：意大利语
-              - es：西班牙语
-              - ms：马来西亚语
-              - fil：菲律宾语
-              - ar：阿拉伯语
-            - cosyvoice-v3-plus：
+              <Note>
+                适用于 qwen-audio-3.1-tts-plus、qwen-audio-3.1-tts-flash、qwen-audio-3.0-tts-plus、qwen-audio-3.0-tts-flash、qwen-audio-3.1-realtime-plus、qwen-audio-3.1-realtime-flash、qwen-audio-3.0-realtime-plus、qwen-audio-3.0-realtime-flash、cosyvoice-v3.5-plus、cosyvoice-v3.5-flash、cosyvoice-v3-plus、cosyvoice-v3-flash。
+              </Note>
 
-              - zh：中文
-              - en：英文
-              - fr：法语
-              - de：德语
-              - ja：日语
-              - ko：韩语
-              - ru：俄语
-            - cosyvoice-v3.5-plus、cosyvoice-v3.5-flash、cosyvoice-v3-flash：
+              <div className="rkb-api-children">
+                <Accordion title="点击查看各模型支持的语言">
+                  - qwen-audio-3.1-tts-plus、qwen-audio-3.1-tts-flash、qwen-audio-3.0-tts-plus、qwen-audio-3.0-tts-flash、qwen-audio-3.1-realtime-plus、qwen-audio-3.1-realtime-flash、qwen-audio-3.0-realtime-plus、qwen-audio-3.0-realtime-flash：
 
-              - zh：中文
-              - en：英文
-              - fr：法语
-              - de：德语
-              - ja：日语
-              - ko：韩语
-              - ru：俄语
-              - pt：葡萄牙语
-              - th：泰语
-              - id：印尼语
-              - vi：越南语
+                    - zh：中文
+                    - en：英语
+                    - fr：法语
+                    - de：德语
+                    - ja：日语
+                    - ko：韩语
+                    - ru：俄语
+                    - pt：葡萄牙语
+                    - th：泰语
+                    - id：印尼语
+                    - vi：越南语
+                    - it：意大利语
+                    - es：西班牙语
+                    - ms：马来西亚语
+                    - fil：菲律宾语
+                    - ar：阿拉伯语
+                  - cosyvoice-v3-plus：
+
+                    - zh：中文
+                    - en：英文
+                    - fr：法语
+                    - de：德语
+                    - ja：日语
+                    - ko：韩语
+                    - ru：俄语
+                  - cosyvoice-v3.5-plus、cosyvoice-v3.5-flash、cosyvoice-v3-flash：
+
+                    - zh：中文
+                    - en：英文
+                    - fr：法语
+                    - de：德语
+                    - ja：日语
+                    - ko：韩语
+                    - ru：俄语
+                    - pt：葡萄牙语
+                    - th：泰语
+                    - id：印尼语
+                    - vi：越南语
+                </Accordion>
+              </div>
+
+              默认值：\["zh"]。
+            </div>
+
+            <div className="rkb-api-field">
+              <div className="rkb-api-field-head"><code>max\_prompt\_audio\_length</code><span className="rkb-api-type">float</span><span className="rkb-api-optional">（创建时可选）</span></div>
+
+              音频预处理后用于声音复刻的参考音频最大时长（秒）。取值范围：\[3.0, 30.0]。
+
+              默认值：10.0。
+
+              <Note>
+                适用于 qwen-audio-3.1-tts-plus、qwen-audio-3.1-tts-flash、qwen-audio-3.0-tts-plus、qwen-audio-3.0-tts-flash、qwen-audio-3.1-realtime-plus、qwen-audio-3.1-realtime-flash、qwen-audio-3.0-realtime-plus、qwen-audio-3.0-realtime-flash、cosyvoice-v3.5-plus、cosyvoice-v3.5-flash、cosyvoice-v3-flash。
+              </Note>
+            </div>
+
+            <div className="rkb-api-field">
+              <div className="rkb-api-field-head"><code>enable\_preprocess</code><span className="rkb-api-type">boolean</span><span className="rkb-api-optional">（创建时可选）</span></div>
+
+              是否开启音频预处理（降噪、音频增强、音量规整）。有背景噪音时建议开启；安静环境建议关闭以最大程度还原音色。
+
+              默认值：false。
+
+              <Note>
+                适用于 qwen-audio-3.1-tts-plus、qwen-audio-3.1-tts-flash、qwen-audio-3.0-tts-plus、qwen-audio-3.0-tts-flash、qwen-audio-3.1-realtime-plus、qwen-audio-3.1-realtime-flash、qwen-audio-3.0-realtime-plus、qwen-audio-3.0-realtime-flash、cosyvoice-v3.5-plus、cosyvoice-v3.5-flash、cosyvoice-v3-flash。
+              </Note>
+            </div>
+
+            <div className="rkb-api-field">
+              <div className="rkb-api-field-head"><code>enable\_volume\_normalization</code><span className="rkb-api-type">string</span><span className="rkb-api-optional">（创建时可选）</span></div>
+
+              是否对用于声音复刻的样本音频进行音量归一化。取值：
+
+              - `"true"`：开启音量归一化。
+              - `"false"`：关闭音量归一化。
+
+              开启后，使用所创建音色合成的音频，其音量可能与关闭该参数时创建的音色不同。
+
+              默认值：`"false"`。
+            </div>
+
+            <div className="rkb-api-field">
+              <div className="rkb-api-field-head"><code>page\_index</code><span className="rkb-api-type">integer</span><span className="rkb-api-optional">（查询列表时可选）</span></div>
+
+              页码索引。
+            </div>
+
+            <div className="rkb-api-field">
+              <div className="rkb-api-field-head"><code>page\_size</code><span className="rkb-api-type">integer</span><span className="rkb-api-optional">（查询列表时可选）</span></div>
+
+              每页包含数据条数。
+            </div>
+
+            <div className="rkb-api-field">
+              <div className="rkb-api-field-head"><code>voice\_id</code><span className="rkb-api-type">string</span><span className="rkb-api-required">（查询详情、更新或删除时必选）</span></div>
+
+              要查询、更新或删除的音色 ID。
+            </div>
           </Accordion>
+        </div>
+      </div>
+    </div>
 
-          默认值：\["zh"]。
+    <div className="rkb-api-examples">
+      ### 请求示例
 
-          <strong>max\_prompt\_audio\_length</strong> `float`（可选）
+      <Tabs>
+        <Tab title="创建">
+          示例使用 `qwen-audio-3.1-tts-plus`，请将 `input` 中的 `target_model` 替换为实际目标模型 ID。
 
-          音频预处理后用于声音复刻的参考音频最大时长（秒）。取值范围：\[3.0, 30.0]。
+          以下为华北2（北京）地域的配置，调用时请将"\{WorkspaceId}"替换为真实的业务空间ID，各地域的配置不同。
 
-          默认值：10.0。
-
-          <Note>
-            适用于 qwen-audio-3.1-tts-plus、qwen-audio-3.1-tts-flash、qwen-audio-3.0-tts-plus、qwen-audio-3.0-tts-flash、qwen-audio-3.1-realtime-plus、qwen-audio-3.0-realtime-plus、qwen-audio-3.0-realtime-flash、cosyvoice-v3.5-plus、cosyvoice-v3.5-flash、cosyvoice-v3-flash。
-          </Note>
-
-          <strong>enable\_preprocess</strong> `boolean`（可选）
-
-          是否开启音频预处理（降噪、音频增强、音量规整）。有背景噪音时建议开启；安静环境建议关闭以最大程度还原音色。
-
-          默认值：false。
-
-          <Note>
-            适用于 qwen-audio-3.1-tts-plus、qwen-audio-3.1-tts-flash、qwen-audio-3.0-tts-plus、qwen-audio-3.0-tts-flash、qwen-audio-3.1-realtime-plus、qwen-audio-3.0-realtime-plus、qwen-audio-3.0-realtime-flash、cosyvoice-v3.5-plus、cosyvoice-v3.5-flash、cosyvoice-v3-flash。
-          </Note>
-
-          <strong>enable\_volume\_normalization</strong> `string`（可选）
-
-          是否对用于声音复刻的样本音频进行音量归一化。取值：
-
-          - `"true"`：开启音量归一化。
-          - `"false"`：关闭音量归一化。
-
-          开启后，使用所创建音色合成的音频，其音量可能与关闭该参数时创建的音色不同。
-
-          默认值：`"false"`。
-        </Accordion>
-      </td>
-
-      <td style={{ verticalAlign: "top" }}>
-        以下为华北2（北京）地域的配置，调用时请将"\{WorkspaceId}"替换为真实的业务空间ID，各地域的配置不同。
-
-        <CodeGroup>
-          ```bash 声音复刻
+          ```bash expandable
           curl -X POST https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/audio/tts/customization \
           -H "Authorization: Bearer $DASHSCOPE_API_KEY" \
           -H "Content-Type: application/json" \
@@ -252,7 +254,7 @@ SDK调用配置的base\_url：`https://dashscope.aliyuncs.com/api/v1`
               "model": "voice-enrollment",
               "input": {
                   "action": "create_voice",
-                  "target_model": "qwen-audio-3.0-tts-flash",
+                  "target_model": "qwen-audio-3.1-tts-plus",
                   "prefix": "myvoice",
                   "audio": "https://your-audio-url.wav",
                   "language_hints": ["zh"],
@@ -260,359 +262,23 @@ SDK调用配置的base\_url：`https://dashscope.aliyuncs.com/api/v1`
               }
           }'
           ```
-        </CodeGroup>
 
-        使用本地 WAV 音频时，可通过以下代码生成 Base64 Data URI，并将 `audio` 的值填入创建或更新请求的 `input.audio` 字段。将 `sample.wav` 替换为本地音频路径。
+          使用本地 WAV 音频时，可通过以下代码生成 Base64 Data URI，并将 `audio` 的值填入创建或更新请求的 `input` 对象中的 `audio` 字段。将 `sample.wav` 替换为本地音频路径。
 
-        ```python
-        import base64
-        from pathlib import Path
+          ```python
+          import base64
+          from pathlib import Path
 
-        audio = "data:audio/wav;base64," + base64.b64encode(
-            Path("sample.wav").read_bytes()
-        ).decode("ascii")
-        ```
-      </td>
-    </tr>
-  </tbody>
-</table>
-
-<table bordertype="no-border" style={{ display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere" }}>
-  <colgroup>
-    <col style={{ width: "50%" }} />
-
-    <col style={{ width: "50%" }} />
-  </colgroup>
-
-  <tbody>
-    <tr>
-      <td style={{ verticalAlign: "top" }}>
-        #### 返回体 <span id="h3-cr-rs" />
-
-        <strong>request\_id</strong>`string`
-
-        本次调用的唯一标识符。
-
-        <strong>output</strong>`object`
-
-        模型返回的数据。
-
-        <Accordion title="属性" defaultOpen>
-          <strong>voice\_id</strong>`string`
-
-          音色 ID，可用于语音合成接口的 `voice` 参数。
-        </Accordion>
-
-        <strong>usage</strong>`object`
-
-        本次请求用量信息。
-
-        <Accordion title="属性" defaultOpen>
-          <strong>count</strong> `integer`
-
-          创建的音色数量，固定为1。
-        </Accordion>
-      </td>
-
-      <td style={{ verticalAlign: "top" }}>
-        <CodeGroup>
-          ```json 声音复刻
-          {
-              "output": {
-                  "voice_id": "qwen-audio-3.0-tts-flash-myvoice-xxxxxx"
-              },
-              "usage": {
-                  "count": 1
-              },
-              "request_id": "xxxx-xxxx-xxxx"
-          }
+          audio = "data:audio/wav;base64," + base64.b64encode(
+              Path("sample.wav").read_bytes()
+          ).decode("ascii")
           ```
-        </CodeGroup>
-      </td>
-    </tr>
-  </tbody>
-</table>
+        </Tab>
 
-### MiniMax <span id="h2-mm-create" />
+        <Tab title="查询列表">
+          以下为华北2（北京）地域的配置，调用时请将"\{WorkspaceId}"替换为真实的业务空间ID，各地域的配置不同。
 
-<Note>
-  音色复刻请求会生成一段试听音频，试听音频按所选模型的同步语音合成单价额外计费。
-</Note>
-
-<table bordertype="no-border" style={{ display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere" }}>
-  <colgroup>
-    <col style={{ width: "50%" }} />
-
-    <col style={{ width: "50%" }} />
-  </colgroup>
-
-  <tbody>
-    <tr>
-      <td style={{ verticalAlign: "top" }}>
-        #### 请求体 <span id="h3-mm-rq" />
-
-        <strong>model</strong>`string`<strong>（必选）</strong>
-
-        指定合成试听音频使用的语音模型。
-
-        支持的模型：
-
-        - MiniMax/speech-2.8-hd
-        - MiniMax/speech-02-hd
-        - MiniMax/speech-2.8-turbo
-        - MiniMax/speech-02-turbo
-
-        <strong>input</strong>`object`<strong>（必选）</strong>
-
-        <Accordion title="属性" defaultOpen>
-          <strong>action</strong>`string`<strong>（必选）</strong>
-
-          需要进行的操作，支持设置为：`voice_clone`（声音克隆）
-
-          <strong>audio\_url</strong>`string`<strong>（必选）</strong>
-
-          需要复刻的音频文件 URL，音频需符合以下规范：
-
-          - 音频格式需为：mp3、m4a、wav 格式
-          - 音频的时长最少应不低于 10 秒，最长应不超过 5 分钟
-          - 音频文件大小需不超过 20 MB
-
-          <strong>clone\_prompt</strong>`object`<strong>（可选）</strong>
-
-          音色复刻示例音频，提供本参数将有助于增强语音合成的音色相似度和稳定性。若使用本参数，需准备一小段示例音频。
-
-          <Accordion title="属性">
-            <strong>prompt\_audio</strong>`string`<strong>（可选）</strong>
-
-            示例音频文件 URL，音频需符合以下规范：
-
-            - 音频格式需为：mp3、m4a、wav 格式
-            - 音频时长小于 8 秒
-            - 音频文件大小需不超过 20 MB
-
-            <strong>prompt\_text</strong>`string`<strong>（可选）</strong>
-
-            示例音频的对应文本，需确保和音频内容一致，句末需有标点符号做结尾。
-          </Accordion>
-
-          <strong>text</strong>`string`<strong>（必选）</strong>
-
-          复刻声音期望试听的内容。限制 1000 字符以内。
-
-          <Note>
-            试听将根据字符数正常收取语音合成费用，收费标准参见[MiniMax模型价格](/zh/model-studio/model-pricing#8296764fe3l4x)。
-          </Note>
-
-          - 语气词标签：仅当模型选择 `speech-2.8-hd` 或 `speech-2.8-turbo` 时，支持在文本中插入语气词标签。支持的语气词：`(laughs)`（笑声）、`(chuckle)`（轻笑）、`(coughs)`（咳嗽）、`(clear-throat)`（清嗓子）、`(groans)`（呻吟）、`(breath)`（正常换气）、`(pant)`（喘气）、`(inhale)`（吸气）、`(exhale)`（呼气）、`(gasps)`（倒吸气）、`(sniffs)`（吸鼻子）、`(sighs)`（叹气）、`(snorts)`（喷鼻息）、`(burps)`（打嗝）、`(lip-smacking)`（咂嘴）、`(humming)`（哼唱）、`(hissing)`（嘶嘶声）、`(emm)`（嗯）、`(whistles)`（口哨）、`(sneezes)`（喷嚏）、`(crying)`（抽泣）、`(applause)`（鼓掌）
-
-          <strong>voice\_id</strong> `string`<strong>（必选）</strong>
-
-          克隆音色的 voice\_id，正确示例："MiniMax001"。用户进行自定义 voice\_id 时需注意：
-
-          - 自定义的 voice\_id 长度范围\[8,256]
-          - 首字符必须为英文字母
-          - 允许数字、字母、-、\_
-          - 末位字符不可为 -、\_
-          - voice\_id 不可与已有 id 重复，否则会报错
-
-          <Note>
-            该参数全局唯一，建议使用时间戳等个性化信息命名。
-          </Note>
-
-          <strong>language\_boost</strong>`enum<string>`<strong>（可选）</strong>默认值：null
-
-          是否增强对指定的小语种和方言的识别能力。可设置为 `auto` 让模型自主判断。
-
-          <Accordion title="可用选项">
-            `Chinese`, `Chinese,Yue`, `English`, `Arabic`, `Russian`, `Spanish`, `French`, `Portuguese`, `German`, `Turkish`, `Dutch`, `Ukrainian`, `Vietnamese`, `Indonesian`, `Japanese`, `Italian`, `Korean`, `Thai`, `Polish`, `Romanian`, `Greek`, `Czech`, `Finnish`, `Hindi`, `Bulgarian`, `Danish`, `Hebrew`, `Malay`, `Persian`, `Slovak`, `Swedish`, `Croatian`, `Filipino`, `Hungarian`, `Norwegian`, `Slovenian`, `Catalan`, `Nynorsk`, `Tamil`, `Afrikaans`,`auto`
-          </Accordion>
-
-          <strong>need\_noise\_reduction</strong>`boolean` <strong>（可选）</strong>默认值：false
-
-          音频复刻参数，表示是否开启降噪，默认值为 false。
-
-          <strong>need\_volume\_normalization</strong>`boolean` <strong>（可选）</strong>默认值：false
-
-          是否开启音量归一化。
-
-          <strong>aigc\_watermark</strong>`boolean` <strong>（可选）</strong>默认值：false
-
-          是否在合成试听音频的末尾添加音频节奏标识。
-        </Accordion>
-      </td>
-
-      <td style={{ verticalAlign: "top" }}>
-        <Note>
-          第三方模型（MiniMax）目前仅支持通过`dashscope.aliyuncs.com`域名调用，暂不支持专属域名
-        </Note>
-
-        ```bash
-        curl -X POST 'https://dashscope.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation' \
-          -H "Authorization: Bearer $DASHSCOPE_API_KEY" \
-          -H 'Content-Type: application/json; charset=utf-8' \
-          -d '{
-            "input": {
-              "action": "voice_clone",
-              "voice_id": "bailian-test-voice-22",
-              "audio_url": "https://dashscope.oss-cn-beijing.aliyuncs.com/samples/audio/cosyvoice/cosyvoice-zeroshot-sample.wav",
-              "text": "今天天气怎么样？"
-            },
-            "model": "MiniMax/speech-2.8-turbo"
-          }'
-        ```
-      </td>
-    </tr>
-  </tbody>
-</table>
-
-<table bordertype="no-border" style={{ display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere" }}>
-  <colgroup>
-    <col style={{ width: "50%" }} />
-
-    <col style={{ width: "50%" }} />
-  </colgroup>
-
-  <tbody>
-    <tr>
-      <td style={{ verticalAlign: "top" }}>
-        #### 返回体 <span id="h3-mm-rs" />
-
-        <strong>request\_id</strong>`string`
-
-        本次调用的唯一标识符。
-
-        <strong>output</strong>`object`
-
-        <Accordion title="属性" defaultOpen>
-          <strong>input\_sensitive</strong>`boolean`
-
-          输入音频是否命中风控。
-
-          <strong>input\_sensitive\_type</strong>`integer`
-
-          输入音频命中风控的类型，取值为以下其一：
-
-          - 0：正常
-          - 1：严重违规
-          - 2：色情
-          - 3：广告
-          - 4：违禁
-          - 5：谩骂
-          - 6：暴恐
-          - 7：其他
-
-          <strong>demo\_audio</strong>`string`
-
-          链接形式的试听音频。
-
-          <strong>base\_resp</strong>`object`
-
-          <Accordion title="属性">
-            <strong>status\_code</strong>`integer`
-
-            状态码
-
-            - 0: 请求结果正常
-            - 1000：未知错误
-            - 1001：超时
-            - 1002：触发限流
-            - 1004：鉴权失败
-            - 1013：服务内部错误
-            - 2013：输入格式信息不正常
-            - 2038：无复刻权限，请检查账号认证状态
-
-            <strong>status\_msg</strong>`string`
-
-            状态详情
-          </Accordion>
-        </Accordion>
-
-        <strong>usage</strong>`object`
-
-        本次请求的字符用量。
-
-        <Accordion title="属性" defaultOpen>
-          <strong>characters</strong> `integer`
-
-          输入文本的字符数。
-        </Accordion>
-      </td>
-
-      <td style={{ verticalAlign: "top" }}>
-        ```json
-        {
-            "output": {
-                "base_resp": {
-                    "status_code": 0,
-                    "status_msg": "success"
-                },
-                "demo_audio": "https://minimax-algeng-chat-tts.oss-cn-wulanchabu.aliyuncs.com/audio%2Feffect%2F05fdf023562aea84632d2a8c01c2366f_1773059375796_1311.mp3?Expires=1773232175&OSSAccessKeyId=YOUR_ACCESS_KEY_ID&Signature=YOUR_SIGNATURE",
-                "input_sensitive": false,
-                "input_sensitive_type": 0
-            },
-            "usage": {
-                "characters": 18
-            },
-            "request_id": "b1160386-ebf1-913f-9275-ef176c5e1c91"
-        }
-        ```
-      </td>
-    </tr>
-  </tbody>
-</table>
-
-## 查询音色列表 <span id="h2-list" />
-
-适用于 Qwen-Audio-TTS、Qwen-Audio-Realtime 和 CosyVoice。
-
-<Note>
-  MiniMax 不支持通过本接口查询音色列表。MiniMax 的可用音色 ID（包括系统音色和复刻音色）请参见[声音管理](/zh/model-studio/sound-management#b447040127fbt)。
-</Note>
-
-<table bordertype="no-border" style={{ display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere" }}>
-  <colgroup>
-    <col style={{ width: "50%" }} />
-
-    <col style={{ width: "50%" }} />
-  </colgroup>
-
-  <tbody>
-    <tr>
-      <td style={{ verticalAlign: "top" }}>
-        #### 请求体 <span id="h3-ls-rq" />
-
-        <strong>model</strong>`string`<strong>（必选）</strong>
-
-        固定为 `voice-enrollment`。
-
-        <strong>input</strong>`object`<strong>（必选）</strong>
-
-        输入参数对象。
-
-        <Accordion title="属性" defaultOpen>
-          <strong>action</strong> `string`<strong>（必选）</strong>
-
-          固定为 `list_voice`。
-
-          <strong>prefix</strong> `string`（可选）
-
-          按前缀筛选音色。
-
-          <strong>page\_index</strong> `integer`（可选）
-
-          页码索引。
-
-          <strong>page\_size</strong> `integer`（可选）
-
-          每页包含数据条数。
-        </Accordion>
-      </td>
-
-      <td style={{ verticalAlign: "top" }}>
-        以下为华北2（北京）地域的配置，调用时请将"\{WorkspaceId}"替换为真实的业务空间ID，各地域的配置不同。
-
-        <CodeGroup>
-          ```bash 查询音色列表
+          ```bash expandable
           curl -X POST https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/audio/tts/customization \
           -H "Authorization: Bearer $DASHSCOPE_API_KEY" \
           -H "Content-Type: application/json" \
@@ -626,75 +292,204 @@ SDK调用配置的base\_url：`https://dashscope.aliyuncs.com/api/v1`
               }
           }'
           ```
-        </CodeGroup>
-      </td>
-    </tr>
-  </tbody>
-</table>
+        </Tab>
 
-<table bordertype="no-border" style={{ display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere" }}>
-  <colgroup>
-    <col style={{ width: "50%" }} />
+        <Tab title="查询详情">
+          以下为华北2（北京）地域的配置，调用时请将"\{WorkspaceId}"替换为真实的业务空间ID，各地域的配置不同。
 
-    <col style={{ width: "50%" }} />
-  </colgroup>
+          ```bash expandable
+          curl -X POST https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/audio/tts/customization \
+          -H "Authorization: Bearer $DASHSCOPE_API_KEY" \
+          -H "Content-Type: application/json" \
+          -d '{
+              "model": "voice-enrollment",
+              "input": {
+                  "action": "query_voice",
+                  "voice_id": "yourVoiceId"
+              }
+          }'
+          ```
+        </Tab>
 
-  <tbody>
-    <tr>
-      <td style={{ verticalAlign: "top" }}>
-        #### 返回体 <span id="h3-ls-rs" />
+        <Tab title="更新">
+          以下为华北2（北京）地域的配置，调用时请将"\{WorkspaceId}"替换为真实的业务空间ID，各地域的配置不同。
 
-        <strong>request\_id</strong>`string`
+          ```bash expandable
+          curl -X POST https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/audio/tts/customization \
+          -H "Authorization: Bearer $DASHSCOPE_API_KEY" \
+          -H "Content-Type: application/json" \
+          -d '{
+              "model": "voice-enrollment",
+              "input": {
+                  "action": "update_voice",
+                  "voice_id": "yourVoiceId",
+                  "audio": "https://new-audio-url.wav"
+              }
+          }'
+          ```
+        </Tab>
+
+        <Tab title="删除">
+          以下为华北2（北京）地域的配置，调用时请将"\{WorkspaceId}"替换为真实的业务空间ID，各地域的配置不同。
+
+          ```bash expandable
+          curl -X POST https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/audio/tts/customization \
+          -H "Authorization: Bearer $DASHSCOPE_API_KEY" \
+          -H "Content-Type: application/json" \
+          -d '{
+              "model": "voice-enrollment",
+              "input": {
+                  "action": "delete_voice",
+                  "voice_id": "yourVoiceId"
+              }
+          }'
+          ```
+        </Tab>
+      </Tabs>
+    </div>
+  </div>
+</div>
+
+## 返回体 <span id="h3-cr-rs" style={{ scrollMarginTop: "calc(var(--topbar-height, 112px) + 40px)" }} /> <span id="h3-ls-rs" style={{ scrollMarginTop: "calc(var(--topbar-height, 112px) + 40px)" }} /> <span id="h3-qr-rs" style={{ scrollMarginTop: "calc(var(--topbar-height, 112px) + 40px)" }} /> <span id="h3-up-rs" style={{ scrollMarginTop: "calc(var(--topbar-height, 112px) + 40px)" }} /> <span id="h3-dl-rs" style={{ scrollMarginTop: "calc(var(--topbar-height, 112px) + 40px)" }} />
+
+<div className="rkb-api">
+  <div className="rkb-api-layout">
+    <div className="rkb-api-fields">
+      <div className="rkb-api-field">
+        <div className="rkb-api-field-head"><code>request\_id</code><span className="rkb-api-type">string</span></div>
 
         本次调用的唯一标识符。
+      </div>
 
-        <strong>output</strong>`object`
+      <div className="rkb-api-field">
+        <div className="rkb-api-field-head"><code>output</code><span className="rkb-api-type">object</span></div>
 
-        模型返回的数据。
+        创建、查询列表或查询详情时返回相应字段；更新或删除时返回空对象。
 
-        <Accordion title="属性" defaultOpen>
-          <strong>voice\_list</strong>`array[object]`
+        <div className="rkb-api-children">
+          <Accordion title="属性">
+            <div className="rkb-api-field">
+              <div className="rkb-api-field-head"><code>voice\_id</code><span className="rkb-api-type">string</span><span className="rkb-api-meta">（创建时返回）</span></div>
 
-          查询到的音色列表。
+              音色 ID。
+            </div>
 
-          <Accordion title="属性" defaultOpen>
-            <strong>voice\_id</strong>`string`
+            <div className="rkb-api-field">
+              <div className="rkb-api-field-head"><code>voice\_list</code><span className="rkb-api-type">array\[object]</span><span className="rkb-api-meta">（查询列表时返回）</span></div>
 
-            音色 ID，可用于语音合成接口的 `voice` 参数。
+              查询到的音色列表。
 
-            <strong>gmt\_create</strong>`string`
+              <div className="rkb-api-children">
+                <Accordion title="属性">
+                  <div className="rkb-api-field">
+                    <div className="rkb-api-field-head"><code>voice\_id</code><span className="rkb-api-type">string</span></div>
 
-            创建时间。
+                    音色 ID。
+                  </div>
 
-            <strong>gmt\_modified</strong>`string`
+                  <div className="rkb-api-field">
+                    <div className="rkb-api-field-head"><code>target\_model</code><span className="rkb-api-type">string</span></div>
 
-            修改时间。
+                    驱动音色的目标模型（语音合成或实时语音对话）。
+                  </div>
 
-            <strong>status</strong>`string`
+                  <div className="rkb-api-field">
+                    <div className="rkb-api-field-head"><code>gmt\_create</code><span className="rkb-api-type">string</span></div>
 
-            音色状态，取值参见"音色状态说明"。
+                    创建时间。
+                  </div>
+
+                  <div className="rkb-api-field">
+                    <div className="rkb-api-field-head"><code>gmt\_modified</code><span className="rkb-api-type">string</span></div>
+
+                    修改时间。
+                  </div>
+
+                  <div className="rkb-api-field">
+                    <div className="rkb-api-field-head"><code>status</code><span className="rkb-api-type">string</span></div>
+
+                    音色状态，取值参见"音色状态说明"。
+                  </div>
+                </Accordion>
+              </div>
+            </div>
+
+            <div className="rkb-api-field">
+              <div className="rkb-api-field-head"><code>resource\_link</code><span className="rkb-api-type">string</span><span className="rkb-api-meta">（查询详情时返回）</span></div>
+
+              音频文件的URL地址。
+            </div>
+
+            <div className="rkb-api-field">
+              <div className="rkb-api-field-head"><code>gmt\_create</code><span className="rkb-api-type">string</span><span className="rkb-api-meta">（查询详情时返回）</span></div>
+
+              创建时间。
+            </div>
+
+            <div className="rkb-api-field">
+              <div className="rkb-api-field-head"><code>gmt\_modified</code><span className="rkb-api-type">string</span><span className="rkb-api-meta">（查询详情时返回）</span></div>
+
+              修改时间。
+            </div>
+
+            <div className="rkb-api-field">
+              <div className="rkb-api-field-head"><code>status</code><span className="rkb-api-type">string</span><span className="rkb-api-meta">（查询详情时返回）</span></div>
+
+              音色状态，取值参见"音色状态说明"。
+            </div>
+
+            <div className="rkb-api-field">
+              <div className="rkb-api-field-head"><code>target\_model</code><span className="rkb-api-type">string</span><span className="rkb-api-meta">（查询详情时返回）</span></div>
+
+              驱动音色的目标模型（语音合成或实时语音对话）。
+            </div>
           </Accordion>
-        </Accordion>
+        </div>
+      </div>
 
-        <strong>usage</strong>`object`
+      <div className="rkb-api-field">
+        <div className="rkb-api-field-head"><code>usage</code><span className="rkb-api-type">object</span></div>
 
         本次请求用量信息。
 
-        <Accordion title="属性" defaultOpen>
-          <strong>count</strong> `integer`
+        <div className="rkb-api-children">
+          <Accordion title="属性">
+            <div className="rkb-api-field">
+              <div className="rkb-api-field-head"><code>count</code><span className="rkb-api-type">integer</span></div>
 
-          固定为 1。
-        </Accordion>
-      </td>
+              固定为 1。创建音色时，表示创建的音色数量。
+            </div>
+          </Accordion>
+        </div>
+      </div>
+    </div>
 
-      <td style={{ verticalAlign: "top" }}>
-        <CodeGroup>
-          ```json 查询音色列表
+    <div className="rkb-api-examples">
+      ### 响应示例
+
+      <Tabs>
+        <Tab title="创建">
+          ```json
+          {
+              "output": {
+                  "voice_id": "qwen-audio-3.1-tts-plus-myvoice-xxxxxx"
+              },
+              "usage": {
+                  "count": 1
+              },
+              "request_id": "xxxx-xxxx-xxxx"
+          }
+          ```
+        </Tab>
+
+        <Tab title="查询列表">
+          ```json expandable
           {
               "output": {
                   "voice_list": [
                       {
                           "voice_id": "qwen-audio-3.0-tts-flash-myvoice-xxxxxx",
+                          "target_model": "qwen-audio-3.0-tts-flash",
                           "gmt_create": "2024-12-11 13:38:02",
                           "gmt_modified": "2024-12-11 13:38:02",
                           "status": "OK"
@@ -707,358 +502,28 @@ SDK调用配置的base\_url：`https://dashscope.aliyuncs.com/api/v1`
               "request_id": "xxxx-xxxx-xxxx"
           }
           ```
-        </CodeGroup>
-      </td>
-    </tr>
-  </tbody>
-</table>
-
-## 查询音色详情 <span id="h2-query" />
-
-适用于 Qwen-Audio-TTS、Qwen-Audio-Realtime 和 CosyVoice。
-
-<Note>
-  MiniMax 不支持通过本接口查询音色详情。
-</Note>
-
-<table bordertype="no-border" style={{ display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere" }}>
-  <colgroup>
-    <col style={{ width: "50%" }} />
-
-    <col style={{ width: "50%" }} />
-  </colgroup>
-
-  <tbody>
-    <tr>
-      <td style={{ verticalAlign: "top" }}>
-        #### 请求体 <span id="h3-qr-rq" />
-
-        <strong>model</strong>`string`<strong>（必选）</strong>
-
-        固定为 `voice-enrollment`。
-
-        <strong>input</strong>`object`<strong>（必选）</strong>
-
-        输入参数对象。
-
-        <Accordion title="属性" defaultOpen>
-          <strong>action</strong> `string`<strong>（必选）</strong>
-
-          固定为`query_voice`。
-
-          <strong>voice\_id</strong> `string`<strong>（必选）</strong>
-
-          要查询的音色ID。
-        </Accordion>
-      </td>
-
-      <td style={{ verticalAlign: "top" }}>
-        以下为华北2（北京）地域的配置，调用时请将"\{WorkspaceId}"替换为真实的业务空间ID，各地域的配置不同。
-
-        <Tabs>
-          <Tab title="查询音色详情">
-            ```bash
-            curl -X POST https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/audio/tts/customization \
-            -H "Authorization: Bearer $DASHSCOPE_API_KEY" \
-            -H "Content-Type: application/json" \
-            -d '{
-                "model": "voice-enrollment",
-                "input": {
-                    "action": "query_voice",
-                    "voice_id": "yourVoiceId"
-                }
-            }'
-            ```
-          </Tab>
-        </Tabs>
-      </td>
-    </tr>
-  </tbody>
-</table>
-
-<table bordertype="no-border" style={{ display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere" }}>
-  <colgroup>
-    <col style={{ width: "50%" }} />
-
-    <col style={{ width: "50%" }} />
-  </colgroup>
-
-  <tbody>
-    <tr>
-      <td style={{ verticalAlign: "top" }}>
-        #### 返回体 <span id="h3-qr-rs" />
-
-        <strong>request\_id</strong>`string`
-
-        本次调用的唯一标识符。
-
-        <strong>output</strong>`object`
-
-        模型返回的数据。
-
-        <Accordion title="属性" defaultOpen>
-          <strong>resource\_link</strong>`string`
-
-          音频文件的URL地址。
-
-          <strong>gmt\_create</strong>`string`
-
-          创建时间。
-
-          <strong>gmt\_modified</strong>`string`
-
-          修改时间。
-
-          <strong>status</strong>`string`
-
-          音色状态，取值参见"音色状态说明"。
-
-          <strong>target\_model</strong>`string`
-
-          驱动音色的语音合成模型。
-        </Accordion>
-
-        <strong>usage</strong>`object`
-
-        本次请求用量信息。
-
-        <Accordion title="属性" defaultOpen>
-          <strong>count</strong> `integer`
-
-          固定为1。
-        </Accordion>
-      </td>
-
-      <td style={{ verticalAlign: "top" }}>
-        ```json
-        {
-            "output": {
-                "gmt_create": "2024-12-11 13:38:02",
-                "resource_link": "https://yourAudioFileUrl",
-                "target_model": "qwen-audio-3.0-tts-flash",
-                "gmt_modified": "2024-12-11 13:38:02",
-                "status": "OK"
-            },
-            "usage": {
-                "count": 1
-            },
-            "request_id": "xxxx-xxxx-xxxx"
-        }
-        ```
-      </td>
-    </tr>
-  </tbody>
-</table>
-
-## 更新音色 <span id="h2-update" />
-
-适用于 Qwen-Audio-TTS、Qwen-Audio-Realtime 和 CosyVoice。
-
-<Note>
-  MiniMax 不支持通过本接口更新音色。
-</Note>
-
-<table bordertype="no-border" style={{ display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere" }}>
-  <colgroup>
-    <col style={{ width: "50%" }} />
-
-    <col style={{ width: "50%" }} />
-  </colgroup>
-
-  <tbody>
-    <tr>
-      <td style={{ verticalAlign: "top" }}>
-        #### 请求体 <span id="h3-up-rq" />
-
-        <strong>model</strong>`string`<strong>（必选）</strong>
-
-        固定为 `voice-enrollment`。
-
-        <strong>input</strong>`object`<strong>（必选）</strong>
-
-        输入参数对象。
-
-        <Accordion title="属性" defaultOpen>
-          <strong>action</strong> `string`<strong>（必选）</strong>
-
-          固定为`update_voice`。
-
-          <strong>voice\_id</strong> `string`<strong>（必选）</strong>
-
-          要更新的音色ID。
-
-          <strong>audio</strong> `string`<strong>（必选）</strong>
-
-          新的参考音频，支持公网可访问的 URL 或 Base64 Data URI，例如 `data:audio/wav;base64,...`。
-
-          <Note>
-            兼容旧参数 `url`；使用 `url` 时可不传 `audio`。`url` 将逐步废弃，建议改用 `audio`。
-          </Note>
-        </Accordion>
-      </td>
-
-      <td style={{ verticalAlign: "top" }}>
-        以下为华北2（北京）地域的配置，调用时请将"\{WorkspaceId}"替换为真实的业务空间ID，各地域的配置不同。
-
-        ```bash
-        curl -X POST https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/audio/tts/customization \
-        -H "Authorization: Bearer $DASHSCOPE_API_KEY" \
-        -H "Content-Type: application/json" \
-        -d '{
-            "model": "voice-enrollment",
-            "input": {
-                "action": "update_voice",
-                "voice_id": "yourVoiceId",
-                "audio": "https://new-audio-url.wav"
-            }
-        }'
-        ```
-      </td>
-    </tr>
-  </tbody>
-</table>
-
-<table bordertype="no-border" style={{ display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere" }}>
-  <colgroup>
-    <col style={{ width: "50%" }} />
-
-    <col style={{ width: "50%" }} />
-  </colgroup>
-
-  <tbody>
-    <tr>
-      <td style={{ verticalAlign: "top" }}>
-        #### 返回体 <span id="h3-up-rs" />
-
-        <strong>request\_id</strong>`string`
-
-        本次调用的唯一标识符。
-
-        <strong>output</strong>`object`
-
-        模型返回的数据，更新操作返回空对象。
-
-        <strong>usage</strong>`object`
-
-        本次请求用量信息。
-
-        <Accordion title="属性" defaultOpen>
-          <strong>count</strong> `integer`
-
-          固定为1。
-        </Accordion>
-      </td>
-
-      <td style={{ verticalAlign: "top" }}>
-        ```json
-        {
-            "output": {},
-            "usage": {
-                "count": 1
-            },
-            "request_id": "xxxx-xxxx-xxxx"
-        }
-        ```
-      </td>
-    </tr>
-  </tbody>
-</table>
-
-## 删除音色 <span id="h2-delete" />
-
-适用于 Qwen-Audio-TTS、Qwen-Audio-Realtime 和 CosyVoice。
-
-<Note>
-  MiniMax 不支持通过本接口删除音色。MiniMax 音色的删除请参见[声音管理](/zh/model-studio/sound-management#62828c090dkbi)。
-</Note>
-
-<table bordertype="no-border" style={{ display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere" }}>
-  <colgroup>
-    <col style={{ width: "50%" }} />
-
-    <col style={{ width: "50%" }} />
-  </colgroup>
-
-  <tbody>
-    <tr>
-      <td style={{ verticalAlign: "top" }}>
-        #### 请求体 <span id="h3-dl-rq" />
-
-        <strong>model</strong>`string`<strong>（必选）</strong>
-
-        固定为 `voice-enrollment`。
-
-        <strong>input</strong>`object`<strong>（必选）</strong>
-
-        输入参数对象。
-
-        <Accordion title="属性" defaultOpen>
-          <strong>action</strong> `string`<strong>（必选）</strong>
-
-          固定为 `delete_voice`。
-
-          <strong>voice\_id</strong> `string`<strong>（必选）</strong>
-
-          要删除的音色ID。
-        </Accordion>
-      </td>
-
-      <td style={{ verticalAlign: "top" }}>
-        以下为华北2（北京）地域的配置，调用时请将"\{WorkspaceId}"替换为真实的业务空间ID，各地域的配置不同。
-
-        <CodeGroup>
-          ```bash 删除音色
-          curl -X POST https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/audio/tts/customization \
-          -H "Authorization: Bearer $DASHSCOPE_API_KEY" \
-          -H "Content-Type: application/json" \
-          -d '{
-              "model": "voice-enrollment",
-              "input": {
-                  "action": "delete_voice",
-                  "voice_id": "yourVoiceId"
-              }
-          }'
+        </Tab>
+
+        <Tab title="查询详情">
+          ```json expandable
+          {
+              "output": {
+                  "gmt_create": "2024-12-11 13:38:02",
+                  "resource_link": "https://yourAudioFileUrl",
+                  "target_model": "qwen-audio-3.1-tts-plus",
+                  "gmt_modified": "2024-12-11 13:38:02",
+                  "status": "OK"
+              },
+              "usage": {
+                  "count": 1
+              },
+              "request_id": "xxxx-xxxx-xxxx"
+          }
           ```
-        </CodeGroup>
-      </td>
-    </tr>
-  </tbody>
-</table>
+        </Tab>
 
-<table bordertype="no-border" style={{ display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere" }}>
-  <colgroup>
-    <col style={{ width: "50%" }} />
-
-    <col style={{ width: "50%" }} />
-  </colgroup>
-
-  <tbody>
-    <tr>
-      <td style={{ verticalAlign: "top" }}>
-        #### 返回体 <span id="h3-dl-rs" />
-
-        <strong>request\_id</strong>`string`
-
-        本次调用的唯一标识符。
-
-        <strong>output</strong>`object`
-
-        模型返回的数据，为空对象。
-
-        <strong>usage</strong>`object`
-
-        本次请求用量信息。
-
-        <Accordion title="属性" defaultOpen>
-          <strong>count</strong> `integer`
-
-          固定为1。
-        </Accordion>
-      </td>
-
-      <td style={{ verticalAlign: "top" }}>
-        <CodeGroup>
-          ```json 删除音色
+        <Tab title="更新">
+          ```json
           {
               "output": {},
               "usage": {
@@ -1067,15 +532,27 @@ SDK调用配置的base\_url：`https://dashscope.aliyuncs.com/api/v1`
               "request_id": "xxxx-xxxx-xxxx"
           }
           ```
-        </CodeGroup>
-      </td>
-    </tr>
-  </tbody>
-</table>
+        </Tab>
+
+        <Tab title="删除">
+          ```json
+          {
+              "output": {},
+              "usage": {
+                  "count": 1
+              },
+              "request_id": "xxxx-xxxx-xxxx"
+          }
+          ```
+        </Tab>
+      </Tabs>
+    </div>
+  </div>
+</div>
 
 ## 音色状态说明 <span id="h2-status" />
 
-音色创建后会经过审核流程。以下状态适用于 Qwen-Audio-TTS、Qwen-Audio-Realtime 和 CosyVoice。
+音色创建后会经过审核流程。
 
 <table style={{ display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere" }}>
   <colgroup>
@@ -1123,3 +600,17 @@ SDK调用配置的base\_url：`https://dashscope.aliyuncs.com/api/v1`
     </tr>
   </tbody>
 </table>
+
+## 错误信息 <span id="72adf7921b3zg" />
+
+如遇报错问题，请参见[错误码](/zh/model-studio/error-code)进行排查。
+
+<span id="h2-mm-endpoint" />
+
+<span id="h2-mm-create" />
+
+<span id="h3-mm-rq" />
+
+<span id="h3-mm-rs" />
+
+旧版 MiniMax 复刻接口说明已移至 [MiniMax HTTP API](/zh/model-studio/mini-clone-api)。

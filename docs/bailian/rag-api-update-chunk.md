@@ -26,7 +26,7 @@
 
 | 字段                        | 必填 | 类型      | 说明                                                                                                                                                      |
 | ------------------------- | -- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pipelineId`              | 是  | string  | 知识库 ID，即 [createIndex](/zh/model-studio/rag-api-create-index) 接口返回的 `data.id`                                                                           |
+| `pipelineId`              | 是  | string  | 知识库 ID，即 [createIndex](/zh/model-studio/rag-api-create-index) 接口返回的 `data.pipelineId`                                                                   |
 | `chunkId`                 | 是  | string  | 待修改的切片 ID，可通过 [listChunks](/zh/model-studio/rag-api-list-chunks) 接口获取，取返回结果中 `node.metadata._id` 字段                                                     |
 | `dataId`                  | 是  | string  | 文件 ID，即 [addFile](/zh/model-studio/rag-api-add-file) 接口返回的 `fileId`，也可通过 [listChunks](/zh/model-studio/rag-api-list-chunks) 的 `node.metadata.doc_id` 获取 |
 | `content`                 | 是  | string  | 切片内容，长度需在 10-6000 字符之间，且不能超过创建知识库时设定的最大分段长度                                                                                                             |

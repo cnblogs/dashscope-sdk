@@ -8,6 +8,10 @@
 
 <meta property="og:title" content="视频常用功能介绍" />
 
+<Note>
+  AOQ SDK 提供通用视频接口。[Qwen-Audio-Realtime](/zh/model-studio/audio-realtime-aoq-access) 不支持视频输入或输出；其他模型可使用的媒体能力以对应接入文档为准。
+</Note>
+
 ## 1. 视频采集 <span id="videofeat-s1h2" />
 
 ### 1.1 功能说明 <span id="videofeat-s1s1h3" />

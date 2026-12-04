@@ -2,11 +2,11 @@
 > Fetch the complete documentation index at: https://docs.bailian.console.aliyun.com/llms.txt
 > Use this file to discover all available pages before exploring further.
 
-# 声音设计API参考
+# 音色设计 API 参考
 
 > 本文介绍声音设计的HTTP API接口详情，包括创建音色、查询音色列表、查询音色详情和删除音色四个操作。
 
-<meta property="og:title" content="声音设计API参考" />
+<meta property="og:title" content="音色设计 API 参考" />
 
 <strong>用户指南：</strong>[声音设计](/zh/model-studio/voice-design-user-guide)。
 

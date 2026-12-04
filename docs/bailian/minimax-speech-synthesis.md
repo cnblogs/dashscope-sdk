@@ -6,4 +6,4 @@
 
 <meta property="og:title" content="MiniMax" />
 
-- [同步语音合成](/zh/model-studio/minimax-synchronous-speech-synthesis-api)
+- [HTTP API](/zh/model-studio/minimax-synchronous-speech-synthesis-api)

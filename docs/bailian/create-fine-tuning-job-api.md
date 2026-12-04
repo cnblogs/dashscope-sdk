@@ -10,17 +10,21 @@
 
 ## 适用范围 <span id="txt-prereq-title" />
 
-- <strong>适用地域</strong>：本文描述的功能<strong>仅在华北2（北京）地域</strong>可用，且必须使用该地域的[API Key](https://bailian.console.aliyun.com/model/settings/api-key)。
+- <strong>适用地域</strong>：本文描述的功能支持<strong>华北2（北京）与新加坡地域</strong>，且必须使用对应地域的[API Key](https://bailian.console.aliyun.com/model/settings/api-key)。新加坡地域支持的微调模型范围请参见[模型调优简介](/zh/model-studio/model-training-overview)。
 - <strong>开通账号权限</strong>：若使用[阿里云子账号](/zh/model-studio/permission-management-overview)（[RAM用户](https://help.aliyun.com/zh/ram/user-guide/overview-of-ram-users)），需要为子账号授予模型调用、训练和部署[权限](/zh/model-studio/use-workspace)。
 - <strong>配置环境变量</strong>：已成功[获取 API Key](/zh/model-studio/get-api-key)，并[配置到环境变量](/zh/model-studio/configure-api-key-through-environment-variables)。
 - <strong>准备工作</strong>：已阅读[千问模型调优](/zh/model-studio/fine-tune-text-generation-model)，了解支持微调的模型、微调步骤、数据格式以及计费说明。
-- <strong>RL/OPD 训练</strong>：本接口适用于 SFT/CPT/DPO 微调。强化学习（RL）与在线策略蒸馏（OPD）训练通过 DashScope SDK/CLI 提交（`dashscope rl run` 或 `AgenticRL().run()`），非 REST API，详见 [强化学习训练配置](/zh/model-studio/rl-training-config-monitoring) 与 [在线策略蒸馏训练配置](/zh/model-studio/opd-training-config)。
+- <strong>RL/OPD 训练</strong>：本接口适用于 SFT/CPT/DPO 微调。强化学习（RL）与 OPD 蒸馏训练通过 DashScope SDK/CLI 提交（`dashscope rl run` 或 `AgenticRL().run()`），非 REST API，详见 [强化学习训练配置](/zh/model-studio/rl-training-config-monitoring) 与 [OPD 蒸馏训练配置](/zh/model-studio/opd-training-config)。
 
 ## 创建微调任务 <span id="2a2f41392afai" />
 
 <Tabs>
   <Tab title="华北2（北京）">
     `POST https://dashscope.aliyuncs.com/api/v1/fine-tunes`
+  </Tab>
+
+  <Tab title="新加坡">
+    `POST https://dashscope-intl.aliyuncs.com/api/v1/fine-tunes`
   </Tab>
 </Tabs>
 
@@ -86,7 +90,7 @@
 
           <strong>max\_length</strong> `int` <strong>（必选）</strong>
 
-          序列长度。推荐值：8192。单条训练数据 token 支持的最大长度。如果单条数据 token 长度超过设定值，调优会直接丢弃该条数据，不进行训练。
+          序列长度。取值范围因模型与训练方式而异（以控制台显示为准）。单条训练数据 token 支持的最大长度。如果单条数据 token 长度超过设定值，调优会直接丢弃该条数据，不进行训练。
 
           字符与 token 之间的关系请参考[Token和字符串之间怎么换算](/zh/model-studio/billing-for-model-studio)。
 
@@ -138,9 +142,9 @@
 
           <strong>freeze\_vit</strong> `boolean` （可选）
 
-          是否冻结视觉主干网络。用于冻结视觉主干网络的参数，使其在训练过程中不更新权重。仅适用于千问-VL（视觉理解）模型。
+          是否冻结视觉主干网络。用于冻结视觉主干网络的参数，使其在训练过程中不更新权重。该参数并非仅适用于视觉理解模型。
 
-          > 只有 `freeze_vit` 设置为 `true` 时，模型才能进行按 Token 用量计费。
+          > 只有 `freeze_vit` 设置为 `true` 时，模型才能进行按 [Token 用量](/zh/model-studio/model-deployment-introduction)计费。
 
           <strong>lora\_rank</strong> `int` （可选）
 

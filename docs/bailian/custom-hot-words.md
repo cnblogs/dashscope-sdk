@@ -6,6 +6,6 @@
 
 <meta property="og:title" content="定制热词" />
 
-- [HTTP API参考](/zh/model-studio/vocabulary-http-api)
-- [Python SDK参考](/zh/model-studio/vocabulary-python-sdk)
-- [Java SDK参考](/zh/model-studio/vocabulary-java-sdk)
+- [HTTP API](/zh/model-studio/vocabulary-http-api)
+- [Python SDK](/zh/model-studio/vocabulary-python-sdk)
+- [Java SDK](/zh/model-studio/vocabulary-java-sdk)

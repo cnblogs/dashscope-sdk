@@ -16,7 +16,7 @@
 - <strong>多轮上下文</strong>：平台不保存对话状态，每次请求需传入完整 `messages` 历史。建议限制历史长度（如最近 10 轮），避免超出模型上下文窗口。响应不返回 `session_id`。
 - <strong>流式要求</strong>：`stream` 必须为 `true`，当前版本仅支持流式响应；若为 `false` 或为空将导致请求失败。
 - <strong>临时文件</strong>：开启控制台文件预解析后，可在对话时通过 `parameters.agent_options.session_files` 临时传入文件（最多 10 个），文件 ID 通过[添加文件](/zh/model-studio/api-bailian-2023-12-29-addfile)接口获取。
-- <strong>限流</strong>：默认用户维度 25 QPS。如遇限流，请稍后重试。
+- <strong>限流</strong>：按实例绑定的知识库（pipeline）维度限流；绑定多个知识库时，取其中最低并发能力。标准版知识库为 1 QPS（接口表现为每 10 秒最多 10 次请求），旗舰版知识库按 RCU 配置，1 RCU = 50 QPS。触发限流返回 HTTP 429，错误码 `THROTTLING.pipelineQPSLimit`，请稍后重试。完整规则见[限流](/zh/model-studio/rag-api-rate-limits)。
 
 ## 请求语法 <span id="section-request-syntax-title" />
 
@@ -33,6 +33,43 @@ Accept: text/event-stream
 请求体为 `input` / `parameters` / `stream` 三部分。嵌套字段在下表中以缩进表示层级。
 
 <table style={{ display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere" }}><colgroup><col style={{ width: "26%" }} /><col style={{ width: "14%" }} /><col style={{ width: "10%" }} /><col style={{ width: "40%" }} /><col style={{ width: "10%" }} /></colgroup><thead><tr><th style={{ verticalAlign: "top" }}><p>名称</p></th><th style={{ verticalAlign: "top" }}><p>类型</p></th><th style={{ verticalAlign: "top" }}><p>必填</p></th><th style={{ verticalAlign: "top" }}><p>描述</p></th><th style={{ verticalAlign: "top" }}><p>示例</p></th></tr></thead><tbody><tr><td style={{ verticalAlign: "top" }}><p>input</p></td><td style={{ verticalAlign: "top" }}><p>object</p></td><td style={{ verticalAlign: "top" }}><p>是</p></td><td style={{ verticalAlign: "top" }}><p>输入参数。</p></td><td style={{ verticalAlign: "top" }} /></tr><tr><td style={{ verticalAlign: "top" }}><p>input.messages</p></td><td style={{ verticalAlign: "top" }}><p>array\<object></p></td><td style={{ verticalAlign: "top" }}><p>是</p></td><td style={{ verticalAlign: "top" }}><p>对话消息列表，DashScope 标准格式。</p></td><td style={{ verticalAlign: "top" }} /></tr><tr><td style={{ verticalAlign: "top" }}><p>messages\[].role</p></td><td style={{ verticalAlign: "top" }}><p>string</p></td><td style={{ verticalAlign: "top" }}><p>是</p></td><td style={{ verticalAlign: "top" }}><p>消息角色：<code>user</code> 或 <code>assistant</code>。</p></td><td style={{ verticalAlign: "top" }}><p>user</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p>messages\[].content</p></td><td style={{ verticalAlign: "top" }}><p>string\\|array</p></td><td style={{ verticalAlign: "top" }}><p>是</p></td><td style={{ verticalAlign: "top" }}><p>消息内容，支持纯文本或多模态数组。纯文本传字符串；多模态传数组，元素为 ContentPart（如 <code>\[\{"type":"text","text":"..."},\{"type":"image\_url","image\_url":\{"url":"..."}}]</code>）。</p></td><td style={{ verticalAlign: "top" }} /></tr><tr><td style={{ verticalAlign: "top" }}><p>input.request\_id</p></td><td style={{ verticalAlign: "top" }}><p>string</p></td><td style={{ verticalAlign: "top" }}><p>否</p></td><td style={{ verticalAlign: "top" }}><p>业务侧自定义请求 ID。</p></td><td style={{ verticalAlign: "top" }} /></tr><tr><td style={{ verticalAlign: "top" }}><p>parameters</p></td><td style={{ verticalAlign: "top" }}><p>object</p></td><td style={{ verticalAlign: "top" }}><p>是</p></td><td style={{ verticalAlign: "top" }}><p>配置参数字段。</p></td><td style={{ verticalAlign: "top" }} /></tr><tr><td style={{ verticalAlign: "top" }}><p>parameters.agent\_options</p></td><td style={{ verticalAlign: "top" }}><p>object</p></td><td style={{ verticalAlign: "top" }}><p>是</p></td><td style={{ verticalAlign: "top" }}><p>智能体专用参数，包含 <code>agent\_id</code> 等。</p></td><td style={{ verticalAlign: "top" }} /></tr><tr><td style={{ verticalAlign: "top" }}><p>agent\_options.agent\_id</p></td><td style={{ verticalAlign: "top" }}><p>string</p></td><td style={{ verticalAlign: "top" }}><p>是</p></td><td style={{ verticalAlign: "top" }}><p>问答服务（agent）应用 ID，在控制台知识问答页面创建并发布后获取。</p></td><td style={{ verticalAlign: "top" }}><p>aid-xxxxxxxxxxxxxxxx</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p>agent\_options.session\_files</p></td><td style={{ verticalAlign: "top" }}><p>array\<string></p></td><td style={{ verticalAlign: "top" }}><p>否</p></td><td style={{ verticalAlign: "top" }}><p>会话文件 ID 列表，最多 10 个。须在控制台开启文件预解析后传入才生效；文件 ID 通过 <code>addFile</code>（注册文件）接口获取。</p></td><td style={{ verticalAlign: "top" }} /></tr><tr><td style={{ verticalAlign: "top" }}><p>agent\_options.enable\_cache\_control</p></td><td style={{ verticalAlign: "top" }}><p>boolean</p></td><td style={{ verticalAlign: "top" }}><p>否</p></td><td style={{ verticalAlign: "top" }}><p>是否开启显式上下文缓存（KV Cache）。<code>true</code> 时请求打下缓存断点，前缀一致即确定性命中，命中部分的输入 Token 按折扣计费且首包延迟降低；<code>false</code>（默认）时不打断点，是否命中取决于模型侧的隐式缓存能力。同一请求只生效一种缓存模式，详见<a href="/zh/model-studio/knowledgechat#section-context-cache-title">上下文缓存</a>。</p></td><td style={{ verticalAlign: "top" }}><p>false</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p>stream</p></td><td style={{ verticalAlign: "top" }}><p>boolean</p></td><td style={{ verticalAlign: "top" }}><p>是</p></td><td style={{ verticalAlign: "top" }}><p>是否开启流式输出。必须填 <code>true</code>，当前版本仅支持流式响应；填 <code>false</code> 或不填请求将失败。</p></td><td style={{ verticalAlign: "top" }}><p>true</p></td></tr></tbody></table>
+
+### 按文档标签过滤 <span id="section-tag-filtering" />
+
+在 `parameters.agent_options.kb_search_configs` 中为指定知识库传入 `search_filters`，可在问答时按文档标签动态收窄检索范围。
+
+| 名称                                           | 类型             | 必填 | 说明                            |
+| -------------------------------------------- | -------------- | -- | ----------------------------- |
+| `parameters.agent_options.kb_search_configs` | array\<object> | 否  | 按知识库设置请求时过滤配置，每个元素对应一个知识库。    |
+| `kb_search_configs[].id`                     | string         | 是  | 当前问答服务已绑定的知识库 ID。每个元素均须传入该字段。 |
+| `kb_search_configs[].search_filters`         | array\<object> | 否  | 请求时检索过滤条件，使用 `tags` 按文档标签过滤。  |
+
+以下仅展示 `parameters` 片段，`input` 和 `stream` 按完整示例传入。将 `agent_id` 替换为问答服务 ID，`id` 替换为该服务已绑定的知识库 ID：
+
+```json
+{
+  "parameters": {
+    "agent_options": {
+      "agent_id": "aid-xxxxxxxxxxxxxxxx",
+      "kb_search_configs": [
+        {
+          "id": "kb_xxxxxxxx",
+          "search_filters": [
+            {"tags": ["标签A", "标签B"]}
+          ]
+        }
+      ]
+    }
+  }
+}
+```
+
+<Note>
+  - `search_filters` 必须放在 `kb_search_configs` 元素内，不能放在请求顶层；顶层传入会被忽略。`id` 对应的知识库未绑定到当前问答服务时，请求返回 HTTP 400，错误码为 `ParamValue.Error`。
+  - 文档搜索等非结构化知识库仅支持 `tags` 和 `meta` 键。`tags` 的值必须为数组，不能传入标量；传入标量时可能返回空检索结果，不能依赖接口报错发现该问题。每个知识库的 `search_filters` 最多包含 20 个过滤条件。
+  - 同一条件中的多个标签为 OR 关系，切片命中任意一个标签即可通过；多个过滤条件之间为 AND 关系。例如，`[{"tags": ["标签A", "标签B"]}]` 表示命中任意一个标签，`[{"tags": ["标签A"]}, {"tags": ["标签B"]}]` 表示同时包含两个标签。
+  - 问答服务中预设的过滤条件与本次 chat 请求传入的过滤条件按 AND 关系共同生效，请求时条件只能进一步收窄检索范围。预设条件可通过控制台或 Agent 创建、更新 API 配置。请求时传入 `search_filters: []` 等同于不追加条件，不会清除服务预设条件。
+</Note>
 
 ## 响应参数 <span id="section-response-parameters-title" />
 
@@ -115,14 +152,16 @@ curl -X POST "https://{workspaceId}.cn-beijing.maas.aliyuncs.com/api/v2/apps/kno
 
 两种缓存的模型支持范围不同。模型由平台侧配置决定，本接口不暴露模型选择参数，能用哪种缓存取决于问答服务实际使用的模型：
 
-| 模型                 | 显式缓存 | 隐式缓存 |
-| ------------------ | ---- | ---- |
-| qwen3.6-plus（当前默认） | 支持   | 不支持  |
-| qwen3.6-flash      | 支持   | 不支持  |
-| qwen3.7-plus       | 支持   | 支持   |
+| 模型                | 显式缓存 | 隐式缓存 |
+| ----------------- | ---- | ---- |
+| qwen3.8-max（当前默认） | 支持   | 支持   |
+| qwen3.8-flash     | 支持   | 支持   |
+| qwen4-max         | 支持   | 支持   |
+| qwen3.7-plus      | 支持   | 支持   |
+| qwen3.6-plus      | 支持   | 不支持  |
 
 <Warning>
-  当前默认模型 qwen3.6-plus **不支持隐式缓存**：不传 `enable_cache_control` 时没有任何缓存生效，`cached_tokens` 会一直为 0，这是模型侧能力限制而非接口异常。要获得缓存收益（降本 + 降首包延迟）需开启显式缓存；仅当服务运行在 qwen3.7-plus 上时，不开启才有隐式缓存兜底。模型支持列表以[显式缓存官方文档](https://help.aliyun.com/zh/model-studio/explicit-cache-guide)的“支持的模型”章节为准。
+  可选模型中仅 qwen3.6-plus **不支持隐式缓存**：服务运行在该模型上时，不传 `enable_cache_control` 没有任何缓存生效，`cached_tokens` 会一直为 0，这是模型侧能力限制而非接口异常。要获得缓存收益（降本 + 降首包延迟）需开启显式缓存；服务运行在其他模型上时，不开启才有隐式缓存兜底。模型支持列表以[显式缓存官方文档](https://help.aliyun.com/zh/model-studio/explicit-cache-guide)的“支持的模型”章节为准。
 </Warning>
 
 ### 适用场景 <span id="section-context-cache-scenarios" />
@@ -153,7 +192,7 @@ curl -X POST "https://{workspaceId}.cn-beijing.maas.aliyuncs.com/api/v2/apps/kno
 | 每次会话都换知识库 / 换问答服务配置 | 前缀（含表结构、知识库信息）不同，无法复用                         |
 
 <Note>
-  上述“不建议”仅指显式缓存收益不划算。由于默认模型 qwen3.6-plus 不支持隐式缓存，不开启 `enable_cache_control` 并不会退化成隐式缓存兜底，而是完全没有缓存。若这些场景仍希望有一定缓存收益，可评估后照常开启。
+  上述“不建议”仅指显式缓存收益不划算。若服务运行在 qwen3.6-plus 上（不支持隐式缓存），不开启 `enable_cache_control` 并不会退化成隐式缓存兜底，而是完全没有缓存。若这些场景仍希望有一定缓存收益，可评估后照常开启。
 </Note>
 
 ### 查看缓存命中 <span id="section-context-cache-observe" />
@@ -177,7 +216,7 @@ curl -X POST "https://{workspaceId}.cn-beijing.maas.aliyuncs.com/api/v2/apps/kno
 
 ### 注意事项 <span id="section-context-cache-notes" />
 
-1. **两种缓存互斥**：传了 `enable_cache_control: true` 即走显式缓存，不再走隐式缓存。默认模型 qwen3.6-plus 上不存在隐式缓存，不开启就是无缓存，而非“退化成隐式”。
+1. **两种缓存互斥**：传了 `enable_cache_control: true` 即走显式缓存，不再走隐式缓存。qwen3.6-plus 上不存在隐式缓存，服务运行在该模型上时不开启就是无缓存，而非“退化成隐式”。
 2. **首轮无命中是正常的**：任何缓存首次都需要先创建，`cached_tokens=0` 不代表功能异常。
 3. **显式缓存 5 分钟有效期**：每次命中会重置为 5 分钟；用户长时间不发问，下一次请求会重新创建缓存。
 4. **工具定义变化会导致缓存失效**：工具定义作为 system prompt 的一部分参与缓存计算。结构化知识库携带 `search_filters` 时会屏蔽 `execute_sql` 工具——同一会话中 filter 时有时无会改变工具列表，进而导致 system 前缀无法命中。建议同一会话内保持 `kb_search_configs` 稳定。
@@ -191,17 +230,17 @@ curl -X POST "https://{workspaceId}.cn-beijing.maas.aliyuncs.com/api/v2/apps/kno
 
 1. 在请求中加上 `enable_cache_control: true`，用一个会触发多轮检索的复杂问题跑一次，观察终结帧 `cached_tokens` 是否大于 0；
 2. 再用同一会话连续追问 2-3 轮（间隔控制在 5 分钟内），观察 `cached_tokens` 是否随历史增长而增大，并对比首包延迟；
-3. 与不传该参数的同样请求做 A/B 对比（默认模型下基线应为 `cached_tokens=0`），按「适用场景」的判据决定是否常态开启。
+3. 与不传该参数的同样请求做 A/B 对比（默认模型下基线应为 `cached_tokens=0`），按“适用场景”的判据决定是否常态开启。
 
 ## 错误码 <span id="section-error-codes-title" />
 
 SSE 流式响应中，错误以 `event: error` 帧返回（`data:` 后为错误 JSON，含 `code` / `message` / `request_id`）。鉴权失败在 HTTP 层返回。
 
-<table style={{ display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere" }}><colgroup><col style={{ width: "12%" }} /><col style={{ width: "28%" }} /><col style={{ width: "60%" }} /></colgroup><thead><tr><th style={{ verticalAlign: "top" }}><p>HTTP 状态码</p></th><th style={{ verticalAlign: "top" }}><p>错误码</p></th><th style={{ verticalAlign: "top" }}><p>说明</p></th></tr></thead><tbody><tr><td style={{ verticalAlign: "top" }}><p>401</p></td><td style={{ verticalAlign: "top" }}><p>InvalidApiKey</p></td><td style={{ verticalAlign: "top" }}><p>鉴权失败，API Key 无效或缺失。</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p>500</p></td><td style={{ verticalAlign: "top" }}><p>AgentApp.NotFound</p></td><td style={{ verticalAlign: "top" }}><p>Agent 不存在或未发布等服务端错误，以 SSE error 帧返回。</p></td></tr></tbody></table>
+<table style={{ display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere" }}><colgroup><col style={{ width: "12%" }} /><col style={{ width: "28%" }} /><col style={{ width: "60%" }} /></colgroup><thead><tr><th style={{ verticalAlign: "top" }}><p>HTTP 状态码</p></th><th style={{ verticalAlign: "top" }}><p>错误码</p></th><th style={{ verticalAlign: "top" }}><p>说明</p></th></tr></thead><tbody><tr><td style={{ verticalAlign: "top" }}><p>400</p></td><td style={{ verticalAlign: "top" }}><p>ParamValue.Error</p></td><td style={{ verticalAlign: "top" }}><p>请求参数业务校验失败，例如知识库未绑定到问答服务，或单个知识库的过滤条件超过 20 个。</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p>401</p></td><td style={{ verticalAlign: "top" }}><p>InvalidApiKey</p></td><td style={{ verticalAlign: "top" }}><p>鉴权失败，API Key 无效或缺失。</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p>500</p></td><td style={{ verticalAlign: "top" }}><p>AgentApp.NotFound</p></td><td style={{ verticalAlign: "top" }}><p>Agent 不存在或未发布等服务端错误，以 SSE error 帧返回。</p></td></tr></tbody></table>
 
 ## 示例 <span id="section-examples-title" />
 
-以下示例向已发布的知识问答服务提问「什么是百炼知识库？」，`agent_id` 替换为实际问答服务 ID。
+以下示例向已发布的知识问答服务提问“什么是百炼知识库？”，`agent_id` 替换为实际问答服务 ID。
 
 ### cURL <span id="section-examples-curl" />
 

@@ -8,7 +8,6 @@
 
 - [OpenAI兼容-Chat](/zh/model-studio/compatibility-of-openai-with-dashscope)
 - [OpenAI兼容-Responses](/zh/model-studio/compatibility-with-openai-responses-api)
-- [OpenAI兼容-Completions](/zh/model-studio/completions)
 - [OpenAI兼容-Vision](/zh/model-studio/qwen-vl-compatible-with-openai)
 - [OpenAI兼容-File](/zh/model-studio/openai-file-interface)
 - [OpenAI兼容-Batch（文件输入）](/zh/model-studio/batch-interfaces-compatible-with-openai)

@@ -18,6 +18,10 @@
 
 您需要已[获取与配置 API Key](/zh/model-studio/get-api-key)并[配置API Key到环境变量](/zh/model-studio/configure-api-key-through-environment-variables)。
 
+<Tip>
+  **在线体验**：在编写代码前，可先通过控制台 [Playground](https://bailian.console.aliyun.com/mt_image_playground) 在线体验图像翻译。
+</Tip>
+
 ## 同步调用 <span id="f6g7h8i9j0syn" />
 
 `POST https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/aigc/image2image/image-synthesis`，调用时请将`{WorkspaceId}`替换为真实的[Workspace ID](/zh/model-studio/regions#h2_migrate_domain)。
@@ -287,7 +291,6 @@
 
 <Note>
   - 创建成功后，使用接口返回的 `task_id` 查询结果，task\_id 有效期为 24 小时。<strong>请勿重复创建任务</strong>，轮询获取即可。
-  - 新手指引请参见[Postman](/zh/model-studio/first-call-to-image-and-video-api)。
 </Note>
 
 <table bordertype="no-border" style={{ display: "table", tableLayout: "fixed", width: "100%" }}>

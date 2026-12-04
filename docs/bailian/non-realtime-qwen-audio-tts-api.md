@@ -6,6 +6,6 @@
 
 <meta property="og:title" content="Qwen-Audio-TTS" />
 
-- [HTTP API参考](/zh/model-studio/qwen-audio-tts-http-api)
-- [Java SDK参考](/zh/model-studio/qwen-audio-tts-http-java-sdk)
-- [Python SDK参考](/zh/model-studio/qwen-audio-tts-http-python-sdk)
+- [HTTP API](/zh/model-studio/qwen-audio-tts-http-api)
+- [Java SDK](/zh/model-studio/qwen-audio-tts-http-java-sdk)
+- [Python SDK](/zh/model-studio/qwen-audio-tts-http-python-sdk)

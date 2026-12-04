@@ -2,13 +2,13 @@
 > Fetch the complete documentation index at: https://docs.bailian.console.aliyun.com/llms.txt
 > Use this file to discover all available pages before exploring further.
 
-# RAG API
+# Knowledge API（原RAG API）
 
-<meta property="og:title" content="RAG API" />
+<meta property="og:title" content="Knowledge API（原RAG API）" />
 
 - [概览](/zh/model-studio/rag-api-overview)
 - [认证](/zh/model-studio/rag-api-authentication)
-- [错误码](/zh/model-studio/rag-api-errors)
+- [Knowledge（原RAG） API 错误码](/zh/model-studio/rag-api-errors)
 - [限流](/zh/model-studio/rag-api-rate-limits)
 - [知识库](/zh/model-studio/rag-api-knowledge-base)
 - [文档管理](/zh/model-studio/rag-api-documents)

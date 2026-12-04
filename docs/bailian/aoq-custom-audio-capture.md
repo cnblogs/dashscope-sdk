@@ -18,9 +18,9 @@ AOQ Client SDK 内部音频模块可满足应用中对基本音频功能的需�
 
 AOQ Client SDK 支持灵活的自定义采集功能，允许用户根据业务场景自行管理音频设备与音频源。外部音频流的数据会与内部采集的音频数据混音后一起推流发送。
 
-## 示例代码 <span id="custaud-h2-sample" />
+<span id="custaud-h2-sample" />
 
-暂无
+<span id="示例代码" />
 
 ## 前提条件 <span id="custaud-h2-prereq" />
 

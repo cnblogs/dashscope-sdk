@@ -45,7 +45,7 @@
 如果您的应用已基于 OpenAI Images 协议或 OpenAI SDK 开发，可通过 OpenAI 兼容模式调用千问-图像生成与编辑，无需改造请求结构。文生图（T2I）与图生图/图像编辑（I2I）共用同一个接口：<strong>不传</strong>`image`<strong>为文生图，传</strong>`image`<strong>为图生图</strong>。
 
 <Note>
-  OpenAI 兼容模式为<strong>同步、非流式</strong>接口，图生图通过`/images/generations`接口的扩展字段`image`实现，<strong>不使用</strong>OpenAI 官方`/images/edits`的 multipart 文件上传形式。以下能力暂不支持：异步调用、流式输出、partial image、`/images/edits`、multipart 与 mask。传入`response_format=b64_json`不会报错，但会被忽略，响应中仍返回图像URL。如需异步调用，请使用[DashScope异步调用](/zh/model-studio/qwen-image-generation-and-editing-api-reference#6740266-async-title)。
+  OpenAI 兼容模式为<strong>同步、非流式</strong>接口，图生图通过`/images/generations`接口的扩展字段`image`实现，<strong>不使用</strong>OpenAI 官方`/images/edits`的 multipart 文件上传形式。以下能力暂不支持：异步调用、流式输出、partial image、`/images/edits`、multipart 与 mask。如需异步调用，请使用[DashScope异步调用](/zh/model-studio/qwen-image-generation-and-editing-api-reference#6740266-async-title)。
 </Note>
 
 ### URL <span id="6740266-openai-url-title" />
@@ -113,6 +113,15 @@
         <strong>model</strong> `string` <strong>（必选）</strong>
 
         模型名称，可选值为`qwen-image-3.0-pro`、`qwen-image-3.0`、`qwen-image-2.1-pro`和`qwen-image-2.1-turbo`。
+
+        <strong>response\_format</strong> `string` （可选）
+
+        输出图像的返回格式。默认值为 `url`，可选值：
+
+        - `url`：通过 `data[].url` 返回图像临时签名 URL。
+        - `b64_json`：通过 `data[].b64_json` 返回图像的 Base64 编码数据，不返回图像临时签名 URL。
+
+        `b64_json` 仅支持 `qwen-image-3.0`、`qwen-image-3.0-pro`、`qwen-image-2.1-pro` 和 `qwen-image-2.1-turbo` 的同步调用。
 
         <strong>prompt</strong> `string` <strong>（必选）</strong>
 
@@ -240,7 +249,11 @@
         <Accordion title="属性" defaultOpen>
           <strong>url</strong> `string`
 
-          生成图像的 URL，格式为PNG。<strong>链接有效期为24小时</strong>，请及时下载并保存图像。
+          `response_format=url`: 生成图像的 URL，格式为PNG。<strong>链接有效期为24小时</strong>，请及时下载并保存图像。
+
+          <strong>b64\_json</strong> `string`
+
+          图像的 Base64 编码数据。仅在 `response_format=b64_json` 时返回，不包含 `data:image/...;base64,` 前缀，可直接进行 Base64 解码。
         </Accordion>
 
         <strong>usage</strong> `object`
@@ -581,6 +594,15 @@ pip install -U openai
         控制图像生成的附加参数。
 
         <Accordion title="属性" defaultOpen>
+          <strong>response\_format</strong> `string` （可选）
+
+          输出图像的返回格式。默认值为 `url`，可选值：
+
+          - `url`：通过 `output.choices[].message.content[].image` 返回图像临时签名 URL。
+          - `b64_json`：通过 `output.choices[].message.content[].image` 返回图像的 Data URL，包含 MIME 类型和 Base64 编码数据，不返回图像临时签名 URL。
+
+          `b64_json` 仅支持 `qwen-image-3.0`、`qwen-image-3.0-pro`、`qwen-image-2.1-pro` 和 `qwen-image-2.1-turbo` 的同步调用。异步调用设置 `parameters.response_format="b64_json"` 时，任务失败，错误码为 `InvalidParameter`。
+
           <strong>prompt\_extend</strong> `boolean` （可选）
 
           是否开启提示词智能改写，默认值为 `true`（建议开启）。开启后，模型会按照`prompt_extend_mode`指定的方式优化正向提示词，对描述较简单的提示词效果提升明显。
@@ -725,7 +747,9 @@ pip install -U openai
               <Accordion title="属性" defaultOpen>
                 <strong>image</strong> `string`
 
-                生成图像的 URL，格式为PNG。<strong>链接有效期为24小时</strong>，请及时下载并保存图像。
+                `response_format=url`: 生成图像的 URL，格式为PNG。<strong>链接有效期为24小时</strong>，请及时下载并保存图像。
+
+                `response_format=b64_json`：返回图像的 Data URL，格式为 `data:{MIME_type};base64,{base64_data}`，例如 `data:image/png;base64,...`。MIME 类型取决于实际图像格式。解码时，提取第一个逗号后的 Base64 编码数据。
               </Accordion>
             </Accordion>
           </Accordion>
@@ -1613,6 +1637,14 @@ pip install -U openai
     </tr>
   </tbody>
 </table>
+
+## 常见问题 <span id="faq-image-background" />
+
+### Qwen-Image 3.0 和 2.1 系列的 OpenAI 兼容接口支持 `background` 参数吗？
+
+不支持。
+
+使用 2.1 Pro 或 2.1 Turbo 编辑图像时，可以在提示词中要求透明背景，模型会据此决定是否输出带透明通道的图像。
 
 ## 错误码 <span id="OajFO" />
 

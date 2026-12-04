@@ -4,9 +4,11 @@
 
 # 获取响应
 
-> 根据 Response ID 获取一个已完成的模型响应。
+> 根据响应 ID 查询已存储的响应，包括后台任务的状态和结果。
 
 <meta property="og:title" content="获取响应" />
+
+<style>/\* The native site keeps its existing table adaptation. \*/ .markdown-body:has(.text-api-table) \{   overflow: clip; }  .markdown-body table.text-api-table .text-api-example \{   position: static;   min-width: 0;   max-width: 100%; }  @media (min-width: 1024px) and (min-height: 501px) \{   .markdown-body table.text-api-table \{     overflow: visible;   }    .markdown-body table.text-api-table .text-api-example \{     position: sticky;     top: calc(var(--default-head-height, 122px) + 6px);     max-height: calc(100vh - var(--default-head-height, 122px) - 30px);     max-height: calc(100dvh - var(--default-head-height, 122px) - 30px);     overflow: auto;     overscroll-behavior: contain;     scrollbar-gutter: stable;   } }  @media print \{   .markdown-body table.text-api-table .text-api-example \{     position: static;     max-height: none;     overflow: visible;   } }</style>
 
 <Tabs>
   <Tab title="华北2（北京）">
@@ -14,11 +16,43 @@
 
     HTTP 请求地址：`GET https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/responses/{response_id}`
   </Tab>
+
+  <Tab title="新加坡">
+    SDK 调用配置的`base_url`：`https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1`
+
+    HTTP 请求地址：`GET https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1/responses/{response_id}`
+  </Tab>
+
+  <Tab title="美国（弗吉尼亚）">
+    SDK 调用配置的`base_url`：`https://{WorkspaceId}.us-east-1.maas.aliyuncs.com/compatible-mode/v1`
+
+    HTTP 请求地址：`GET https://{WorkspaceId}.us-east-1.maas.aliyuncs.com/compatible-mode/v1/responses/{response_id}`
+  </Tab>
+
+  <Tab title="德国（法兰克福）">
+    SDK 调用配置的`base_url`：`https://{WorkspaceId}.eu-central-1.maas.aliyuncs.com/compatible-mode/v1`
+
+    HTTP 请求地址：`GET https://{WorkspaceId}.eu-central-1.maas.aliyuncs.com/compatible-mode/v1/responses/{response_id}`
+  </Tab>
+
+  <Tab title="日本（东京）">
+    SDK 调用配置的`base_url`：`https://{WorkspaceId}.ap-northeast-1.maas.aliyuncs.com/compatible-mode/v1`
+
+    HTTP 请求地址：`GET https://{WorkspaceId}.ap-northeast-1.maas.aliyuncs.com/compatible-mode/v1/responses/{response_id}`
+  </Tab>
+
+  <Tab title="中国香港">
+    SDK 调用配置的`base_url`：`https://{WorkspaceId}.cn-hongkong.maas.aliyuncs.com/compatible-mode/v1`
+
+    HTTP 请求地址：`GET https://{WorkspaceId}.cn-hongkong.maas.aliyuncs.com/compatible-mode/v1/responses/{response_id}`
+  </Tab>
 </Tabs>
 
 调用时请将`{WorkspaceId}`替换为真实的[业务空间ID](/zh/model-studio/regions#h2_migrate_domain)。
 
-<table bordertype="no-border" style={{ display: "table", tableLayout: "fixed", width: "100%" }}>
+查询返回 JSON。传入 `stream=true` 或 `starting_after` 恢复事件流会返回 HTTP 400。
+
+<table className="text-api-table" bordertype="no-border" style={{ display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere" }}>
   <colgroup>
     <col style={{ width: "50%" }} />
 
@@ -27,58 +61,60 @@
 
   <tbody>
     <tr>
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         ## 路径参数 <span id="retrieve-req-h2" />
 
-        <strong>response\_id</strong>`string`（必选）
+        <strong>response\_id</strong> `string`（必选）
 
-        要获取的 Response ID，格式为 `resp_xxx`。可从[创建响应](/zh/model-studio/qwen-api-via-openai-responses)接口的响应中获取。仅当原创建请求中 `store=true` 时返回的 Response ID 可被检索。
+        响应 ID，格式为 `resp_xxx`，从[创建响应](/zh/model-studio/qwen-api-via-openai-responses)的返回结果获取。仅可查询已存储的响应。`store` 默认为 `true`。
       </td>
 
-      <td>
-        <CodeGroup dropdown>
-          ```python Python
-          import os
-          from openai import OpenAI
+      <td style={{ verticalAlign: "top" }}>
+        <div className="text-api-example stick-top">
+          <CodeGroup dropdown>
+            ```python Python
+            import os
+            from openai import OpenAI
 
-          client = OpenAI(
-              # 若没有配置环境变量，请用百炼API Key将下行替换为：api_key="sk-xxx"
-              api_key=os.getenv("DASHSCOPE_API_KEY"),
-              base_url="https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
-          )
+            client = OpenAI(
+                # 若没有配置环境变量，请用百炼API Key将下行替换为：api_key="sk-xxx"
+                api_key=os.getenv("DASHSCOPE_API_KEY"),
+                base_url="https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+            )
 
-          response = client.responses.retrieve("resp_xxx")
-          print(response)
-          ```
+            response = client.responses.retrieve("resp_xxx")
+            print(response)
+            ```
 
-          ```javascript Node.js
-          import OpenAI from "openai";
+            ```javascript Node.js
+            import OpenAI from "openai";
 
-          const openai = new OpenAI({
-              // 若没有配置环境变量，请用百炼API Key将下行替换为：apiKey: "sk-xxx"
-              apiKey: process.env.DASHSCOPE_API_KEY,
-              baseURL: "https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/compatible-mode/v1"
-          });
+            const openai = new OpenAI({
+                // 若没有配置环境变量，请用百炼API Key将下行替换为：apiKey: "sk-xxx"
+                apiKey: process.env.DASHSCOPE_API_KEY,
+                baseURL: "https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/compatible-mode/v1"
+            });
 
-          async function main() {
-              const response = await openai.responses.retrieve("resp_xxx");
-              console.log(response);
-          }
+            async function main() {
+                const response = await openai.responses.retrieve("resp_xxx");
+                console.log(response);
+            }
 
-          main();
-          ```
+            main();
+            ```
 
-          ```bash curl
-          curl https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/responses/resp_xxx \
-            -H "Authorization: Bearer $DASHSCOPE_API_KEY"
-          ```
-        </CodeGroup>
+            ```bash curl
+            curl https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/responses/resp_xxx \
+              -H "Authorization: Bearer $DASHSCOPE_API_KEY"
+            ```
+          </CodeGroup>
+        </div>
       </td>
     </tr>
   </tbody>
 </table>
 
-<table bordertype="no-border" style={{ display: "table", tableLayout: "fixed", width: "100%" }}>
+<table className="text-api-table" bordertype="no-border" style={{ display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere" }}>
   <colgroup>
     <col style={{ width: "50%" }} />
 
@@ -87,7 +123,7 @@
 
   <tbody>
     <tr>
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         ## 返回结果 <span id="retrieve-resp-h2" />
 
         返回与[创建响应](/zh/model-studio/qwen-api-via-openai-responses#8b91df45f4k58)相同的 Response 对象。各字段含义如下：
@@ -102,7 +138,7 @@
 
         <strong>status</strong> `string`
 
-        响应状态。枚举值:`completed`(完成)、`failed`(失败)、`in_progress`(生成中)、`cancelled`(已取消)、`queued`(排队中)、`incomplete`(不完整)。
+        响应状态。轮询后台任务时，`queued`（排队中）或 `in_progress`（生成中）表示需要继续查询。状态为 `completed`（完成）、`failed`（失败）、`incomplete`（不完整）或 `cancelled`（已取消）时停止轮询。完成后从 `output` 读取结果。
 
         <strong>created\_at</strong> `integer`
 
@@ -114,7 +150,7 @@
 
         <strong>error</strong> `object`
 
-        当模型生成响应失败时返回的错误对象。成功时为 `null`。
+        错误对象。后台任务超时后，`error.message` 返回超时原因。成功时为 `null`。
 
         <strong>model</strong> `string`
 
@@ -122,7 +158,7 @@
 
         <strong>output</strong> `array`
 
-        模型生成的输出项数组。数组中的元素类型和顺序取决于模型的响应。
+        模型生成的输出项数组。数组中的元素类型和顺序取决于模型的响应。正文位于 `message` 项的 `content` 中，读取其中 `type` 为 `output_text` 的 `text`。
 
         <Accordion title="数组元素属性">
           <strong>type</strong> `string`
@@ -382,73 +418,109 @@
 
         <strong>background</strong> `boolean`
 
-        是否为后台异步执行的响应。当前百炼仅支持同步调用，固定为 `false`。
+        是否为后台执行的响应。
 
         <strong>metadata</strong> `object`
 
         回显原创建响应请求中 `metadata` 参数的内容。可用于附加自定义键值对的对象，无设置时为空对象 `{}`。
       </td>
 
-      <td>
-        ```json expandable
-        {
-            "background": false,
-            "completed_at": 1778676420,
-            "created_at": 1778676418,
-            "frequency_penalty": 0.0,
-            "id": "resp_801bc2c4-93d9-910f-b35d-5274f5a737c1",
-            "metadata": {},
-            "model": "qwen-plus",
-            "object": "response",
-            "output": [
-                {
-                    "content": [
-                        {
-                            "annotations": [],
-                            "text": "你好！很高兴见到你。有什么我可以帮助你的吗？",
-                            "type": "output_text"
-                        }
-                    ],
-                    "id": "msg_8c54756c-9b65-4a95-81d7-4276d91406db",
-                    "role": "assistant",
-                    "status": "completed",
-                    "type": "message"
-                }
-            ],
-            "parallel_tool_calls": true,
-            "presence_penalty": 0.0,
-            "service_tier": "default",
-            "status": "completed",
-            "store": true,
-            "temperature": 1.0,
-            "tool_choice": "auto",
-            "tools": [],
-            "top_logprobs": 0,
-            "top_p": 1.0,
-            "usage": {
-                "input_tokens": 45,
-                "input_tokens_details": {
-                    "cached_tokens": 0
-                },
-                "output_tokens": 63,
-                "output_tokens_details": {
-                    "reasoning_tokens": 0
-                },
-                "total_tokens": 108,
-                "x_details": [
-                    {
-                        "input_tokens": 45,
-                        "output_tokens": 63,
-                        "prompt_tokens_details": {
-                            "cached_tokens": 0
-                        },
-                        "total_tokens": 108,
-                        "x_billing_type": "response_api"
-                    }
-                ]
-            }
-        }
-        ```
+      <td style={{ verticalAlign: "top" }}>
+        <div className="text-api-example stick-top">
+          <Tabs>
+            <Tab title="普通响应">
+              ```json expandable
+              {
+                  "background": false,
+                  "completed_at": 1778676420,
+                  "created_at": 1778676418,
+                  "frequency_penalty": 0.0,
+                  "id": "resp_801bc2c4-93d9-910f-b35d-5274f5a737c1",
+                  "metadata": {},
+                  "model": "qwen-plus",
+                  "object": "response",
+                  "output": [
+                      {
+                          "content": [
+                              {
+                                  "annotations": [],
+                                  "text": "你好！很高兴见到你。有什么我可以帮助你的吗？",
+                                  "type": "output_text"
+                              }
+                          ],
+                          "id": "msg_8c54756c-9b65-4a95-81d7-4276d91406db",
+                          "role": "assistant",
+                          "status": "completed",
+                          "type": "message"
+                      }
+                  ],
+                  "parallel_tool_calls": true,
+                  "presence_penalty": 0.0,
+                  "service_tier": "default",
+                  "status": "completed",
+                  "store": true,
+                  "temperature": 1.0,
+                  "tool_choice": "auto",
+                  "tools": [],
+                  "top_logprobs": 0,
+                  "top_p": 1.0,
+                  "usage": {
+                      "input_tokens": 45,
+                      "input_tokens_details": {
+                          "cached_tokens": 0
+                      },
+                      "output_tokens": 63,
+                      "output_tokens_details": {
+                          "reasoning_tokens": 0
+                      },
+                      "total_tokens": 108,
+                      "x_details": [
+                          {
+                              "input_tokens": 45,
+                              "output_tokens": 63,
+                              "prompt_tokens_details": {
+                                  "cached_tokens": 0
+                              },
+                              "total_tokens": 108,
+                              "x_billing_type": "response_api"
+                          }
+                      ]
+                  }
+              }
+              ```
+            </Tab>
+
+            <Tab title="后台响应">
+              ```json title="执行中"
+              {
+                  "id": "resp_example",
+                  "background": true,
+                  "status": "in_progress",
+                  "output": []
+              }
+              ```
+
+              ```json title="已完成"
+              {
+                  "id": "resp_example",
+                  "background": true,
+                  "status": "completed",
+                  "output": [
+                      {
+                          "type": "message",
+                          "content": [
+                              {
+                                  "type": "output_text",
+                                  "text": "杭州是浙江省省会。西湖和灵隐寺是当地的代表性景点。杭州也是中国重要的数字经济城市。"
+                              }
+                          ]
+                      }
+                  ]
+              }
+              ```
+            </Tab>
+          </Tabs>
+        </div>
       </td>
     </tr>
   </tbody>

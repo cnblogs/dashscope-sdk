@@ -2,1759 +2,1000 @@
 > Fetch the complete documentation index at: https://docs.bailian.console.aliyun.com/llms.txt
 > Use this file to discover all available pages before exploring further.
 
-# 声音复刻API参考
+# Qwen-Omni 与 LiveTranslate 音色复刻 HTTP API 参考
 
-> 声音复刻依托大模型进行特征提取，无需训练即可复刻声音。仅需提供 10~20 秒的音频，即可生成高度相似且听感自然的定制音色。声音复刻与模型调用是前后关联的两个步骤。本文档聚焦于介绍声音复刻的参数和接口细节，模型调用请参见 实时（Qwen-Omni-Realtime） 或 非实时（Qwen-Omni） 。
+> 创建、查询和删除 Omni 复刻音色，以及创建和删除 LiveTranslate 预建音色。
 
-<meta property="og:title" content="声音复刻API参考" />
+<meta property="og:title" content="Qwen-Omni 与 LiveTranslate 音色复刻 HTTP API 参考" />
 
-<strong>用户指南</strong>：关于模型介绍和选型建议请参见[实时（Qwen-Omni-Realtime）](/zh/model-studio/realtime)或[非实时（Qwen-Omni）](/zh/model-studio/qwen-omni)。
+<style>/\* API sections: shared markup, theme-aware presentation, no document JavaScript. \*/ .rkb-api \{   --rkb-api-accent: var(--adoc-color-primary, #1677ff);   --rkb-api-muted: var(--adoc-color-text-secondary, #667085);   --rkb-api-border: var(--adoc-color-border, #e4e7ec);   --rkb-api-surface: var(--adoc-color-bg-secondary, #f7f8fa);   --rkb-api-required: var(--adoc-badge-color-red, #b42318);   --rkb-api-required-bg: var(--adoc-badge-color-red-bg, #fef3f2);   --rkb-api-top: calc(var(--topbar-height, 112px) + 16px);   container-type: inline-size;   container-name: rkb-api;   margin-block: 24px 36px;   min-width: 0;   color: inherit;   font-family: inherit; }  .rkb-api, .rkb-api \* \{ box-sizing: border-box; } .dark .rkb-api, \[data-theme="dark"] .rkb-api \{   --rkb-api-required: var(--adoc-badge-color-red, #fda29b);   --rkb-api-required-bg: var(--adoc-badge-color-red-bg, #3b1d20); } .rkb-api .rkb-api-layout \{   display: grid;   grid-template-columns: minmax(0, 1fr);   align-items: start;   gap: 28px; } .rkb-api .rkb-api-fields, .rkb-api .rkb-api-examples \{ min-width: 0; } .rkb-api .rkb-api-endpoint \{   display: flex;   align-items: flex-start;   gap: 12px;   margin: 0 0 28px;   padding: 12px 14px;   border: 1px solid var(--rkb-api-border);   border-radius: 8px;   background: var(--rkb-api-surface);   line-height: 1.6; } .rkb-api .rkb-api-method \{   flex: none;   padding: 2px 7px;   border-radius: 4px;   color: var(--rkb-api-accent);   background: var(--adoc-badge-color-blue-bg, #eaf3ff);   font-size: 12px;   font-weight: 650;   line-height: 20px; } .rkb-api .rkb-api-endpoint > code \{   padding: 2px 0;   border: 0;   background: transparent;   color: inherit;   font-size: 13px;   overflow-wrap: anywhere;   white-space: normal; } .rkb-api .rkb-api-group + .rkb-api-group \{ margin-top: 32px; } /\* Keep the host's heading levels. Only trim the start of each column/group;    empty anchor spans are not content, and later headings retain their spacing. \*/ .rkb-api :is(.rkb-api-fields, .rkb-api-examples, .rkb-api-group) > :nth-child(1 of :not(span\[id]:empty)) \{   margin-top: 0; } .rkb-api .rkb-api-field \{   margin: 0;   padding: 18px 0;   border-bottom: 1px solid var(--rkb-api-border);   overflow-wrap: anywhere; } .rkb-api .rkb-api-field:last-child \{ border-bottom: 0; } .rkb-api :is(.rkb-api-fields, .rkb-api-examples, .rkb-api-group) > .rkb-api-field:nth-child(1 of :not(span\[id]:empty)) \{   padding-top: 0; } .rkb-api .rkb-api-field-head \{   display: flex;   align-items: baseline;   flex-wrap: wrap;   gap: 6px 8px;   margin: 0 0 9px;   line-height: 1.7; } .rkb-api .rkb-api-field-head > code \{   padding: 0;   border: 0;   border-radius: 0;   background: transparent;   color: var(--rkb-api-accent);   font-size: 14px;   font-weight: 600;   white-space: normal;   overflow-wrap: anywhere; } .rkb-api .rkb-api-type, .rkb-api .rkb-api-required, .rkb-api .rkb-api-optional \{   padding: 1px 6px;   border-radius: 4px;   font-size: 12px;   font-weight: 400;   line-height: 1.65;   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; } .rkb-api .rkb-api-type, .rkb-api .rkb-api-optional \{   color: var(--rkb-api-muted);   background: var(--rkb-api-surface); } .rkb-api .rkb-api-required \{   color: var(--rkb-api-required);   background: var(--rkb-api-required-bg); } .rkb-api .rkb-api-field > p, .rkb-api .rkb-api-field > \[data-as="p"], .rkb-api .rkb-api-field > ul, .rkb-api .rkb-api-field > ol \{   margin: 8px 0;   font-size: 14px;   line-height: 1.75;   color: inherit; } .rkb-api .rkb-api-field > \[data-as="p"] \{ display: block; } .rkb-api .rkb-api-field > :last-child \{ margin-bottom: 0; } .rkb-api .rkb-api-field > .rkb-api-meta \{   color: var(--rkb-api-muted);   font-size: 13px; } .rkb-api .rkb-api-children \{   margin: 16px 0 0 4px;   padding-left: 18px;   border-left: 2px solid var(--rkb-api-border); } .rkb-api .rkb-api-children > .rkb-api-field \{ padding-block: 12px; } .rkb-api .rkb-api-example-title \{   margin: 0 0 10px;   padding: 0;   color: inherit;   font-size: 14px;   font-weight: 600;   line-height: 1.6; } .rkb-api .rkb-api-examples \{   align-self: start;   scrollbar-gutter: stable;   overscroll-behavior: contain; } .rkb-api .rkb-api-examples > :last-child \{ margin-bottom: 0; } .rkb-api .rkb-api-examples :is(.code-group, .code-block, .tabbed-codeblock-box, .help-code-block) \{   margin-top: 0;   min-width: 0; } .rkb-api .rkb-api-examples pre \{ max-height: none; } /\* A readable fallback before the portal wraps a compiled code block. \*/ .rkb-api .rkb-api-examples > pre \{   margin: 0;   padding: 16px;   border: 1px solid var(--rkb-api-border);   border-radius: 8px;   background: var(--rkb-api-surface);   overflow: auto;   font-size: 13px;   line-height: 1.7; } .rkb-api .rkb-api-examples \[data-component-part="code-block-root"] \{   height: auto !important;   max-height: none !important; }  /\* The portal's overflow:hidden otherwise becomes sticky's scrolling ancestor. \*/ .markdown-body:has(.rkb-api) \{ overflow: clip; } .markdown-body .rkb-api \{ --rkb-api-top: 128px; }  /\* Use available article width, not the outer browser width. \*/ @container rkb-api (min-width: 720px) \{   .rkb-api .rkb-api-layout \{ grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 36px; }   .rkb-api .rkb-api-examples \{     position: sticky;     top: var(--rkb-api-top);     max-height: calc(100vh - var(--rkb-api-top) - 24px);     max-height: calc(100dvh - var(--rkb-api-top) - 24px);     overflow: auto;   } } @media (max-height: 500px) \{   .rkb-api .rkb-api-examples \{ position: static; max-height: none; overflow: visible; } } @media print \{   .rkb-api \{ container-type: normal; }   .rkb-api .rkb-api-layout \{ display: block; }   .rkb-api .rkb-api-examples \{ position: static; max-height: none; overflow: visible; } }</style>
 
-<Tip>
-  本文档专用于千问Omni和千问Omni-Realtime声音复刻接口；若您使用的是语音合成模型，请参见[语音合成](/zh/model-studio/speech-synthesis-api-reference)。
-</Tip>
+<style>.rkb-api .rkb-api-children \{ margin-left: 0; padding-left: 0; border-left: 0; } @container rkb-api (max-width: 719px) \{   .rkb-api details > div \{ margin-left: 8px; margin-right: 8px; }   .rkb-api details > summary \{ padding-left: 8px; padding-right: 8px; } }</style>
 
-<Tip>
-  阿里云百炼为华北2（北京）、新加坡地域推出了业务空间专属域名，<strong>能够为推理请求提供卓越的性能和更高的稳定性</strong>，建议迁移至新域名：
+本文适用于 Qwen-Omni、Qwen-Omni-Realtime 和 Qwen-LiveTranslate-Realtime 的 `qwen-voice-enrollment` 接口。
 
-  - 华北2（北京）地域：从 `https://dashscope.aliyuncs.com` 迁移至 `https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com`
-  - 新加坡地域：从 `https://dashscope-intl.aliyuncs.com` 迁移至 `https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com`
+| 目标模型                         | 本文提供的操作          |
+| ---------------------------- | ---------------- |
+| Qwen-Omni、Qwen-Omni-Realtime | 创建音色、查询音色列表、删除音色 |
+| Qwen-LiveTranslate-Realtime  | 创建预建音色、删除预建音色    |
 
-  其中 `{WorkspaceId}` 为您的业务空间 ID，可在阿里云百炼控制台的<strong>业务空间详情</strong>页面查看。现有域名仍可正常使用。
-</Tip>
+先[获取 API Key](/zh/model-studio/get-api-key)并[配置环境变量](/zh/model-studio/get-api-key#20b17d4430qvt)。请求示例读取 `DASHSCOPE_API_KEY`。使用不同 API 管理同一音色时，请使用同一账号。
 
-## 音频要求 <span id="fe3daa6c3f7jw" />
+## 接口地址 <span id="h2-url" />
 
-高质量的输入音频是获得优质复刻效果的基础。
-
-<table style={{ display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere" }}><colgroup><col style={{ width: "23.3%" }} /><col style={{ width: "76.7%" }} /></colgroup><thead><tr><th style={{ verticalAlign: "top" }}><p><strong>项目</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>要求</strong></p></th></tr></thead><tbody><tr><td style={{ verticalAlign: "top" }}><p><strong>支持格式</strong></p></td><td style={{ verticalAlign: "top" }}><p>WAV (16bit)、MP3、M4A</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p><strong>音频时长</strong></p></td><td style={{ verticalAlign: "top" }}><p>推荐10\~20秒，最长不得超过60秒</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p><strong>文件大小</strong></p></td><td style={{ verticalAlign: "top" }}><p>＜ 10 MB</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p><strong>采样率</strong></p></td><td style={{ verticalAlign: "top" }}><p>≥ 24 kHz</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p><strong>声道</strong></p></td><td style={{ verticalAlign: "top" }}><p>单声道</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p><strong>内容</strong></p></td><td style={{ verticalAlign: "top" }}><p>音频必须包含至少3秒连续清晰朗读（无背景音），其余部分仅允许短暂停顿（≤2秒）；整段音频应避免背景音乐、噪音或其他人声，确保核心朗读内容质量；请使用正常说话音频作为输入，不要上传歌曲或唱歌音频，以确保复刻效果准确和可用</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p><strong>语言</strong></p></td><td style={{ verticalAlign: "top" }}><p>中文（zh）、英文（en）、德语（de）、意大利语（it）、葡萄牙语（pt）、西班牙语（es）、日语（ja）、韩语（ko）、法语（fr）、俄语（ru）、泰语（th）、印尼语（id）、阿拉伯语（ar）、捷克语（cs）、丹麦语（da）、荷兰语（nl）、芬兰语（fi）、希伯来语（he）、印地语（hi）、冰岛语（is）、马来语（ms）、挪威语（no）、波斯语（fa）、波兰语（pl）、瑞典语（sv）、他加禄语（tl）、土耳其语（tr）、乌尔都语（ur）、越南语（vi）</p> <p>中文方言：东北话（Dongbei）、陕西话（Shannxi）、四川话（Sichuan）、河南话（Henan）、长沙话（Changsha）、天津话（Tianjin）、杭州话（Hangzhou）、辽宁话（Liaoning）、沈阳话（Shenyang）、鞍山话（Anshan）</p></td></tr></tbody></table>
-
-## 快速开始：复刻与使用音色 <span id="bb60d81324wsu" />
-
-<img src="https://help-static-aliyun-doc.aliyuncs.com/assets/img/zh-CN/2365984871/CAEQbxiBgICd6_Do8BkiIDM3NjYwZDQxMGIyMTQzMDdhOGMyY2YwNWFhMmM2NjVi5899512_20251120114927.389.svg" alt="image" />
-
-### 1. 工作流程 <span id="a2df2ea2e75bc" />
-
-声音复刻与模型调用是紧密关联的两个独立步骤，遵循“先创建，后使用”的流程：
-
-1. 创建音色
-
-   调用[创建音色](/zh/model-studio/qwen-omni-voice-cloning#1eaa57d82did9)接口，上传一段音频。系统会分析该音频，创建一个专属的复刻音色。<strong>此步骤必须指定</strong>`target_model`<strong>，声明创建的音色将由哪个全模态模型驱动。</strong>
-
-   若已有创建好的音色（调用[查询音色列表](/zh/model-studio/qwen-omni-voice-cloning#401d33226330i)接口查看），可跳过这一步直接进行下一步。
-2. 使用音色进行对话
-
-   调用 Omni 接口（实时或非实时），传入上一步获得的音色。<strong>此步骤指定的全模态模型必须和上一步的</strong>`target_model`<strong>一致。</strong>
-
-### 2. 模型配置与准备工作 <span id="fc04e61befslt" />
-
-选择合适的模型并完成准备工作。
-
-#### 模型配置 <span id="ef6ea6b7e902t" />
-
-声音复刻时需要指定以下两个模型：
-
-- 声音复刻模型：qwen-voice-enrollment
-- 驱动音色的全模态模型：
-
-  - qwen3.8-omni-flash-realtime
-  - qwen3.5-omni-plus-realtime
-  - qwen3.5-omni-flash-realtime
-  - qwen3.5-omni-plus
-  - qwen3.5-omni-flash
-
-#### 准备工作 <span id="c59930c21b85q" />
-
-1. <strong>获取API Key</strong>：[获取与配置 API Key](/zh/model-studio/get-api-key)，为安全起见，推荐将API Key配置到环境变量。
-2. <strong>安装SDK</strong>：确保已[安装最新版DashScope SDK](/zh/model-studio/install-sdk)。
-3. <strong>准备待复刻音频</strong>：音频需符合[音频要求](/zh/model-studio/qwen-omni-voice-cloning#fe3daa6c3f7jw)。
-
-### 3. 端到端示例 <span id="2be563ecb13j7" />
-
-以下示例演示了如何在对话中使用声音复刻生成的专属音色，实现与原音高度相似的输出效果。
-
-- <strong>关键原则</strong>：声音复刻时，`target_model`（驱动音色的全模态模型）必须与后续调用 Omni 接口时指定的模型一致，否则会合成失败。
-- 示例使用本地音频文件 `voice.mp3` 进行声音复刻，运行代码时，请注意替换。
+### Qwen-Omni、Qwen-Omni-Realtime <span id="h3-url-enrollment" />
 
 <Tabs>
-  <Tab title="实时">
-    适用于千问Omni-Realtime系列模型，更多说明请参见[实时（Qwen-Omni-Realtime）](/zh/model-studio/realtime)。
-
-    <CodeGroup dropdown>
-      ```python Python expandable
-      # 依赖：dashscope >= 1.26.5，pyaudio
-      import os
-      import requests
-      import base64
-      import pathlib
-      import time
-      import pyaudio
-      from dashscope.audio.qwen_omni import MultiModality, OmniRealtimeCallback, OmniRealtimeConversation
-      import dashscope
-
-      # ======= 常量配置 =======
-      DEFAULT_TARGET_MODEL = "qwen3.8-omni-flash-realtime"  # 声音复刻、实时对话要使用相同的模型
-      DEFAULT_PREFERRED_NAME = "guanyu"
-      DEFAULT_AUDIO_MIME_TYPE = "audio/mpeg"
-      VOICE_FILE_PATH = "voice.mp3"  # 用于声音复刻的本地音频文件的相对路径
-
-      def create_voice(file_path: str,
-                       url: str,
-                       target_model: str = DEFAULT_TARGET_MODEL,
-                       preferred_name: str = DEFAULT_PREFERRED_NAME,
-                       audio_mime_type: str = DEFAULT_AUDIO_MIME_TYPE) -> str:
-          """
-          创建音色，并返回 voice 参数
-          """
-          # 新加坡和北京地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
-          # 若没有配置环境变量，请用百炼API Key将下行替换为：api_key = "sk-xxx"
-          api_key = os.getenv("DASHSCOPE_API_KEY")
-
-          file_path_obj = pathlib.Path(file_path)
-          if not file_path_obj.exists():
-              raise FileNotFoundError(f"音频文件不存在: {file_path}")
-
-          base64_str = base64.b64encode(file_path_obj.read_bytes()).decode()
-          data_uri = f"data:{audio_mime_type};base64,{base64_str}"
-          payload = {
-              "model": "qwen-voice-enrollment",
-              "parameters": {"voice_clone_mode": "normal"},
-              "input": {
-                  "action": "create",
-                  "target_model": target_model,
-                  "preferred_name": preferred_name,
-                  "audio": {"data": data_uri}
-              }
-          }
-          headers = {
-              "Authorization": f"Bearer {api_key}",
-              "Content-Type": "application/json"
-          }
-
-          resp = requests.post(url, json=payload, headers=headers)
-          if resp.status_code != 200:
-              raise RuntimeError(f"创建 voice 失败: {resp.status_code}, {resp.text}")
-
-          try:
-              return resp.json()["output"]["voice"]
-          except (KeyError, ValueError) as e:
-              raise RuntimeError(f"解析 voice 响应失败: {e}")
-
-      class SimpleCallback(OmniRealtimeCallback):
-          def __init__(self, pya):
-              self.pya = pya
-              self.out = None
-          def on_open(self):
-              self.out = self.pya.open(
-                  format=pyaudio.paInt16,
-                  channels=1,
-                  rate=24000,
-                  output=True
-              )
-          def on_event(self, response):
-              if response['type'] == 'response.audio.delta':
-                  self.out.write(base64.b64decode(response['delta']))
-              elif response['type'] == 'conversation.item.input_audio_transcription.completed':
-                  print(f"[User] {response['transcript']}")
-              elif response['type'] == 'response.audio_transcript.done':
-                  print(f"[LLM] {response['transcript']}")
-
-      if __name__ == '__main__':
-          # 若没有配置环境变量，请用百炼API Key将下行替换为：dashscope.api_key = "sk-xxx"
-          dashscope.api_key = os.getenv("DASHSCOPE_API_KEY")
-          # 以下为华北2（北京）地域的URL。请将 {WorkspaceId} 替换为您的百炼业务空间ID，各地域的URL不同。
-          base_url = "https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com"
-          ws_url = base_url.replace("https://", "wss://") + "/api-ws/v1/realtime"
-
-          # 1. 声音复刻：创建专属音色
-          voice = create_voice(VOICE_FILE_PATH, url=f"{base_url}/api/v1/services/audio/tts/customization")
-          print(f"声音复刻完成，音色: {voice}")
-
-          # 2. 使用复刻音色进行实时对话
-          pya = pyaudio.PyAudio()
-          callback = SimpleCallback(pya)
-          conv = OmniRealtimeConversation(model=DEFAULT_TARGET_MODEL, callback=callback, url=ws_url)
-          conv.connect()
-          conv.update_session(
-              output_modalities=[MultiModality.AUDIO, MultiModality.TEXT],
-              voice=voice  # 使用复刻生成的专属音色
-          )
-          mic = pya.open(format=pyaudio.paInt16, channels=1, rate=16000, input=True)
-          print("对话已开始，对着麦克风说话 (Ctrl+C 退出)...")
-          try:
-              while True:
-                  audio_data = mic.read(3200, exception_on_overflow=False)
-                  conv.append_audio(base64.b64encode(audio_data).decode())
-                  time.sleep(0.01)
-          except KeyboardInterrupt:
-              conv.close()
-              mic.close()
-              callback.out.close()
-              pya.terminate()
-              print("\n对话结束")
-      ```
-
-      ```java Java expandable
-      import com.alibaba.dashscope.audio.omni.*;
-      import com.alibaba.dashscope.exception.NoApiKeyException;
-      import com.alibaba.dashscope.utils.Constants;
-      import com.google.gson.Gson;
-      import com.google.gson.JsonObject;
-
-      import javax.sound.sampled.*;
-      import java.io.*;
-      import java.net.HttpURLConnection;
-      import java.net.URL;
-      import java.nio.ByteBuffer;
-      import java.nio.file.*;
-      import java.nio.charset.StandardCharsets;
-      import java.util.Arrays;
-      import java.util.Base64;
-      import java.util.Queue;
-      import java.util.concurrent.ConcurrentLinkedQueue;
-      import java.util.concurrent.atomic.AtomicBoolean;
-
-      public class Main {
-          // ===== 常量定义 =====
-          // 声音复刻、实时对话要使用相同的模型
-          private static final String TARGET_MODEL = "qwen3.8-omni-flash-realtime";
-          private static final String PREFERRED_NAME = "guanyu";
-          // 用于声音复刻的本地音频文件的相对路径
-          private static final String AUDIO_FILE = "voice.mp3";
-          private static final String AUDIO_MIME_TYPE = "audio/mpeg";
-          // 以下为华北2（北京）地域的URL。请将 {WorkspaceId} 替换为您的百炼业务空间ID，各地域的URL不同。
-          private static final String BASE_URL = "https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com";
-
-          // 生成 data URI
-          public static String toDataUrl(String filePath) throws IOException {
-              byte[] bytes = Files.readAllBytes(Paths.get(filePath));
-              String encoded = Base64.getEncoder().encodeToString(bytes);
-              return "data:" + AUDIO_MIME_TYPE + ";base64," + encoded;
-          }
-
-          // 调用 API 创建 voice
-          public static String createVoice() throws Exception {
-              // 新加坡和北京地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
-              // 若没有配置环境变量，请用百炼API Key将下行替换为：String apiKey = "sk-xxx"
-              String apiKey = System.getenv("DASHSCOPE_API_KEY");
-
-              String jsonPayload =
-                      "{"
-                              + "\"model\": \"qwen-voice-enrollment\","
-                              + "\"parameters\": {\"voice_clone_mode\": \"normal\"},"
-                              + "\"input\": {"
-                              +     "\"action\": \"create\","
-                              +     "\"target_model\": \"" + TARGET_MODEL + "\","
-                              +     "\"preferred_name\": \"" + PREFERRED_NAME + "\","
-                              +     "\"audio\": {"
-                              +         "\"data\": \"" + toDataUrl(AUDIO_FILE) + "\""
-                              +     "}"
-                              + "}"
-                              + "}";
-
-              String url = BASE_URL + "/api/v1/services/audio/tts/customization";
-              HttpURLConnection con = (HttpURLConnection) new URL(url).openConnection();
-              con.setRequestMethod("POST");
-              con.setRequestProperty("Authorization", "Bearer " + apiKey);
-              con.setRequestProperty("Content-Type", "application/json");
-              con.setDoOutput(true);
-
-              try (OutputStream os = con.getOutputStream()) {
-                  os.write(jsonPayload.getBytes(StandardCharsets.UTF_8));
-              }
-
-              int status = con.getResponseCode();
-              try (BufferedReader br = new BufferedReader(
-                      new InputStreamReader(status >= 200 && status < 300 ? con.getInputStream() : con.getErrorStream(),
-                              StandardCharsets.UTF_8))) {
-                  StringBuilder response = new StringBuilder();
-                  String line;
-                  while ((line = br.readLine()) != null) {
-                      response.append(line);
-                  }
-                  if (status == 200) {
-                      JsonObject jsonObj = new Gson().fromJson(response.toString(), JsonObject.class);
-                      return jsonObj.getAsJsonObject("output").get("voice").getAsString();
-                  }
-                  throw new IOException("创建语音失败: " + status + " - " + response);
-              }
-          }
-
-          // 简单的音频播放器
-          static class SimpleAudioPlayer {
-              private final SourceDataLine line;
-              private final Queue<byte[]> audioQueue = new ConcurrentLinkedQueue<>();
-              private final Thread playerThread;
-              private final AtomicBoolean shouldStop = new AtomicBoolean(false);
-
-              public SimpleAudioPlayer() throws LineUnavailableException {
-                  AudioFormat format = new AudioFormat(24000, 16, 1, true, false);
-                  line = AudioSystem.getSourceDataLine(format);
-                  line.open(format);
-                  line.start();
-                  playerThread = new Thread(() -> {
-                      while (!shouldStop.get()) {
-                          byte[] audio = audioQueue.poll();
-                          if (audio != null) {
-                              line.write(audio, 0, audio.length);
-                          } else {
-                              try { Thread.sleep(10); } catch (InterruptedException ignored) {}
-                          }
-                      }
-                  }, "AudioPlayer");
-                  playerThread.start();
-              }
-
-              public void play(String base64Audio) {
-                  audioQueue.add(Base64.getDecoder().decode(base64Audio));
-              }
-
-              public void close() {
-                  shouldStop.set(true);
-                  try { playerThread.join(1000); } catch (InterruptedException ignored) {}
-                  line.drain();
-                  line.close();
-              }
-          }
-
-          public static void main(String[] args) {
-              try {
-                  // 1. 声音复刻：创建专属音色
-                  String voice = createVoice();
-                  System.out.println("声音复刻完成，音色: " + voice);
-
-                  // 2. 使用复刻音色进行实时对话
-                  SimpleAudioPlayer player = new SimpleAudioPlayer();
-                  AtomicBoolean shouldStop = new AtomicBoolean(false);
-
-                  OmniRealtimeParam param = OmniRealtimeParam.builder()
-                          .model(TARGET_MODEL)
-                          // 新加坡和北京地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
-                          // 若没有配置环境变量，请用百炼API Key将下行替换为：.apikey("sk-xxx")
-                          .apikey(System.getenv("DASHSCOPE_API_KEY"))
-                          .url(BASE_URL.replace("https://", "wss://") + "/api-ws/v1/realtime")
-                          .build();
-
-                  OmniRealtimeConversation conversation = new OmniRealtimeConversation(param, new OmniRealtimeCallback() {
-                      @Override public void onOpen() { System.out.println("连接已建立"); }
-                      @Override public void onClose(int code, String reason) {
-                          System.out.println("连接已关闭 (" + code + "): " + reason);
-                          shouldStop.set(true);
-                      }
-                      @Override public void onEvent(JsonObject event) {
-                          String type = event.get("type").getAsString();
-                          if ("response.audio.delta".equals(type)) {
-                              player.play(event.get("delta").getAsString());
-                          } else if ("conversation.item.input_audio_transcription.completed".equals(type)) {
-                              System.out.println("[User] " + event.get("transcript").getAsString());
-                          } else if ("response.audio_transcript.done".equals(type)) {
-                              System.out.println("[LLM] " + event.get("transcript").getAsString());
-                          }
-                      }
-                  });
-
-                  conversation.connect();
-                  conversation.updateSession(OmniRealtimeConfig.builder()
-                          .modalities(Arrays.asList(OmniRealtimeModality.AUDIO, OmniRealtimeModality.TEXT))
-                          .voice(voice)  // 使用复刻生成的专属音色
-                          .enableTurnDetection(true)
-                          .enableInputAudioTranscription(true)
-                          .build()
-                  );
-
-                  System.out.println("对话已开始，对着麦克风说话 (Ctrl+C 退出)...");
-                  AudioFormat format = new AudioFormat(16000, 16, 1, true, false);
-                  TargetDataLine mic = AudioSystem.getTargetDataLine(format);
-                  mic.open(format);
-                  mic.start();
-
-                  ByteBuffer buffer = ByteBuffer.allocate(3200);
-                  while (!shouldStop.get()) {
-                      int bytesRead = mic.read(buffer.array(), 0, buffer.capacity());
-                      if (bytesRead > 0) {
-                          conversation.appendAudio(Base64.getEncoder().encodeToString(buffer.array()));
-                      }
-                      Thread.sleep(20);
-                  }
-
-                  conversation.close(1000, "正常结束");
-                  player.close();
-                  mic.close();
-                  System.out.println("\n对话结束");
-              } catch (NoApiKeyException e) {
-                  System.err.println("未找到API KEY: 请设置环境变量 DASHSCOPE_API_KEY");
-              } catch (Exception e) {
-                  e.printStackTrace();
-              }
-              System.exit(0);
-          }
-      }
-      ```
-    </CodeGroup>
+  <Tab title="华北2（北京）">
+    `POST https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/audio/tts/customization`
   </Tab>
 
-  <Tab title="非实时">
-    适用于千问Omni系列模型，更多说明请参见[非实时（Qwen-Omni）](/zh/model-studio/qwen-omni)。
-
-    <CodeGroup dropdown>
-      ```python Python expandable
-      # 依赖：dashscope >= 1.23.9，soundfile，numpy
-      import os
-      import requests
-      import base64
-      import pathlib
-      import numpy as np
-      import soundfile as sf
-      import dashscope
-
-      # ======= 常量配置 =======
-      DEFAULT_TARGET_MODEL = "qwen3.5-omni-plus"  # 声音复刻、非实时对话要使用相同的模型
-      DEFAULT_PREFERRED_NAME = "guanyu"
-      DEFAULT_AUDIO_MIME_TYPE = "audio/mpeg"
-      VOICE_FILE_PATH = "voice.mp3"  # 用于声音复刻的本地音频文件的相对路径
-
-      def create_voice(file_path: str,
-                       target_model: str = DEFAULT_TARGET_MODEL,
-                       preferred_name: str = DEFAULT_PREFERRED_NAME,
-                       audio_mime_type: str = DEFAULT_AUDIO_MIME_TYPE) -> str:
-          """
-          创建音色，并返回 voice 参数
-          """
-          # 新加坡和北京地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
-          # 若没有配置环境变量，请用百炼API Key将下行替换为：api_key = "sk-xxx"
-          api_key = os.getenv("DASHSCOPE_API_KEY")
-
-          file_path_obj = pathlib.Path(file_path)
-          if not file_path_obj.exists():
-              raise FileNotFoundError(f"音频文件不存在: {file_path}")
-
-          base64_str = base64.b64encode(file_path_obj.read_bytes()).decode()
-          data_uri = f"data:{audio_mime_type};base64,{base64_str}"
-
-          url = dashscope.base_http_api_url + "/services/audio/tts/customization"
-          payload = {
-              "model": "qwen-voice-enrollment",
-              "input": {
-                  "action": "create",
-                  "target_model": target_model,
-                  "preferred_name": preferred_name,
-                  "audio": {"data": data_uri}
-              }
-          }
-          headers = {
-              "Authorization": f"Bearer {api_key}",
-              "Content-Type": "application/json"
-          }
-
-          resp = requests.post(url, json=payload, headers=headers)
-          if resp.status_code != 200:
-              raise RuntimeError(f"创建 voice 失败: {resp.status_code}, {resp.text}")
-
-          try:
-              return resp.json()["output"]["voice"]
-          except (KeyError, ValueError) as e:
-              raise RuntimeError(f"解析 voice 响应失败: {e}")
-
-      if __name__ == '__main__':
-          # 以下为华北2（北京）地域的URL。请将 {WorkspaceId} 替换为您的百炼业务空间ID，各地域的URL不同。
-          dashscope.base_http_api_url = 'https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1'
-
-          # 1. 声音复刻：创建专属音色
-          voice = create_voice(VOICE_FILE_PATH)
-          print(f"声音复刻完成，音色: {voice}")
-
-          # 2. 使用复刻音色进行非实时对话
-          messages = [{"role": "user", "content": [{"text": "你好，请做一段自我介绍"}]}]
-
-          response = dashscope.MultiModalConversation.call(
-              # 若没有配置环境变量，请用百炼API Key将下行替换为：api_key="sk-xxx"
-              api_key=os.getenv("DASHSCOPE_API_KEY"),
-              model=DEFAULT_TARGET_MODEL,
-              messages=messages,
-              modalities=["text", "audio"],
-              audio={"voice": voice, "format": "wav"},  # 使用复刻生成的专属音色
-              stream=True
-          )
-
-          print("模型回复：")
-          audio_base64_string = ""
-          for r in response:
-              try:
-                  content = r.output.choices[0].message.content
-                  for item in content:
-                      if isinstance(item, dict):
-                          if "audio" in item:
-                              audio_base64_string += item["audio"].get("data", "")
-                          elif "text" in item:
-                              print(item["text"], end="")
-              except Exception:
-                  pass
-
-          if audio_base64_string:
-              wav_bytes = base64.b64decode(audio_base64_string)
-              audio_np = np.frombuffer(wav_bytes, dtype=np.int16)
-              sf.write("audio_cloned.wav", audio_np, samplerate=24000)
-              print("\n音频文件已保存至：audio_cloned.wav")
-      ```
-
-      ```java Java expandable
-      import com.google.gson.Gson;
-      import com.google.gson.JsonObject;
-
-      import java.io.*;
-      import java.net.HttpURLConnection;
-      import java.net.URL;
-      import java.nio.ByteBuffer;
-      import java.nio.ByteOrder;
-      import java.nio.file.*;
-      import java.nio.charset.StandardCharsets;
-      import java.util.Base64;
-
-      public class Main {
-          // ===== 常量定义 =====
-          // 声音复刻、非实时对话要使用相同的模型
-          private static final String TARGET_MODEL = "qwen3.5-omni-plus";
-          private static final String PREFERRED_NAME = "guanyu";
-          // 用于声音复刻的本地音频文件的相对路径
-          private static final String AUDIO_FILE = "voice.mp3";
-          private static final String AUDIO_MIME_TYPE = "audio/mpeg";
-          // 以下为华北2（北京）地域的URL。请将 {WorkspaceId} 替换为您的百炼业务空间ID，各地域的URL不同。
-          private static final String BASE_URL = "https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com";
-
-          // 将 PCM 数据写入标准 WAV 文件
-          public static void writeWav(String path, byte[] pcmData, int sampleRate) throws IOException {
-              int channels = 1, bitsPerSample = 16;
-              int byteRate = sampleRate * channels * bitsPerSample / 8;
-              int blockAlign = channels * bitsPerSample / 8;
-              ByteBuffer header = ByteBuffer.allocate(44).order(ByteOrder.LITTLE_ENDIAN);
-              header.put("RIFF".getBytes()); header.putInt(36 + pcmData.length);
-              header.put("WAVE".getBytes()); header.put("fmt ".getBytes());
-              header.putInt(16); header.putShort((short) 1); header.putShort((short) channels);
-              header.putInt(sampleRate); header.putInt(byteRate);
-              header.putShort((short) blockAlign); header.putShort((short) bitsPerSample);
-              header.put("data".getBytes()); header.putInt(pcmData.length);
-              try (FileOutputStream fos = new FileOutputStream(path)) {
-                  fos.write(header.array());
-                  fos.write(pcmData);
-              }
-          }
-
-          // 生成 data URI
-          public static String toDataUrl(String filePath) throws IOException {
-              byte[] bytes = Files.readAllBytes(Paths.get(filePath));
-              String encoded = Base64.getEncoder().encodeToString(bytes);
-              return "data:" + AUDIO_MIME_TYPE + ";base64," + encoded;
-          }
-
-          // 调用 API 创建 voice
-          public static String createVoice() throws Exception {
-              // 新加坡和北京地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
-              // 若没有配置环境变量，请用百炼API Key将下行替换为：String apiKey = "sk-xxx"
-              String apiKey = System.getenv("DASHSCOPE_API_KEY");
-
-              String jsonPayload =
-                      "{"
-                              + "\"model\": \"qwen-voice-enrollment\","
-                              + "\"input\": {"
-                              +     "\"action\": \"create\","
-                              +     "\"target_model\": \"" + TARGET_MODEL + "\","
-                              +     "\"preferred_name\": \"" + PREFERRED_NAME + "\","
-                              +     "\"audio\": {"
-                              +         "\"data\": \"" + toDataUrl(AUDIO_FILE) + "\""
-                              +     "}"
-                              + "}"
-                              + "}";
-
-              String url = BASE_URL + "/api/v1/services/audio/tts/customization";
-              HttpURLConnection con = (HttpURLConnection) new URL(url).openConnection();
-              con.setRequestMethod("POST");
-              con.setRequestProperty("Authorization", "Bearer " + apiKey);
-              con.setRequestProperty("Content-Type", "application/json");
-              con.setDoOutput(true);
-
-              try (OutputStream os = con.getOutputStream()) {
-                  os.write(jsonPayload.getBytes(StandardCharsets.UTF_8));
-              }
-
-              int status = con.getResponseCode();
-              try (BufferedReader br = new BufferedReader(
-                      new InputStreamReader(status >= 200 && status < 300 ? con.getInputStream() : con.getErrorStream(),
-                              StandardCharsets.UTF_8))) {
-                  StringBuilder response = new StringBuilder();
-                  String line;
-                  while ((line = br.readLine()) != null) {
-                      response.append(line);
-                  }
-                  if (status == 200) {
-                      JsonObject jsonObj = new Gson().fromJson(response.toString(), JsonObject.class);
-                      return jsonObj.getAsJsonObject("output").get("voice").getAsString();
-                  }
-                  throw new IOException("创建语音失败: " + status + " - " + response);
-              }
-          }
-
-          public static void main(String[] args) {
-              try {
-                  // 新加坡和北京地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
-                  // 若没有配置环境变量，请用百炼API Key将下行替换为：String apiKey = "sk-xxx"
-                  String apiKey = System.getenv("DASHSCOPE_API_KEY");
-
-                  // 1. 声音复刻：创建专属音色
-                  String voice = createVoice();
-                  System.out.println("声音复刻完成，音色: " + voice);
-
-                  // 2. 使用复刻音色进行非实时对话（OpenAI 兼容接口）
-                  String requestBody = "{"
-                          + "\"model\": \"" + TARGET_MODEL + "\","
-                          + "\"messages\": [{\"role\": \"user\", \"content\": \"你好，请做一段自我介绍\"}],"
-                          + "\"modalities\": [\"text\", \"audio\"],"
-                          + "\"audio\": {\"voice\": \"" + voice + "\", \"format\": \"wav\"},"
-                          + "\"stream\": true,"
-                          + "\"stream_options\": {\"include_usage\": true}"
-                          + "}";
-
-                  String url = BASE_URL + "/compatible-mode/v1/chat/completions";
-                  HttpURLConnection con = (HttpURLConnection) new URL(url).openConnection();
-                  con.setRequestMethod("POST");
-                  con.setRequestProperty("Authorization", "Bearer " + apiKey);
-                  con.setRequestProperty("Content-Type", "application/json");
-                  con.setDoOutput(true);
-
-                  try (OutputStream os = con.getOutputStream()) {
-                      os.write(requestBody.getBytes(StandardCharsets.UTF_8));
-                  }
-
-                  // 3. 解析流式 SSE 响应
-                  StringBuilder audioBase64 = new StringBuilder();
-                  System.out.println("模型回复：");
-
-                  try (BufferedReader br = new BufferedReader(
-                          new InputStreamReader(con.getInputStream(), StandardCharsets.UTF_8))) {
-                      String line;
-                      while ((line = br.readLine()) != null) {
-                          if (!line.startsWith("data: ") || line.equals("data: [DONE]")) continue;
-                          String json = line.substring(6);
-                          JsonObject chunk = new Gson().fromJson(json, JsonObject.class);
-                          if (!chunk.has("choices") || chunk.getAsJsonArray("choices").size() == 0) continue;
-
-                          JsonObject delta = chunk.getAsJsonArray("choices").get(0)
-                                  .getAsJsonObject().getAsJsonObject("delta");
-                          if (delta.has("content") && !delta.get("content").isJsonNull()) {
-                              System.out.print(delta.get("content").getAsString());
-                          }
-                          if (delta.has("audio") && !delta.get("audio").isJsonNull()) {
-                              JsonObject audio = delta.getAsJsonObject("audio");
-                              if (audio.has("data")) {
-                                  audioBase64.append(audio.get("data").getAsString());
-                              }
-                          }
-                      }
-                  }
-
-                  // 4. 保存音频文件（API 返回原始 PCM 数据，需添加 WAV 头）
-                  if (audioBase64.length() > 0) {
-                      byte[] pcmBytes = Base64.getDecoder().decode(audioBase64.toString());
-                      writeWav("audio_cloned.wav", pcmBytes, 24000);
-                      System.out.println("\n音频文件已保存至：audio_cloned.wav");
-                  }
-              } catch (Exception e) {
-                  e.printStackTrace();
-              }
-          }
-      }
-      ```
-    </CodeGroup>
+  <Tab title="新加坡">
+    `POST https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/api/v1/services/audio/tts/customization`
   </Tab>
 </Tabs>
 
-## API参考 <span id="a52b6c14e5zw9" />
-
-使用不同 API 时，请确保使用同一账号进行操作。
-
-### 创建音色 <span id="1eaa57d82did9" />
-
-上传用于复刻的音频，创建自定义音色。
-
-- <strong>URL</strong>
-
-  华北2（北京）：
-
-```http
-POST https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/audio/tts/customization
-```
-
-新加坡：
-
-```http
-POST https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/api/v1/services/audio/tts/customization
-```
-
-- <strong>请求头</strong>
-
-  <table style={{ display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere" }}><colgroup><col style={{ width: "25.02%" }} /><col style={{ width: "8.53%" }} /><col style={{ width: "10.3%" }} /><col style={{ width: "56.15%" }} /></colgroup><thead><tr><th style={{ verticalAlign: "top" }}><p><strong>参数</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>类型</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>是否必须</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>说明</strong></p></th></tr></thead><tbody><tr><td style={{ verticalAlign: "top" }}><p>Authorization</p></td><td style={{ verticalAlign: "top" }}><p>string</p></td><td style={{ verticalAlign: "top" }}><p>支持</p></td><td style={{ verticalAlign: "top" }}><p>鉴权令牌，格式为<code>Bearer \<your\_api\_key></code>，使用时，将“<code>\<your\_api\_key></code>”替换为实际的API Key。</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p>Content-Type</p></td><td style={{ verticalAlign: "top" }}><p>string</p></td><td style={{ verticalAlign: "top" }}><p>支持</p></td><td style={{ verticalAlign: "top" }}><p>请求体中传输的数据的媒体类型。固定为<code>application/json</code>。</p></td></tr></tbody></table>
-- <strong>消息体</strong>
-
-  包含所有请求参数的消息体如下，对于可选字段，在实际业务中可根据需求省略。
-
-  <Tip>
-    注意区分如下参数：
-
-    - `model`：声音复刻模型，固定为`qwen-voice-enrollment`
-    - `target_model`：驱动音色的全模态模型，须和后续调用实时多模态接口时使用的全模态模型一致，否则合成会失败
-  </Tip>
-
-```json
-{
-    "model": "qwen-voice-enrollment",
-    "input": {
-        "action": "create",
-        "target_model": "qwen3.8-omni-flash-realtime",
-        "preferred_name": "guanyu",
-        "audio": {
-            "data": "https://xxx.wav"
-        },
-        "text": "可选项，填入audio.data对应的文本",
-        "language": "可选项，填入audio.data对应的语种，如zh"
-    },
-    "parameters": {
-        "voice_clone_mode": "normal",
-        "skip_audio_process": false
-    }
-}
-```
+将 `{WorkspaceId}` 替换为真实的[Workspace ID](/zh/model-studio/regions#h2_migrate_domain)，可在百炼控制台的**业务空间详情**页面查看。北京和新加坡的 API Key 不同。
 
 <Tip>
-  `parameters`中的`voice_clone_mode`参数在使用qwen3.8-omni系列模型时必传。不传该字段时，默认回退到qwen3.5-omni talker system instruct模式（兼容旧服务）。
+  阿里云百炼为华北2（北京）、新加坡地域推出了业务空间专属域名，能够为推理请求提供卓越的性能和更高的稳定性，建议迁移至新域名：
+
+  - 华北2（北京）地域：从 `dashscope.aliyuncs.com` 迁移至 `{WorkspaceId}.cn-beijing.maas.aliyuncs.com`。
+  - 新加坡地域：从 `dashscope-intl.aliyuncs.com` 迁移至 `{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com`。
+
+  现有域名仍可正常使用。
 </Tip>
 
-- <strong>请求参数</strong>
-
-  <table style={{ display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere" }}>
-    <colgroup>
-      <col style={{ width: "14.98%" }} />
-
-      <col style={{ width: "9.45%" }} />
-
-      <col style={{ width: "9.51%" }} />
-
-      <col style={{ width: "10.83%" }} />
-
-      <col style={{ width: "55.23%" }} />
-    </colgroup>
-
-    <thead>
-      <tr>
-        <th style={{ verticalAlign: "top" }}>
-          <strong>参数</strong>
-        </th>
-
-        <th style={{ verticalAlign: "top" }}>
-          <strong>类型</strong>
-        </th>
-
-        <th style={{ verticalAlign: "top" }}>
-          <strong>默认值</strong>
-        </th>
-
-        <th style={{ verticalAlign: "top" }}>
-          <strong>是否必须</strong>
-        </th>
-
-        <th style={{ verticalAlign: "top" }}>
-          <strong>说明</strong>
-        </th>
-      </tr>
-    </thead>
-
-    <tbody>
-      <tr>
-        <td style={{ verticalAlign: "top" }}>
-          model
-        </td>
-
-        <td style={{ verticalAlign: "top" }}>
-          string
-        </td>
-
-        <td style={{ verticalAlign: "top" }}>
-          -
-        </td>
-
-        <td style={{ verticalAlign: "top" }}>
-          支持
-        </td>
-
-        <td style={{ verticalAlign: "top" }}>
-          声音复刻模型，固定为`qwen-voice-enrollment`。
-        </td>
-      </tr>
-
-      <tr>
-        <td style={{ verticalAlign: "top" }}>
-          action
-        </td>
+### Qwen-LiveTranslate-Realtime
 
-        <td style={{ verticalAlign: "top" }}>
-          string
-        </td>
+华北2（北京）地域：
 
-        <td style={{ verticalAlign: "top" }}>
-          -
-        </td>
+`POST https://dashscope.aliyuncs.com/api/v1/services/audio/tts/customization`
 
-        <td style={{ verticalAlign: "top" }}>
-          支持
-        </td>
+## 请求头 <span id="h2-headers" />
 
-        <td style={{ verticalAlign: "top" }}>
-          操作类型，固定为`create`。
-        </td>
-      </tr>
+<div className="rkb-api">
+  <div className="rkb-api-fields">
+    <div className="rkb-api-field">
+      <div className="rkb-api-field-head"><code>Authorization</code><span className="rkb-api-type">string</span><span className="rkb-api-required">（必选）</span></div>
 
-      <tr>
-        <td style={{ verticalAlign: "top" }}>
-          target\_model
-        </td>
+      鉴权令牌，格式为`Bearer <your_api_key>`，使用时，将"`<your_api_key>`"替换为实际的API Key。
+    </div>
 
-        <td style={{ verticalAlign: "top" }}>
-          string
-        </td>
+    <div className="rkb-api-field">
+      <div className="rkb-api-field-head"><code>Content-Type</code><span className="rkb-api-type">string</span><span className="rkb-api-required">（必选）</span></div>
 
-        <td style={{ verticalAlign: "top" }}>
-          -
-        </td>
-
-        <td style={{ verticalAlign: "top" }}>
-          支持
-        </td>
-
-        <td style={{ verticalAlign: "top" }}>
-          驱动音色的全模态模型：
-
-          - qwen3.8-omni-flash-realtime
-          - qwen3.5-omni-plus-realtime
-          - qwen3.5-omni-flash-realtime
-          - qwen3.5-omni-plus
-          - qwen3.5-omni-flash
-
-          必须与后续调用全模态接口时使用的模型一致，否则合成会失败。
-        </td>
-      </tr>
-
-      <tr>
-        <td style={{ verticalAlign: "top" }}>
-          preferred\_name
-        </td>
-
-        <td style={{ verticalAlign: "top" }}>
-          string
-        </td>
-
-        <td style={{ verticalAlign: "top" }}>
-          -
-        </td>
-
-        <td style={{ verticalAlign: "top" }}>
-          支持
-        </td>
-
-        <td style={{ verticalAlign: "top" }}>
-          为音色指定一个便于识别的名称（仅允许数字、大小写字母和下划线，不超过16个字符）。建议选用与角色、场景相关的标识。
-
-          > 该关键字会在复刻的音色名中出现，例如关键字为“guanyu”，最终音色名为“qwen-omni-vc-guanyu-voice-20250812105009984-838b”
-        </td>
-      </tr>
-
-      <tr>
-        <td style={{ verticalAlign: "top" }}>
-          audio.data
-        </td>
-
-        <td style={{ verticalAlign: "top" }}>
-          string
-        </td>
-
-        <td style={{ verticalAlign: "top" }}>
-          -
-        </td>
-
-        <td style={{ verticalAlign: "top" }}>
-          支持
-        </td>
-
-        <td style={{ verticalAlign: "top" }}>
-          用于复刻的音频（录制时需遵循[录音操作指南](/zh/model-studio/qwen-omni-voice-cloning#8d342f3949vge)，音频需满足[音频要求](/zh/model-studio/qwen-omni-voice-cloning)）。
-
-          可通过以下两种方式提交音频数据：
-
-          1. [Data URL](https://www.rfc-editor.org/rfc/rfc2397)
-
-             格式：`data:<mediatype>;base64,<data>`
-
-             - `<mediatype>`：MIME类型
-
-               - WAV：`audio/wav`
-               - MP3：`audio/mpeg`
-               - M4A：`audio/mp4`
-             - `<data>`：音频转成的Base64编码的字符串
-
-               Base64编码会增大体积，请控制原文件大小，确保编码后仍小于10MB
-             - 示例：`data:audio/wav;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjU4LjI5LjEwMAAAAAAAAAAAAAAA//PAxABQ/BXRbMPe4IQAhl9`
-
-               <Accordion title="点击查看示例代码">
-                 <CodeGroup dropdown>
-                   ```python
-                   import base64, pathlib
-
-                   # input.mp3为用于声音复刻的本地音频文件，请替换为自己的音频文件路径，确保其符合音频要求
-                   file_path = pathlib.Path("input.mp3")
-                   base64_str = base64.b64encode(file_path.read_bytes()).decode()
-                   data_uri = f"data:audio/mpeg;base64,{base64_str}"
-                   ```
-
-                   ```java
-                   import java.nio.file.*;
-                   import java.util.Base64;
+      固定为 `application/json`。
+    </div>
+  </div>
+</div>
 
-                   public class Main {
-                       /**
-                        * filePath为用于声音复刻的本地音频文件，请替换为自己的音频文件路径，确保其符合音频要求
-                        */
-                       public static String toDataUrl(String filePath) throws Exception {
-                           byte[] bytes = Files.readAllBytes(Paths.get(filePath));
-                           String encoded = Base64.getEncoder().encodeToString(bytes);
-                           return "data:audio/mpeg;base64," + encoded;
-                       }
-
-                       // 使用示例
-                       public static void main(String[] args) throws Exception {
-                           System.out.println(toDataUrl("input.mp3"));
-                       }
-                   }
-                   ```
-                 </CodeGroup>
-               </Accordion>
-          2. 音频URL（推荐将音频[上传至OSS](https://help.aliyun.com/zh/oss/user-guide/simple-upload#a632b50f190j8)）
-
-             - 文件大小不超过10MB
-             - URL必须公网可访问且无需鉴权
-        </td>
-      </tr>
-
-      <tr>
-        <td style={{ verticalAlign: "top" }}>
-          text
-        </td>
-
-        <td style={{ verticalAlign: "top" }}>
-          string
-        </td>
-
-        <td style={{ verticalAlign: "top" }}>
-          -
-        </td>
-
-        <td style={{ verticalAlign: "top" }}>
-          不支持
-        </td>
-
-        <td style={{ verticalAlign: "top" }}>
-          与`audio.data`音频内容相匹配的文本。
-
-          传入该参数后，服务端会对比音频与该文本的差异，若差异过大，将返回Audio.PreprocessError。
-        </td>
-      </tr>
-
-      <tr>
-        <td style={{ verticalAlign: "top" }}>
-          language
-        </td>
-
-        <td style={{ verticalAlign: "top" }}>
-          string
-        </td>
-
-        <td style={{ verticalAlign: "top" }}>
-          -
-        </td>
-
-        <td style={{ verticalAlign: "top" }}>
-          不支持
-        </td>
-
-        <td style={{ verticalAlign: "top" }}>
-          `audio.data`音频对应的语种。
-
-          支持`zh`（中文）、`en`（英文）、`de`（德语）、`it`（意大利语）、`pt`（葡萄牙语）、`es`（西班牙语）、`ja`（日语）、`ko`（韩语）、`fr`（法语）、`ru`（俄语）、`th`（泰语）、`id`（印尼语）、`ar`（阿拉伯语）、`cs`（捷克语）、`da`（丹麦语）、`nl`（荷兰语）、`fi`（芬兰语）、`he`（希伯来语）、`hi`（印地语）、`is`（冰岛语）、`ms`（马来语）、`no`（挪威语）、`fa`（波斯语）、`pl`（波兰语）、`sv`（瑞典语）、`tl`（他加禄语）、`tr`（土耳其语）、`ur`（乌尔都语）、`vi`（越南语）。
-
-          中文方言：`Dongbei`（东北话）、`Shannxi`（陕西话）、`Sichuan`（四川话）、`Henan`（河南话）、`Changsha`（长沙话）、`Tianjin`（天津话）、`Hangzhou`（杭州话）、`Liaoning`（辽宁话）、`Shenyang`（沈阳话）、`Anshan`（鞍山话）。
-
-          若使用该参数，设置的语种要和实际用于复刻的音频的语种一致。
-        </td>
-      </tr>
-
-      <tr>
-        <td style={{ verticalAlign: "top" }}>
-          voice\_clone\_mode
-        </td>
-
-        <td style={{ verticalAlign: "top" }}>
-          string
-        </td>
-
-        <td style={{ verticalAlign: "top" }}>
-          -
-        </td>
-
-        <td style={{ verticalAlign: "top" }}>
-          条件必填
-        </td>
-
-        <td style={{ verticalAlign: "top" }}>
-          声音复刻模式。使用qwen3.8-omni系列模型时必传，不传时默认回退到qwen3.5-omni talker system instruct模式（兼容旧服务）。
-
-          可选值：
-
-          - `normal`：普通模式
-          - `dialect`：方言模式
-          - `crosslingual`：跨语言模式
-
-          该参数需放在`parameters`中。
-        </td>
-      </tr>
-
-      <tr>
-        <td style={{ verticalAlign: "top" }}>
-          skip\_audio\_process
-        </td>
-
-        <td style={{ verticalAlign: "top" }}>
-          boolean
-        </td>
-
-        <td style={{ verticalAlign: "top" }}>
-          false
-        </td>
-
-        <td style={{ verticalAlign: "top" }}>
-          不支持
-        </td>
-
-        <td style={{ verticalAlign: "top" }}>
-          是否跳过音频预处理。默认为`false`。该参数需放在`parameters`中。
-        </td>
-      </tr>
-    </tbody>
-  </table>
-- <strong>响应参数</strong>
-
-  <Accordion title="点击查看响应示例">
-    ```json
-    {
-        "output": {
-            "voice": "yourVoice",
-            "target_model": "qwen3.8-omni-flash-realtime"
-        },
-        "usage": {
-            "count": 1
-        },
-        "request_id": "yourRequestId"
-    }
-    ```
-  </Accordion>
-
-  需关注的参数如下：
-
-  <table style={{ display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere" }}><colgroup><col style={{ width: "14.48%" }} /><col style={{ width: "9.89%" }} /><col style={{ width: "75.63%" }} /></colgroup><thead><tr><th style={{ verticalAlign: "top" }}><p><strong>参数</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>类型</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>说明</strong></p></th></tr></thead><tbody><tr><td style={{ verticalAlign: "top" }}><p>voice</p></td><td style={{ verticalAlign: "top" }}><p>string</p></td><td style={{ verticalAlign: "top" }}><p>音色名称，可直接用于实时多模态接口的<code>voice</code>参数。</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p>target\_model</p></td><td style={{ verticalAlign: "top" }}><p>string</p></td><td style={{ verticalAlign: "top" }}><div><p>驱动音色的全模态模型：</p> <ul><li><p>qwen3.8-omni-flash-realtime</p></li> <li><p>qwen3.5-omni-plus-realtime</p></li> <li><p>qwen3.5-omni-flash-realtime</p></li> <li><p>qwen3.5-omni-plus</p></li> <li><p>qwen3.5-omni-flash</p></li></ul> <p>必须与后续调用全模态接口时使用的模型一致，否则合成会失败。</p></div></td></tr><tr><td style={{ verticalAlign: "top" }}><p>request\_id</p></td><td style={{ verticalAlign: "top" }}><p>string</p></td><td style={{ verticalAlign: "top" }}><p>Request ID。</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p>count</p></td><td style={{ verticalAlign: "top" }}><p>integer</p></td><td style={{ verticalAlign: "top" }}><div><p>本次请求实际计入费用的“创建音色”次数，本次请求的费用为 count × 0.01<span>元</span>。</p></div> <p>创建音色时，count恒为1。</p></td></tr></tbody></table>
-- <strong>示例代码</strong>
-
-  <Tip>
-    注意区分如下参数：
-
-    - `model`：声音复刻模型，固定为`qwen-voice-enrollment`
-    - `target_model`：驱动音色的语音合成模型，须和后续调用语音合成接口时使用的语音合成模型一致，否则合成会失败
-  </Tip>
-
-  <Tabs>
-    <Tab title="cURL">
-      若未将API Key配置到环境变量，需将示例中的`$DASHSCOPE_API_KEY`替换为实际的API Key。
-
-      ```bash
-      # ======= 重要提示 =======
-      # 以下为华北2（北京）地域的URL。请将 {WorkspaceId} 替换为您的百炼业务空间ID，各地域的URL不同。
-      # 新加坡地域和北京地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
-      # === 执行时请删除该注释 ===
-
-      curl -X POST https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/audio/tts/customization \
-      -H "Authorization: Bearer $DASHSCOPE_API_KEY" \
-      -H "Content-Type: application/json" \
-      -d '{
-          "model": "qwen-voice-enrollment",
-          "input": {
-              "action": "create",
-              "target_model": "qwen3.8-omni-flash-realtime",
-              "preferred_name": "chinese",
-              "audio": {
-                  "data": "https://xxx.wav"
-              }
-          },
-          "parameters": {
-              "skip_audio_process": false,
-              "voice_clone_mode": "normal"
-          }
-      }'
-      ```
-
-      响应示例：
-
-      ```json
-      {"output":{"target_model":"qwen3.8-omni-flash-realtime","voice":"qwen-omni-vc-chinese-voice-20260911161744020-3f9d"},"usage":{"count":1},"request_id":"7a36a3cb-be34-9be8-a127-df2449d51ab2"}
-      ```
-    </Tab>
-
-    <Tab title="Python">
-      ```python expandable
-      import os
-      import requests
-      import base64, pathlib
-
-      target_model = "qwen3.8-omni-flash-realtime"
-      preferred_name = "guanyu"
-      audio_mime_type = "audio/mpeg"
-
-      file_path = pathlib.Path("input.mp3")
-      base64_str = base64.b64encode(file_path.read_bytes()).decode()
-      data_uri = f"data:{audio_mime_type};base64,{base64_str}"
-
-      # 新加坡和北京地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
-      # 若没有配置环境变量，请用百炼API Key将下行替换为：api_key = "sk-xxx"
-      api_key = os.getenv("DASHSCOPE_API_KEY")
-      # 以下为华北2（北京）地域的URL。请将 {WorkspaceId} 替换为您的百炼业务空间ID，各地域的URL不同。
-      url = "https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/audio/tts/customization"
-
-      payload = {
-          "model": "qwen-voice-enrollment", # 不要修改这个值
-          "parameters": {"voice_clone_mode": "normal"},
-          "input": {
-              "action": "create",
-              "target_model": target_model,
-              "preferred_name": preferred_name,
-              "audio": {
-                  "data": data_uri
-              }
-          }
-      }
-
-      headers = {
-          "Authorization": f"Bearer {api_key}",
-          "Content-Type": "application/json"
-      }
-
-      # 发送 POST 请求
-      resp = requests.post(url, json=payload, headers=headers)
-
-      if resp.status_code == 200:
-          data = resp.json()
-          voice = data["output"]["voice"]
-          print(f"生成的 voice 参数为: {voice}")
-      else:
-          print("请求失败:", resp.status_code, resp.text)
-      ```
-    </Tab>
-
-    <Tab title="Java">
-      ```java expandable
-      import com.google.gson.Gson;
-      import com.google.gson.JsonObject;
-
-      import java.io.*;
-      import java.net.HttpURLConnection;
-      import java.net.URL;
-      import java.nio.file.*;
-      import java.util.Base64;
-
-      public class Main {
-          private static final String TARGET_MODEL = "qwen3.8-omni-flash-realtime";
-          private static final String PREFERRED_NAME = "guanyu";
-          private static final String AUDIO_FILE = "input.mp3";
-          private static final String AUDIO_MIME_TYPE = "audio/mpeg";
-
-          public static String toDataUrl(String filePath) throws Exception {
-              byte[] bytes = Files.readAllBytes(Paths.get(filePath));
-              String encoded = Base64.getEncoder().encodeToString(bytes);
-              return "data:" + AUDIO_MIME_TYPE + ";base64," + encoded;
-          }
-
-          public static void main(String[] args) {
-              // 新加坡和北京地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
-              // 若没有配置环境变量，请用百炼API Key将下行替换为：String apiKey = "sk-xxx"
-              String apiKey = System.getenv("DASHSCOPE_API_KEY");
-              // 以下为华北2（北京）地域的URL。请将 {WorkspaceId} 替换为您的百炼业务空间ID，各地域的URL不同。
-              String apiUrl = "https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/audio/tts/customization";
-
-              try {
-                  // 构造 JSON 请求体（注意内部的引号需转义）
-                  String jsonPayload =
-                          "{"
-                                  + "\"model\": \"qwen-voice-enrollment\"," // 不要修改该值
-                                  + "\"parameters\": {\"voice_clone_mode\": \"normal\"},"
-                                  + "\"input\": {"
-                                  +     "\"action\": \"create\","
-                                  +     "\"target_model\": \"" + TARGET_MODEL + "\","
-                                  +     "\"preferred_name\": \"" + PREFERRED_NAME + "\","
-                                  +     "\"audio\": {"
-                                  +         "\"data\": \"" + toDataUrl(AUDIO_FILE) + "\""
-                                  +     "}"
-                                  + "}"
-                                  + "}";
-
-                  HttpURLConnection con = (HttpURLConnection) new URL(apiUrl).openConnection();
-                  con.setRequestMethod("POST");
-                  con.setRequestProperty("Authorization", "Bearer " + apiKey);
-                  con.setRequestProperty("Content-Type", "application/json");
-                  con.setDoOutput(true);
-
-                  // 发送请求体
-                  try (OutputStream os = con.getOutputStream()) {
-                      os.write(jsonPayload.getBytes("UTF-8"));
-                  }
-
-                  int status = con.getResponseCode();
-                  InputStream is = (status >= 200 && status < 300)
-                          ? con.getInputStream()
-                          : con.getErrorStream();
-
-                  StringBuilder response = new StringBuilder();
-                  try (BufferedReader br = new BufferedReader(new InputStreamReader(is, "UTF-8"))) {
-                      String line;
-                      while ((line = br.readLine()) != null) {
-                          response.append(line);
-                      }
-                  }
-
-                  System.out.println("HTTP 状态码: " + status);
-                  System.out.println("返回内容: " + response.toString());
-
-                  if (status == 200) {
-                      // 解析 JSON
-                      Gson gson = new Gson();
-                      JsonObject jsonObj = gson.fromJson(response.toString(), JsonObject.class);
-                      String voice = jsonObj.getAsJsonObject("output").get("voice").getAsString();
-                      System.out.println("生成的 voice 参数为: " + voice);
-                  }
-
-              } catch (Exception e) {
-                  e.printStackTrace();
-              }
-          }
-      }
-      ```
-    </Tab>
-  </Tabs>
-
-### 查询音色列表 <span id="401d33226330i" />
-
-分页查询已创建的音色列表。
-
-- <strong>URL</strong>
-
-  华北2（北京）：
-
-```http
-POST https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/audio/tts/customization
-```
-
-新加坡：
-
-```http
-POST https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/api/v1/services/audio/tts/customization
-```
-
-- <strong>请求头</strong>
-
-  <table style={{ display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere" }}><colgroup><col style={{ width: "25.02%" }} /><col style={{ width: "8.53%" }} /><col style={{ width: "10.3%" }} /><col style={{ width: "56.15%" }} /></colgroup><thead><tr><th style={{ verticalAlign: "top" }}><p><strong>参数</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>类型</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>是否必须</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>说明</strong></p></th></tr></thead><tbody><tr><td style={{ verticalAlign: "top" }}><p>Authorization</p></td><td style={{ verticalAlign: "top" }}><p>string</p></td><td style={{ verticalAlign: "top" }}><p>支持</p></td><td style={{ verticalAlign: "top" }}><p>鉴权令牌，格式为<code>Bearer \<your\_api\_key></code>，使用时，将“<code>\<your\_api\_key></code>”替换为实际的API Key。</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p>Content-Type</p></td><td style={{ verticalAlign: "top" }}><p>string</p></td><td style={{ verticalAlign: "top" }}><p>支持</p></td><td style={{ verticalAlign: "top" }}><p>请求体中传输的数据的媒体类型。固定为<code>application/json</code>。</p></td></tr></tbody></table>
-- <strong>消息体</strong>
-
-  包含所有请求参数的消息体如下，对于可选字段，在实际业务中可根据需求省略。
-
-  <Tip>
-    `model`：声音复刻模型，固定为`qwen-voice-enrollment`，请勿修改。
-  </Tip>
-
-```json
-{
-    "model": "qwen-voice-enrollment",
-    "input": {
-        "action": "list",
-        "page_size": 2,
-        "page_index": 0
-    }
-}
-```
-
-- <strong>请求参数</strong>
-
-  <table style={{ display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere" }}><colgroup><col style={{ width: "13.54%" }} /><col style={{ width: "10.86%" }} /><col style={{ width: "8.83%" }} /><col style={{ width: "10%" }} /><col style={{ width: "56.77%" }} /></colgroup><thead><tr><th style={{ verticalAlign: "top" }}><p><strong>参数</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>类型</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>默认值</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>是否必须</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>说明</strong></p></th></tr></thead><tbody><tr><td style={{ verticalAlign: "top" }}><p>model</p></td><td style={{ verticalAlign: "top" }}><p>string</p></td><td style={{ verticalAlign: "top" }}><p>-</p></td><td style={{ verticalAlign: "top" }}><p>支持</p></td><td style={{ verticalAlign: "top" }}><p>声音复刻模型，固定为<code>qwen-voice-enrollment</code>。</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p>action</p></td><td style={{ verticalAlign: "top" }}><p>string</p></td><td style={{ verticalAlign: "top" }}><p>-</p></td><td style={{ verticalAlign: "top" }}><p>支持</p></td><td style={{ verticalAlign: "top" }}><p>操作类型，固定为<code>list</code>。</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p>page\_index</p></td><td style={{ verticalAlign: "top" }}><p>integer</p></td><td style={{ verticalAlign: "top" }}><p>0</p></td><td style={{ verticalAlign: "top" }}><p>不支持</p></td><td style={{ verticalAlign: "top" }}><p>页码索引。取值范围：\[0, 1000000]。</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p>page\_size</p></td><td style={{ verticalAlign: "top" }}><p>integer</p></td><td style={{ verticalAlign: "top" }}><p>10</p></td><td style={{ verticalAlign: "top" }}><p>不支持</p></td><td style={{ verticalAlign: "top" }}><p>每页包含数据条数。取值范围：\[0, 1000000]。</p></td></tr></tbody></table>
-- <strong>响应参数</strong>
-
-  <Accordion title="点击查看响应示例">
-    ```json
-    {
-        "output": {
-            "voice_list": [
-                {
-                    "voice": "yourVoice1",
-                    "gmt_create": "2025-08-11 17:59:32",
-                    "target_model": "qwen3.5-omni-plus-realtime"
-                },
-                {
-                    "voice": "yourVoice2",
-                    "gmt_create": "2025-08-11 17:38:10",
-                    "target_model": "qwen3.5-omni-plus-realtime"
+## 音频要求与费用
+
+Qwen-Omni、Qwen-Omni-Realtime：输入音频支持 WAV（16bit）、MP3、M4A，推荐 10～20 秒，最长 60 秒，文件小于 10 MB，采样率不低于 24 kHz，且为单声道。音频必须包含至少 3 秒连续清晰朗读，停顿不超过 2 秒；整段音频应避免背景音乐、噪音或其他人声。请使用正常说话音频，不要上传歌曲或唱歌音频。支持的语种与方言见下方 `language` 参数；录制建议见[音频要求](/zh/model-studio/qwen-omni-voice-cloning-user-guide#fe3daa6c3f7jw)。
+
+复刻步骤、完整示例与费用见[声音复刻用户指南](/zh/model-studio/qwen-omni-voice-cloning-user-guide)。
+
+Qwen-LiveTranslate-Realtime：支持 `qwen3.8-livetranslate-flash-realtime` 和 `qwen3.5-livetranslate-flash-realtime`。本节介绍提前创建音色；翻译过程中实时提取输入音色的方式见[音色配置](/zh/model-studio/livetranslate-realtime-voice-cloning-api)。提前创建音色另行计费，模型调用仍按 Token 用量计费，见[计费说明](/zh/model-studio/qwen3-5-livetranslate-flash-realtime#e02a82e668y2c)。参考音频使用公网可访问的 URL。
+
+## 请求体 <span id="h2-create" style={{ scrollMarginTop: "calc(var(--topbar-height, 112px) + 40px)" }} /> <span id="h3-create-enrollment" style={{ scrollMarginTop: "calc(var(--topbar-height, 112px) + 40px)" }} /> <span id="1eaa57d82did9" style={{ scrollMarginTop: "calc(var(--topbar-height, 112px) + 40px)" }} /> <span id="create-voice" style={{ scrollMarginTop: "calc(var(--topbar-height, 112px) + 40px)" }} /> <span id="h3-cr-rq" style={{ scrollMarginTop: "calc(var(--topbar-height, 112px) + 40px)" }} /> <span id="h2-list" style={{ scrollMarginTop: "calc(var(--topbar-height, 112px) + 40px)" }} /> <span id="401d33226330i" style={{ scrollMarginTop: "calc(var(--topbar-height, 112px) + 40px)" }} /> <span id="h3-ls-rq" style={{ scrollMarginTop: "calc(var(--topbar-height, 112px) + 40px)" }} /> <span id="h2-delete" style={{ scrollMarginTop: "calc(var(--topbar-height, 112px) + 40px)" }} /> <span id="c2e73bd5335sz" style={{ scrollMarginTop: "calc(var(--topbar-height, 112px) + 40px)" }} /> <span id="delete-voice" style={{ scrollMarginTop: "calc(var(--topbar-height, 112px) + 40px)" }} /> <span id="h3-dl-rq" style={{ scrollMarginTop: "calc(var(--topbar-height, 112px) + 40px)" }} />
+
+<div className="rkb-api">
+  <div className="rkb-api-layout">
+    <div className="rkb-api-fields">
+      <div className="rkb-api-field">
+        <div className="rkb-api-field-head"><code>model</code><span className="rkb-api-type">string</span><span className="rkb-api-required">（必选）</span></div>
+
+        固定为 `qwen-voice-enrollment`。
+      </div>
+
+      <div className="rkb-api-field">
+        <div className="rkb-api-field-head"><code>input</code><span className="rkb-api-type">object</span><span className="rkb-api-required">（必选）</span></div>
+
+        <div className="rkb-api-children">
+          <Accordion title="属性">
+            <div className="rkb-api-field">
+              <div className="rkb-api-field-head"><code>action</code><span className="rkb-api-type">string</span><span className="rkb-api-required">（必选）</span></div>
+
+              操作类型：
+
+              - `create`：创建音色。
+              - `list`：查询音色列表（仅 Qwen-Omni、Qwen-Omni-Realtime）。
+              - `delete`：删除音色。
+            </div>
+
+            <div className="rkb-api-field">
+              <div className="rkb-api-field-head"><code>target\_model</code><span className="rkb-api-type">string</span><span className="rkb-api-required">（创建时必选）</span></div>
+
+              后续使用音色的目标模型。必须与后续调用时使用的模型一致，否则调用失败。
+
+              Qwen-Omni、Qwen-Omni-Realtime：驱动音色的全模态模型：
+
+              - qwen3.8-omni-flash-realtime
+              - qwen3.5-omni-plus-realtime
+              - qwen3.5-omni-flash-realtime
+              - qwen3.5-omni-plus
+              - qwen3.5-omni-flash
+            </div>
+
+            <div className="rkb-api-field">
+              <div className="rkb-api-field-head"><code>audio</code><span className="rkb-api-type">object</span><span className="rkb-api-required">（创建时必选）</span></div>
+
+              参考音频对象。
+
+              <div className="rkb-api-children">
+                <Accordion title="属性">
+                  <div className="rkb-api-field">
+                    <div className="rkb-api-field-head"><code>data</code><span className="rkb-api-type">string</span><span className="rkb-api-required">（必选）</span></div>
+
+                    Qwen-Omni、Qwen-Omni-Realtime：用于复刻的音频（录制时需遵循[录音操作指南](/zh/model-studio/qwen-omni-voice-cloning-user-guide#8d342f3949vge)，音频需满足[音频要求](/zh/model-studio/qwen-omni-voice-cloning-user-guide#fe3daa6c3f7jw)）。
+
+                    Qwen-Omni、Qwen-Omni-Realtime 可通过以下两种方式提交音频数据：
+
+                    1. [Data URL](https://www.rfc-editor.org/rfc/rfc2397)
+
+                       格式：`data:<mediatype>;base64,<data>`
+
+                       - `<mediatype>`：MIME类型
+
+                         - WAV：`audio/wav`
+                         - MP3：`audio/mpeg`
+                         - M4A：`audio/mp4`
+                       - `<data>`：音频转成的Base64编码的字符串
+
+                         Base64编码会增大体积，请控制原文件大小，确保编码后仍小于10MB
+                       - 示例：`data:audio/wav;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjU4LjI5LjEwMAAAAAAAAAAAAAAA//PAxABQ/BXRbMPe4IQAhl9`
+
+                    2. 音频URL（推荐将音频[上传至OSS](https://help.aliyun.com/zh/oss/user-guide/simple-upload#a632b50f190j8)）
+
+                       - 文件大小不超过10MB
+                       - URL必须公网可访问且无需鉴权
+
+                    <div className="rkb-api-children">
+                      <Accordion title="Data URL 编码示例">
+                        <CodeGroup dropdown>
+                          ```python
+                          import base64, pathlib
+
+                          # input.mp3为用于声音复刻的本地音频文件，请替换为自己的音频文件路径，确保其符合音频要求
+                          file_path = pathlib.Path("input.mp3")
+                          base64_str = base64.b64encode(file_path.read_bytes()).decode()
+                          data_uri = f"data:audio/mpeg;base64,{base64_str}"
+                          ```
+
+                          ```java expandable
+                          import java.nio.file.*;
+                          import java.util.Base64;
+
+                          public class Main {
+                              /**
+                               * filePath为用于声音复刻的本地音频文件，请替换为自己的音频文件路径，确保其符合音频要求
+                               */
+                              public static String toDataUrl(String filePath) throws Exception {
+                                  byte[] bytes = Files.readAllBytes(Paths.get(filePath));
+                                  String encoded = Base64.getEncoder().encodeToString(bytes);
+                                  return "data:audio/mpeg;base64," + encoded;
+                              }
+
+                              // 使用示例
+                              public static void main(String[] args) throws Exception {
+                                  System.out.println(toDataUrl("input.mp3"));
+                              }
+                          }
+                          ```
+                        </CodeGroup>
+                      </Accordion>
+                    </div>
+
+                    Qwen-LiveTranslate-Realtime：参考音频的公网 URL。
+                  </div>
+                </Accordion>
+              </div>
+            </div>
+
+            <div className="rkb-api-field">
+              <div className="rkb-api-field-head"><code>preferred\_name</code><span className="rkb-api-type">string</span><span className="rkb-api-required">（创建时必选）</span></div>
+
+              Qwen-Omni、Qwen-Omni-Realtime：为音色指定一个便于识别的名称（仅允许数字、大小写字母和下划线，不超过16个字符）。
+
+              > 该关键字会在复刻的音色名中出现，例如关键字为“guanyu”，最终音色名为“qwen-omni-vc-guanyu-voice-20250812105009984-838b”
+
+              Qwen-LiveTranslate-Realtime：音色名称中的标识。
+            </div>
+
+            <div className="rkb-api-field">
+              <div className="rkb-api-field-head"><code>text</code><span className="rkb-api-type">string</span><span className="rkb-api-optional">（创建时可选）</span></div>
+
+              Qwen-Omni、Qwen-Omni-Realtime：与`audio` 对象中的 `data`音频内容相匹配的文本。
+
+              传入该参数后，服务端会对比音频与该文本的差异，若差异过大，将返回Audio.PreprocessError。
+            </div>
+
+            <div className="rkb-api-field">
+              <div className="rkb-api-field-head"><code>language</code><span className="rkb-api-type">string</span><span className="rkb-api-optional">（创建时可选）</span></div>
+
+              适用于 Qwen-Omni、Qwen-Omni-Realtime。
+
+              `audio` 对象中的 `data`音频对应的语种。
+
+              支持`zh`（中文）、`en`（英文）、`de`（德语）、`it`（意大利语）、`pt`（葡萄牙语）、`es`（西班牙语）、`ja`（日语）、`ko`（韩语）、`fr`（法语）、`ru`（俄语）、`th`（泰语）、`id`（印尼语）、`ar`（阿拉伯语）、`cs`（捷克语）、`da`（丹麦语）、`nl`（荷兰语）、`fi`（芬兰语）、`he`（希伯来语）、`hi`（印地语）、`is`（冰岛语）、`ms`（马来语）、`no`（挪威语）、`fa`（波斯语）、`pl`（波兰语）、`sv`（瑞典语）、`tl`（他加禄语）、`tr`（土耳其语）、`ur`（乌尔都语）、`vi`（越南语）。
+
+              中文方言：`Dongbei`（东北话）、`Shannxi`（陕西话）、`Sichuan`（四川话）、`Henan`（河南话）、`Changsha`（长沙话）、`Tianjin`（天津话）、`Hangzhou`（杭州话）、`Liaoning`（辽宁话）、`Shenyang`（沈阳话）、`Anshan`（鞍山话）。
+
+              若使用该参数，设置的语种要和实际用于复刻的音频的语种一致。
+            </div>
+
+            <div className="rkb-api-field">
+              <div className="rkb-api-field-head"><code>page\_index</code><span className="rkb-api-type">integer</span><span className="rkb-api-optional">（查询列表时可选）</span></div>
+
+              页码索引。
+
+              默认值为 `0`，取值范围：\[0, 1000000]。
+            </div>
+
+            <div className="rkb-api-field">
+              <div className="rkb-api-field-head"><code>page\_size</code><span className="rkb-api-type">integer</span><span className="rkb-api-optional">（查询列表时可选）</span></div>
+
+              每页包含数据条数。
+
+              默认值为 `10`，取值范围：\[0, 1000000]。
+            </div>
+
+            <div className="rkb-api-field">
+              <div className="rkb-api-field-head"><code>voice</code><span className="rkb-api-type">string</span><span className="rkb-api-required">（删除时必选）</span></div>
+
+              待删除的复刻音色或预建音色 ID。
+
+              Qwen-Omni、Qwen-Omni-Realtime 删除音色后会释放对应的音色额度。
+            </div>
+          </Accordion>
+        </div>
+      </div>
+
+      <div className="rkb-api-field">
+        <div className="rkb-api-field-head"><code>parameters</code><span className="rkb-api-type">object</span><span className="rkb-api-required">（创建时条件必选）</span></div>
+
+        适用于 Qwen-Omni、Qwen-Omni-Realtime。
+
+        配置参数对象。使用 qwen3.8-omni 系列模型时，须通过此对象传入 `voice_clone_mode`。
+
+        <div className="rkb-api-children">
+          <Accordion title="属性">
+            <div className="rkb-api-field">
+              <div className="rkb-api-field-head"><code>voice\_clone\_mode</code><span className="rkb-api-type">string</span><span className="rkb-api-required">（条件必选）</span></div>
+
+              声音复刻模式。使用qwen3.8-omni系列模型时必传，不传时默认回退到qwen3.5-omni talker system instruct模式（兼容旧服务）。
+
+              可选值：
+
+              - `normal`：普通模式
+              - `dialect`：方言模式
+              - `crosslingual`：跨语言模式
+            </div>
+
+            <div className="rkb-api-field">
+              <div className="rkb-api-field-head"><code>skip\_audio\_process</code><span className="rkb-api-type">boolean</span><span className="rkb-api-optional">（可选）</span></div>
+
+              默认值：`false`。
+
+              是否跳过音频预处理。
+            </div>
+          </Accordion>
+        </div>
+      </div>
+    </div>
+
+    <div className="rkb-api-examples">
+      ### 请求示例
+
+      <Tabs>
+        <Tab title="创建">
+          <Tabs>
+            <Tab title="qwen3.8-omni-flash-realtime">
+              cURL 示例使用音频 URL，请将 `https://xxx.wav` 替换为实际地址。Python 和 Java 示例读取本地音频，请将 `input.mp3` 替换为实际文件路径。
+
+              <CodeGroup dropdown>
+                ```bash cURL expandable
+                # 未配置环境变量时，将下方 $DASHSCOPE_API_KEY 替换为实际 API Key。
+                # ======= 重要提示 =======
+                # 以下为华北2（北京）地域的URL。请将 {WorkspaceId} 替换为您的百炼业务空间ID，各地域的URL不同。
+                # 新加坡地域和北京地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
+                # === 执行时请删除该注释 ===
+
+                curl -X POST https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/audio/tts/customization \
+                -H "Authorization: Bearer $DASHSCOPE_API_KEY" \
+                -H "Content-Type: application/json" \
+                -d '{
+                    "model": "qwen-voice-enrollment",
+                    "input": {
+                        "action": "create",
+                        "target_model": "qwen3.8-omni-flash-realtime",
+                        "preferred_name": "chinese",
+                        "audio": {
+                            "data": "https://xxx.wav"
+                        }
+                    },
+                    "parameters": {
+                        "skip_audio_process": false,
+                        "voice_clone_mode": "normal"
+                    }
+                }'
+                ```
+
+                ```python Python expandable
+                import os
+                import requests
+                import base64, pathlib
+
+                target_model = "qwen3.8-omni-flash-realtime"
+                preferred_name = "guanyu"
+                audio_mime_type = "audio/mpeg"
+
+                file_path = pathlib.Path("input.mp3")
+                base64_str = base64.b64encode(file_path.read_bytes()).decode()
+                data_uri = f"data:{audio_mime_type};base64,{base64_str}"
+
+                # 新加坡和北京地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
+                # 若没有配置环境变量，请用百炼API Key将下行替换为：api_key = "sk-xxx"
+                api_key = os.getenv("DASHSCOPE_API_KEY")
+                # 以下为华北2（北京）地域的URL。请将 {WorkspaceId} 替换为您的百炼业务空间ID，各地域的URL不同。
+                url = "https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/audio/tts/customization"
+
+                payload = {
+                    "model": "qwen-voice-enrollment", # 不要修改这个值
+                    "parameters": {"voice_clone_mode": "normal"},
+                    "input": {
+                        "action": "create",
+                        "target_model": target_model,
+                        "preferred_name": preferred_name,
+                        "audio": {
+                            "data": data_uri
+                        }
+                    }
                 }
-            ]
-        },
-        "usage": {
-            "count": 0
-        },
-        "request_id": "yourRequestId"
-    }
-    ```
-  </Accordion>
 
-  需关注的参数如下：
+                headers = {
+                    "Authorization": f"Bearer {api_key}",
+                    "Content-Type": "application/json"
+                }
 
-  <table style={{ display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere" }}><colgroup><col style={{ width: "14.71%" }} /><col style={{ width: "9.69%" }} /><col style={{ width: "75.6%" }} /></colgroup><thead><tr><th style={{ verticalAlign: "top" }}><p><strong>参数</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>类型</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>说明</strong></p></th></tr></thead><tbody><tr><td style={{ verticalAlign: "top" }}><p>voice</p></td><td style={{ verticalAlign: "top" }}><p>string</p></td><td style={{ verticalAlign: "top" }}><p>音色名称，可直接用于实时多模态接口的<code>voice</code>参数。</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p>gmt\_create</p></td><td style={{ verticalAlign: "top" }}><p>string</p></td><td style={{ verticalAlign: "top" }}><p>创建音色的时间。</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p>target\_model</p></td><td style={{ verticalAlign: "top" }}><p>string</p></td><td style={{ verticalAlign: "top" }}><div><p>驱动音色的全模态模型：</p> <ul><li><p>qwen3.8-omni-flash-realtime</p></li> <li><p>qwen3.5-omni-plus-realtime</p></li> <li><p>qwen3.5-omni-flash-realtime</p></li> <li><p>qwen3.5-omni-plus</p></li> <li><p>qwen3.5-omni-flash</p></li></ul> <p>必须与后续调用全模态接口时使用的模型一致，否则合成会失败。</p></div></td></tr><tr><td style={{ verticalAlign: "top" }}><p>request\_id</p></td><td style={{ verticalAlign: "top" }}><p>string</p></td><td style={{ verticalAlign: "top" }}><p>Request ID。</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p>count</p></td><td style={{ verticalAlign: "top" }}><p>integer</p></td><td style={{ verticalAlign: "top" }}><div><p>本次请求实际计入费用的“创建音色”次数，本次请求的费用为count × 0.01<span>元</span>。</p></div> <p>查询音色不计费，因此<code>count</code>恒为0。</p></td></tr></tbody></table>
-- <strong>示例代码</strong>
+                # 发送 POST 请求
+                resp = requests.post(url, json=payload, headers=headers)
 
-  <Tip>
-    `model`：声音复刻模型，固定为`qwen-voice-enrollment`，请勿修改。
-  </Tip>
+                if resp.status_code == 200:
+                    data = resp.json()
+                    voice = data["output"]["voice"]
+                    print(f"生成的 voice 参数为: {voice}")
+                else:
+                    print("请求失败:", resp.status_code, resp.text)
+                ```
 
-  <Tabs>
-    <Tab title="cURL">
-      若未将API Key配置到环境变量，需将示例中的`$DASHSCOPE_API_KEY`替换为实际的API Key。
+                ```java Java expandable
+                import com.google.gson.Gson;
+                import com.google.gson.JsonObject;
 
-      ```bash
-      # ======= 重要提示 =======
-      # 以下为华北2（北京）地域的URL。请将 {WorkspaceId} 替换为您的百炼业务空间ID，各地域的URL不同。
-      # 新加坡地域和北京地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
-      # === 执行时请删除该注释 ===
+                import java.io.*;
+                import java.net.HttpURLConnection;
+                import java.net.URL;
+                import java.nio.file.*;
+                import java.util.Base64;
 
-      curl --location --request POST 'https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/audio/tts/customization' \
-      --header "Authorization: Bearer $DASHSCOPE_API_KEY" \
-      --header 'Content-Type: application/json' \
-      --data '{
-          "model": "qwen-voice-enrollment",
-          "input": {
-              "action": "list",
-              "page_size": 10,
-              "page_index": 0
-          }
-      }'
-      ```
-    </Tab>
+                public class Main {
+                    private static final String TARGET_MODEL = "qwen3.8-omni-flash-realtime";
+                    private static final String PREFERRED_NAME = "guanyu";
+                    private static final String AUDIO_FILE = "input.mp3";
+                    private static final String AUDIO_MIME_TYPE = "audio/mpeg";
 
-    <Tab title="Python">
-      ```python expandable
-      import os
-      import requests
+                    public static String toDataUrl(String filePath) throws Exception {
+                        byte[] bytes = Files.readAllBytes(Paths.get(filePath));
+                        String encoded = Base64.getEncoder().encodeToString(bytes);
+                        return "data:" + AUDIO_MIME_TYPE + ";base64," + encoded;
+                    }
 
-      # 新加坡和北京地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
-      # 若没有配置环境变量，请用百炼API Key将下行替换为：api_key = "sk-xxx"
-      api_key = os.getenv("DASHSCOPE_API_KEY")
-      # 以下为华北2（北京）地域的URL。请将 {WorkspaceId} 替换为您的百炼业务空间ID，各地域的URL不同。
-      url = "https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/audio/tts/customization"
+                    public static void main(String[] args) {
+                        // 新加坡和北京地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
+                        // 若没有配置环境变量，请用百炼API Key将下行替换为：String apiKey = "sk-xxx";
+                        String apiKey = System.getenv("DASHSCOPE_API_KEY");
+                        // 以下为华北2（北京）地域的URL。请将 {WorkspaceId} 替换为您的百炼业务空间ID，各地域的URL不同。
+                        String apiUrl = "https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/audio/tts/customization";
 
-      payload = {
-          "model": "qwen-voice-enrollment", # 不要修改该值
-          "input": {
-              "action": "list",
-              "page_size": 10,
-              "page_index": 0
-          }
-      }
+                        try {
+                            // 构造 JSON 请求体（注意内部的引号需转义）
+                            String jsonPayload =
+                                    "{"
+                                            + "\"model\": \"qwen-voice-enrollment\"," // 不要修改该值
+                                            + "\"parameters\": {\"voice_clone_mode\": \"normal\"},"
+                                            + "\"input\": {"
+                                            +     "\"action\": \"create\","
+                                            +     "\"target_model\": \"" + TARGET_MODEL + "\","
+                                            +     "\"preferred_name\": \"" + PREFERRED_NAME + "\","
+                                            +     "\"audio\": {"
+                                            +         "\"data\": \"" + toDataUrl(AUDIO_FILE) + "\""
+                                            +     "}"
+                                            + "}"
+                                            + "}";
 
-      headers = {
-          "Authorization": f"Bearer {api_key}",
-          "Content-Type": "application/json"
-      }
+                            HttpURLConnection con = (HttpURLConnection) new URL(apiUrl).openConnection();
+                            con.setRequestMethod("POST");
+                            con.setRequestProperty("Authorization", "Bearer " + apiKey);
+                            con.setRequestProperty("Content-Type", "application/json");
+                            con.setDoOutput(true);
 
-      response = requests.post(url, json=payload, headers=headers)
+                            // 发送请求体
+                            try (OutputStream os = con.getOutputStream()) {
+                                os.write(jsonPayload.getBytes("UTF-8"));
+                            }
 
-      print("HTTP 状态码:", response.status_code)
+                            int status = con.getResponseCode();
+                            InputStream is = (status >= 200 && status < 300)
+                                    ? con.getInputStream()
+                                    : con.getErrorStream();
 
-      if response.status_code == 200:
-          data = response.json()
-          voice_list = data["output"]["voice_list"]
+                            StringBuilder response = new StringBuilder();
+                            try (BufferedReader br = new BufferedReader(new InputStreamReader(is, "UTF-8"))) {
+                                String line;
+                                while ((line = br.readLine()) != null) {
+                                    response.append(line);
+                                }
+                            }
 
-          print("查询到的音色列表：")
-          for item in voice_list:
-              print(f"- 音色: {item['voice']}  创建时间: {item['gmt_create']}  模型: {item['target_model']}")
-      else:
-          print("请求失败:", response.text)
-      ```
-    </Tab>
+                            System.out.println("HTTP 状态码: " + status);
+                            System.out.println("返回内容: " + response.toString());
 
-    <Tab title="Java">
-      ```java expandable
-      import com.google.gson.Gson;
-      import com.google.gson.JsonArray;
-      import com.google.gson.JsonObject;
+                            if (status == 200) {
+                                // 解析 JSON
+                                Gson gson = new Gson();
+                                JsonObject jsonObj = gson.fromJson(response.toString(), JsonObject.class);
+                                String voice = jsonObj.getAsJsonObject("output").get("voice").getAsString();
+                                System.out.println("生成的 voice 参数为: " + voice);
+                            }
 
-      import java.io.BufferedReader;
-      import java.io.InputStreamReader;
-      import java.io.OutputStream;
-      import java.net.HttpURLConnection;
-      import java.net.URL;
+                        } catch (Exception e) {
+                            e.printStackTrace();
+                        }
+                    }
+                }
+                ```
+              </CodeGroup>
+            </Tab>
 
-      public class Main {
-          public static void main(String[] args) {
-              // 新加坡和北京地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
-              // 若没有配置环境变量，请用百炼API Key将下行替换为：String apiKey = "sk-xxx"
-              String apiKey = System.getenv("DASHSCOPE_API_KEY");
-              // 以下为华北2（北京）地域的URL。请将 {WorkspaceId} 替换为您的百炼业务空间ID，各地域的URL不同。
-              String apiUrl = "https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/audio/tts/customization";
+            <Tab title="qwen3.8-livetranslate-flash-realtime">
+              ```http
+              POST https://dashscope.aliyuncs.com/api/v1/services/audio/tts/customization
+              Authorization: Bearer <your_api_key>
+              Content-Type: application/json
+              ```
 
-              // JSON 请求体（旧版本 Java 无 """ 多行字符串）
-              String jsonPayload =
-                      "{"
-                              + "\"model\": \"qwen-voice-enrollment\"," // 不要修改该值
-                              + "\"input\": {"
-                              +     "\"action\": \"list\","
-                              +     "\"page_size\": 10,"
-                              +     "\"page_index\": 0"
-                              + "}"
-                              + "}";
-
-              try {
-                  HttpURLConnection con = (HttpURLConnection) new URL(apiUrl).openConnection();
-                  con.setRequestMethod("POST");
-                  con.setRequestProperty("Authorization", "Bearer " + apiKey);
-                  con.setRequestProperty("Content-Type", "application/json");
-                  con.setDoOutput(true);
-
-                  try (OutputStream os = con.getOutputStream()) {
-                      os.write(jsonPayload.getBytes("UTF-8"));
+              ```bash expandable
+              curl -X POST 'https://dashscope.aliyuncs.com/api/v1/services/audio/tts/customization' \
+                -H "Authorization: Bearer $DASHSCOPE_API_KEY" \
+                -H 'Content-Type: application/json' \
+                -d '{
+                  "model": "qwen-voice-enrollment",
+                  "input": {
+                    "action": "create",
+                    "target_model": "qwen3.8-livetranslate-flash-realtime",
+                    "preferred_name": "tmtest381103",
+                    "audio": {
+                      "data": "https://dashscope.oss-cn-beijing.aliyuncs.com/samples/audio/cosyvoice/cosyvoice-zeroshot-sample.wav"
+                    }
                   }
+                }'
+              ```
+            </Tab>
+          </Tabs>
+        </Tab>
 
-                  int status = con.getResponseCode();
-                  BufferedReader br = new BufferedReader(new InputStreamReader(
-                          status >= 200 && status < 300 ? con.getInputStream() : con.getErrorStream(), "UTF-8"));
+        <Tab title="查询列表">
+          <Tabs>
+            <Tab title="Qwen-Omni">
+              <CodeGroup dropdown>
+                ```bash cURL expandable
+                # 未配置环境变量时，将下方 $DASHSCOPE_API_KEY 替换为实际 API Key。
+                # ======= 重要提示 =======
+                # 以下为华北2（北京）地域的URL。请将 {WorkspaceId} 替换为您的百炼业务空间ID，各地域的URL不同。
+                # 新加坡地域和北京地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
+                # === 执行时请删除该注释 ===
 
-                  StringBuilder response = new StringBuilder();
-                  String line;
-                  while ((line = br.readLine()) != null) {
-                      response.append(line);
+                curl --location --request POST 'https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/audio/tts/customization' \
+                --header "Authorization: Bearer $DASHSCOPE_API_KEY" \
+                --header 'Content-Type: application/json' \
+                --data '{
+                    "model": "qwen-voice-enrollment",
+                    "input": {
+                        "action": "list",
+                        "page_size": 10,
+                        "page_index": 0
+                    }
+                }'
+                ```
+
+                ```python Python expandable
+                import os
+                import requests
+
+                # 新加坡和北京地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
+                # 若没有配置环境变量，请用百炼API Key将下行替换为：api_key = "sk-xxx"
+                api_key = os.getenv("DASHSCOPE_API_KEY")
+                # 以下为华北2（北京）地域的URL。请将 {WorkspaceId} 替换为您的百炼业务空间ID，各地域的URL不同。
+                url = "https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/audio/tts/customization"
+
+                payload = {
+                    "model": "qwen-voice-enrollment", # 不要修改该值
+                    "input": {
+                        "action": "list",
+                        "page_size": 10,
+                        "page_index": 0
+                    }
+                }
+
+                headers = {
+                    "Authorization": f"Bearer {api_key}",
+                    "Content-Type": "application/json"
+                }
+
+                response = requests.post(url, json=payload, headers=headers)
+
+                print("HTTP 状态码:", response.status_code)
+
+                if response.status_code == 200:
+                    data = response.json()
+                    voice_list = data["output"]["voice_list"]
+
+                    print("查询到的音色列表：")
+                    for item in voice_list:
+                        print(f"- 音色: {item['voice']}  创建时间: {item['gmt_create']}  模型: {item['target_model']}")
+                else:
+                    print("请求失败:", response.text)
+                ```
+
+                ```java Java expandable
+                import com.google.gson.Gson;
+                import com.google.gson.JsonArray;
+                import com.google.gson.JsonObject;
+
+                import java.io.BufferedReader;
+                import java.io.InputStreamReader;
+                import java.io.OutputStream;
+                import java.net.HttpURLConnection;
+                import java.net.URL;
+
+                public class Main {
+                    public static void main(String[] args) {
+                        // 新加坡和北京地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
+                        // 若没有配置环境变量，请用百炼API Key将下行替换为：String apiKey = "sk-xxx";
+                        String apiKey = System.getenv("DASHSCOPE_API_KEY");
+                        // 以下为华北2（北京）地域的URL。请将 {WorkspaceId} 替换为您的百炼业务空间ID，各地域的URL不同。
+                        String apiUrl = "https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/audio/tts/customization";
+
+                        // JSON 请求体（旧版本 Java 无 """ 多行字符串）
+                        String jsonPayload =
+                                "{"
+                                        + "\"model\": \"qwen-voice-enrollment\"," // 不要修改该值
+                                        + "\"input\": {"
+                                        +     "\"action\": \"list\","
+                                        +     "\"page_size\": 10,"
+                                        +     "\"page_index\": 0"
+                                        + "}"
+                                        + "}";
+
+                        try {
+                            HttpURLConnection con = (HttpURLConnection) new URL(apiUrl).openConnection();
+                            con.setRequestMethod("POST");
+                            con.setRequestProperty("Authorization", "Bearer " + apiKey);
+                            con.setRequestProperty("Content-Type", "application/json");
+                            con.setDoOutput(true);
+
+                            try (OutputStream os = con.getOutputStream()) {
+                                os.write(jsonPayload.getBytes("UTF-8"));
+                            }
+
+                            int status = con.getResponseCode();
+                            BufferedReader br = new BufferedReader(new InputStreamReader(
+                                    status >= 200 && status < 300 ? con.getInputStream() : con.getErrorStream(), "UTF-8"));
+
+                            StringBuilder response = new StringBuilder();
+                            String line;
+                            while ((line = br.readLine()) != null) {
+                                response.append(line);
+                            }
+                            br.close();
+
+                            System.out.println("HTTP 状态码: " + status);
+                            System.out.println("返回 JSON: " + response.toString());
+
+                            if (status == 200) {
+                                Gson gson = new Gson();
+                                JsonObject jsonObj = gson.fromJson(response.toString(), JsonObject.class);
+                                JsonArray voiceList = jsonObj.getAsJsonObject("output").getAsJsonArray("voice_list");
+
+                                System.out.println("\n 查询到的音色列表：");
+                                for (int i = 0; i < voiceList.size(); i++) {
+                                    JsonObject voiceItem = voiceList.get(i).getAsJsonObject();
+                                    String voice = voiceItem.get("voice").getAsString();
+                                    String gmtCreate = voiceItem.get("gmt_create").getAsString();
+                                    String targetModel = voiceItem.get("target_model").getAsString();
+
+                                    System.out.printf("- 音色: %s  创建时间: %s  模型: %s\n",
+                                            voice, gmtCreate, targetModel);
+                                }
+                            }
+
+                        } catch (Exception e) {
+                            e.printStackTrace();
+                        }
+                    }
+                }
+                ```
+              </CodeGroup>
+            </Tab>
+          </Tabs>
+        </Tab>
+
+        <Tab title="删除">
+          <Tabs>
+            <Tab title="Qwen-Omni">
+              将 `yourVoice` 替换为要删除的音色名称。
+
+              <CodeGroup dropdown>
+                ```bash cURL expandable
+                # 未配置环境变量时，将下方 $DASHSCOPE_API_KEY 替换为实际 API Key。
+                # ======= 重要提示 =======
+                # 以下为华北2（北京）地域的URL。请将 {WorkspaceId} 替换为您的百炼业务空间ID，各地域的URL不同。
+                # 新加坡地域和北京地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
+                # === 执行时请删除该注释 ===
+
+                curl --location --request POST 'https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/audio/tts/customization' \
+                --header "Authorization: Bearer $DASHSCOPE_API_KEY" \
+                --header 'Content-Type: application/json' \
+                --data '{
+                    "model": "qwen-voice-enrollment",
+                    "input": {
+                        "action": "delete",
+                        "voice": "yourVoice"
+                    }
+                }'
+                ```
+
+                ```python Python expandable
+                import os
+                import requests
+
+                # 新加坡和北京地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
+                # 若没有配置环境变量，请用百炼API Key将下行替换为：api_key = "sk-xxx"
+                api_key = os.getenv("DASHSCOPE_API_KEY")
+                # 以下为华北2（北京）地域的URL。请将 {WorkspaceId} 替换为您的百炼业务空间ID，各地域的URL不同。
+                url = "https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/audio/tts/customization"
+
+                voice_to_delete = "yourVoice"  # 要删除的音色（替换为真实值）
+
+                payload = {
+                    "model": "qwen-voice-enrollment", # 不要修改该值
+                    "input": {
+                        "action": "delete",
+                        "voice": voice_to_delete
+                    }
+                }
+
+                headers = {
+                    "Authorization": f"Bearer {api_key}",
+                    "Content-Type": "application/json"
+                }
+
+                response = requests.post(url, json=payload, headers=headers)
+
+                print("HTTP 状态码:", response.status_code)
+
+                if response.status_code == 200:
+                    data = response.json()
+                    request_id = data["request_id"]
+
+                    print(f"删除成功")
+                    print(f"Request ID: {request_id}")
+                else:
+                    print("请求失败:", response.text)
+                ```
+
+                ```java Java expandable
+                import com.google.gson.Gson;
+                import com.google.gson.JsonObject;
+
+                import java.io.BufferedReader;
+                import java.io.InputStreamReader;
+                import java.io.OutputStream;
+                import java.net.HttpURLConnection;
+                import java.net.URL;
+
+                public class Main {
+                    public static void main(String[] args) {
+                        // 新加坡和北京地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
+                        // 若没有配置环境变量，请用百炼API Key将下行替换为：String apiKey = "sk-xxx";
+                        String apiKey = System.getenv("DASHSCOPE_API_KEY");
+                        // 以下为华北2（北京）地域的URL。请将 {WorkspaceId} 替换为您的百炼业务空间ID，各地域的URL不同。
+                        String apiUrl = "https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/audio/tts/customization";
+                        String voiceToDelete = "yourVoice"; // 要删除的音色（替换为真实值）
+
+                        // 构造 JSON 请求体（字符串拼接，兼容 Java 8）
+                        String jsonPayload =
+                                "{"
+                                        + "\"model\": \"qwen-voice-enrollment\"," // 不要修改该值
+                                        + "\"input\": {"
+                                        +     "\"action\": \"delete\","
+                                        +     "\"voice\": \"" + voiceToDelete + "\""
+                                        + "}"
+                                        + "}";
+
+                        try {
+                            // 建立 POST 连接
+                            HttpURLConnection con = (HttpURLConnection) new URL(apiUrl).openConnection();
+                            con.setRequestMethod("POST");
+                            con.setRequestProperty("Authorization", "Bearer " + apiKey);
+                            con.setRequestProperty("Content-Type", "application/json");
+                            con.setDoOutput(true);
+
+                            // 发送请求体
+                            try (OutputStream os = con.getOutputStream()) {
+                                os.write(jsonPayload.getBytes("UTF-8"));
+                            }
+
+                            int status = con.getResponseCode();
+                            BufferedReader br = new BufferedReader(new InputStreamReader(
+                                    status >= 200 && status < 300 ? con.getInputStream() : con.getErrorStream(), "UTF-8"));
+
+                            StringBuilder response = new StringBuilder();
+                            String line;
+                            while ((line = br.readLine()) != null) {
+                                response.append(line);
+                            }
+                            br.close();
+
+                            System.out.println("HTTP 状态码: " + status);
+                            System.out.println("返回 JSON: " + response.toString());
+
+                            if (status == 200) {
+                                Gson gson = new Gson();
+                                JsonObject jsonObj = gson.fromJson(response.toString(), JsonObject.class);
+                                String requestId = jsonObj.get("request_id").getAsString();
+
+                                System.out.println("删除成功");
+                                System.out.println("Request ID: " + requestId);
+                            }
+
+                        } catch (Exception e) {
+                            e.printStackTrace();
+                        }
+                    }
+                }
+                ```
+              </CodeGroup>
+            </Tab>
+
+            <Tab title="LiveTranslate">
+              ```bash
+              curl -X POST 'https://dashscope.aliyuncs.com/api/v1/services/audio/tts/customization' \
+                -H "Authorization: Bearer $DASHSCOPE_API_KEY" \
+                -H 'Content-Type: application/json' \
+                -d '{
+                  "model": "qwen-voice-enrollment",
+                  "input": {"action": "delete", "voice": "VOICE_ID"}
+                }'
+              ```
+            </Tab>
+          </Tabs>
+        </Tab>
+      </Tabs>
+    </div>
+  </div>
+</div>
+
+## 返回体 <span id="h3-cr-rs" style={{ scrollMarginTop: "calc(var(--topbar-height, 112px) + 40px)" }} /> <span id="h3-ls-rs" style={{ scrollMarginTop: "calc(var(--topbar-height, 112px) + 40px)" }} /> <span id="h3-dl-rs" style={{ scrollMarginTop: "calc(var(--topbar-height, 112px) + 40px)" }} />
+
+<div className="rkb-api">
+  <div className="rkb-api-layout">
+    <div className="rkb-api-fields">
+      <div className="rkb-api-field">
+        <div className="rkb-api-field-head"><code>request\_id</code><span className="rkb-api-type">string</span></div>
+
+        本次调用的唯一标识符。
+      </div>
+
+      <div className="rkb-api-field">
+        <div className="rkb-api-field-head"><code>output</code><span className="rkb-api-type">object</span></div>
+
+        创建和查询列表时返回；删除时无此字段。
+
+        <div className="rkb-api-children">
+          <Accordion title="属性">
+            <div className="rkb-api-field">
+              <div className="rkb-api-field-head"><code>voice</code><span className="rkb-api-type">string</span><span className="rkb-api-required">（创建时返回）</span></div>
+
+              Qwen-Omni、Qwen-Omni-Realtime：音色名称，可用于后续 Omni 接口的 `voice` 参数。
+
+              Qwen-LiveTranslate-Realtime：创建的音色 ID，在后续翻译会话的 `voice` 中使用。
+            </div>
+
+            <div className="rkb-api-field">
+              <div className="rkb-api-field-head"><code>target\_model</code><span className="rkb-api-type">string</span><span className="rkb-api-required">（创建时返回）</span></div>
+
+              Qwen-Omni、Qwen-Omni-Realtime：驱动音色的全模态模型：
+
+              - qwen3.8-omni-flash-realtime
+
+              - qwen3.5-omni-plus-realtime
+
+              - qwen3.5-omni-flash-realtime
+
+              - qwen3.5-omni-plus
+
+              - qwen3.5-omni-flash
+
+              必须与后续调用全模态接口时使用的模型一致，否则合成会失败。
+
+              Qwen-LiveTranslate-Realtime：创建音色时指定的目标模型。
+            </div>
+
+            <div className="rkb-api-field">
+              <div className="rkb-api-field-head"><code>voice\_list</code><span className="rkb-api-type">array\[object]</span><span className="rkb-api-required">（查询列表时返回）</span></div>
+
+              查询到的音色列表。
+
+              <div className="rkb-api-children">
+                <Accordion title="属性">
+                  <div className="rkb-api-field">
+                    <div className="rkb-api-field-head"><code>gmt\_create</code><span className="rkb-api-type">string</span></div>
+
+                    创建时间。
+                  </div>
+
+                  <div className="rkb-api-field">
+                    <div className="rkb-api-field-head"><code>voice</code><span className="rkb-api-type">string</span></div>
+
+                    音色名称，可用于后续 Omni 接口的 `voice` 参数。
+                  </div>
+
+                  <div className="rkb-api-field">
+                    <div className="rkb-api-field-head"><code>target\_model</code><span className="rkb-api-type">string</span></div>
+
+                    驱动音色的全模态模型：
+
+                    - qwen3.8-omni-flash-realtime
+
+                    - qwen3.5-omni-plus-realtime
+
+                    - qwen3.5-omni-flash-realtime
+
+                    - qwen3.5-omni-plus
+
+                    - qwen3.5-omni-flash
+
+                    必须与后续调用全模态接口时使用的模型一致，否则合成会失败。
+                  </div>
+                </Accordion>
+              </div>
+            </div>
+          </Accordion>
+        </div>
+      </div>
+
+      <div className="rkb-api-field">
+        <div className="rkb-api-field-head"><code>usage</code><span className="rkb-api-type">object</span></div>
+
+        适用于 Qwen-Omni、Qwen-Omni-Realtime。本次请求用量信息。
+
+        <div className="rkb-api-children">
+          <Accordion title="属性">
+            <div className="rkb-api-field">
+              <div className="rkb-api-field-head"><code>count</code><span className="rkb-api-type">integer</span></div>
+
+              本次请求实际计入费用的“创建音色”次数，本次请求的费用为 count × 0.01<span>元</span>。
+
+              创建音色时为 1；查询或删除音色不计费，为 0。
+            </div>
+          </Accordion>
+        </div>
+      </div>
+    </div>
+
+    <div className="rkb-api-examples">
+      ### 响应示例
+
+      <Tabs>
+        <Tab title="创建">
+          <Tabs>
+            <Tab title="qwen3.8-omni-flash-realtime">
+              <Tabs>
+                <Tab title="响应结构">
+                  ```json expandable
+                  {
+                      "output": {
+                          "voice": "yourVoice",
+                          "target_model": "qwen3.8-omni-flash-realtime"
+                      },
+                      "usage": {
+                          "count": 1
+                      },
+                      "request_id": "yourRequestId"
                   }
-                  br.close();
+                  ```
+                </Tab>
 
-                  System.out.println("HTTP 状态码: " + status);
-                  System.out.println("返回 JSON: " + response.toString());
+                <Tab title="返回示例">
+                  ```json
+                  {"output":{"target_model":"qwen3.8-omni-flash-realtime","voice":"qwen-omni-vc-chinese-voice-20260911161744020-3f9d"},"usage":{"count":1},"request_id":"7a36a3cb-be34-9be8-a127-df2449d51ab2"}
+                  ```
+                </Tab>
+              </Tabs>
+            </Tab>
 
-                  if (status == 200) {
-                      Gson gson = new Gson();
-                      JsonObject jsonObj = gson.fromJson(response.toString(), JsonObject.class);
-                      JsonArray voiceList = jsonObj.getAsJsonObject("output").getAsJsonArray("voice_list");
+            <Tab title="qwen3.8-livetranslate-flash-realtime">
+              以下响应示例为节选。
 
-                      System.out.println("\n 查询到的音色列表：");
-                      for (int i = 0; i < voiceList.size(); i++) {
-                          JsonObject voiceItem = voiceList.get(i).getAsJsonObject();
-                          String voice = voiceItem.get("voice").getAsString();
-                          String gmtCreate = voiceItem.get("gmt_create").getAsString();
-                          String targetModel = voiceItem.get("target_model").getAsString();
-
-                          System.out.printf("- 音色: %s  创建时间: %s  模型: %s\n",
-                                  voice, gmtCreate, targetModel);
-                      }
-                  }
-
-              } catch (Exception e) {
-                  e.printStackTrace();
+              ```json
+              {
+                "output": {
+                  "voice": "VOICE_ID",
+                  "target_model": "qwen3.8-livetranslate-flash-realtime"
+                },
+                "request_id": "REQUEST_ID"
               }
-          }
-      }
-      ```
-    </Tab>
-  </Tabs>
+              ```
+            </Tab>
+          </Tabs>
+        </Tab>
 
-### 删除音色 <span id="c2e73bd5335sz" />
-
-删除指定音色，释放对应额度。
-
-- <strong>URL</strong>
-
-  华北2（北京）：
-
-```http
-POST https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/audio/tts/customization
-```
-
-新加坡：
-
-```http
-POST https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/api/v1/services/audio/tts/customization
-```
-
-- <strong>请求头</strong>
-
-  <table style={{ display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere" }}><colgroup><col style={{ width: "25.02%" }} /><col style={{ width: "8.53%" }} /><col style={{ width: "10.3%" }} /><col style={{ width: "56.15%" }} /></colgroup><thead><tr><th style={{ verticalAlign: "top" }}><p><strong>参数</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>类型</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>是否必须</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>说明</strong></p></th></tr></thead><tbody><tr><td style={{ verticalAlign: "top" }}><p>Authorization</p></td><td style={{ verticalAlign: "top" }}><p>string</p></td><td style={{ verticalAlign: "top" }}><p>支持</p></td><td style={{ verticalAlign: "top" }}><p>鉴权令牌，格式为<code>Bearer \<your\_api\_key></code>，使用时，将“<code>\<your\_api\_key></code>”替换为实际的API Key。</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p>Content-Type</p></td><td style={{ verticalAlign: "top" }}><p>string</p></td><td style={{ verticalAlign: "top" }}><p>支持</p></td><td style={{ verticalAlign: "top" }}><p>请求体中传输的数据的媒体类型。固定为<code>application/json</code>。</p></td></tr></tbody></table>
-- <strong>消息体</strong>
-
-  包含所有请求参数的消息体如下，对于可选字段，在实际业务中可根据需求省略：
-
-  <Tip>
-    `model`：声音复刻模型，固定为`qwen-voice-enrollment`，请勿修改。
-  </Tip>
-
-```json
-{
-    "model": "qwen-voice-enrollment",
-    "input": {
-        "action": "delete",
-        "voice": "yourVoice"
-    }
-}
-```
-
-- <strong>请求参数</strong>
-
-  <table style={{ display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere" }}><colgroup><col style={{ width: "13.54%" }} /><col style={{ width: "10.86%" }} /><col style={{ width: "8.83%" }} /><col style={{ width: "10.28%" }} /><col style={{ width: "56.49%" }} /></colgroup><thead><tr><th style={{ verticalAlign: "top" }}><p><strong>参数</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>类型</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>默认值</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>是否必须</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>说明</strong></p></th></tr></thead><tbody><tr><td style={{ verticalAlign: "top" }}><p>model</p></td><td style={{ verticalAlign: "top" }}><p>string</p></td><td style={{ verticalAlign: "top" }}><p>-</p></td><td style={{ verticalAlign: "top" }}><p>支持</p></td><td style={{ verticalAlign: "top" }}><p>声音复刻模型，固定为<code>qwen-voice-enrollment</code>。</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p>action</p></td><td style={{ verticalAlign: "top" }}><p>string</p></td><td style={{ verticalAlign: "top" }}><p>-</p></td><td style={{ verticalAlign: "top" }}><p>支持</p></td><td style={{ verticalAlign: "top" }}><p>操作类型，固定为<code>delete</code>。</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p>voice</p></td><td style={{ verticalAlign: "top" }}><p>string</p></td><td style={{ verticalAlign: "top" }}><p>-</p></td><td style={{ verticalAlign: "top" }}><p>支持</p></td><td style={{ verticalAlign: "top" }}><p>待删除的音色。</p></td></tr></tbody></table>
-- <strong>响应参数</strong>
-
-  <Accordion title="点击查看响应示例">
-    ```json
-    {
-        "usage": {
-            "count": 0
-        },
-        "request_id": "yourRequestId"
-    }
-    ```
-  </Accordion>
-
-  需关注的参数如下：
-
-  <table style={{ display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere" }}><colgroup><col style={{ width: "14.71%" }} /><col style={{ width: "9.69%" }} /><col style={{ width: "75.6%" }} /></colgroup><thead><tr><th style={{ verticalAlign: "top" }}><p><strong>参数</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>类型</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>说明</strong></p></th></tr></thead><tbody><tr><td style={{ verticalAlign: "top" }}><p>request\_id</p></td><td style={{ verticalAlign: "top" }}><p>string</p></td><td style={{ verticalAlign: "top" }}><p>Request ID。</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p>count</p></td><td style={{ verticalAlign: "top" }}><p>integer</p></td><td style={{ verticalAlign: "top" }}><div><p>本次请求实际计入费用的“创建音色”次数，本次请求的费用为count × 0.01<span>元</span>。</p></div> <p>删除音色不计费，因此<code>count</code>恒为0。</p></td></tr></tbody></table>
-- <strong>示例代码</strong>
-
-  <Tip>
-    `model`：声音复刻模型，固定为`qwen-voice-enrollment`，请勿修改。
-  </Tip>
-
-  <Tabs>
-    <Tab title="cURL">
-      若未将API Key配置到环境变量，需将示例中的`$DASHSCOPE_API_KEY`替换为实际的API Key。
-
-      ```bash
-      # ======= 重要提示 =======
-      # 以下为华北2（北京）地域的URL。请将 {WorkspaceId} 替换为您的百炼业务空间ID，各地域的URL不同。
-      # 新加坡地域和北京地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
-      # === 执行时请删除该注释 ===
-
-      curl --location --request POST 'https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/audio/tts/customization' \
-      --header "Authorization: Bearer $DASHSCOPE_API_KEY" \
-      --header 'Content-Type: application/json' \
-      --data '{
-          "model": "qwen-voice-enrollment",
-          "input": {
-              "action": "delete",
-              "voice": "yourVoice"
-          }
-      }'
-      ```
-    </Tab>
-
-    <Tab title="Python">
-      ```python expandable
-      import os
-      import requests
-
-      # 新加坡和北京地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
-      # 若没有配置环境变量，请用百炼API Key将下行替换为：api_key = "sk-xxx"
-      api_key = os.getenv("DASHSCOPE_API_KEY")
-      # 以下为华北2（北京）地域的URL。请将 {WorkspaceId} 替换为您的百炼业务空间ID，各地域的URL不同。
-      url = "https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/audio/tts/customization"
-
-      voice_to_delete = "yourVoice"  # 要删除的音色（替换为真实值）
-
-      payload = {
-          "model": "qwen-voice-enrollment", # 不要修改该值
-          "input": {
-              "action": "delete",
-              "voice": voice_to_delete
-          }
-      }
-
-      headers = {
-          "Authorization": f"Bearer {api_key}",
-          "Content-Type": "application/json"
-      }
-
-      response = requests.post(url, json=payload, headers=headers)
-
-      print("HTTP 状态码:", response.status_code)
-
-      if response.status_code == 200:
-          data = response.json()
-          request_id = data["request_id"]
-
-          print(f"删除成功")
-          print(f"Request ID: {request_id}")
-      else:
-          print("请求失败:", response.text)
-      ```
-    </Tab>
-
-    <Tab title="Java">
-      ```java expandable
-      import com.google.gson.Gson;
-      import com.google.gson.JsonObject;
-
-      import java.io.BufferedReader;
-      import java.io.InputStreamReader;
-      import java.io.OutputStream;
-      import java.net.HttpURLConnection;
-      import java.net.URL;
-
-      public class Main {
-          public static void main(String[] args) {
-              // 新加坡和北京地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
-              // 若没有配置环境变量，请用百炼API Key将下行替换为：String apiKey = "sk-xxx"
-              String apiKey = System.getenv("DASHSCOPE_API_KEY");
-              // 以下为华北2（北京）地域的URL。请将 {WorkspaceId} 替换为您的百炼业务空间ID，各地域的URL不同。
-              String apiUrl = "https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/audio/tts/customization";
-              String voiceToDelete = "yourVoice"; // 要删除的音色（替换为真实值）
-
-              // 构造 JSON 请求体（字符串拼接，兼容 Java 8）
-              String jsonPayload =
-                      "{"
-                              + "\"model\": \"qwen-voice-enrollment\"," // 不要修改该值
-                              + "\"input\": {"
-                              +     "\"action\": \"delete\","
-                              +     "\"voice\": \"" + voiceToDelete + "\""
-                              + "}"
-                              + "}";
-
-              try {
-                  // 建立 POST 连接
-                  HttpURLConnection con = (HttpURLConnection) new URL(apiUrl).openConnection();
-                  con.setRequestMethod("POST");
-                  con.setRequestProperty("Authorization", "Bearer " + apiKey);
-                  con.setRequestProperty("Content-Type", "application/json");
-                  con.setDoOutput(true);
-
-                  // 发送请求体
-                  try (OutputStream os = con.getOutputStream()) {
-                      os.write(jsonPayload.getBytes("UTF-8"));
-                  }
-
-                  int status = con.getResponseCode();
-                  BufferedReader br = new BufferedReader(new InputStreamReader(
-                          status >= 200 && status < 300 ? con.getInputStream() : con.getErrorStream(), "UTF-8"));
-
-                  StringBuilder response = new StringBuilder();
-                  String line;
-                  while ((line = br.readLine()) != null) {
-                      response.append(line);
-                  }
-                  br.close();
-
-                  System.out.println("HTTP 状态码: " + status);
-                  System.out.println("返回 JSON: " + response.toString());
-
-                  if (status == 200) {
-                      Gson gson = new Gson();
-                      JsonObject jsonObj = gson.fromJson(response.toString(), JsonObject.class);
-                      String requestId = jsonObj.get("request_id").getAsString();
-
-                      System.out.println("删除成功");
-                      System.out.println("Request ID: " + requestId);
-                  }
-
-              } catch (Exception e) {
-                  e.printStackTrace();
+        <Tab title="查询列表">
+          <Tabs>
+            <Tab title="Qwen-Omni">
+              ```json expandable
+              {
+                  "output": {
+                      "voice_list": [
+                          {
+                              "voice": "yourVoice1",
+                              "gmt_create": "2025-08-11 17:59:32",
+                              "target_model": "qwen3.5-omni-plus-realtime"
+                          },
+                          {
+                              "voice": "yourVoice2",
+                              "gmt_create": "2025-08-11 17:38:10",
+                              "target_model": "qwen3.5-omni-plus-realtime"
+                          }
+                      ]
+                  },
+                  "usage": {
+                      "count": 0
+                  },
+                  "request_id": "yourRequestId"
               }
-          }
-      }
-      ```
-    </Tab>
-  </Tabs>
+              ```
+            </Tab>
+          </Tabs>
+        </Tab>
 
-### 对话使用 <span id="da30eeebc4uwk" />
-
-如何使用声音复刻生成的专属音色进行对话，请参见[快速开始：复刻与使用音色](/zh/model-studio/qwen-omni-voice-cloning#bb60d81324wsu)。
-
-## 音色配额与自动清理规则 <span id="4bd111d07d16t" />
-
-- <strong>总数限制</strong>：1000个音色/账号
-
-  > 当前接口不提供音色数量查询功能，可通过调用[查询音色列表](/zh/model-studio/qwen-omni-voice-cloning#401d33226330i)接口自行统计音色数目
-- <strong>自动清理</strong>：若单个音色在过去一年内未被用于任何模型调用请求，系统将自动将其删除
-
-## 计费说明 <span id="b819f697047nb" />
-
-声音复刻和模型调用分开计费：
-
-- 声音复刻：[创建音色](/zh/model-studio/qwen-omni-voice-cloning#1eaa57d82did9)按0.01 元/个计费，创建失败不计费
-
-  <Note>
-    免费额度说明（仅中国站北京地域和国际站新加坡地域有免费额度）：
-
-    - 阿里云百炼开通后90天内，可享1000次免费音色创建机会。
-    - 创建失败不占用免费次数。
-    - 删除音色不会恢复免费次数。
-    - 免费额度用完或超出 90 天有效期后，创建音色将按0.01 元/个的价格计费。
-  </Note>
-- 使用复刻生成的专属音色进行对话：按模型调用的 token 用量计费，详情请参见[模型调用计费](/zh/model-studio/model-pricing)
-
-## 版权与合法性 <span id="8d2900c951llr" />
-
-您需对所提供声音的所有权及合法使用权负责，请注意阅读[服务协议](https://terms.alicdn.com/legal-agreement/terms/b_platform_service_agreement/20240229113512917/20240229113512917.html)。
-
-## 录音操作指南 <span id="8d342f3949vge" />
-
-### 录音设备 <span id="85abbb0177bib" />
-
-推荐使用具备降噪功能的麦克风，或在安静环境下使用手机近距离录音，以保证音源纯净。
-
-### 录音环境 <span id="3ec09d008dnbi" />
-
-#### 场地 <span id="d79d5d756b9uv" />
-
-- 建议在 10 平方米以内的小型封闭空间录音。
-- 优先选择配有吸音材料（如吸音棉、地毯、窗帘）的房间。
-- 避免空旷大厅、会议室、教室等高混响场所。
-
-#### 噪音控制 <span id="55ab739cf81zm" />
-
-- 室外噪音：关闭门窗，避免交通、施工等干扰。
-- 室内噪音：关闭空调、风扇、日光灯镇流器等设备；可通过手机录制环境音并放大播放，识别潜在噪音源。
-
-#### 混响控制 <span id="ff05de9b001zq" />
-
-- 混响会导致声音模糊、清晰度下降。
-- 减少光滑表面反射：拉上窗帘、打开衣柜门、铺放衣物或床单覆盖桌面/柜面。
-- 利用不规则物体（如书架、软包家具）实现声波漫反射。
-
-### 录音文案 <span id="b289f25224ira" />
-
-- 文案内容灵活，建议与目标应用场景一致（例如，若用于客服场景，文案应为客服对话风格），但必须确保不包含任何敏感或非法词汇（如政治、色情、暴力相关内容），否则会导致复刻失败。
-- 避免短句（如“你好”、“是的”），应使用完整句子。
-- 保持语义连贯，朗读时避免频繁停顿（建议至少连续 3 秒无中断）。
-- 可带入目标情绪（如亲切、严肃），但需避免过度夸张的戏剧化朗读，保持语调自然。
-
-### 操作建议 <span id="51867fa4024fr" />
-
-以普通卧室为例：
-
-1. 关闭门窗，隔绝外部噪音。
-2. 关闭空调、电扇等电器。
-3. 拉上窗帘，减少玻璃反射。
-4. 在桌面铺放衣物或毛毯，降低桌面反射。
-5. 提前熟悉文案，设定角色语气，自然演绎。
-6. 与录音设备保持约 10 厘米距离，避免喷麦或信号过弱。
+        <Tab title="删除">
+          <Tabs>
+            <Tab title="Qwen-Omni">
+              ```json
+              {
+                  "usage": {
+                      "count": 0
+                  },
+                  "request_id": "yourRequestId"
+              }
+              ```
+            </Tab>
+          </Tabs>
+        </Tab>
+      </Tabs>
+    </div>
+  </div>
+</div>
 
 ## 错误信息 <span id="72adf7921b3zg" />
 
 如遇报错问题，请参见[错误码](/zh/model-studio/error-code)进行排查。
+
+## 在模型调用中使用音色
+
+- [Qwen-Omni、Qwen-Omni-Realtime 复刻流程与完整示例](/zh/model-studio/qwen-omni-voice-cloning-user-guide#bb60d81324wsu)。
+- [Qwen-LiveTranslate-Realtime 音色配置](/zh/model-studio/livetranslate-realtime-voice-cloning-api)。

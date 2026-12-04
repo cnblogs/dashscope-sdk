@@ -1129,7 +1129,7 @@ HTTP 调用配置的`endpoint`：`POST https://{WorkspaceId}.cn-beijing.maas.ali
 
         默认值与最大值均为模型的最大输出长度，请参见[模型选型](/zh/model-studio/machine-translation#154957e783dxk)。
 
-        > Java SDK中为<strong>maxTokens</strong>\*。\*通过HTTP调用时，请将 <strong>max\_tokens</strong>放入 <strong>parameters</strong> 对象中。
+        > Java SDK中为<strong>maxTokens</strong>*。*通过HTTP调用时，请将 <strong>max\_tokens</strong>放入 <strong>parameters</strong> 对象中。
 
         <strong>seed</strong>`integer`（可选）
 
@@ -1161,13 +1161,13 @@ HTTP 调用配置的`endpoint`：`POST https://{WorkspaceId}.cn-beijing.maas.ali
 
         temperature与top\_p均可以控制生成文本的多样性，建议只设置其中一个值。
 
-        > Java SDK中为<strong>topP</strong>\*。\*通过HTTP调用时，请将 <strong>top\_p</strong>放入 <strong>parameters</strong> 对象中。
+        > Java SDK中为<strong>topP</strong>*。*通过HTTP调用时，请将 <strong>top\_p</strong>放入 <strong>parameters</strong> 对象中。
 
         <strong>repetition\_penalty</strong>`float`（可选）默认值为1.0
 
         模型生成时连续序列中的重复度。提高repetition\_penalty时可以降低模型生成的重复度，1.0表示不做惩罚。该参数对模型效果影响较大，建议保持默认值。
 
-        > Java SDK中为<strong>repetitionPenalty</strong>\*。\*通过HTTP调用时，请将 <strong>repetition\_penalty</strong>放入 <strong>parameters</strong> 对象中。
+        > Java SDK中为<strong>repetitionPenalty</strong>*。*通过HTTP调用时，请将 <strong>repetition\_penalty</strong>放入 <strong>parameters</strong> 对象中。
 
         <strong>presence\_penalty</strong> `float`（可选）
 
@@ -1199,7 +1199,7 @@ HTTP 调用配置的`endpoint`：`POST https://{WorkspaceId}.cn-beijing.maas.ali
 
         该参数非OpenAI标准参数。通过 Python SDK调用时，请放入 <strong>extra\_body</strong> 对象中，配置方式为：`extra_body={"top_k": xxx}`；通过 Node.js SDK 或 HTTP 方式调用时，请作为顶层参数传递。
 
-        > Java SDK中为<strong>topK</strong>\*。\*通过HTTP调用时，请将 <strong>top\_k</strong>放入 <strong>parameters</strong> 对象中。
+        > Java SDK中为<strong>topK</strong>*。*通过HTTP调用时，请将 <strong>top\_k</strong>放入 <strong>parameters</strong> 对象中。
 
         <strong>repetition\_penalty</strong>`float`（可选）默认值为1.0
 
@@ -1240,7 +1240,7 @@ HTTP 调用配置的`endpoint`：`POST https://{WorkspaceId}.cn-beijing.maas.ali
         .
         ```
 
-        > Java SDK中为<strong>incrementalOutput</strong>\*。\*通过HTTP调用时，请将 <strong>incremental\_output</strong>放入 <strong>parameters</strong> 对象中。
+        > Java SDK中为<strong>incrementalOutput</strong>*。*通过HTTP调用时，请将 <strong>incremental\_output</strong>放入 <strong>parameters</strong> 对象中；Python SDK 2.0 的流式输出始终为增量输出，无需设置该参数。
 
         <strong>stop</strong>`string 或 array`（可选）
 
@@ -1258,8 +1258,13 @@ HTTP 调用配置的`endpoint`：`POST https://{WorkspaceId}.cn-beijing.maas.ali
               ```python Python expandable
               import os
               import dashscope
-              # 以下为华北2（北京）地域的配置，调用时请将WorkspaceId替换为真实的业务空间ID，各地域的配置不同。
-              dashscope.base_http_api_url = "https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1"
+              # 以下为华北2（北京）地域的配置，调用时请将WorkspaceId替换为真实的业务空间ID，各地域的region取值不同。
+              client = dashscope.Client(
+                  # 若没有配置环境变量， 请用百炼API Key将下行替换为： api_key = "sk-xxx"
+                  api_key=os.getenv('DASHSCOPE_API_KEY'),
+                  workspace="{WorkspaceId}",
+                  region="cn-beijing",
+              )
 
               system_prompt = """# Tools
 
@@ -1299,15 +1304,13 @@ HTTP 调用配置的`endpoint`：`POST https://{WorkspaceId}.cn-beijing.maas.ali
                           {"text": "帮我打开浏览器。"}]
                   }]
 
-              response = dashscope.MultiModalConversation.call(
-                  # 若没有配置环境变量， 请用百炼API Key将下行替换为： api_key = "sk-xxx"
-                  api_key=os.getenv('DASHSCOPE_API_KEY'),
+              response = client.multimodal.chat.create(
                   model='gui-plus-2026-02-26',
                   messages=messages,
-                  vl_high_resolution_images=True
+                  parameters={"vl_high_resolution_images": True}
               )
 
-              print(response.output.choices[0].message.content[0]["text"])
+              print(response.output_text)
               ```
 
               ```java Java expandable
@@ -1416,6 +1419,17 @@ HTTP 调用配置的`endpoint`：`POST https://{WorkspaceId}.cn-beijing.maas.ali
           <Tab title="流式输出">
             <CodeGroup dropdown>
               ```python Python expandable
+              import os
+              import dashscope
+
+              # 以下为华北2（北京）地域的配置，调用时请将WorkspaceId替换为真实的业务空间ID，各地域的region取值不同。
+              client = dashscope.Client(
+                  # 若没有配置环境变量， 请用百炼API Key将下行替换为： api_key = "sk-xxx"
+                  api_key=os.getenv('DASHSCOPE_API_KEY'),
+                  workspace="{WorkspaceId}",
+                  region="cn-beijing",
+              )
+
               system_prompt = """# Tools
 
               You may call one or more functions to assist with the user query.
@@ -1454,15 +1468,15 @@ HTTP 调用配置的`endpoint`：`POST https://{WorkspaceId}.cn-beijing.maas.ali
                           {"text": "帮我打开浏览器。"}]
                   }]
 
-              response = dashscope.MultiModalConversation.call(
-                  # 若没有配置环境变量， 请用百炼API Key将下行替换为： api_key = "sk-xxx"
-                  api_key = os.getenv('DASHSCOPE_API_KEY'),
-                  model = 'gui-plus',
-                  messages = messages,
+              stream = client.multimodal.chat.create(
+                  model='gui-plus',
+                  messages=messages,
                   stream=True
               )
-              for chunk in response:
-                  print(chunk)
+              for chunk in stream:
+                  delta = chunk.choices[0].delta
+                  if delta.content:
+                      print(delta.content)
               ```
 
               ```java Java expandable
@@ -1600,23 +1614,13 @@ HTTP 调用配置的`endpoint`：`POST https://{WorkspaceId}.cn-beijing.maas.ali
       <td>
         ### chat响应对象（流式与非流式输出格式一致） <span id="0e1c44902ea1e" />
 
-        <strong>status\_code</strong>`string`
-
-        本次请求的状态码。200 表示请求成功，否则表示请求失败。
-
-        > Java SDK不会返回该参数。调用失败会抛出异常，异常信息为<strong>status\_code</strong>和<strong>message</strong>的内容。
+        调用失败时，Python SDK 2.0 会抛出 `DashScopeError` 异常，可通过异常属性 `e.status_code`/`e.code`/`e.message`/`e.request_id` 获取错误信息（HTTP 接口返回的原始响应中亦有对应的 code/message 字段）；Java SDK 调用失败会抛出异常，异常信息为 <strong>status\_code</strong> 和 <strong>message</strong> 的内容。
 
         <strong>request\_id</strong>`string`
 
         本次调用的唯一标识符。
 
         > Java SDK返回参数为<strong>requestId。</strong>
-
-        <strong>code</strong>`string`
-
-        错误码，调用成功时为空值。
-
-        > 只有Python SDK返回该参数。
 
         <strong>output</strong>`object`
 
@@ -1720,12 +1724,11 @@ HTTP 调用配置的`endpoint`：`POST https://{WorkspaceId}.cn-beijing.maas.ali
       </td>
 
       <td>
+        以下为 HTTP 接口返回的原始响应（Python SDK 2.0 返回扁平化后的响应对象，输出内容可通过 `response.output_text` 获取）。
+
         ````json expandable
         {
-          "status_code": 200,
           "request_id": "b74b3a25-3968-4059-8c44-63d793c07f02",
-          "code": "",
-          "message": "",
           "output": {
             "text": null,
             "finish_reason": null,

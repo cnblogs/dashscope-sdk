@@ -569,7 +569,7 @@
 ## 应用于生产环境 <span id="e0515f28b4dol" />
 
 - <strong>定期清理</strong>：定期删除不再使用的文件，避免达到10000个文件上限。
-- <strong>状态检查</strong>：上传后检查文件状态，确保`status`为`processed`后再使用。
+- <strong>状态检查</strong>：上传后检查文件状态。`status`为`processed`表示文件已上传完成、可用于引用，但不代表解析已完成；解析完成前调用可能返回`File parsing in progress`，请稍后重试。
 - <strong>限流检查</strong>：上传文件接口的QPS（每秒请求数）限制为3。查询文件信息、查询文件列表、删除文件接口的QPS总和限制为10。
 - <strong>错误处理</strong>：实现完整的异常处理机制，包括网络错误、API错误等。
 
@@ -603,6 +603,10 @@
 
 - `file-extract`：用于文档分析场景，配合Qwen-Long或Qwen-Doc-Turbo使用
 - `batch`：用于批量推理任务，文件必须是符合格式要求的JSONL文件
+
+### 6. status 为 "processed" 后调用 Qwen-Long 仍提示文件解析中怎么办？ <span id="6-processed-qwen-long-file-parsing" />
+
+`status` 为 `processed` 仅表示文件已上传完成、可用于引用，不代表解析已完成。如果调用 Qwen-Long 时返回 `File parsing in progress, please try again later.`，请稍后重试，待文件解析完成后即可正常调用。
 
 ## 参数说明 <span id="a9b268386f7x8" />
 
@@ -1006,7 +1010,7 @@
       </td>
 
       <td>
-        文件的当前状态。可能的状态有：`uploaded`（已上传，等待解析）, `processing`（解析中，需等待解析完成后再引用）, `processed`（解析完成，可正常引用调用）, `error`（解析失败）。
+        文件的当前状态。可能的状态有：`uploaded`（已上传，等待处理）, `processing`（处理中）, `processed`（上传已完成，可用于引用；不代表解析已完成）, `error`（处理失败）。
       </td>
 
       <td>

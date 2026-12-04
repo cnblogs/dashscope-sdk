@@ -8,6 +8,8 @@
 
 <meta property="og:title" content="DashScope API 参考" />
 
+<style>/\* The native site keeps its existing table adaptation. \*/ .markdown-body:has(.text-api-table) \{   overflow: clip; }  .markdown-body table.text-api-table .text-api-example \{   position: static;   min-width: 0;   max-width: 100%; }  @media (min-width: 1024px) and (min-height: 501px) \{   .markdown-body table.text-api-table \{     overflow: visible;   }    .markdown-body table.text-api-table .text-api-example \{     position: sticky;     top: calc(var(--default-head-height, 122px) + 6px);     max-height: calc(100vh - var(--default-head-height, 122px) - 30px);     max-height: calc(100dvh - var(--default-head-height, 122px) - 30px);     overflow: auto;     overscroll-behavior: contain;     scrollbar-gutter: stable;   } }  @media print \{   .markdown-body table.text-api-table .text-api-example \{     position: static;     max-height: none;     overflow: visible;   } }</style>
+
 <Tabs>
   <Tab title="华北2（北京）">
     HTTP 请求地址：
@@ -15,12 +17,22 @@
     - 纯文本模型（如qwen-plus）：`POST https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/aigc/text-generation/generation`
     - 多模态模型（如qwen3.7-plus或qwen3-vl-plus）：`POST https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation`
 
-    SDK调用配置的`base_url`：
+    SDK调用的地域配置：
 
     <Tabs>
       <Tab title="Python代码">
         ```python
-        dashscope.base_http_api_url = 'https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1'
+        import os
+        import dashscope
+
+        # 以下为华北2（北京）地域的配置，调用时请将{WorkspaceId}替换为真实的业务空间ID，各地域的region取值不同。
+        client = dashscope.Client(
+            # 若没有配置环境变量，请用阿里云百炼API Key将下行替换为：api_key="sk-xxx"
+            # 各地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
+            api_key=os.getenv("DASHSCOPE_API_KEY"),
+            workspace="{WorkspaceId}",
+            region="cn-beijing",
+        )
         ```
       </Tab>
 
@@ -48,12 +60,22 @@
     - 纯文本模型（如qwen-plus）：`POST https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/api/v1/services/aigc/text-generation/generation`
     - 多模态模型（如qwen3.7-plus或qwen3-vl-plus）`POST https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation`
 
-    SDK调用配置的`base_url`：
+    SDK调用的地域配置：
 
     <Tabs>
       <Tab title="Python代码">
         ```python
-        dashscope.base_http_api_url = 'https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/api/v1'
+        import os
+        import dashscope
+
+        # 以下为新加坡地域的配置，调用时请将{WorkspaceId}替换为真实的业务空间ID，各地域的region取值不同。
+        client = dashscope.Client(
+            # 若没有配置环境变量，请用阿里云百炼API Key将下行替换为：api_key="sk-xxx"
+            # 各地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
+            api_key=os.getenv("DASHSCOPE_API_KEY"),
+            workspace="{WorkspaceId}",
+            region="ap-southeast-1",
+        )
         ```
       </Tab>
 
@@ -81,12 +103,22 @@
     - 纯文本模型（如qwen-plus）：`POST https://{WorkspaceId}.us-east-1.maas.aliyuncs.com/api/v1/services/aigc/text-generation/generation`
     - 多模态模型（如qwen3.7-plus或qwen3-vl-plus）：`POST https://{WorkspaceId}.us-east-1.maas.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation`
 
-    SDK调用配置的`base_url`：
+    SDK调用的地域配置：
 
     <Tabs>
       <Tab title="Python代码">
         ```python
-        dashscope.base_http_api_url = 'https://{WorkspaceId}.us-east-1.maas.aliyuncs.com/api/v1'
+        import os
+        import dashscope
+
+        # 以下为美国（弗吉尼亚）地域的配置，调用时请将{WorkspaceId}替换为真实的业务空间ID，各地域的region取值不同。
+        client = dashscope.Client(
+            # 若没有配置环境变量，请用阿里云百炼API Key将下行替换为：api_key="sk-xxx"
+            # 各地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
+            api_key=os.getenv("DASHSCOPE_API_KEY"),
+            workspace="{WorkspaceId}",
+            region="us-east-1",
+        )
         ```
       </Tab>
 
@@ -114,12 +146,22 @@
     - 纯文本模型（如qwen-plus）：`POST https://{WorkspaceId}.eu-central-1.maas.aliyuncs.com/api/v1/services/aigc/text-generation/generation`
     - 多模态模型（如qwen3.7-plus或qwen3-vl-plus）：`POST https://{WorkspaceId}.eu-central-1.maas.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation`
 
-    SDK调用配置的`base_url`：
+    SDK调用的地域配置：
 
     <Tabs>
       <Tab title="Python代码">
         ```python
-        dashscope.base_http_api_url = 'https://{WorkspaceId}.eu-central-1.maas.aliyuncs.com/api/v1'
+        import os
+        import dashscope
+
+        # 以下为德国（法兰克福）地域的配置，调用时请将{WorkspaceId}替换为真实的业务空间ID，各地域的region取值不同。
+        client = dashscope.Client(
+            # 若没有配置环境变量，请用阿里云百炼API Key将下行替换为：api_key="sk-xxx"
+            # 各地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
+            api_key=os.getenv("DASHSCOPE_API_KEY"),
+            workspace="{WorkspaceId}",
+            region="eu-central-1",
+        )
         ```
       </Tab>
 
@@ -147,12 +189,22 @@
     - 纯文本模型（如qwen-plus）：`POST https://{WorkspaceId}.ap-northeast-1.maas.aliyuncs.com/api/v1/services/aigc/text-generation/generation`
     - 多模态模型（如qwen3.7-plus或qwen3-vl-plus）：`POST https://{WorkspaceId}.ap-northeast-1.maas.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation`
 
-    SDK调用配置的`base_url`：
+    SDK调用的地域配置：
 
     <Tabs>
       <Tab title="Python代码">
         ```python
-        dashscope.base_http_api_url = 'https://{WorkspaceId}.ap-northeast-1.maas.aliyuncs.com/api/v1'
+        import os
+        import dashscope
+
+        # 以下为日本（东京）地域的配置，调用时请将{WorkspaceId}替换为真实的业务空间ID，各地域的region取值不同。
+        client = dashscope.Client(
+            # 若没有配置环境变量，请用阿里云百炼API Key将下行替换为：api_key="sk-xxx"
+            # 各地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
+            api_key=os.getenv("DASHSCOPE_API_KEY"),
+            workspace="{WorkspaceId}",
+            region="ap-northeast-1",
+        )
         ```
       </Tab>
 
@@ -180,12 +232,22 @@
     - 纯文本模型（如qwen-plus）：`POST https://{WorkspaceId}.cn-hongkong.maas.aliyuncs.com/api/v1/services/aigc/text-generation/generation`
     - 多模态模型（如qwen3.7-plus或qwen3-vl-plus）：`POST https://{WorkspaceId}.cn-hongkong.maas.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation`
 
-    SDK调用配置的`base_url`：
+    SDK调用的地域配置：
 
     <Tabs>
       <Tab title="Python代码">
         ```python
-        dashscope.base_http_api_url = 'https://{WorkspaceId}.cn-hongkong.maas.aliyuncs.com/api/v1'
+        import os
+        import dashscope
+
+        # 以下为中国香港地域的配置，调用时请将{WorkspaceId}替换为真实的业务空间ID，各地域的region取值不同。
+        client = dashscope.Client(
+            # 若没有配置环境变量，请用阿里云百炼API Key将下行替换为：api_key="sk-xxx"
+            # 各地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
+            api_key=os.getenv("DASHSCOPE_API_KEY"),
+            workspace="{WorkspaceId}",
+            region="cn-hongkong",
+        )
         ```
       </Tab>
     </Tabs>
@@ -205,7 +267,7 @@
   其中 `{WorkspaceId}` 为您的业务空间 ID，可在阿里云百炼控制台的<strong>业务空间详情</strong>页面查看。现有域名仍可正常使用。
 </Tip>
 
-<table bordertype="no-border" style={{ display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere" }}>
+<table className="text-api-table" bordertype="no-border" style={{     display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere"     }}>
   <colgroup>
     <col style={{ width: "50%" }} />
 
@@ -214,7 +276,7 @@
 
   <tbody>
     <tr>
-      <td style={{ verticalAlign: "top" }}>
+      <td style={{  verticalAlign: "top"  }}>
         ## 请求体 <span id="2a1c410015otp" />
 
         <strong>model</strong>`string`<strong>（必选）</strong>
@@ -274,12 +336,34 @@
 
               示例值：`{"image":"https://xxxx.jpeg"}`
 
+              <strong>detail</strong> `string` （可选）
+
+              图片处理精度。自 Qwen4 起，Max、Plus 和 Flash 模型支持此参数。默认值为 `high`。
+
+              未传入 `max_pixels` 时：
+
+              - `high`：按原图分辨率处理，上限为 `16777216` 像素。
+              - `low`：像素上限为 `2621440`。
+              - `auto`：与 `low` 相同。
+
+              显式传入 `max_pixels` 时，以该值作为像素上限，优先于 `detail`。最大值为 `16777216`。Chat Completions 的 `max_pixels` 与 `image_url` 同级；DashScope 与 `image` 同级。
+
+              高分辨率图片使用 `high` 时，输入 Token 用量通常高于 `low`。
+
+              Chat Completions 可在 `image_url` 内或与 `image_url` 同级传入 `detail`；DashScope 与 `image` 同级传入。
+
+              ```json
+              {"image":"https://example.com/image.jpg","detail":"high"}
+              ```
+
               <strong>video</strong>`array 或 string`（可选）
+
+              Qwen4-Max、Qwen3.8、Qwen3.7、Qwen3.6、Qwen3.5 系列以公网 URL 图像列表传入视频时，支持 4–8000 张图片；以 Base64 图像列表传入时，最多 250 张图片。
 
               使用[Qwen-VL 或 QVQ 模型](/zh/model-studio/vision)传入的视频。
 
               - 若传入图像列表，则为`array`类型；
-              - 若传入视频文件，则为`string`类型\*。\*
+              - 若传入视频文件，则为`string`类型*。*
 
               传入本地文件请参见[本地文件](/zh/model-studio/vision#d987f8de5395x)。
 
@@ -332,11 +416,12 @@
               <Accordion title="取值范围">
                 - <strong>输入图像：</strong>
 
-                  - `Qwen3.7、Qwen3.6、Qwen3.5`、`Qwen3-VL`：默认值和最小值均为：`65536`
+                  - `qwen4-max`、`Qwen3.7、Qwen3.6、Qwen3.5`、`Qwen3-VL`：默认值和最小值均为：`65536`
                   - `Qwen2.5-VL`开源系列及`QVQ`系列模型：默认值和最小值均为`3136`
                 - <strong>输入视频文件或图像列表：</strong>
 
-                  - `Qwen3.7、Qwen3.6、Qwen3.5`、Qwen3-VL（包括商业版和开源版）：默认值为`65536`，最小值为`4096`
+                  - `qwen4-max`、`qwen3-omni-flash`、`qwen3-vl-plus`、`qwen3.5-122b-a10b`、`qwen3.5-27b`、`qwen3.5-35b-a3b`、`qwen3.5-397b-a17b`、`qwen3.5-flash`、`qwen3.5-flash-2026-02-23`、`qwen3.5-omni-flash`、`qwen3.5-omni-flash-2026-03-15`、`qwen3.5-omni-plus`、`qwen3.5-omni-plus-2026-03-15`、`qwen3.5-plus`、`qwen3.5-plus-2026-02-15`、`qwen3.5-plus-2026-04-20`、`qwen3.6-27b`、`qwen3.6-35b-a3b`、`qwen3.6-flash`、`qwen3.6-flash-2026-04-16`、`qwen3.6-plus`、`qwen3.6-plus-2026-04-02`、`qwen3.7-flash`、`qwen3.7-flash-2026-07-15`、`qwen3.7-max-2026-06-08`、`qwen3.7-plus`、`qwen3.7-plus-2026-05-26`、`qwen3.8-27b`、`qwen3.8-flash`、`qwen3.8-max`、`qwen3.8-max-0902`、`qwen3.8-omni-flash`：默认值为 `65536`，最小值为 `4096`。
+                  - `kimi-k2.5`、`kimi-k2.6`、`kimi-k2.7-code`：最小值为 `3136`。
                   - `Qwen2.5-VL`开源系列及`QVQ`系列模型：默认值为`50176`，最小值为`3136`
               </Accordion>
 
@@ -353,7 +438,9 @@
               <Accordion title="取值范围">
                 - <strong>输入图像：</strong>
 
-                  `max_pixels` 的取值与是否开启`vl_high_resolution_images`参数有关。
+                  - `qwen4-max`：最大值为 `16777216`。未传入时按 `detail` 处理图像；显式传入的 `max_pixels` 不受 `vl_high_resolution_images` 影响。
+
+                  其他模型：`max_pixels` 的取值与是否开启`vl_high_resolution_images`参数有关。
 
                   - 当`vl_high_resolution_images`为`False`时：
 
@@ -366,7 +453,11 @@
                     - `Qwen2.5-VL`开源系列及`QVQ`系列模型：`max_pixels`无效，输入图像的最大像素固定为`12845056`
                 - <strong>输入视频文件或图像列表：</strong>
 
-                  - `qwen3.7系列、qwen3.6系列、qwen3.5系列、qwen3-vl-plus`系列：默认值为`655360`，最大值为`2048000`
+                  同时设置 `min_pixels` 和 `max_pixels` 时，`max_pixels` 不得小于 `min_pixels`。
+
+                  - `qwen4-max`、`qwen3-vl-plus`、`qwen3.5-122b-a10b`、`qwen3.5-27b`、`qwen3.5-35b-a3b`、`qwen3.5-397b-a17b`、`qwen3.5-flash`、`qwen3.5-flash-2026-02-23`、`qwen3.5-omni-flash`、`qwen3.5-omni-flash-2026-03-15`、`qwen3.5-omni-plus`、`qwen3.5-omni-plus-2026-03-15`、`qwen3.5-plus`、`qwen3.5-plus-2026-02-15`、`qwen3.5-plus-2026-04-20`、`qwen3.6-27b`、`qwen3.6-35b-a3b`、`qwen3.6-flash`、`qwen3.6-flash-2026-04-16`、`qwen3.6-plus`、`qwen3.6-plus-2026-04-02`、`qwen3.7-flash`、`qwen3.7-flash-2026-07-15`、`qwen3.7-max-2026-06-08`、`qwen3.7-plus`、`qwen3.7-plus-2026-05-26`、`qwen3.8-27b`、`qwen3.8-flash`、`qwen3.8-max`、`qwen3.8-max-0902`、`qwen3.8-omni-flash`：默认值为 `655360`，最大值为 `2048000`。
+                  - `qwen3-omni-flash`：默认值为 `655360`，最大值为 `786432`。
+                  - `kimi-k2.5`、`kimi-k2.6`、`kimi-k2.7-code`：最大值为 `1568000`。
                   - 其他`Qwen3-VL`开源模型：默认值`655360`，最大值为`786432`
                   - `Qwen2.5-VL`开源系列及`QVQ`系列模型：默认值为`501760`，最大值为`602112`
               </Accordion>
@@ -379,15 +470,16 @@
 
               <strong>total\_pixels</strong>`integer`（可选）
 
-              用于限制从视频中抽取的所有帧的总像素（单帧图像像素 × 总帧数）。如果视频总像素超过此限制，系统将对视频帧进行缩放，但仍会确保单帧图像的像素值在`[min_pixels, max_pixels]`范围内。适用于 Qwen-VL、QVQ 模型。
+              视频抽帧后的总像素预算。
 
-              对于抽帧数量较多的长视频，可适当降低此值以减少Token消耗和处理时间，但这可能会导致图像细节丢失。
-
-              <Accordion title="取值范围">
-                - qwen3.7系列、qwen3.6系列、qwen3.5系列：默认值和最大值均为819200000，该值对应 `800000` 个图像 Token（每 32×32 像素对应 1 个图像 Token）。
-                - `qwen3-vl-plus`系列：默认值和最大值均为134217728，该值对应 `131072` 个图像 Token（每 32×32 像素对应 1 个图像 Token）。
-                - 其他`Qwen3-VL`开源模型：默认值和最小值均为`67108864`，该值对应 `65536` 个图像 Token（每 32×32 像素对应 1 个图像 Token）。
-                - `Qwen2.5-VL`开源系列及`QVQ`系列模型：默认值和最小值均为`51380224`，该值对应 `65536` 个图像 Token（每 28×28 像素对应 1 个图像 Token）。
+              <Accordion title="最大值">
+                - **`268435456`**： `qwen4-max`, `qwen3.8-max`、`qwen3.8-max-0902`。
+                - **`234881024`**：`qwen3.5-plus`、`qwen3.5-plus-2026-02-15`、`qwen3.5-plus-2026-04-20`、`qwen3.6-plus`、`qwen3.6-plus-2026-04-02`、`qwen3.7-max-2026-06-08`、`qwen3.7-plus`、`qwen3.7-plus-2026-05-26`。
+                - **`819200000`**：`qwen3.5-122b-a10b`、`qwen3.5-27b`、`qwen3.5-35b-a3b`、`qwen3.5-397b-a17b`、`qwen3.5-flash`、`qwen3.5-flash-2026-02-23`、`qwen3.6-27b`、`qwen3.6-35b-a3b`、`qwen3.6-flash`、`qwen3.6-flash-2026-04-16`、`qwen3.7-flash`、`qwen3.7-flash-2026-07-15`、`qwen3.8-27b`、`qwen3.8-flash`。
+                - **`184549376`**：`qwen3.5-omni-flash`、`qwen3.5-omni-flash-2026-03-15`、`qwen3.5-omni-plus`、`qwen3.5-omni-plus-2026-03-15`、`qwen3.8-omni-flash`。
+                - **`16777216`**：`qwen3-omni-flash`。
+                - **`102760448`**：`kimi-k2.5`、`kimi-k2.6`、`kimi-k2.7-code`。
+                - **`134217728`**：`qwen3-vl-plus`。
               </Accordion>
 
               <Accordion title="示例值">
@@ -497,26 +589,46 @@
         取值范围： \[0, 2)
 
         <Accordion title="temperature默认值">
+          - `qwen4-max`：思考模式为 `1.0`，非思考模式为 `0.7`。
+
           - qwen3.8-max/qwen3.8-flash（思考模式）：视觉理解0.6，文本输入1.0，0.6以下的temperature值会默认改为0.6
-          - Qwen3.8（非思考模式）、Qwen3.7（非思考模式）、Qwen3.6（非思考模式）、Qwen3.5-Omni、Qwen3.5（非思考模式）、Qwen3（非思考模式）、Qwen3-Instruct系列、Qwen3-Coder系列、qwen-max系列、qwen-plus系列（非思考模式）、qwen-flash系列（非思考模式）、qwen开源系列、qwen-coder系列、qwen-doc-turbo、Qwen3-VL（非思考）：0.7；
+
+          - （非思考模式）、Qwen3.8（非思考模式）、Qwen3.7（非思考模式）、Qwen3.6（非思考模式）、Qwen3.5（非思考模式）、Qwen3（非思考模式）、Qwen3-Instruct系列、Qwen3-Coder系列、qwen-max系列、qwen-plus系列（非思考模式）、qwen-flash系列（非思考模式）、qwen开源系列、qwen-coder系列、qwen-doc-turbo、Qwen3-VL（非思考）：0.7；
+
           - QVQ系列 : 0.5；
+
           - qwen-audio-turbo系列：0.00001；
+
           - qwen-vl系列：0.01；
+
           - qwen-math系列：0；
-          - Qwen3.7（思考模式）、Qwen3.6（思考模式）、Qwen3.5（思考模式）、Qwen3（思考模式）、Qwen3-Thinking、Qwen3-Omni-Captioner、QwQ 系列：0.6；
+
+          - Qwen3.7（思考模式）、Qwen3.6（思考模式）、Qwen3.5（思考模式）、Qwen3（思考模式）、Qwen3-Thinking、QwQ 系列：0.6；
+
           - qwen-long系列： 1.0；
+
           - qwen-plus-character：0.92
-          - qwen3-omni-flash系列：0.9
+
           - Qwen3-VL（思考模式）：0.8
+
           - DeepSeek系列（阿里云直供）：deepseek-v4.1-flash、deepseek-v4-pro: 1.0；deepseek-r1-distill-qwen 蒸馏版: 0.6；
+
           - DeepSeek系列（硅基流动直供）：siliconflow/deepseek-v3.2、siliconflow/deepseek-v3.1-terminus、siliconflow/deepseek-r1-0528、siliconflow/deepseek-v3-0324: 1.0；
+
           - DeepSeek系列（快手万擎直供）：vanchin/deepseek-v3.2-think（思考模式）: 0.6；vanchin/deepseek-v3.1-terminus: 0.7；vanchin/deepseek-v3.2-speciale、vanchin/deepseek-r1、vanchin/deepseek-v3、vanchin/deepseek-ocr: 1.0；
+
           - Kimi系列（阿里云直供）：kimi-k2.7-code、kimi-k2.6（思考模式）、kimi-k2.5（思考模式）: 1.0；kimi-k2.6（非思考模式）、kimi-k2.5（非思考模式）: 0.6；
-          - Kimi系列（月之暗面直供）：kimi/kimi-k3、kimi/kimi-k2.7-code-highspeed、kimi/kimi-k2.7-code、kimi/kimi-k2.6（思考模式）、kimi/kimi-k2.5（思考模式）: 1.0；kimi/kimi-k2.6（非思考模式）、kimi/kimi-k2.5（非思考模式）: 0.6；
+
+          - Kimi系列（月之暗面直供）：kimi/kimi-k3、kimi/kimi-k3.1-pro、kimi/kimi-k3.1-pro-highspeed、kimi/kimi-k2.7-code-highspeed、kimi/kimi-k2.7-code、kimi/kimi-k2.6（思考模式）、kimi/kimi-k2.5（思考模式）: 1.0；kimi/kimi-k2.6（非思考模式）、kimi/kimi-k2.5（非思考模式）: 0.6；
+
           - GLM系列（阿里云直供）：glm-5.1、glm-5: 1.0；
+
           - GLM系列（智谱直供）：ZHIPU/GLM-5.1、ZHIPU/GLM-5: 0.6；
+
           - MiniMax系列（阿里云直供）：MiniMax-M2.5: 1.0；
+
           - MiniMax系列（稀宇科技直供）：MiniMax/MiniMax-M3、MiniMax/MiniMax-M2.7、MiniMax/MiniMax-M2.5、MiniMax/MiniMax-M2.1: 1.0。
+
           - MiMo系列（小米直供）：mimo-v2.5-pro: 1.0，范围 \[0, 1.5]；xiaomi/mimo-v2.6-pro-ultraspeed: 1.0，不支持自定义，传入其他值时仍按 1.0 生效。
         </Accordion>
 
@@ -533,13 +645,15 @@
         取值范围：（0,1.0]。
 
         <Accordion title="top_p默认值">
-          Qwen3.8（非思考模式）、Qwen3.7（非思考模式）、Qwen3.6（非思考模式）、Qwen3.5-Omni、Qwen3.5（非思考模式）、Qwen3（非思考模式）、Qwen3-Instruct系列、Qwen3-Coder系列、qwen-max系列、qwen-plus系列（非思考模式）、qwen-flash系列（非思考模式）、Qwen 2.5开源系列、qwen-coder系列、qwen-long、qwen-doc-turbo、Qwen3-VL（非思考）：0.8；
+          - `qwen4-max`：思考模式为 `0.95`，非思考模式为 `0.8`。
+
+          （非思考模式）、Qwen3.8（非思考模式）、Qwen3.7（非思考模式）、Qwen3.6（非思考模式）、Qwen3.5（非思考模式）、Qwen3（非思考模式）、Qwen3-Instruct系列、Qwen3-Coder系列、qwen-max系列、qwen-plus系列（非思考模式）、qwen-flash系列（非思考模式）、Qwen 2.5开源系列、qwen-coder系列、qwen-long、qwen-doc-turbo、Qwen3-VL（非思考）：0.8；
 
           QVQ系列 : 0.5；
 
-          qwen-math系列、Qwen3-Omni-Flash系列：1.0；
+          qwen-math系列：1.0；
 
-          Qwen3.8（思考模式）、Qwen3.7（思考模式）、Qwen3.6（思考模式）、Qwen3.5（思考模式）、Qwen3（思考模式）、Qwen3-VL（思考模式）、Qwen3-Thinking、QwQ 系列、Qwen3-Omni-Captioner、qwen-plus-character：0.95
+          （思考模式）、Qwen3.8（思考模式）、Qwen3.7（思考模式）、Qwen3.6（思考模式）、Qwen3.5（思考模式）、Qwen3（思考模式）、Qwen3-VL（思考模式）、Qwen3-Thinking、QwQ 系列、qwen-plus-character：0.95
 
           DeepSeek系列（阿里云直供）：deepseek-v4-pro、deepseek-r1-distill-qwen 蒸馏版: 0.95；
 
@@ -549,7 +663,7 @@
 
           Kimi系列（阿里云直供）：kimi-k2.7-code、kimi-k2.6、kimi-k2.5: 0.95；
 
-          Kimi系列（月之暗面直供）：kimi/kimi-k3、kimi/kimi-k2.7-code-highspeed、kimi/kimi-k2.7-code、kimi/kimi-k2.6、kimi/kimi-k2.5: 0.95；
+          Kimi系列（月之暗面直供）：kimi/kimi-k3、kimi/kimi-k3.1-pro、kimi/kimi-k3.1-pro-highspeed、kimi/kimi-k2.7-code-highspeed、kimi/kimi-k2.7-code、kimi/kimi-k2.6、kimi/kimi-k2.5: 0.95；
 
           GLM系列（阿里云直供）：0.95；
 
@@ -562,7 +676,7 @@
           MiMo系列（小米直供）：xiaomi/mimo-v2.5-pro: 0.95，范围 \[0.01, 1.0]；xiaomi/mimo-v2.6-pro-ultraspeed: 0.95，不支持自定义，传入其他值时仍按 0.95 生效。
         </Accordion>
 
-        > Java SDK中为<strong>topP</strong>\*。\*通过HTTP调用时，请将 <strong>top\_p</strong>放入 <strong>parameters</strong> 对象中。
+        > Java SDK中为<strong>topP</strong>*。*通过HTTP调用时，请将 <strong>top\_p</strong>放入 <strong>parameters</strong> 对象中。
 
         > 不建议修改QVQ模型的默认 top\_p 值。
 
@@ -586,13 +700,13 @@
           DeepSeek/Kimi/MiniMax系列均不支持top\_k参数。
         </Accordion>
 
-        > Java SDK中为<strong>topK</strong>\*。\*通过HTTP调用时，请将 <strong>top\_k</strong>放入 <strong>parameters</strong> 对象中。
+        > Java SDK中为<strong>topK</strong>*。*通过HTTP调用时，请将 <strong>top\_k</strong>放入 <strong>parameters</strong> 对象中。
 
         > 不建议修改QVQ模型的默认 top\_k 值。
 
         <strong>enable\_thinking</strong> `boolean` （可选）
 
-        使用混合思考模型时，是否开启思考模式，适用于Qwen3.8、Qwen3.7、Qwen3.6、Qwen3.5、Qwen3、Qwen3-VL模型，以及 DeepSeek-V4-Pro/V4-Flash 系列（阿里云直供）、DeepSeek-V3.2/V3.2-exp/V3.1 系列（阿里云直供、硅基流动直供）、Kimi-K2.6/K2.5 系列（阿里云直供）、GLM 系列。DeepSeek-V4 系列默认开启思考，可通过 `reasoning_effort` 参数调整推理力度。
+        使用混合思考模型时，是否开启思考模式，适用于Qwen4、Qwen3.8、Qwen3.7、Qwen3.6、Qwen3.5、Qwen3、Qwen3-VL模型，以及 DeepSeek-V4-Pro/V4-Flash 系列（阿里云直供）、DeepSeek-V3.2/V3.2-exp/V3.1 系列（阿里云直供、硅基流动直供）、Kimi-K2.6/K2.5 系列（阿里云直供）、GLM 系列。DeepSeek-V4 系列默认开启思考，可通过 `reasoning_effort` 参数调整推理力度。
 
         可选值：
 
@@ -605,13 +719,23 @@
 
         > Java SDK 为enableThinking；通过HTTP调用时，请将 <strong>enable\_thinking</strong> 放入 <strong>parameters</strong> 对象中。
 
-        <strong>preserve\_thinking</strong> `boolean` （可选）默认值为 `false`（<strong>qwen3.8-max/qwen3.8-flash 默认值为</strong>`true`）
+        <strong>thinking\_display</strong> `string` （可选）
+
+        思维链的返回形式。默认返回完整明文；开启摘要后，返回用于展示的摘要和用于恢复历史思考的完整密文。
+
+        `qwen4-max`：设为 `"summarized"` 开启摘要。 [思维链摘要与加密](/zh/model-studio/cot-summary#enable)
+
+        每轮请求均需开启摘要，并原样回传历史密文；摘要不能替代密文。密文不可读取、截断、重新编码、修改或跨轮拼接。
+
+        <strong>preserve\_thinking</strong> `boolean` （可选）默认值为 `false`（<strong>qwen4-max、qwen3.8-max/qwen3.8-flash 默认值为</strong>`true`）
 
         是否将对话历史中 assistant 消息的 reasoning\_content 拼接至模型输入。适用于需要模型参考历史思考过程的场景。
 
-        目前支持qwen3.8-max、qwen3.8-max-0902、qwen3.8-flash（默认开启）、qwen3.7-max、qwen3.7-max-2026-05-20以及后续快照、qwen3.7-plus、qwen3.7-plus-2026-05-26、qwen3.6-plus、qwen3.6-plus-2026-04-02、qwen3.7-flash、qwen3.7-flash-2026-07-15、qwen3.6-flash、qwen3.6-flash-2026-04-16、kimi-k2.6（阿里云百炼部署）、kimi-k2.7-code（阿里云百炼部署，默认开启）、kimi/kimi-k2.7-code-highspeed（月之暗面直供，默认开启）、kimi/kimi-k2.7-code（月之暗面直供，默认开启）。
+        kimi/kimi-k3.1-pro 和 kimi/kimi-k3.1-pro-highspeed 支持此参数，默认关闭。
 
-        > <strong>重要：</strong>使用 qwen3.8-max/qwen3.8-flash 时，preserve\_thinking 默认为 true，必须将历史对话中所有的 reasoning\_content 完整回传。<strong>不支持将 reasoning\_content 拼接到 content 字段中回传。</strong>
+        目前支持qwen4-max、qwen3.8-max、qwen3.8-max-0902、qwen3.8-flash（默认开启）、qwen3.7-max、qwen3.7-max-2026-05-20以及后续快照、qwen3.7-plus、qwen3.7-plus-2026-05-26、qwen3.6-plus、qwen3.6-plus-2026-04-02、qwen3.7-flash、qwen3.7-flash-2026-07-15、qwen3.6-flash、qwen3.6-flash-2026-04-16、kimi-k2.6（阿里云百炼部署）、kimi-k2.7-code（阿里云百炼部署，默认开启）、kimi/kimi-k2.7-code-highspeed（月之暗面直供，默认开启）、kimi/kimi-k2.7-code（月之暗面直供，默认开启）。
+
+        > <strong>重要：</strong>使用 qwen4-max、qwen3.8-max/qwen3.8-flash 时，preserve\_thinking 默认为 true，必须将历史对话中所有的 reasoning\_content 完整回传。<strong>不支持将 reasoning\_content 拼接到 content 字段中回传。</strong>
 
         - 若历史消息中不包含 reasoning\_content，开启此参数不会报错，正常兼容。
         - 开启后，历史对话中的 reasoning\_content 会计入输入 Token 数量并计费。
@@ -620,19 +744,53 @@
 
         <strong>thinking\_budget</strong> `integer` （可选）
 
-        思考过程的最大长度。适用于Qwen3.8、Qwen3.7、Qwen3.6、Qwen3.5、Qwen3-VL、Qwen3、GLM（阿里云直供）、Kimi（阿里云直供）系列模型，其中 kimi-k3 不支持该参数。相关文档：[限制思考长度](/zh/model-studio/deep-thinking#e7c0002fe4meu)。
+        思考过程的最大长度。适用于Qwen4、Qwen3.8、Qwen3.7、Qwen3.6、Qwen3.5、Qwen3-VL、Qwen3、GLM（阿里云直供）、Kimi（阿里云直供）系列模型，其中 kimi-k3 和 kimi-k3.1-pro 不支持该参数。相关文档：[限制思考长度](/zh/model-studio/deep-thinking#e7c0002fe4meu)。 `qwen4-max` 的默认值为 `131072`。 deepseek-v4.1-flash 会忽略该参数，设置后不生效。
 
-        默认值为模型最大思维链长度，请参见：[选择模型](/zh/model-studio/models)
+        其他模型: 默认值为模型最大思维链长度，请参见：[选择模型](/zh/model-studio/models)
 
         > Java SDK 为 thinkingBudget。通过HTTP调用时，请将 <strong>thinking\_budget</strong> 放入 <strong>parameters</strong> 对象中。
 
-        > 默认值为模型最大思维链长度。
+        > 其他模型: 默认值为模型最大思维链长度。
+
+        > <strong>重要：</strong>`qwen4-max` 与 qwen3.8 系列模型不支持同时设置 `thinking_budget` 与 `reasoning_effort`，同一请求只能使用其中一个，同时设置会报错。两者的取值与映射关系见本文 `reasoning_effort` 参数说明。
 
         <strong>reasoning\_effort</strong> `string` （可选）
 
         控制模型的推理力度，不同模型支持的可选值和默认值不同。
 
-        <strong>DeepSeek-V4、GLM 系列与 kimi/kimi-k3</strong>（默认值为 `high`）
+        **`qwen4-max`**
+
+        默认值: `reasoning_effort=high`.
+
+| `reasoning_effort` | 实际档位    |
+| ------------------ | ------- |
+| `minimal`, `low`   | `low`   |
+| `medium`, `high`   | `high`  |
+| `xhigh`, `max`     | `xhigh` |
+| `none`             | 关闭思考    |
+
+        `qwen4-max` 不支持同时设置 `reasoning_effort` 和 `thinking_budget`。`thinking_budget` 必须为正整数，不能设为 `0`。
+
+        仅设置 `thinking_budget` 时，按下表确定思考档位，保留传入的预算值。
+
+| `thinking_budget` | 实际档位    |
+| ----------------- | ------- |
+| `1–4096`          | `low`   |
+| `4097–131072`     | `high`  |
+| `131073–262144`   | `xhigh` |
+
+        两者均未设置时，使用 `high` 和 `131072`。
+
+        **kimi-k3.1-pro（阿里云百炼部署）**：默认值为 `max`。
+
+        - `max`（默认）：深度推理
+        - `high`：增强推理
+        - `medium`：中度推理
+        - `low`：轻度推理
+
+        `enable_thinking` 默认为 `true`。支持设为 `false` 关闭思考，但建议保持开启，关闭会显著影响模型输出效果。
+
+        <strong>DeepSeek-V4、GLM 系列</strong>（默认值为 `high`）
 
         可选值：
 
@@ -641,9 +799,15 @@
 
         low和medium映射为high，xhigh映射为max。
 
-        适用于glm-5.2、glm-5.1、glm-5、deepseek-v4.1-flash、deepseek-v4-pro（deepseek-v4-flash-0731 除外）、kimi/kimi-k3（月之暗面直供，仅支持 `max`）
+        适用于glm-5.2、glm-5.1、glm-5、deepseek-v4.1-flash、deepseek-v4-pro（deepseek-v4-flash-0731 除外）
 
-        <strong>glm-5.3、ZHIPU/GLM-5.3、ZHIPU/GLM-5.3-Flash、ZHIPU/GLM-5.3-FlashX 与 kimi-k3（阿里云直供）模型：默认值为</strong>`max`
+        <strong>kimi/kimi-k3、kimi/kimi-k3.1-pro、kimi/kimi-k3.1-pro-highspeed（月之暗面直供）</strong>（默认值为 `max`，仅支持 `max`）
+
+        可选值：
+
+        - `max`：最大力度推理
+
+        <strong>glm-5.3、ZHIPU/GLM-5.4、ZHIPU/GLM-5.3、ZHIPU/GLM-5.3-Flash、ZHIPU/GLM-5.3-FlashX 与 kimi-k3（阿里云直供）模型：默认值为</strong>`max`
 
         可选值：
 
@@ -689,7 +853,7 @@
 
         <strong>Qwen系列支持列表：</strong>
 
-        - qwen-max系列：qwen3.8-max系列、qwen3.7-max系列的文本模态
+        - qwen-max系列：qwen4-max、qwen3.8-max系列、qwen3.7-max系列的文本模态
         - qwen-plus系列：qwen3.7-plus系列、qwen3.6-plus系列的文本模态，以及qwen3.5-plus系列的全模态
         - qwen-flash系列：qwen3.8-flash系列、qwen3.7-flash系列、qwen3.6-flash系列、qwen3.5-flash的全模态
 
@@ -732,15 +896,19 @@
         模型生成时连续序列中的重复度。提高repetition\_penalty时可以降低模型生成的重复度，1.0表示不做惩罚。没有严格的取值范围，只要大于0即可。
 
         <Accordion title="repetition_penalty默认值">
-          - qwen-max、qwen-math系列、qwen-audio-turbo系列、QVQ系列、QwQ系列、Qwen3-VL： 1.0；
+          - qwen4-max、qwen-max、qwen-math系列、qwen-audio-turbo系列、QVQ系列、QwQ系列、Qwen3-VL： 1.0；
           - qwen-coder系列：1.1；
           - 其余模型为1.05。
           - GLM系列（阿里云直供）：1.0；
         </Accordion>
 
-        > Java SDK中为<strong>repetitionPenalty</strong>\*。\*通过HTTP调用时，请将 <strong>repetition\_penalty</strong>放入 <strong>parameters</strong> 对象中。
+        > Java SDK中为<strong>repetitionPenalty</strong>*。*通过HTTP调用时，请将 <strong>repetition\_penalty</strong>放入 <strong>parameters</strong> 对象中。
 
         > 不建议修改QVQ模型的默认 repetition\_penalty 值。
+
+        <strong>frequency\_penalty</strong> `float` （可选）
+
+        按 Token 已出现的次数施加惩罚，以调整重复内容的生成。 支持 `qwen4-max`。
 
         <strong>presence\_penalty</strong>`float`（可选）
 
@@ -751,7 +919,7 @@
         在创意写作或头脑风暴等需要多样性、趣味性或创造力的场景中，建议调高该值；在技术文档或正式文本等强调一致性与术语准确性的场景中，建议调低该值。
 
         <Accordion title="presence_penalty默认值">
-          Qwen3.8（非思考模式）、Qwen3.7（非思考模式）、Qwen3.6（非思考模式）、Qwen3.5-Omni、Qwen3.5（非思考模式）、Qwen3（非思考模式）、Qwen3-Instruct系列/1.7b/4b（思考模式）、QVQ系列、qwen-max、qwen2.5-vl系列、Qwen3-VL（非思考）：1.5；
+          `qwen4-max`（非思考模式）、Qwen3.8（非思考模式）、Qwen3.7（非思考模式）、Qwen3.6（非思考模式）、Qwen3.5（非思考模式）、Qwen3（非思考模式）、Qwen3-Instruct系列/1.7b/4b（思考模式）、QVQ系列、qwen-max、qwen2.5-vl系列、Qwen3-VL（非思考）：1.5；
 
           qwen-plus/qwen-plus-latest/2025-04-28（思考模式）：0.5；
 
@@ -784,13 +952,15 @@
 
         > 不建议修改QVQ模型的默认presence\_penalty值。
 
-        > Java SDK不支持设置该参数\*。\*通过HTTP调用时，请将 <strong>presence\_penalty</strong>放入 <strong>parameters</strong> 对象中。
+        > Java SDK不支持设置该参数*。*通过HTTP调用时，请将 <strong>presence\_penalty</strong>放入 <strong>parameters</strong> 对象中。
 
         <strong>vl\_high\_resolution\_images</strong>`boolean`（可选）默认值为`false`
 
         是否将输入图像的像素上限提升至 16384 Token 对应的像素值。相关文档：[处理高分辨率图像](/zh/model-studio/vision)。
 
-        - `vl_high_resolution_images：true`，使用固定分辨率策略，忽略 `max_pixels` 设置，超过此分辨率时会将图像总像素缩小至此上限内。
+        对 `qwen4-max`，即使 `vl_high_resolution_images=true`，显式传入的 `max_pixels` 仍生效。
+
+        - 除 `qwen4-max` 外，`vl_high_resolution_images：true`，使用固定分辨率策略，忽略 `max_pixels` 设置，超过此分辨率时会将图像总像素缩小至此上限内。
 
           <Accordion title="点击查看各模型像素上限">
             `vl_high_resolution_images`为`True`时，不同模型像素上限不同：
@@ -800,13 +970,13 @@
           </Accordion>
         - `vl_high_resolution_images`为`false`，像素上限由 `max_pixels` 决定，输入图像的像素超过`max_pixels`会将图像缩小至`max_pixels`内。各模型的默认像素上限即`max_pixels`的默认值。
 
-        > Java SDK 为 <strong>vlHighResolutionImages</strong>（需要的最低版本为2.20.8<strong>）</strong>\*。\*通过HTTP调用时，请将 <strong>vl\_high\_resolution\_images</strong>放入 <strong>parameters</strong> 对象中。
+        > Java SDK 为 <strong>vlHighResolutionImages</strong>（需要的最低版本为2.20.8<strong>）</strong>*。*通过HTTP调用时，请将 <strong>vl\_high\_resolution\_images</strong>放入 <strong>parameters</strong> 对象中。
 
         <strong>vl\_enable\_image\_hw\_output</strong>`boolean`（可选）默认值为 `false`
 
         是否返回图像缩放后的尺寸。模型会对输入的图像进行缩放处理，配置为 True 时会返回图像缩放后的高度和宽度，开启流式输出时，该信息在最后一个数据块（chunk）中返回。支持[Qwen-VL模型](/zh/model-studio/vision)。
 
-        > Java SDK中为 <strong>vlEnableImageHwOutput</strong>，Java SDK最低版本为2.20.8\*。\*通过HTTP调用时，请将 <strong>vl\_enable\_image\_hw\_output</strong>放入 <strong>parameters</strong> 对象中。
+        > Java SDK中为 <strong>vlEnableImageHwOutput</strong>，Java SDK最低版本为2.20.8*。*通过HTTP调用时，请将 <strong>vl\_enable\_image\_hw\_output</strong>放入 <strong>parameters</strong> 对象中。
 
         <strong>max\_tokens</strong>`integer`（可选，<strong>即将废弃</strong>）
 
@@ -814,7 +984,8 @@
 
         该参数的含义随模型不同，具体如下：
 
-        - deepseek-v4.1-flash、deepseek-v4-pro、deepseek-v4-pro-0813、deepseek-v4-flash-0731：模型回答与思维链内容之和的最大 Token 数。模型输出超过此值时生成将提前停止，返回的 `finish_reason` 为 `length`。
+        - deepseek-v4.1-flash、deepseek-v4-pro、deepseek-v4-pro-0813、deepseek-v4-flash-0731：模型回答与思维链内容之和的最大 Token 数。模型输出超过此值时生成将提前停止，返回的 `finish_reason` 为 `length`。其中 deepseek-v4.1-flash 会忽略 `thinking_budget` 参数。
+        - `qwen4-max`: 最大 Token 数（思考与最终回答之和）。`max_tokens` 与 `max_completion_tokens` 等价；超过此上限时，生成提前停止，`finish_reason` 为 `length`。
         - glm-5.3：`max_tokens` 为模型回答与思维链内容之和的最大 Token 数，模型输出超过此值时生成将提前停止，返回的 `finish_reason` 为 `length`。glm-5.3 会忽略 `thinking_budget` 参数。
         - glm-5.2：不传入 `thinking_budget` 参数时，`max_tokens` 为模型回答与思维链内容之和的最大 Token 数，模型输出超过此值时生成将提前停止，返回的 `finish_reason` 为 `length`；传入 `thinking_budget` 参数时，`max_tokens` 仅为模型回答的最大 Token 数，思维链部分的 Token 数由 `thinking_budget` 单独控制。
         - 其他模型：模型回答的最大 Token 数（不包含思维链）。若生成内容超过此值，生成将提前停止，返回的 `finish_reason` 为 `length`。
@@ -826,7 +997,7 @@
 | 阿里云直供 | glm-5.3、glm-5.2、glm-5.2-fast-preview、glm-5.1、glm-5                                             | 65536 | 131072 |
 | 智谱直供  | ZHIPU/GLM-5.3、ZHIPU/GLM-5.3-Flash、ZHIPU/GLM-5.3-FlashX、ZHIPU/GLM-5.2、ZHIPU/GLM-5.1、ZHIPU/GLM-5 | 65536 | 131072 |
 
-        > Java SDK中为<strong>maxTokens</strong>（模型为千问VL/Audio时，Java SDK中为<strong>maxLength，</strong>在 2.18.4 版本之后支持也设置为 maxTokens）\*。\*通过HTTP调用时，请将 <strong>max\_tokens</strong>放入 <strong>parameters</strong> 对象中。
+        > Java SDK中为<strong>maxTokens</strong>（模型为千问VL/Audio时，Java SDK中为<strong>maxLength，</strong>在 2.18.4 版本之后支持也设置为 maxTokens）*。*通过HTTP调用时，请将 <strong>max\_tokens</strong>放入 <strong>parameters</strong> 对象中。
 
         <strong>max\_completion\_tokens</strong>`integer`（可选）
 
@@ -879,6 +1050,8 @@
 
         在流式输出模式下是否开启增量输出。推荐您优先设置为`true`。
 
+        > Python SDK 2.0 流式输出默认增量返回（incremental\_output 默认 true），无需设置该参数。
+
         参数值：
 
         - false：每次输出为当前已经生成的整个序列，最后一次输出为生成的完整结果。
@@ -899,7 +1072,7 @@
         .
         ```
 
-        > Java SDK中为<strong>incrementalOutput</strong>\*。\*通过HTTP调用时，请将 <strong>incremental\_output</strong>放入 <strong>parameters</strong> 对象中。
+        > Java SDK中为<strong>incrementalOutput</strong>*。*通过HTTP调用时，请将 <strong>incremental\_output</strong>放入 <strong>parameters</strong> 对象中。
 
         > QwQ 模型与思考模式下的 Qwen3 模型只支持设置为 `true`。由于 Qwen3 商业版模型默认值为`false`，您需要在思考模式下手动设置为 `true`。
 
@@ -917,7 +1090,7 @@
 
         > 若指定为`{"type": "json_object"}`，需在提示词中明确指示模型输出JSON，如：“请按照json格式输出”，否则会报错；若指定为`{"type": "json_schema", ...}`，提示词无需包含 JSON 关键词。
 
-        > Java SDK中为responseFormat\*。\*通过HTTP调用时，请将 <strong>response\_format</strong>放入 <strong>parameters</strong> 对象中。
+        > Java SDK中为responseFormat*。*通过HTTP调用时，请将 <strong>response\_format</strong>放入 <strong>parameters</strong> 对象中。
 
         <Accordion title="属性">
           <strong>type</strong>`string`<strong>（必选）</strong>
@@ -953,9 +1126,11 @@
 
         返回数据的格式。推荐您优先设置为`message`，可以更方便地进行[多轮对话](/zh/model-studio/multi-round-conversation)。
 
+        > Python SDK 2.0 固定返回 message 形态，无需设置该参数；该参数仅 HTTP 接口调用需关注。
+
         > 平台后续将统一调整默认值为`message`。
 
-        > Java SDK中为<strong>resultFormat</strong>\*。\*通过HTTP调用时，请将 <strong>result\_format</strong>放入 <strong>parameters</strong> 对象中。
+        > Java SDK中为<strong>resultFormat</strong>*。*通过HTTP调用时，请将 <strong>result\_format</strong>放入 <strong>parameters</strong> 对象中。
 
         > 模型为千问VL/QVQ/Audio时，设置`text`不生效。
 
@@ -976,6 +1151,7 @@
 
         支持以下模型：
 
+        - `qwen4-max`
         - qwen-plus系列的快照模型（不包含稳定版模型）
         - qwen3-vl-plus系列（包含稳定版模型）
         - Qwen3 开源模型
@@ -990,13 +1166,15 @@
 
         仅当 `logprobs` 为 `true` 时生效。
 
-        > Java SDK中为<strong>topLogprobs</strong>\*。\*通过HTTP调用时，请将 <strong>top\_logprobs</strong>放入 <strong>parameters</strong> 对象中。
+        > Java SDK中为<strong>topLogprobs</strong>*。*通过HTTP调用时，请将 <strong>top\_logprobs</strong>放入 <strong>parameters</strong> 对象中。
 
         <strong>n</strong>`integer`（可选） 默认值为1
 
         生成响应的个数，取值范围是`1-4`。对于需要生成多个响应的场景（如创意写作、广告文案等），可以设置较大的 n 值。
 
-        > 当前仅支持 [Qwen3（非思考模式）](/zh/model-studio/deep-thinking)、qwen-plus-character 模型，且在传入 tools 参数时固定为1。
+        > kimi/kimi-k3.1-pro 和 kimi/kimi-k3.1-pro-highspeed 不支持此参数。
+
+        > 当前仅支持 `qwen4-max`、[Qwen3（非思考模式）](/zh/model-studio/deep-thinking)、qwen-plus-character 模型，且在传入 tools 参数时固定为1。
 
         > 设置较大的 n 值不会增加输入 Token 消耗，会增加输出 Token 的消耗。
 
@@ -1067,11 +1245,13 @@
 
           > 思考模式的模型不支持强制调用某个工具。
 
-        > Java SDK中为<strong>toolChoice</strong>\*。\*通过HTTP调用时，请将 <strong>tool\_choice</strong>放入 <strong>parameters</strong> 对象中。
+        > Java SDK中为<strong>toolChoice</strong>*。*通过HTTP调用时，请将 <strong>tool\_choice</strong>放入 <strong>parameters</strong> 对象中。
 
         <strong>parallel\_tool\_calls</strong> `boolean` （可选）默认值为 `false`
 
         是否开启并行工具调用。
+
+        > kimi/kimi-k3.1-pro 和 kimi/kimi-k3.1-pro-highspeed 不支持此参数。
 
         可选值：
 
@@ -1080,7 +1260,7 @@
 
         并行工具调用详情请参见：[并行工具调用](/zh/model-studio/qwen-function-calling#cb6b5c484bt4x)。
 
-        > Java SDK中为<strong>parallelToolCalls</strong>\*。\*通过HTTP调用时，请将 <strong>parallel\_tool\_calls</strong>放入 <strong>parameters</strong> 对象中。
+        > Java SDK中为<strong>parallelToolCalls</strong>*。*通过HTTP调用时，请将 <strong>parallel\_tool\_calls</strong>放入 <strong>parameters</strong> 对象中。
 
         <strong>enable\_search</strong>`boolean`（可选）默认值为`false`
 
@@ -1093,7 +1273,7 @@
 
         计费信息请参见[计费说明](/zh/model-studio/web-search#92ce83df3a599)。
 
-        > Java SDK中为<strong>enableSearch</strong>\*。\*通过HTTP调用时，请将 <strong>enable\_search</strong>放入 <strong>parameters</strong> 对象中。
+        > Java SDK中为<strong>enableSearch</strong>*。*通过HTTP调用时，请将 <strong>enable\_search</strong>放入 <strong>parameters</strong> 对象中。
 
         > 启用互联网搜索功能可能会增加 Token 的消耗。
 
@@ -1142,12 +1322,7 @@
           - `max`: 采用更全面的搜索策略，可调用多源搜索引擎，以获取更详尽的搜索结果，但响应时间可能更长。
           - `agent`：可多次调用联网搜索工具与大模型，实现多轮信息检索与内容整合。
 
-            > 该策略仅适用于qwen3.8-max、qwen3.7-max、qwen3.7-max-2026-05-20、qwen3.5-plus、qwen3.5-plus-2026-02-15、qwen3.5-flash与qwen3.5-flash-2026-02-23的思考模式（仅支持流式）的非思考模式。
-
-            > 启用该策略时，仅支持<strong>返回搜索来源</strong>（`enable_source: true`），其他联网搜索功能不可用。
-          - `agent_max`：在`agent`策略基础上支持网页抓取，参见：[网页抓取](/zh/model-studio/web-extractor)。
-
-            > 该策略仅适用于qwen3.8-max、qwen3.7-max、qwen3.7-max-2026-05-20的思考模式。
+            > 该策略仅适用于qwen3.7-max、qwen3.7-max-2026-05-20、qwen3.5-plus、qwen3.5-plus-2026-02-15、qwen3.5-flash与qwen3.5-flash-2026-02-23的思考模式（仅支持流式）的非思考模式。
 
             > 启用该策略时，仅支持<strong>返回搜索来源</strong>（`enable_source: true`），其他联网搜索功能不可用。
 
@@ -1189,7 +1364,7 @@
 
         通过 Python SDK 调用时请通过`headers`配置：`headers={'X-DashScope-DataInspection': '{"input":"cip","output":"cip"}'}`。
 
-        详细使用方法请参见[输⼊输出 AI 安全护栏](/zh/model-studio/content-security)。
+        详细使用方法请参见[输入输出 AI 安全护栏](/zh/model-studio/content-security)；若不想修改调用代码，可通过[业务空间维度开关](/zh/model-studio/content-security#h2-workspace-switch)启用护栏。
 
         > 不支持通过 Java SDK 设置。
 
@@ -1228,32 +1403,913 @@
         </Accordion>
       </td>
 
-      <td style={{ verticalAlign: "top" }}>
-        <Tabs>
-          <Tab title="文本输入">
-            <Tabs>
-              <Tab title="Python">
-                ```python
+      <td style={{  verticalAlign: "top"  }}>
+        <div className="text-api-example stick-top">
+          <Tabs>
+            <Tab title="文本输入">
+              <Tabs>
+                <Tab title="Python">
+                  ```python
+                  import os
+                  import dashscope
+
+                  # 以下为华北2（北京）地域的配置，调用时请将{WorkspaceId}替换为真实的业务空间ID，各地域的region取值不同。
+                  client = dashscope.Client(
+                      # 若没有配置环境变量，请用百炼API Key将下行替换为：api_key="sk-xxx"
+                      # 各地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
+                      api_key=os.getenv('DASHSCOPE_API_KEY'),
+                      workspace="{WorkspaceId}",
+                      region="cn-beijing",
+                  )
+
+                  messages = [
+                      {'role': 'system', 'content': [{'text': 'You are a helpful assistant.'}]},
+                      {'role': 'user', 'content': [{'text': '你是谁？'}]}
+                  ]
+                  response = client.multimodal.chat.create(
+                      # 此处以qwen4-max为例，可按需更换模型名称。模型列表：https://help.aliyun.com/zh/model-studio/getting-started/models
+                      model="qwen4-max",
+                      messages=messages,
+                      )
+                  print(response)
+                  ```
+                </Tab>
+
+                <Tab title="Java">
+                  ```java expandable
+                  // 建议dashscope SDK的版本 >= 2.12.0
+                  import java.util.Arrays;
+                  import java.lang.System;
+                  import com.alibaba.dashscope.aigc.multimodalconversation.MultiModalConversation;
+                  import com.alibaba.dashscope.aigc.multimodalconversation.MultiModalConversationParam;
+                  import com.alibaba.dashscope.aigc.multimodalconversation.MultiModalConversationResult;
+                  import com.alibaba.dashscope.common.MultiModalMessage;
+                  import java.util.Collections;
+                  import com.alibaba.dashscope.common.Role;
+                  import com.alibaba.dashscope.exception.ApiException;
+                  import com.alibaba.dashscope.exception.InputRequiredException;
+                  import com.alibaba.dashscope.exception.NoApiKeyException;
+                  import com.alibaba.dashscope.utils.JsonUtils;
+                  import com.alibaba.dashscope.utils.Constants;
+
+                  public class Main {
+                      static {Constants.baseHttpApiUrl="https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1";}
+                      public static MultiModalConversationResult callWithMessage() throws ApiException, NoApiKeyException, InputRequiredException {
+                          MultiModalConversation conv = new MultiModalConversation();
+                          MultiModalMessage systemMsg = MultiModalMessage.builder()
+                                  .role(Role.SYSTEM.getValue())
+                                  .content(Arrays.asList(Collections.singletonMap("text", "You are a helpful assistant.")))
+                                  .build();
+                          MultiModalMessage userMsg = MultiModalMessage.builder()
+                                  .role(Role.USER.getValue())
+                                  .content(Arrays.asList(Collections.singletonMap("text", "你是谁？")))
+                                  .build();
+                          MultiModalConversationParam param = MultiModalConversationParam.builder()
+                                  // 若没有配置环境变量，请用百炼API Key将下行替换为：.apiKey("sk-xxx")
+                                  .apiKey(System.getenv("DASHSCOPE_API_KEY"))
+                                  // 此处以qwen4-max为例，可按需更换模型名称。模型列表：https://help.aliyun.com/zh/model-studio/getting-started/models
+                                  .model("qwen4-max")
+                                  .messages(Arrays.asList(systemMsg, userMsg))
+                                  .build();
+                          return conv.call(param);
+                      }
+                      public static void main(String[] args) {
+                          try {
+                              MultiModalConversationResult result = callWithMessage();
+                              System.out.println(JsonUtils.toJson(result));
+                          } catch (ApiException | NoApiKeyException | InputRequiredException e) {
+                              // 使用日志框架记录异常信息
+                              System.err.println("An error occurred while calling the generation service: " + e.getMessage());
+                          }
+                          System.exit(0);
+                      }
+                  }
+                  ```
+                </Tab>
+
+                <Tab title="PHP（HTTP）">
+                  ```php expandable
+                  <?php
+
+                  $url = "https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation";
+                  $apiKey = getenv('DASHSCOPE_API_KEY');
+
+                  $data = [
+                      // 此处以qwen4-max为例，可按需更换模型名称。模型列表：https://help.aliyun.com/zh/model-studio/getting-started/models
+                      "model" => "qwen4-max",
+                      "input" => [
+                          "messages" => [
+                              [
+                                  "role" => "system",
+                                  "content" => [["text" => "You are a helpful assistant."]]
+                              ],
+                              [
+                                  "role" => "user",
+                                  "content" => [["text" => "你是谁？"]]
+                              ]
+                          ]
+                      ],
+                      "parameters" => [
+                          "result_format" => "message"
+                      ]
+                  ];
+
+                  $jsonData = json_encode($data);
+
+                  $ch = curl_init($url);
+                  curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+                  curl_setopt($ch, CURLOPT_POST, true);
+                  curl_setopt($ch, CURLOPT_POSTFIELDS, $jsonData);
+                  curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+                  curl_setopt($ch, CURLOPT_HTTPHEADER, [
+                      "Authorization: Bearer $apiKey",
+                      "Content-Type: application/json"
+                  ]);
+
+                  $response = curl_exec($ch);
+                  $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+
+                  if ($httpCode == 200) {
+                      echo "Response: " . $response;
+                  } else {
+                      echo "Error: " . $httpCode . " - " . $response;
+                  }
+
+                  curl_close($ch);
+                  ?>
+                  ```
+                </Tab>
+
+                <Tab title="Node.js（HTTP）">
+                  DashScope 未提供 Node.js 环境的 SDK。如需通过 OpenAI Node.js SDK调用，请参考本文的[OpenAI](/zh/model-studio/qwen-api-reference)章节。
+
+                  ```javascript expandable
+                  import fetch from 'node-fetch';
+
+                  const apiKey = process.env.DASHSCOPE_API_KEY;
+
+                  const data = {
+                      model: "qwen4-max", // 此处以qwen4-max为例，可按需更换模型名称。模型列表：https://help.aliyun.com/zh/model-studio/getting-started/models
+                      input: {
+                          messages: [
+                              {
+                                  role: "system",
+                                  content: [{ text: "You are a helpful assistant." }]
+                              },
+                              {
+                                  role: "user",
+                                  content: [{ text: "你是谁？" }]
+                              }
+                          ]
+                      },
+                      parameters: {
+                          result_format: "message"
+                      }
+                  };
+
+                  fetch('https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation', {
+                      method: 'POST',
+                      headers: {
+                          'Authorization': `Bearer ${apiKey}`,
+                          'Content-Type': 'application/json'
+                      },
+                      body: JSON.stringify(data)
+                  })
+                  .then(response => response.json())
+                  .then(data => {
+                      console.log(JSON.stringify(data));
+                  })
+                  .catch(error => {
+                      console.error('Error:', error);
+                  });
+                  ```
+                </Tab>
+
+                <Tab title="C#（HTTP）">
+                  ```csharp expandable
+                  using System.Net.Http.Headers;
+                  using System.Text;
+
+                  class Program
+                  {
+                      private static readonly HttpClient httpClient = new HttpClient();
+
+                      static async Task Main(string[] args)
+                      {
+                          // 若没有配置环境变量，请用百炼API Key将下行替换为：string? apiKey = "sk-xxx";
+                          string? apiKey = Environment.GetEnvironmentVariable("DASHSCOPE_API_KEY");
+
+                          if (string.IsNullOrEmpty(apiKey))
+                          {
+                              Console.WriteLine("API Key 未设置。请确保环境变量 'DASHSCOPE_API_KEY' 已设置。");
+                              return;
+                          }
+
+                          // 设置请求 URL 和内容
+                          string url = "https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation";
+                          // 此处以qwen4-max为例，可按需更换模型名称。模型列表：https://help.aliyun.com/zh/model-studio/getting-started/models
+                          string jsonContent = @"{
+                              ""model"": ""qwen4-max"",
+                              ""input"": {
+                                  ""messages"": [
+                                      {
+                                          ""role"": ""system"",
+                                          ""content"": [{""text"": ""You are a helpful assistant.""}]
+                                      },
+                                      {
+                                          ""role"": ""user"",
+                                          ""content"": [{""text"": ""你是谁？""}]
+                                      }
+                                  ]
+                              },
+                              ""parameters"": {
+                                  ""result_format"": ""message""
+                              }
+                          }";
+
+                          // 发送请求并获取响应
+                          string result = await SendPostRequestAsync(url, jsonContent, apiKey);
+
+                          // 输出结果
+                          Console.WriteLine(result);
+                      }
+
+                      private static async Task<string> SendPostRequestAsync(string url, string jsonContent, string apiKey)
+                      {
+                          using (var content = new StringContent(jsonContent, Encoding.UTF8, "application/json"))
+                          {
+                              // 设置请求头
+                              httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
+                              httpClient.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+
+                              // 发送请求并获取响应
+                              HttpResponseMessage response = await httpClient.PostAsync(url, content);
+
+                              // 处理响应
+                              if (response.IsSuccessStatusCode)
+                              {
+                                  return await response.Content.ReadAsStringAsync();
+                              }
+                              else
+                              {
+                                  return $"请求失败: {response.StatusCode}";
+                              }
+                          }
+                      }
+                  }
+                  ```
+                </Tab>
+
+                <Tab title="Go（HTTP）">
+                  DashScope 未提供 Go 的 SDK。如需通过 OpenAI Go SDK调用，请参考本文的[OpenAI-Go](/zh/model-studio/qwen-api-reference)章节。
+
+                  ```go expandable
+                  package main
+
+                  import (
+                  	"bytes"
+                  	"encoding/json"
+                  	"fmt"
+                  	"io"
+                  	"log"
+                  	"net/http"
+                  	"os"
+                  )
+
+                  type ContentItem struct {
+                  	Text string `json:"text"`
+                  }
+
+                  type Message struct {
+                  	Role    string        `json:"role"`
+                  	Content []ContentItem `json:"content"`
+                  }
+
+                  type Input struct {
+                  	Messages []Message `json:"messages"`
+                  }
+
+                  type Parameters struct {
+                  	ResultFormat string `json:"result_format"`
+                  }
+
+                  type RequestBody struct {
+                  	Model      string     `json:"model"`
+                  	Input      Input      `json:"input"`
+                  	Parameters Parameters `json:"parameters"`
+                  }
+
+                  func main() {
+                  	// 创建 HTTP 客户端
+                  	client := &http.Client{}
+
+                  	// 构建请求体
+                  	requestBody := RequestBody{
+                  		// 此处以qwen4-max为例，可按需更换模型名称。模型列表：https://help.aliyun.com/zh/model-studio/getting-started/models
+                  		Model: "qwen4-max",
+                  		Input: Input{
+                  			Messages: []Message{
+                  				{
+                  					Role:    "system",
+                  					Content: []ContentItem{{Text: "You are a helpful assistant."}},
+                  				},
+                  				{
+                  					Role:    "user",
+                  					Content: []ContentItem{{Text: "你是谁？"}},
+                  				},
+                  			},
+                  		},
+                  		Parameters: Parameters{
+                  			ResultFormat: "message",
+                  		},
+                  	}
+
+                  	jsonData, err := json.Marshal(requestBody)
+                  	if err != nil {
+                  		log.Fatal(err)
+                  	}
+
+                  	// 创建 POST 请求
+                  	req, err := http.NewRequest("POST", "https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation", bytes.NewBuffer(jsonData))
+                  	if err != nil {
+                  		log.Fatal(err)
+                  	}
+
+                  	// 设置请求头
+                  	// 若没有配置环境变量，请用百炼API Key将下行替换为：apiKey := "sk-xxx"
+                  	apiKey := os.Getenv("DASHSCOPE_API_KEY")
+                  	req.Header.Set("Authorization", "Bearer "+apiKey)
+                  	req.Header.Set("Content-Type", "application/json")
+
+                  	// 发送请求
+                  	resp, err := client.Do(req)
+                  	if err != nil {
+                  		log.Fatal(err)
+                  	}
+                  	defer resp.Body.Close()
+
+                  	// 读取响应体
+                  	bodyText, err := io.ReadAll(resp.Body)
+                  	if err != nil {
+                  		log.Fatal(err)
+                  	}
+
+                  	// 打印响应内容
+                  	fmt.Printf("%s\n", bodyText)
+                  }
+                  ```
+                </Tab>
+
+                <Tab title="curl">
+                  ```bash
+                  curl --location "https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation" \
+                  --header "Authorization: Bearer $DASHSCOPE_API_KEY" \
+                  --header "Content-Type: application/json" \
+                  --data '{
+                      "model": "qwen4-max",
+                      "input":{
+                          "messages":[
+                              {
+                                  "role": "system",
+                                  "content": [{"text": "You are a helpful assistant."}]
+                              },
+                              {
+                                  "role": "user",
+                                  "content": [{"text": "你是谁？"}]
+                              }
+                          ]
+                      },
+                      "parameters": {
+                          "result_format": "message"
+                      }
+                  }'
+                  ```
+                </Tab>
+
+                <Tab title="dashscope CLI">
+                  通过 dashscope 命令行调用。
+
+                  ```bash
+                  export DASHSCOPE_API_KEY="your-api-key"
+                  # 将 {WorkspaceId} 替换为业务空间ID，cn-beijing 替换为对应地域（新加坡: ap-southeast-1, 美东: us-east-1）
+                  export DASHSCOPE_HTTP_BASE_URL="https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1"
+                  dashscope generation create -m qwen-plus -p "你好"
+                  ```
+
+                  <Tip>SDK Expert 交互式助手可按自然语言完成同样的开发与排障，见 [DashScope SDK Expert](/zh/model-studio/dashscope-sdk-expert)。</Tip>
+
+                  完整地域表见 [Base URL 总览](/zh/model-studio/base-url)。
+                </Tab>
+              </Tabs>
+            </Tab>
+
+            <Tab title="流式输出">
+              > 相关文档：[流式输出](/zh/model-studio/stream)。
+
+              <Tabs>
+                <Tab title="文本生成模型">
+                  <CodeGroup dropdown>
+                    ```python Python
+                    import os
+                    import dashscope
+
+                    # 以下为华北2（北京）地域的配置，调用时请将{WorkspaceId}替换为真实的业务空间ID，各地域的region取值不同。
+                    client = dashscope.Client(
+                        # 若没有配置环境变量，请用百炼API Key将下行替换为：api_key="sk-xxx"
+                        # 各地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
+                        api_key=os.getenv('DASHSCOPE_API_KEY'),
+                        workspace="{WorkspaceId}",
+                        region="cn-beijing",
+                    )
+
+                    messages = [
+                        {'role':'system','content':'you are a helpful assistant'},
+                        {'role': 'user','content': '你是谁？'}
+                    ]
+                    responses = client.chat.completions.create(
+                        # 此处以qwen-plus为例，可按需更换为其它文本生成模型
+                        model="qwen-plus",
+                        messages=messages,
+                        stream=True,
+                        # 流式输出默认为增量模式：每个数据块仅包含新生成的内容。
+                        )
+                    for response in responses:
+                        print(response.choices[0].delta.content, end="")
+                    ```
+
+                    ```java Java expandable
+                    import java.util.Arrays;
+                    import org.slf4j.Logger;
+                    import org.slf4j.LoggerFactory;
+                    import com.alibaba.dashscope.aigc.generation.Generation;
+                    import com.alibaba.dashscope.aigc.generation.GenerationParam;
+                    import com.alibaba.dashscope.aigc.generation.GenerationResult;
+                    import com.alibaba.dashscope.common.Message;
+                    import com.alibaba.dashscope.common.Role;
+                    import com.alibaba.dashscope.exception.ApiException;
+                    import com.alibaba.dashscope.exception.InputRequiredException;
+                    import com.alibaba.dashscope.exception.NoApiKeyException;
+                    import com.alibaba.dashscope.utils.JsonUtils;
+                    import io.reactivex.Flowable;
+                    import java.lang.System;
+                    import com.alibaba.dashscope.utils.Constants;
+
+                    public class Main {
+                        static {Constants.baseHttpApiUrl="https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1";}
+                        private static final Logger logger = LoggerFactory.getLogger(Main.class);
+                        private static void handleGenerationResult(GenerationResult message) {
+                            System.out.println(JsonUtils.toJson(message));
+                        }
+                        public static void streamCallWithMessage(Generation gen, Message userMsg)
+                                throws NoApiKeyException, ApiException, InputRequiredException {
+                            GenerationParam param = buildGenerationParam(userMsg);
+                            Flowable<GenerationResult> result = gen.streamCall(param);
+                            result.blockingForEach(message -> handleGenerationResult(message));
+                        }
+                        private static GenerationParam buildGenerationParam(Message userMsg) {
+                            return GenerationParam.builder()
+                                    // 若没有配置环境变量，请用百炼API Key将下行替换为：.apiKey("sk-xxx")
+                                    .apiKey(System.getenv("DASHSCOPE_API_KEY"))
+                                    // 此处以qwen-plus为例，可按需更换为其它文本生成模型
+                                    .model("qwen-plus")
+                                    .messages(Arrays.asList(userMsg))
+                                    .resultFormat(GenerationParam.ResultFormat.MESSAGE)
+                                    .incrementalOutput(true)
+                                    .build();
+                        }
+                        public static void main(String[] args) {
+                            try {
+                                Generation gen = new Generation();
+                                Message userMsg = Message.builder().role(Role.USER.getValue()).content("你是谁？").build();
+                                streamCallWithMessage(gen, userMsg);
+                            } catch (ApiException | NoApiKeyException | InputRequiredException  e) {
+                                logger.error("An exception occurred: {}", e.getMessage());
+                            }
+                            System.exit(0);
+                        }
+                    }
+                    ```
+
+                    ```bash curl
+                    curl --location "https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/aigc/text-generation/generation" \
+                    --header "Authorization: Bearer $DASHSCOPE_API_KEY" \
+                    --header "Content-Type: application/json" \
+                    --header "X-DashScope-SSE: enable" \
+                    --data '{
+                        "model": "qwen-plus",
+                        "input":{
+                            "messages":[
+                                {
+                                    "role": "system",
+                                    "content": "You are a helpful assistant."
+                                },
+                                {
+                                    "role": "user",
+                                    "content": "你是谁？"
+                                }
+                            ]
+                        },
+                        "parameters": {
+                            "result_format": "message",
+                            "incremental_output":true
+                        }
+                    }'
+                    ```
+                  </CodeGroup>
+                </Tab>
+
+                <Tab title="多模态模型">
+                  <CodeGroup dropdown>
+                    ```python Python expandable
+                    import os
+                    import dashscope
+
+                    # 以下为华北2（北京）地域的配置，调用时请将{WorkspaceId}替换为真实的业务空间ID，各地域的region取值不同。
+                    # 若使用新加坡地域的模型，请将下行region替换为：region="ap-southeast-1"
+                    client = dashscope.Client(
+                        # 若没有配置环境变量，请用百炼API Key将下行替换为：api_key="sk-xxx"
+                        # 新加坡和北京地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
+                        api_key=os.getenv("DASHSCOPE_API_KEY"),
+                        workspace="{WorkspaceId}",
+                        region="cn-beijing",
+                    )
+
+                    messages = [
+                        {
+                            "role": "user",
+                            "content": [
+                                {"image": "https://help-static-aliyun-doc.aliyuncs.com/file-manage-files/zh-CN/20241022/emyrja/dog_and_girl.jpeg"},
+                                {"text": "图中描绘的是什么景象?"}
+                            ]
+                        }
+                    ]
+
+                    responses = client.multimodal.chat.create(
+                        # 可按需更换为其它多模态模型，并修改相应的 messages
+                        model='qwen3-vl-plus',
+                        messages=messages,
+                        stream=True,
+                        # 流式输出默认为增量模式：每个数据块仅包含新生成的内容。
+                        )
+
+                    full_content = ""
+                    print("流式输出内容为：")
+                    for response in responses:
+                        if response.choices[0].delta.content:
+                            print(response.choices[0].delta.content)
+                            full_content += response.choices[0].delta.content
+                    print(f"完整内容为：{full_content}")
+                    ```
+
+                    ```java Java expandable
+                    import java.util.Arrays;
+                    import java.util.Collections;
+
+                    import com.alibaba.dashscope.aigc.multimodalconversation.MultiModalConversation;
+                    import com.alibaba.dashscope.aigc.multimodalconversation.MultiModalConversationParam;
+                    import com.alibaba.dashscope.aigc.multimodalconversation.MultiModalConversationResult;
+                    import com.alibaba.dashscope.common.MultiModalMessage;
+                    import com.alibaba.dashscope.common.Role;
+                    import com.alibaba.dashscope.exception.ApiException;
+                    import com.alibaba.dashscope.exception.NoApiKeyException;
+                    import com.alibaba.dashscope.exception.UploadFileException;
+                    import io.reactivex.Flowable;
+                    import com.alibaba.dashscope.utils.Constants;
+
+                    public class Main {
+
+                        // 若使用新加坡地域的模型，请取消下列注释
+                        //  static {Constants.baseHttpApiUrl="https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/api/v1";}
+
+                        public static void streamCall()
+                                throws ApiException, NoApiKeyException, UploadFileException {
+                            MultiModalConversation conv = new MultiModalConversation();
+                            MultiModalMessage userMessage = MultiModalMessage.builder().role(Role.USER.getValue())
+                                    .content(Arrays.asList(Collections.singletonMap("image", "https://help-static-aliyun-doc.aliyuncs.com/file-manage-files/zh-CN/20241022/emyrja/dog_and_girl.jpeg"),
+                                            Collections.singletonMap("text", "图中描绘的是什么景象？"))).build();
+                            MultiModalConversationParam param = MultiModalConversationParam.builder()
+                                    // 若没有配置环境变量，请用百炼API Key将下行替换为：.apiKey("sk-xxx")
+                                    // 新加坡和北京地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
+                                    .apiKey(System.getenv("DASHSCOPE_API_KEY"))
+                                    .model("qwen3-vl-plus")  // 可按需更换为其它多模态模型，并修改相应的 messages
+                                    .messages(Arrays.asList(userMessage))
+                                    .incrementalOutput(true)
+                                    .build();
+                            Flowable<MultiModalConversationResult> result = conv.streamCall(param);
+                            result.blockingForEach(item -> {
+                                try {
+                                    var content = item.getOutput().getChoices().get(0).getMessage().getContent();
+                                        // 判断content是否存在且不为空
+                                    if (content != null &&  !content.isEmpty()) {
+                                        System.out.println(content.get(0).get("text"));
+                                        }
+                                } catch (Exception e) {
+                                    System.out.println(e.getMessage());
+                                }
+                            });
+                        }
+
+                        public static void main(String[] args) {
+                            try {
+                                streamCall();
+                            } catch (ApiException | NoApiKeyException | UploadFileException e) {
+                                System.out.println(e.getMessage());
+                            }
+                            System.exit(0);
+                        }
+                    }
+                    ```
+
+                    ```bash curl expandable
+                    # ======= 重要提示 =======
+                    # 新加坡和北京地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
+                    # 以下为北京地域url，若使用新加坡地域的模型，需将url替换为：https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation
+                    # === 执行时请删除该注释 ===
+
+                    curl -X POST https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation \
+                    -H "Authorization: Bearer $DASHSCOPE_API_KEY" \
+                    -H 'Content-Type: application/json' \
+                    -H 'X-DashScope-SSE: enable' \
+                    -d '{
+                        "model": "qwen3-vl-plus",
+                        "input":{
+                            "messages":[
+                                {
+                                    "role": "user",
+                                    "content": [
+                                        {"image": "https://help-static-aliyun-doc.aliyuncs.com/file-manage-files/zh-CN/20241022/emyrja/dog_and_girl.jpeg"},
+                                        {"text": "图中描绘的是什么景象？"}
+                                    ]
+                                }
+                            ]
+                        },
+                        "parameters": {
+                            "incremental_output": true
+                        }
+                    }'
+                    ```
+                  </CodeGroup>
+                </Tab>
+              </Tabs>
+            </Tab>
+
+            <Tab title="图像输入">
+              > 关于大模型分析图像的更多用法，请参见[图像与视频理解](/zh/model-studio/vision)。
+
+              <CodeGroup dropdown>
+                ```python Python
                 import os
                 import dashscope
-                dashscope.base_http_api_url = "https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1"
+
+                # 以下为华北2（北京）地域的配置，调用时请将{WorkspaceId}替换为真实的业务空间ID，各地域的region取值不同。
+                client = dashscope.Client(
+                    # 若没有配置环境变量，请用百炼API Key将下行替换为：api_key="sk-xxx"
+                    # 各地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
+                    api_key=os.getenv('DASHSCOPE_API_KEY'),
+                    workspace="{WorkspaceId}",
+                    region="cn-beijing",
+                )
 
                 messages = [
-                    {'role': 'system', 'content': [{'text': 'You are a helpful assistant.'}]},
-                    {'role': 'user', 'content': [{'text': '你是谁？'}]}
+                    {
+                        "role": "user",
+                        "content": [
+                            {"image": "https://dashscope.oss-cn-beijing.aliyuncs.com/images/dog_and_girl.jpeg"},
+                            {"image": "https://dashscope.oss-cn-beijing.aliyuncs.com/images/tiger.png"},
+                            {"image": "https://dashscope.oss-cn-beijing.aliyuncs.com/images/rabbit.png"},
+                            {"text": "这些是什么?"}
+                        ]
+                    }
                 ]
-                response = dashscope.MultiModalConversation.call(
-                    # 若没有配置环境变量，请用百炼API Key将下行替换为：api_key="sk-xxx"
-                    api_key=os.getenv('DASHSCOPE_API_KEY'),
-                    model="qwen3.8-max", # 此处以qwen3.8-max为例，可按需更换模型名称。模型列表：https://help.aliyun.com/zh/model-studio/getting-started/models
-                    messages=messages,
+                response = client.multimodal.chat.create(
+                    # 此处以qwen3-vl-plus为例，可按需更换模型名称。模型列表：https://help.aliyun.com/zh/model-studio/getting-started/models
+                    model='qwen3-vl-plus',
+                    messages=messages
                     )
                 print(response)
                 ```
-              </Tab>
 
-              <Tab title="Java">
-                ```java expandable
+                ```java Java expandable
+                // Copyright (c) Alibaba, Inc. and its affiliates.
+
+                import java.util.Arrays;
+                import java.util.Collections;
+                import com.alibaba.dashscope.aigc.multimodalconversation.MultiModalConversation;
+                import com.alibaba.dashscope.aigc.multimodalconversation.MultiModalConversationParam;
+                import com.alibaba.dashscope.aigc.multimodalconversation.MultiModalConversationResult;
+                import com.alibaba.dashscope.common.MultiModalMessage;
+                import com.alibaba.dashscope.common.Role;
+                import com.alibaba.dashscope.exception.ApiException;
+                import com.alibaba.dashscope.exception.NoApiKeyException;
+                import com.alibaba.dashscope.exception.UploadFileException;
+                import com.alibaba.dashscope.utils.JsonUtils;
+                import com.alibaba.dashscope.utils.Constants;
+                public class Main {
+                    static {Constants.baseHttpApiUrl="https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1";}
+                    public static void simpleMultiModalConversationCall()
+                            throws ApiException, NoApiKeyException, UploadFileException {
+                        MultiModalConversation conv = new MultiModalConversation();
+                        MultiModalMessage userMessage = MultiModalMessage.builder().role(Role.USER.getValue())
+                                .content(Arrays.asList(
+                                        Collections.singletonMap("image", "https://dashscope.oss-cn-beijing.aliyuncs.com/images/dog_and_girl.jpeg"),
+                                        Collections.singletonMap("image", "https://dashscope.oss-cn-beijing.aliyuncs.com/images/tiger.png"),
+                                        Collections.singletonMap("image", "https://dashscope.oss-cn-beijing.aliyuncs.com/images/rabbit.png"),
+                                        Collections.singletonMap("text", "这些是什么?"))).build();
+                        MultiModalConversationParam param = MultiModalConversationParam.builder()
+                                // 若没有配置环境变量，请用百炼API Key将下行替换为：.apiKey("sk-xxx")
+                                .apiKey(System.getenv("DASHSCOPE_API_KEY"))
+                                // 此处以qwen3-vl-plus为例，可按需更换模型名称。模型列表：https://help.aliyun.com/zh/model-studio/getting-started/models
+                                .model("qwen3-vl-plus")
+                                .message(userMessage)
+                                .build();
+                        MultiModalConversationResult result = conv.call(param);
+                        System.out.println(JsonUtils.toJson(result));
+                    }
+
+                    public static void main(String[] args) {
+                        try {
+                            simpleMultiModalConversationCall();
+                        } catch (ApiException | NoApiKeyException | UploadFileException e) {
+                            System.out.println(e.getMessage());
+                        }
+                        System.exit(0);
+                    }
+                }
+                ```
+
+                ```bash curl
+                curl --location 'https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation' \
+                --header "Authorization: Bearer $DASHSCOPE_API_KEY" \
+                --header 'Content-Type: application/json' \
+                --data '{
+                    "model": "qwen3-vl-plus",
+                    "input":{
+                        "messages":[
+                            {
+                                "role": "user",
+                                "content": [
+                                    {"image": "https://dashscope.oss-cn-beijing.aliyuncs.com/images/dog_and_girl.jpeg"},
+                                    {"image": "https://dashscope.oss-cn-beijing.aliyuncs.com/images/tiger.png"},
+                                    {"image": "https://dashscope.oss-cn-beijing.aliyuncs.com/images/rabbit.png"},
+                                    {"text": "这些是什么?"}
+                                ]
+                            }
+                        ]
+                    }
+                }'
+                ```
+              </CodeGroup>
+            </Tab>
+
+            <Tab title="视频输入">
+              > 以下为传入视频帧的示例代码，关于更多用法（如传入视频文件），请参见[视觉理解](/zh/model-studio/vision#80dbf6ca8fh6s)。
+
+              <CodeGroup dropdown>
+                ```python Python
+                import os
+                # 需要 dashscope 2.0.1 及以上版本
+                import dashscope
+                from dashscope import DashScopeError
+
+                # 以下为华北2（北京）地域的配置，调用时请将{WorkspaceId}替换为真实的业务空间ID，各地域的region取值不同。
+                client = dashscope.Client(
+                    # 若没有配置环境变量，请用百炼API Key将下行替换为：api_key="sk-xxx"
+                    # 各地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
+                    api_key=os.getenv("DASHSCOPE_API_KEY"),
+                    workspace="{WorkspaceId}",
+                    region="cn-beijing",
+                )
+
+                messages = [{"role": "user",
+                             "content": [
+                                 {"video":["https://img.alicdn.com/imgextra/i3/O1CN01K3SgGo1eqmlUgeE9b_!!6000000003923-0-tps-3840-2160.jpg",
+                                           "https://img.alicdn.com/imgextra/i4/O1CN01BjZvwg1Y23CF5qIRB_!!6000000003000-0-tps-3840-2160.jpg",
+                                           "https://img.alicdn.com/imgextra/i4/O1CN01Ib0clU27vTgBdbVLQ_!!6000000007859-0-tps-3840-2160.jpg",
+                                           "https://img.alicdn.com/imgextra/i1/O1CN01aygPLW1s3EXCdSN4X_!!6000000005710-0-tps-3840-2160.jpg"]},
+                                 {"text": "描述这个视频的具体过程"}]}]
+                try:
+                    response = client.multimodal.chat.create(
+                        # 此处以qwen3-vl-plus为例，可按需更换模型名称。模型列表：https://help.aliyun.com/zh/model-studio/getting-started/models
+                        model='qwen3-vl-plus',
+                        messages=messages
+                    )
+                    print(response)
+                except DashScopeError as e:
+                    print(f"HTTP返回码：{e.status_code}")
+                    print(f"错误码：{e.code}")
+                    print(f"错误信息：{e.message}")
+                    print("请参考文档：https://help.aliyun.com/zh/model-studio/developer-reference/error-code")
+                ```
+
+                ```java Java expandable
+                // DashScope SDK版本需要不低于2.16.7
+                import java.util.Arrays;
+                import java.util.Collections;
+                import com.alibaba.dashscope.aigc.multimodalconversation.MultiModalConversation;
+                import com.alibaba.dashscope.aigc.multimodalconversation.MultiModalConversationParam;
+                import com.alibaba.dashscope.aigc.multimodalconversation.MultiModalConversationResult;
+                import com.alibaba.dashscope.common.MultiModalMessage;
+                import com.alibaba.dashscope.common.Role;
+                import com.alibaba.dashscope.exception.ApiException;
+                import com.alibaba.dashscope.exception.NoApiKeyException;
+                import com.alibaba.dashscope.exception.UploadFileException;
+                import com.alibaba.dashscope.utils.JsonUtils;
+                import com.alibaba.dashscope.utils.Constants;
+                public class Main {
+                    static {Constants.baseHttpApiUrl="https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1";}
+                    // 此处以qwen3-vl-plus为例，可按需更换模型名称。模型列表：https://help.aliyun.com/zh/model-studio/getting-started/models
+                    private static final String MODEL_NAME = "qwen3-vl-plus";
+                    public static void videoImageListSample() throws ApiException, NoApiKeyException, UploadFileException {
+                        MultiModalConversation conv = new MultiModalConversation();
+                        MultiModalMessage systemMessage = MultiModalMessage.builder()
+                                .role(Role.SYSTEM.getValue())
+                                .content(Arrays.asList(Collections.singletonMap("text", "You are a helpful assistant.")))
+                                .build();
+                        MultiModalMessage userMessage = MultiModalMessage.builder()
+                                .role(Role.USER.getValue())
+                                .content(Arrays.asList(Collections.singletonMap("video", Arrays.asList("https://img.alicdn.com/imgextra/i3/O1CN01K3SgGo1eqmlUgeE9b_!!6000000003923-0-tps-3840-2160.jpg",
+                                                "https://img.alicdn.com/imgextra/i4/O1CN01BjZvwg1Y23CF5qIRB_!!6000000003000-0-tps-3840-2160.jpg",
+                                                "https://img.alicdn.com/imgextra/i4/O1CN01Ib0clU27vTgBdbVLQ_!!6000000007859-0-tps-3840-2160.jpg",
+                                                "https://img.alicdn.com/imgextra/i1/O1CN01aygPLW1s3EXCdSN4X_!!6000000005710-0-tps-3840-2160.jpg")),
+                                        Collections.singletonMap("text", "描述这个视频的具体过程")))
+                                .build();
+                        MultiModalConversationParam param = MultiModalConversationParam.builder()
+                                .model(MODEL_NAME).message(systemMessage)
+                                .message(userMessage).build();
+                        MultiModalConversationResult result = conv.call(param);
+                        System.out.print(JsonUtils.toJson(result));
+                    }
+                    public static void main(String[] args) {
+                        try {
+                            videoImageListSample();
+                        } catch (ApiException | NoApiKeyException | UploadFileException e) {
+                            System.out.println(e.getMessage());
+                        }
+                        System.exit(0);
+                    }
+                }
+                ```
+
+                ```bash curl expandable
+                curl -X POST https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation \
+                -H "Authorization: Bearer $DASHSCOPE_API_KEY" \
+                -H 'Content-Type: application/json' \
+                -d '{
+                  "model": "qwen3-vl-plus",
+                  "input": {
+                    "messages": [
+                      {
+                        "role": "user",
+                        "content": [
+                          {
+                            "video": [
+                              "https://img.alicdn.com/imgextra/i3/O1CN01K3SgGo1eqmlUgeE9b_!!6000000003923-0-tps-3840-2160.jpg",
+                              "https://img.alicdn.com/imgextra/i4/O1CN01BjZvwg1Y23CF5qIRB_!!6000000003000-0-tps-3840-2160.jpg",
+                              "https://img.alicdn.com/imgextra/i4/O1CN01Ib0clU27vTgBdbVLQ_!!6000000007859-0-tps-3840-2160.jpg",
+                              "https://img.alicdn.com/imgextra/i1/O1CN01aygPLW1s3EXCdSN4X_!!6000000005710-0-tps-3840-2160.jpg"
+                            ]
+                          },
+                          {
+                            "text": "描述这个视频的具体过程"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }'
+                ```
+              </CodeGroup>
+            </Tab>
+
+            <Tab title="联网搜索">
+              <CodeGroup dropdown>
+                ```python Python
+                import os
+                import dashscope
+
+                # 以下为华北2（北京）地域的配置，调用时请将{WorkspaceId}替换为真实的业务空间ID，各地域的region取值不同。
+                client = dashscope.Client(
+                    # 若没有配置环境变量，请用百炼API Key将下行替换为：api_key="sk-xxx"
+                    # 各地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
+                    api_key=os.getenv('DASHSCOPE_API_KEY'),
+                    workspace="{WorkspaceId}",
+                    region="cn-beijing",
+                )
+
+                messages = [
+                    {'role': 'system', 'content': [{'text': 'You are a helpful assistant.'}]},
+                    {'role': 'user', 'content': [{'text': '杭州明天天气是什么？'}]}
+                    ]
+                response = client.multimodal.chat.create(
+                    # 此处以qwen4-max为例，可按需更换模型名称。模型列表：https://help.aliyun.com/zh/model-studio/getting-started/models
+                    model="qwen4-max",
+                    messages=messages,
+                    enable_search=True,
+                    )
+                print(response)
+                ```
+
+                ```java Java expandable
                 // 建议dashscope SDK的版本 >= 2.12.0
                 import java.util.Arrays;
                 import java.lang.System;
@@ -1279,14 +2335,15 @@
                                 .build();
                         MultiModalMessage userMsg = MultiModalMessage.builder()
                                 .role(Role.USER.getValue())
-                                .content(Arrays.asList(Collections.singletonMap("text", "你是谁？")))
+                                .content(Arrays.asList(Collections.singletonMap("text", "明天杭州什么天气？")))
                                 .build();
                         MultiModalConversationParam param = MultiModalConversationParam.builder()
                                 // 若没有配置环境变量，请用百炼API Key将下行替换为：.apiKey("sk-xxx")
                                 .apiKey(System.getenv("DASHSCOPE_API_KEY"))
-                                // 此处以qwen3.8-max为例，可按需更换模型名称。模型列表：https://help.aliyun.com/zh/model-studio/getting-started/models
-                                .model("qwen3.8-max")
+                                // 此处以qwen4-max为例，可按需更换模型名称。模型列表：https://help.aliyun.com/zh/model-studio/getting-started/models
+                                .model("qwen4-max")
                                 .messages(Arrays.asList(systemMsg, userMsg))
+                                .enableSearch(true)
                                 .build();
                         return conv.call(param);
                     }
@@ -1302,288 +2359,13 @@
                     }
                 }
                 ```
-              </Tab>
 
-              <Tab title="PHP（HTTP）">
-                ```php expandable
-                <?php
-
-                $url = "https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation";
-                $apiKey = getenv('DASHSCOPE_API_KEY');
-
-                $data = [
-                    // 此处以qwen3.8-max为例，可按需更换模型名称。模型列表：https://help.aliyun.com/zh/model-studio/getting-started/models
-                    "model" => "qwen3.8-max",
-                    "input" => [
-                        "messages" => [
-                            [
-                                "role" => "system",
-                                "content" => [["text" => "You are a helpful assistant."]]
-                            ],
-                            [
-                                "role" => "user",
-                                "content" => [["text" => "你是谁？"]]
-                            ]
-                        ]
-                    ],
-                    "parameters" => [
-                        "result_format" => "message"
-                    ]
-                ];
-
-                $jsonData = json_encode($data);
-
-                $ch = curl_init($url);
-                curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-                curl_setopt($ch, CURLOPT_POST, true);
-                curl_setopt($ch, CURLOPT_POSTFIELDS, $jsonData);
-                curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-                curl_setopt($ch, CURLOPT_HTTPHEADER, [
-                    "Authorization: Bearer $apiKey",
-                    "Content-Type: application/json"
-                ]);
-
-                $response = curl_exec($ch);
-                $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-
-                if ($httpCode == 200) {
-                    echo "Response: " . $response;
-                } else {
-                    echo "Error: " . $httpCode . " - " . $response;
-                }
-
-                curl_close($ch);
-                ?>
-                ```
-              </Tab>
-
-              <Tab title="Node.js（HTTP）">
-                DashScope 未提供 Node.js 环境的 SDK。如需通过 OpenAI Node.js SDK调用，请参考本文的[OpenAI](/zh/model-studio/qwen-api-reference)章节。
-
-                ```javascript expandable
-                import fetch from 'node-fetch';
-
-                const apiKey = process.env.DASHSCOPE_API_KEY;
-
-                const data = {
-                    model: "qwen3.8-max", // 此处以qwen3.8-max为例，可按需更换模型名称。模型列表：https://help.aliyun.com/zh/model-studio/getting-started/models
-                    input: {
-                        messages: [
-                            {
-                                role: "system",
-                                content: [{ text: "You are a helpful assistant." }]
-                            },
-                            {
-                                role: "user",
-                                content: [{ text: "你是谁？" }]
-                            }
-                        ]
-                    },
-                    parameters: {
-                        result_format: "message"
-                    }
-                };
-
-                fetch('https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation', {
-                    method: 'POST',
-                    headers: {
-                        'Authorization': `Bearer ${apiKey}`,
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify(data)
-                })
-                .then(response => response.json())
-                .then(data => {
-                    console.log(JSON.stringify(data));
-                })
-                .catch(error => {
-                    console.error('Error:', error);
-                });
-                ```
-              </Tab>
-
-              <Tab title="C#（HTTP）">
-                ```csharp expandable
-                using System.Net.Http.Headers;
-                using System.Text;
-
-                class Program
-                {
-                    private static readonly HttpClient httpClient = new HttpClient();
-
-                    static async Task Main(string[] args)
-                    {
-                        // 若没有配置环境变量，请用百炼API Key将下行替换为：string? apiKey = "sk-xxx";
-                        string? apiKey = Environment.GetEnvironmentVariable("DASHSCOPE_API_KEY");
-
-                        if (string.IsNullOrEmpty(apiKey))
-                        {
-                            Console.WriteLine("API Key 未设置。请确保环境变量 'DASHSCOPE_API_KEY' 已设置。");
-                            return;
-                        }
-
-                        // 设置请求 URL 和内容
-                        string url = "https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation";
-                        // 此处以qwen3.8-max为例，可按需更换模型名称。模型列表：https://help.aliyun.com/zh/model-studio/getting-started/models
-                        string jsonContent = @"{
-                            ""model"": ""qwen3.8-max"",
-                            ""input"": {
-                                ""messages"": [
-                                    {
-                                        ""role"": ""system"",
-                                        ""content"": [{""text"": ""You are a helpful assistant.""}]
-                                    },
-                                    {
-                                        ""role"": ""user"",
-                                        ""content"": [{""text"": ""你是谁？""}]
-                                    }
-                                ]
-                            },
-                            ""parameters"": {
-                                ""result_format"": ""message""
-                            }
-                        }";
-
-                        // 发送请求并获取响应
-                        string result = await SendPostRequestAsync(url, jsonContent, apiKey);
-
-                        // 输出结果
-                        Console.WriteLine(result);
-                    }
-
-                    private static async Task<string> SendPostRequestAsync(string url, string jsonContent, string apiKey)
-                    {
-                        using (var content = new StringContent(jsonContent, Encoding.UTF8, "application/json"))
-                        {
-                            // 设置请求头
-                            httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
-                            httpClient.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
-
-                            // 发送请求并获取响应
-                            HttpResponseMessage response = await httpClient.PostAsync(url, content);
-
-                            // 处理响应
-                            if (response.IsSuccessStatusCode)
-                            {
-                                return await response.Content.ReadAsStringAsync();
-                            }
-                            else
-                            {
-                                return $"请求失败: {response.StatusCode}";
-                            }
-                        }
-                    }
-                }
-                ```
-              </Tab>
-
-              <Tab title="Go（HTTP）">
-                DashScope 未提供 Go 的 SDK。如需通过 OpenAI Go SDK调用，请参考本文的[OpenAI-Go](/zh/model-studio/qwen-api-reference)章节。
-
-                ```go expandable
-                package main
-
-                import (
-                	"bytes"
-                	"encoding/json"
-                	"fmt"
-                	"io"
-                	"log"
-                	"net/http"
-                	"os"
-                )
-
-                type ContentItem struct {
-                	Text string `json:"text"`
-                }
-
-                type Message struct {
-                	Role    string        `json:"role"`
-                	Content []ContentItem `json:"content"`
-                }
-
-                type Input struct {
-                	Messages []Message `json:"messages"`
-                }
-
-                type Parameters struct {
-                	ResultFormat string `json:"result_format"`
-                }
-
-                type RequestBody struct {
-                	Model      string     `json:"model"`
-                	Input      Input      `json:"input"`
-                	Parameters Parameters `json:"parameters"`
-                }
-
-                func main() {
-                	// 创建 HTTP 客户端
-                	client := &http.Client{}
-
-                	// 构建请求体
-                	requestBody := RequestBody{
-                		// 此处以qwen3.8-max为例，可按需更换模型名称。模型列表：https://help.aliyun.com/zh/model-studio/getting-started/models
-                		Model: "qwen3.8-max",
-                		Input: Input{
-                			Messages: []Message{
-                				{
-                					Role:    "system",
-                					Content: []ContentItem{{Text: "You are a helpful assistant."}},
-                				},
-                				{
-                					Role:    "user",
-                					Content: []ContentItem{{Text: "你是谁？"}},
-                				},
-                			},
-                		},
-                		Parameters: Parameters{
-                			ResultFormat: "message",
-                		},
-                	}
-
-                	jsonData, err := json.Marshal(requestBody)
-                	if err != nil {
-                		log.Fatal(err)
-                	}
-
-                	// 创建 POST 请求
-                	req, err := http.NewRequest("POST", "https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation", bytes.NewBuffer(jsonData))
-                	if err != nil {
-                		log.Fatal(err)
-                	}
-
-                	// 设置请求头
-                	// 若没有配置环境变量，请用百炼API Key将下行替换为：apiKey := "sk-xxx"
-                	apiKey := os.Getenv("DASHSCOPE_API_KEY")
-                	req.Header.Set("Authorization", "Bearer "+apiKey)
-                	req.Header.Set("Content-Type", "application/json")
-
-                	// 发送请求
-                	resp, err := client.Do(req)
-                	if err != nil {
-                		log.Fatal(err)
-                	}
-                	defer resp.Body.Close()
-
-                	// 读取响应体
-                	bodyText, err := io.ReadAll(resp.Body)
-                	if err != nil {
-                		log.Fatal(err)
-                	}
-
-                	// 打印响应内容
-                	fmt.Printf("%s\n", bodyText)
-                }
-                ```
-              </Tab>
-
-              <Tab title="curl">
-                ```bash
-                curl --location "https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation" \
-                --header "Authorization: Bearer $DASHSCOPE_API_KEY" \
-                --header "Content-Type: application/json" \
-                --data '{
-                    "model": "qwen3.8-max",
+                ```bash curl
+                curl -X POST https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation \
+                -H "Authorization: Bearer $DASHSCOPE_API_KEY" \
+                -H "Content-Type: application/json" \
+                -d '{
+                    "model": "qwen4-max",
                     "input":{
                         "messages":[
                             {
@@ -1592,66 +2374,275 @@
                             },
                             {
                                 "role": "user",
-                                "content": [{"text": "你是谁？"}]
+                                "content": [{"text": "明天杭州天气如何？"}]
                             }
                         ]
                     },
                     "parameters": {
+                        "enable_search": true,
                         "result_format": "message"
                     }
                 }'
                 ```
-              </Tab>
+              </CodeGroup>
+            </Tab>
 
-              <Tab title="dashscope CLI">
-                通过 dashscope 命令行调用。
+            <Tab title="工具调用">
+              > 完整的Function Calling 流程代码请参见[Function Calling](/zh/model-studio/qwen-function-calling)。
 
-                ```bash
-                export DASHSCOPE_API_KEY="your-api-key"
-                # 将 {WorkspaceId} 替换为业务空间ID，cn-beijing 替换为对应地域（新加坡: ap-southeast-1, 美东: us-east-1）
-                export DASHSCOPE_HTTP_BASE_URL="https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1"
-                dashscope generation create -m qwen-plus -p "你好"
+              <CodeGroup dropdown>
+                ```python Python expandable
+                import os
+                import dashscope
+
+                # 以下为华北2（北京）地域的配置，调用时请将{WorkspaceId}替换为真实的业务空间ID，各地域的region取值不同。
+                client = dashscope.Client(
+                    # 若没有配置环境变量，请用百炼API Key将下行替换为：api_key="sk-xxx"
+                    # 各地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
+                    api_key=os.getenv('DASHSCOPE_API_KEY'),
+                    workspace="{WorkspaceId}",
+                    region="cn-beijing",
+                )
+
+                tools = [
+                    {
+                        "type": "function",
+                        "function": {
+                            "name": "get_current_time",
+                            "description": "当你想知道现在的时间时非常有用。",
+                            "parameters": {}
+                        }
+                    },
+                    {
+                        "type": "function",
+                        "function": {
+                            "name": "get_current_weather",
+                            "description": "当你想查询指定城市的天气时非常有用。",
+                            "parameters": {
+                                "type": "object",
+                                "properties": {
+                                    "location": {
+                                        "type": "string",
+                                        "description": "城市或县区，比如北京市、杭州市、余杭区等。"
+                                    }
+                                }
+                            },
+                            "required": [
+                                "location"
+                            ]
+                        }
+                    }
+                ]
+                messages = [{"role": "user", "content": [{"text": "杭州天气怎么样"}]}]
+                response = client.multimodal.chat.create(
+                    # 此处以qwen4-max为例，可按需更换模型名称。模型列表：https://help.aliyun.com/zh/model-studio/getting-started/models
+                    model='qwen4-max',
+                    messages=messages,
+                    tools=tools,
+                )
+                print(response)
                 ```
 
-                <Tip>SDK Expert 交互式助手可按自然语言完成同样的开发与排障，见 [DashScope SDK Expert](/zh/model-studio/dashscope-sdk-expert)。</Tip>
+                ```java Java expandable
+                import java.util.ArrayList;
+                import java.util.Arrays;
+                import java.util.List;
+                import com.alibaba.dashscope.aigc.conversation.ConversationParam.ResultFormat;
+                import com.alibaba.dashscope.aigc.multimodalconversation.MultiModalConversation;
+                import com.alibaba.dashscope.aigc.multimodalconversation.MultiModalConversationParam;
+                import com.alibaba.dashscope.aigc.multimodalconversation.MultiModalConversationResult;
+                import com.alibaba.dashscope.common.MultiModalMessage;
+                import java.util.Collections;
+                import com.alibaba.dashscope.common.Role;
+                import com.alibaba.dashscope.exception.ApiException;
+                import com.alibaba.dashscope.exception.InputRequiredException;
+                import com.alibaba.dashscope.exception.NoApiKeyException;
+                import com.alibaba.dashscope.tools.FunctionDefinition;
+                import com.alibaba.dashscope.tools.ToolFunction;
+                import com.alibaba.dashscope.utils.JsonUtils;
+                import com.fasterxml.jackson.databind.node.ObjectNode;
+                import com.github.victools.jsonschema.generator.Option;
+                import com.github.victools.jsonschema.generator.OptionPreset;
+                import com.github.victools.jsonschema.generator.SchemaGenerator;
+                import com.github.victools.jsonschema.generator.SchemaGeneratorConfig;
+                import com.github.victools.jsonschema.generator.SchemaGeneratorConfigBuilder;
+                import com.github.victools.jsonschema.generator.SchemaVersion;
+                import java.time.LocalDateTime;
+                import java.time.format.DateTimeFormatter;
+                import com.alibaba.dashscope.utils.Constants;
 
-                完整地域表见 [Base URL 总览](/zh/model-studio/base-url)。
-              </Tab>
-            </Tabs>
-          </Tab>
+                public class Main {
+                    static {Constants.baseHttpApiUrl="https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1";}
+                    public class GetWeatherTool {
+                        private String location;
+                        public GetWeatherTool(String location) {
+                            this.location = location;
+                        }
+                        public String call() {
+                            return location+"今天是晴天";
+                        }
+                    }
+                    public class GetTimeTool {
+                        public GetTimeTool() {
+                        }
+                        public String call() {
+                            LocalDateTime now = LocalDateTime.now();
+                            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+                            String currentTime = "当前时间：" + now.format(formatter) + "。";
+                            return currentTime;
+                        }
+                    }
+                    public static void SelectTool()
+                            throws NoApiKeyException, ApiException, InputRequiredException {
+                        SchemaGeneratorConfigBuilder configBuilder =
+                                new SchemaGeneratorConfigBuilder(SchemaVersion.DRAFT_2020_12, OptionPreset.PLAIN_JSON);
+                        SchemaGeneratorConfig config = configBuilder.with(Option.EXTRA_OPEN_API_FORMAT_VALUES)
+                                .without(Option.FLATTENED_ENUMS_FROM_TOSTRING).build();
+                        SchemaGenerator generator = new SchemaGenerator(config);
+                        ObjectNode jsonSchema_weather = generator.generateSchema(GetWeatherTool.class);
+                        ObjectNode jsonSchema_time = generator.generateSchema(GetTimeTool.class);
+                        FunctionDefinition fdWeather = FunctionDefinition.builder().name("get_current_weather").description("获取指定地区的天气")
+                                .parameters(JsonUtils.parseString(jsonSchema_weather.toString()).getAsJsonObject()).build();
+                        FunctionDefinition fdTime = FunctionDefinition.builder().name("get_current_time").description("获取当前时刻的时间")
+                                .parameters(JsonUtils.parseString(jsonSchema_time.toString()).getAsJsonObject()).build();
+                        MultiModalMessage systemMsg = MultiModalMessage.builder().role(Role.SYSTEM.getValue())
+                                .content(Arrays.asList(Collections.singletonMap("text", "You are a helpful assistant. When asked a question, use tools wherever possible.")))
+                                .build();
+                        MultiModalMessage userMsg = MultiModalMessage.builder().role(Role.USER.getValue()).content(Arrays.asList(Collections.singletonMap("text", "杭州天气"))).build();
+                        List<MultiModalMessage> messages = new ArrayList<>();
+                        messages.addAll(Arrays.asList(systemMsg, userMsg));
+                        MultiModalConversationParam param = MultiModalConversationParam.builder()
+                                // 若没有配置环境变量，请用百炼API Key将下行替换为：.apiKey("sk-xxx")
+                                .apiKey(System.getenv("DASHSCOPE_API_KEY"))
+                                // 此处以qwen4-max为例，可按需更换模型名称。模型列表：https://help.aliyun.com/zh/model-studio/getting-started/models
+                                .model("qwen4-max")
+                                .messages(messages)
+                                .tools(Arrays.asList(
+                                        ToolFunction.builder().function(fdWeather).build(),
+                                        ToolFunction.builder().function(fdTime).build()))
+                                .build();
+                        MultiModalConversation conv = new MultiModalConversation();
+                        MultiModalConversationResult result = conv.call(param);
+                        System.out.println(JsonUtils.toJson(result));
+                    }
+                    public static void main(String[] args) {
+                        try {
+                            SelectTool();
+                        } catch (ApiException | NoApiKeyException | InputRequiredException e) {
+                            System.out.println(String.format("Exception %s", e.getMessage()));
+                        }
+                        System.exit(0);
+                    }
+                }
+                ```
 
-          <Tab title="流式输出">
-            > 相关文档：[流式输出](/zh/model-studio/stream)。
+                ```bash curl expandable
+                curl --location "https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation" \
+                --header "Authorization: Bearer $DASHSCOPE_API_KEY" \
+                --header "Content-Type: application/json" \
+                --data '{
+                    "model": "qwen4-max",
+                    "input": {
+                        "messages": [{
+                            "role": "user",
+                            "content": [{"text": "杭州天气怎么样"}]
+                        }]
+                    },
+                    "parameters": {
+                        "result_format": "message",
+                        "tools": [{
+                            "type": "function",
+                            "function": {
+                                "name": "get_current_time",
+                                "description": "当你想知道现在的时间时非常有用。",
+                                "parameters": {}
+                            }
+                        },{
+                            "type": "function",
+                            "function": {
+                                "name": "get_current_weather",
+                                "description": "当你想查询指定城市的天气时非常有用。",
+                                "parameters": {
+                                    "type": "object",
+                                    "properties": {
+                                        "location": {
+                                            "type": "string",
+                                            "description": "城市或县区，比如北京市、杭州市、余杭区等。"
+                                        }
+                                    }
+                                },
+                                "required": ["location"]
+                            }
+                        }]
+                    }
+                }'
+                ```
+              </CodeGroup>
+            </Tab>
 
-            <Tabs>
-              <Tab title="文本生成模型">
-                <CodeGroup dropdown>
-                  ```python Python
+            <Tab title="异步调用">
+              ```python
+              # 需要 dashscope 2.0.1 及以上版本
+              import asyncio
+              import platform
+              import os
+              import dashscope
+
+              # 以下为华北2（北京）地域的配置，调用时请将{WorkspaceId}替换为真实的业务空间ID，各地域的region取值不同。
+              aclient = dashscope.AsyncClient(
+                  # 若没有配置环境变量，请用百炼API Key将下行替换为：api_key="sk-xxx"
+                  # 各地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
+                  api_key=os.getenv('DASHSCOPE_API_KEY'),
+                  workspace="{WorkspaceId}",
+                  region="cn-beijing",
+              )
+
+              async def main():
+                  response = await aclient.multimodal.chat.create(
+                      # 此处以qwen4-max为例，可按需更换模型名称。模型列表：https://help.aliyun.com/zh/model-studio/getting-started/models
+                      model="qwen4-max",
+                      messages=[{"role": "user", "content": [{"text": "你是谁"}]}],
+                  )
+                  print(response)
+
+              if platform.system() == "Windows":
+                  asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
+              asyncio.run(main())
+              ```
+            </Tab>
+
+            <Tab title="文档理解">
+              <Tabs>
+                <Tab title="Python">
+                  ```python
                   import os
                   import dashscope
-                  dashscope.base_http_api_url = "https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1"
+
+                  # 以下为华北2（北京）地域的配置，调用时请将{WorkspaceId}替换为真实的业务空间ID，各地域的region取值不同。
+                  client = dashscope.Client(
+                      # 若没有配置环境变量，请用百炼API Key将下行替换为：api_key="sk-xxx"
+                      # 各地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
+                      api_key=os.getenv('DASHSCOPE_API_KEY'),
+                      workspace="{WorkspaceId}",
+                      region="cn-beijing",
+                  )
 
                   messages = [
-                      {'role':'system','content':'you are a helpful assistant'},
-                      {'role': 'user','content': '你是谁？'}
-                  ]
-                  responses = dashscope.Generation.call(
-                      # 若没有配置环境变量，请用百炼API Key将下行替换为：api_key="sk-xxx"
-                      api_key=os.getenv('DASHSCOPE_API_KEY'),
-                      model="qwen-plus", # 此处以qwen-plus为例，可按需更换为其它文本生成模型
+                          {'role': 'system', 'content': 'you are a helpful assisstant'},
+                          # 请将 '{FILE_ID}'替换为您实际对话场景所使用的 fileid
+                          {'role':'system','content':'fileid://{FILE_ID}'},
+                          {'role': 'user', 'content': '这篇文章讲了什么'}]
+                  response = client.chat.completions.create(
+                      model="qwen-long",
                       messages=messages,
-                      result_format="message",
-                      stream=True,
-                      incremental_output=True
-                      )
-                  for response in responses:
-                      print(response.output.choices[0].message.content, end="")
+                  )
+                  print(response)
                   ```
+                </Tab>
 
-                  ```java Java expandable
+                <Tab title="Java">
+                  ```java expandable
                   import java.util.Arrays;
-                  import org.slf4j.Logger;
-                  import org.slf4j.LoggerFactory;
                   import com.alibaba.dashscope.aigc.generation.Generation;
                   import com.alibaba.dashscope.aigc.generation.GenerationParam;
                   import com.alibaba.dashscope.aigc.generation.GenerationResult;
@@ -1661,53 +2652,63 @@
                   import com.alibaba.dashscope.exception.InputRequiredException;
                   import com.alibaba.dashscope.exception.NoApiKeyException;
                   import com.alibaba.dashscope.utils.JsonUtils;
-                  import io.reactivex.Flowable;
-                  import java.lang.System;
                   import com.alibaba.dashscope.utils.Constants;
 
                   public class Main {
                       static {Constants.baseHttpApiUrl="https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1";}
-                      private static final Logger logger = LoggerFactory.getLogger(Main.class);
-                      private static void handleGenerationResult(GenerationResult message) {
-                          System.out.println(JsonUtils.toJson(message));
-                      }
-                      public static void streamCallWithMessage(Generation gen, Message userMsg)
-                              throws NoApiKeyException, ApiException, InputRequiredException {
-                          GenerationParam param = buildGenerationParam(userMsg);
-                          Flowable<GenerationResult> result = gen.streamCall(param);
-                          result.blockingForEach(message -> handleGenerationResult(message));
-                      }
-                      private static GenerationParam buildGenerationParam(Message userMsg) {
-                          return GenerationParam.builder()
+
+                      public static GenerationResult callWithFile() throws ApiException, NoApiKeyException, InputRequiredException {
+                          Generation gen = new Generation();
+
+                          Message systemMsg = Message.builder()
+                                  .role(Role.SYSTEM.getValue())
+                                  .content("you are a helpful assistant")
+                                  .build();
+
+                          Message fileSystemMsg = Message.builder()
+                                  .role(Role.SYSTEM.getValue())
+                                  // 请将 '{FILE_ID}'替换为您实际对话场景所使用的 file-id
+                                  .content("fileid://{FILE_ID}")
+                                  .build();
+
+                          Message userMsg = Message.builder()
+                                  .role(Role.USER.getValue())
+                                  .content("这篇文章讲了什么")
+                                  .build();
+
+                          GenerationParam param = GenerationParam.builder()
                                   // 若没有配置环境变量，请用百炼API Key将下行替换为：.apiKey("sk-xxx")
                                   .apiKey(System.getenv("DASHSCOPE_API_KEY"))
-                                  // 此处以qwen-plus为例，可按需更换为其它文本生成模型
-                                  .model("qwen-plus")
-                                  .messages(Arrays.asList(userMsg))
+                                  .model("qwen-long")
+                                  .messages(Arrays.asList(systemMsg, fileSystemMsg, userMsg))
                                   .resultFormat(GenerationParam.ResultFormat.MESSAGE)
-                                  .incrementalOutput(true)
                                   .build();
+
+                          return gen.call(param);
                       }
+
                       public static void main(String[] args) {
                           try {
-                              Generation gen = new Generation();
-                              Message userMsg = Message.builder().role(Role.USER.getValue()).content("你是谁？").build();
-                              streamCallWithMessage(gen, userMsg);
-                          } catch (ApiException | NoApiKeyException | InputRequiredException  e) {
-                              logger.error("An exception occurred: {}", e.getMessage());
+                              GenerationResult result = callWithFile();
+                              System.out.println(JsonUtils.toJson(result));
+                          } catch (ApiException | NoApiKeyException | InputRequiredException e) {
+                              System.err.println("调用 DashScope API 出错: " + e.getMessage());
+                              e.printStackTrace();
                           }
-                          System.exit(0);
                       }
                   }
                   ```
+                </Tab>
 
-                  ```bash curl
+                <Tab title="curl">
+                  > 请将 \{FILE\_ID}替换为您实际对话场景所使用的 file-id
+
+                  ```bash
                   curl --location "https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/aigc/text-generation/generation" \
                   --header "Authorization: Bearer $DASHSCOPE_API_KEY" \
                   --header "Content-Type: application/json" \
-                  --header "X-DashScope-SSE: enable" \
                   --data '{
-                      "model": "qwen-plus",
+                      "model": "qwen-long",
                       "input":{
                           "messages":[
                               {
@@ -1715,967 +2716,104 @@
                                   "content": "You are a helpful assistant."
                               },
                               {
-                                  "role": "user",
-                                  "content": "你是谁？"
-                              }
-                          ]
-                      },
-                      "parameters": {
-                          "result_format": "message",
-                          "incremental_output":true
-                      }
-                  }'
-                  ```
-                </CodeGroup>
-              </Tab>
-
-              <Tab title="多模态模型">
-                <CodeGroup dropdown>
-                  ```python Python expandable
-                  import os
-                  from dashscope import MultiModalConversation
-                  import dashscope
-
-                  # 若使用新加坡地域的模型，请取消下列注释
-                  # dashscope.base_http_api_url = "https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/api/v1"
-
-                  messages = [
-                      {
-                          "role": "user",
-                          "content": [
-                              {"image": "https://help-static-aliyun-doc.aliyuncs.com/file-manage-files/zh-CN/20241022/emyrja/dog_and_girl.jpeg"},
-                              {"text": "图中描绘的是什么景象?"}
-                          ]
-                      }
-                  ]
-
-                  responses = MultiModalConversation.call(
-                      # 若没有配置环境变量，请用百炼API Key将下行替换为：api_key="sk-xxx"
-                      # 新加坡和北京地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
-                      api_key=os.getenv("DASHSCOPE_API_KEY"),
-                      model='qwen3-vl-plus',  # 可按需更换为其它多模态模型，并修改相应的 messages
-                      messages=messages,
-                      stream=True,
-                      incremental_output=True
-                      )
-
-                  full_content = ""
-                  print("流式输出内容为：")
-                  for response in responses:
-                      if response.output.choices[0].message.content:
-                          print(response.output.choices[0].message.content[0]['text'])
-                          full_content += response.output.choices[0].message.content[0]['text']
-                  print(f"完整内容为：{full_content}")
-                  ```
-
-                  ```java Java expandable
-                  import java.util.Arrays;
-                  import java.util.Collections;
-
-                  import com.alibaba.dashscope.aigc.multimodalconversation.MultiModalConversation;
-                  import com.alibaba.dashscope.aigc.multimodalconversation.MultiModalConversationParam;
-                  import com.alibaba.dashscope.aigc.multimodalconversation.MultiModalConversationResult;
-                  import com.alibaba.dashscope.common.MultiModalMessage;
-                  import com.alibaba.dashscope.common.Role;
-                  import com.alibaba.dashscope.exception.ApiException;
-                  import com.alibaba.dashscope.exception.NoApiKeyException;
-                  import com.alibaba.dashscope.exception.UploadFileException;
-                  import io.reactivex.Flowable;
-                  import com.alibaba.dashscope.utils.Constants;
-
-                  public class Main {
-
-                      // 若使用新加坡地域的模型，请取消下列注释
-                      //  static {Constants.baseHttpApiUrl="https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/api/v1";}
-
-                      public static void streamCall()
-                              throws ApiException, NoApiKeyException, UploadFileException {
-                          MultiModalConversation conv = new MultiModalConversation();
-                          MultiModalMessage userMessage = MultiModalMessage.builder().role(Role.USER.getValue())
-                                  .content(Arrays.asList(Collections.singletonMap("image", "https://help-static-aliyun-doc.aliyuncs.com/file-manage-files/zh-CN/20241022/emyrja/dog_and_girl.jpeg"),
-                                          Collections.singletonMap("text", "图中描绘的是什么景象？"))).build();
-                          MultiModalConversationParam param = MultiModalConversationParam.builder()
-                                  // 若没有配置环境变量，请用百炼API Key将下行替换为：.apiKey("sk-xxx")
-                                  // 新加坡和北京地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
-                                  .apiKey(System.getenv("DASHSCOPE_API_KEY"))
-                                  .model("qwen3-vl-plus")  // 可按需更换为其它多模态模型，并修改相应的 messages
-                                  .messages(Arrays.asList(userMessage))
-                                  .incrementalOutput(true)
-                                  .build();
-                          Flowable<MultiModalConversationResult> result = conv.streamCall(param);
-                          result.blockingForEach(item -> {
-                              try {
-                                  var content = item.getOutput().getChoices().get(0).getMessage().getContent();
-                                      // 判断content是否存在且不为空
-                                  if (content != null &&  !content.isEmpty()) {
-                                      System.out.println(content.get(0).get("text"));
-                                      }
-                              } catch (Exception e) {
-                                  System.out.println(e.getMessage());
-                              }
-                          });
-                      }
-
-                      public static void main(String[] args) {
-                          try {
-                              streamCall();
-                          } catch (ApiException | NoApiKeyException | UploadFileException e) {
-                              System.out.println(e.getMessage());
-                          }
-                          System.exit(0);
-                      }
-                  }
-                  ```
-
-                  ```bash curl expandable
-                  # ======= 重要提示 =======
-                  # 新加坡和北京地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
-                  # 以下为北京地域url，若使用新加坡地域的模型，需将url替换为：https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation
-                  # === 执行时请删除该注释 ===
-
-                  curl -X POST https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation \
-                  -H "Authorization: Bearer $DASHSCOPE_API_KEY" \
-                  -H 'Content-Type: application/json' \
-                  -H 'X-DashScope-SSE: enable' \
-                  -d '{
-                      "model": "qwen3-vl-plus",
-                      "input":{
-                          "messages":[
-                              {
-                                  "role": "user",
-                                  "content": [
-                                      {"image": "https://help-static-aliyun-doc.aliyuncs.com/file-manage-files/zh-CN/20241022/emyrja/dog_and_girl.jpeg"},
-                                      {"text": "图中描绘的是什么景象？"}
-                                  ]
-                              }
-                          ]
-                      },
-                      "parameters": {
-                          "incremental_output": true
-                      }
-                  }'
-                  ```
-                </CodeGroup>
-              </Tab>
-            </Tabs>
-          </Tab>
-
-          <Tab title="图像输入">
-            > 关于大模型分析图像的更多用法，请参见[图像与视频理解](/zh/model-studio/vision)。
-
-            <CodeGroup dropdown>
-              ```python Python
-              import os
-              import dashscope
-              dashscope.base_http_api_url = "https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1"
-
-              messages = [
-                  {
-                      "role": "user",
-                      "content": [
-                          {"image": "https://dashscope.oss-cn-beijing.aliyuncs.com/images/dog_and_girl.jpeg"},
-                          {"image": "https://dashscope.oss-cn-beijing.aliyuncs.com/images/tiger.png"},
-                          {"image": "https://dashscope.oss-cn-beijing.aliyuncs.com/images/rabbit.png"},
-                          {"text": "这些是什么?"}
-                      ]
-                  }
-              ]
-              response = dashscope.MultiModalConversation.call(
-                  # 若没有配置环境变量，请用百炼API Key将下行替换为：api_key="sk-xxx"
-                  api_key=os.getenv('DASHSCOPE_API_KEY'),
-                  model='qwen3-vl-plus', # 此处以qwen3-vl-plus为例，可按需更换模型名称。模型列表：https://help.aliyun.com/zh/model-studio/getting-started/models
-                  messages=messages
-                  )
-              print(response)
-              ```
-
-              ```java Java expandable
-              // Copyright (c) Alibaba, Inc. and its affiliates.
-
-              import java.util.Arrays;
-              import java.util.Collections;
-              import com.alibaba.dashscope.aigc.multimodalconversation.MultiModalConversation;
-              import com.alibaba.dashscope.aigc.multimodalconversation.MultiModalConversationParam;
-              import com.alibaba.dashscope.aigc.multimodalconversation.MultiModalConversationResult;
-              import com.alibaba.dashscope.common.MultiModalMessage;
-              import com.alibaba.dashscope.common.Role;
-              import com.alibaba.dashscope.exception.ApiException;
-              import com.alibaba.dashscope.exception.NoApiKeyException;
-              import com.alibaba.dashscope.exception.UploadFileException;
-              import com.alibaba.dashscope.utils.JsonUtils;
-              import com.alibaba.dashscope.utils.Constants;
-              public class Main {
-                  static {Constants.baseHttpApiUrl="https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1";}
-                  public static void simpleMultiModalConversationCall()
-                          throws ApiException, NoApiKeyException, UploadFileException {
-                      MultiModalConversation conv = new MultiModalConversation();
-                      MultiModalMessage userMessage = MultiModalMessage.builder().role(Role.USER.getValue())
-                              .content(Arrays.asList(
-                                      Collections.singletonMap("image", "https://dashscope.oss-cn-beijing.aliyuncs.com/images/dog_and_girl.jpeg"),
-                                      Collections.singletonMap("image", "https://dashscope.oss-cn-beijing.aliyuncs.com/images/tiger.png"),
-                                      Collections.singletonMap("image", "https://dashscope.oss-cn-beijing.aliyuncs.com/images/rabbit.png"),
-                                      Collections.singletonMap("text", "这些是什么?"))).build();
-                      MultiModalConversationParam param = MultiModalConversationParam.builder()
-                              // 若没有配置环境变量，请用百炼API Key将下行替换为：.apiKey("sk-xxx")
-                              .apiKey(System.getenv("DASHSCOPE_API_KEY"))
-                              // 此处以qwen3-vl-plus为例，可按需更换模型名称。模型列表：https://help.aliyun.com/zh/model-studio/getting-started/models
-                              .model("qwen3-vl-plus")
-                              .message(userMessage)
-                              .build();
-                      MultiModalConversationResult result = conv.call(param);
-                      System.out.println(JsonUtils.toJson(result));
-                  }
-
-                  public static void main(String[] args) {
-                      try {
-                          simpleMultiModalConversationCall();
-                      } catch (ApiException | NoApiKeyException | UploadFileException e) {
-                          System.out.println(e.getMessage());
-                      }
-                      System.exit(0);
-                  }
-              }
-              ```
-
-              ```bash curl
-              curl --location 'https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation' \
-              --header "Authorization: Bearer $DASHSCOPE_API_KEY" \
-              --header 'Content-Type: application/json' \
-              --data '{
-                  "model": "qwen3-vl-plus",
-                  "input":{
-                      "messages":[
-                          {
-                              "role": "user",
-                              "content": [
-                                  {"image": "https://dashscope.oss-cn-beijing.aliyuncs.com/images/dog_and_girl.jpeg"},
-                                  {"image": "https://dashscope.oss-cn-beijing.aliyuncs.com/images/tiger.png"},
-                                  {"image": "https://dashscope.oss-cn-beijing.aliyuncs.com/images/rabbit.png"},
-                                  {"text": "这些是什么?"}
-                              ]
-                          }
-                      ]
-                  }
-              }'
-              ```
-            </CodeGroup>
-          </Tab>
-
-          <Tab title="视频输入">
-            > 以下为传入视频帧的示例代码，关于更多用法（如传入视频文件），请参见[视觉理解](/zh/model-studio/vision#80dbf6ca8fh6s)。
-
-            <CodeGroup dropdown>
-              ```python Python
-              from http import HTTPStatus
-              import os
-              # dashscope版本需要不低于1.20.10
-              import dashscope
-              dashscope.base_http_api_url = "https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1"
-
-              messages = [{"role": "user",
-                           "content": [
-                               {"video":["https://img.alicdn.com/imgextra/i3/O1CN01K3SgGo1eqmlUgeE9b_!!6000000003923-0-tps-3840-2160.jpg",
-                                         "https://img.alicdn.com/imgextra/i4/O1CN01BjZvwg1Y23CF5qIRB_!!6000000003000-0-tps-3840-2160.jpg",
-                                         "https://img.alicdn.com/imgextra/i4/O1CN01Ib0clU27vTgBdbVLQ_!!6000000007859-0-tps-3840-2160.jpg",
-                                         "https://img.alicdn.com/imgextra/i1/O1CN01aygPLW1s3EXCdSN4X_!!6000000005710-0-tps-3840-2160.jpg"]},
-                               {"text": "描述这个视频的具体过程"}]}]
-              response = dashscope.MultiModalConversation.call(
-                  # 若没有配置环境变量，请用百炼API Key将下行替换为：api_key="sk-xxx"
-                  api_key=os.getenv("DASHSCOPE_API_KEY"),
-                  model='qwen3-vl-plus',  # 此处以qwen3-vl-plus为例，可按需更换模型名称。模型列表：https://help.aliyun.com/zh/model-studio/getting-started/models
-                  messages=messages
-              )
-              if response.status_code == HTTPStatus.OK:
-                  print(response)
-              else:
-                  print(response.code)
-                  print(response.message)
-              ```
-
-              ```java Java expandable
-              // DashScope SDK版本需要不低于2.16.7
-              import java.util.Arrays;
-              import java.util.Collections;
-              import com.alibaba.dashscope.aigc.multimodalconversation.MultiModalConversation;
-              import com.alibaba.dashscope.aigc.multimodalconversation.MultiModalConversationParam;
-              import com.alibaba.dashscope.aigc.multimodalconversation.MultiModalConversationResult;
-              import com.alibaba.dashscope.common.MultiModalMessage;
-              import com.alibaba.dashscope.common.Role;
-              import com.alibaba.dashscope.exception.ApiException;
-              import com.alibaba.dashscope.exception.NoApiKeyException;
-              import com.alibaba.dashscope.exception.UploadFileException;
-              import com.alibaba.dashscope.utils.JsonUtils;
-              import com.alibaba.dashscope.utils.Constants;
-              public class Main {
-                  static {Constants.baseHttpApiUrl="https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1";}
-                  // 此处以qwen3-vl-plus为例，可按需更换模型名称。模型列表：https://help.aliyun.com/zh/model-studio/getting-started/models
-                  private static final String MODEL_NAME = "qwen3-vl-plus";
-                  public static void videoImageListSample() throws ApiException, NoApiKeyException, UploadFileException {
-                      MultiModalConversation conv = new MultiModalConversation();
-                      MultiModalMessage systemMessage = MultiModalMessage.builder()
-                              .role(Role.SYSTEM.getValue())
-                              .content(Arrays.asList(Collections.singletonMap("text", "You are a helpful assistant.")))
-                              .build();
-                      MultiModalMessage userMessage = MultiModalMessage.builder()
-                              .role(Role.USER.getValue())
-                              .content(Arrays.asList(Collections.singletonMap("video", Arrays.asList("https://img.alicdn.com/imgextra/i3/O1CN01K3SgGo1eqmlUgeE9b_!!6000000003923-0-tps-3840-2160.jpg",
-                                              "https://img.alicdn.com/imgextra/i4/O1CN01BjZvwg1Y23CF5qIRB_!!6000000003000-0-tps-3840-2160.jpg",
-                                              "https://img.alicdn.com/imgextra/i4/O1CN01Ib0clU27vTgBdbVLQ_!!6000000007859-0-tps-3840-2160.jpg",
-                                              "https://img.alicdn.com/imgextra/i1/O1CN01aygPLW1s3EXCdSN4X_!!6000000005710-0-tps-3840-2160.jpg")),
-                                      Collections.singletonMap("text", "描述这个视频的具体过程")))
-                              .build();
-                      MultiModalConversationParam param = MultiModalConversationParam.builder()
-                              .model(MODEL_NAME).message(systemMessage)
-                              .message(userMessage).build();
-                      MultiModalConversationResult result = conv.call(param);
-                      System.out.print(JsonUtils.toJson(result));
-                  }
-                  public static void main(String[] args) {
-                      try {
-                          videoImageListSample();
-                      } catch (ApiException | NoApiKeyException | UploadFileException e) {
-                          System.out.println(e.getMessage());
-                      }
-                      System.exit(0);
-                  }
-              }
-              ```
-
-              ```bash curl expandable
-              curl -X POST https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation \
-              -H "Authorization: Bearer $DASHSCOPE_API_KEY" \
-              -H 'Content-Type: application/json' \
-              -d '{
-                "model": "qwen3-vl-plus",
-                "input": {
-                  "messages": [
-                    {
-                      "role": "user",
-                      "content": [
-                        {
-                          "video": [
-                            "https://img.alicdn.com/imgextra/i3/O1CN01K3SgGo1eqmlUgeE9b_!!6000000003923-0-tps-3840-2160.jpg",
-                            "https://img.alicdn.com/imgextra/i4/O1CN01BjZvwg1Y23CF5qIRB_!!6000000003000-0-tps-3840-2160.jpg",
-                            "https://img.alicdn.com/imgextra/i4/O1CN01Ib0clU27vTgBdbVLQ_!!6000000007859-0-tps-3840-2160.jpg",
-                            "https://img.alicdn.com/imgextra/i1/O1CN01aygPLW1s3EXCdSN4X_!!6000000005710-0-tps-3840-2160.jpg"
-                          ]
-                        },
-                        {
-                          "text": "描述这个视频的具体过程"
-                        }
-                      ]
-                    }
-                  ]
-                }
-              }'
-              ```
-            </CodeGroup>
-          </Tab>
-
-          <Tab title="音频输入">
-            <Tabs>
-              <Tab title="音频理解">
-                > 关于大模型分析音频的更多用法，请参见[音频理解-Qwen-Audio](/zh/model-studio/audio-language-model)。
-
-                <CodeGroup dropdown>
-                  ```python Python
-                  import os
-                  import dashscope
-                  dashscope.base_http_api_url = "https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1"
-
-                  messages = [
-                      {
-                          "role": "user",
-                          "content": [
-                              {"audio": "https://dashscope.oss-cn-beijing.aliyuncs.com/audios/welcome.mp3"},
-                              {"text": "这段音频在说什么?"}
-                          ]
-                      }
-                  ]
-                  response = dashscope.MultiModalConversation.call(
-                      # 若没有配置环境变量，请用百炼API Key将下行替换为：api_key="sk-xxx"
-                      api_key=os.getenv('DASHSCOPE_API_KEY'),
-                      model='qwen-audio-turbo', # 此处以qwen-audio-turbo为例，可按需更换模型名称。模型列表：https://help.aliyun.com/zh/model-studio/getting-started/models
-                      messages=messages
-                      )
-                  print(response)
-                  ```
-
-                  ```java Java expandable
-                  import java.util.Arrays;
-                  import java.util.Collections;
-                  import java.lang.System;
-                  import com.alibaba.dashscope.aigc.multimodalconversation.MultiModalConversation;
-                  import com.alibaba.dashscope.aigc.multimodalconversation.MultiModalConversationParam;
-                  import com.alibaba.dashscope.aigc.multimodalconversation.MultiModalConversationResult;
-                  import com.alibaba.dashscope.common.MultiModalMessage;
-                  import com.alibaba.dashscope.common.Role;
-                  import com.alibaba.dashscope.exception.ApiException;
-                  import com.alibaba.dashscope.exception.NoApiKeyException;
-                  import com.alibaba.dashscope.exception.UploadFileException;
-                  import com.alibaba.dashscope.utils.JsonUtils;
-                  import com.alibaba.dashscope.utils.Constants;
-                  public class Main {
-                      static {Constants.baseHttpApiUrl="https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1";}
-                      public static void simpleMultiModalConversationCall()
-                              throws ApiException, NoApiKeyException, UploadFileException {
-                          MultiModalConversation conv = new MultiModalConversation();
-                          MultiModalMessage userMessage = MultiModalMessage.builder().role(Role.USER.getValue())
-                                  .content(Arrays.asList(Collections.singletonMap("audio", "https://dashscope.oss-cn-beijing.aliyuncs.com/audios/welcome.mp3"),
-                                          Collections.singletonMap("text", "这段音频在说什么?"))).build();
-                          MultiModalConversationParam param = MultiModalConversationParam.builder()
-                                  // 若没有配置环境变量，请用百炼API Key将下行替换为：.apiKey("sk-xxx")
-                                  .apiKey(System.getenv("DASHSCOPE_API_KEY"))
-                                  // 此处以qwen-audio-turbo为例，可按需更换模型名称。模型列表：https://help.aliyun.com/zh/model-studio/getting-started/models
-                                  .model("qwen-audio-turbo")
-                                  .message(userMessage)
-                                  .build();
-                          MultiModalConversationResult result = conv.call(param);
-                          System.out.println(JsonUtils.toJson(result));
-                      }
-
-                      public static void main(String[] args) {
-                          try {
-                              simpleMultiModalConversationCall();
-                          } catch (ApiException | NoApiKeyException | UploadFileException e) {
-                              System.out.println(e.getMessage());
-                          }
-                          System.exit(0);
-                      }
-                  }
-                  ```
-
-                  ```bash curl
-                  curl --location 'https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation' \
-                  --header "Authorization: Bearer $DASHSCOPE_API_KEY" \
-                  --header 'Content-Type: application/json' \
-                  --data '{
-                      "model": "qwen-audio-turbo",
-                      "input":{
-                          "messages":[
-                              {
                                   "role": "system",
-                                  "content": [
-                                      {"text": "You are a helpful assistant."}
-                                  ]
+                                  "content": "fileid://{FILE_ID}"
                               },
                               {
                                   "role": "user",
-                                  "content": [
-                                      {"audio": "https://dashscope.oss-cn-beijing.aliyuncs.com/audios/welcome.mp3"},
-                                      {"text": "这段音频在说什么?"}
-                                  ]
+                                  "content": "这篇文章讲了什么？"
                               }
                           ]
+                      },
+                      "parameters": {
+                          "result_format": "message"
                       }
                   }'
                   ```
-                </CodeGroup>
-              </Tab>
-            </Tabs>
-          </Tab>
+                </Tab>
+              </Tabs>
+            </Tab>
 
-          <Tab title="联网搜索">
-            <CodeGroup dropdown>
-              ```python Python
-              import os
-              import dashscope
-              dashscope.base_http_api_url = "https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1"
+            <Tab title="PPT生成">
+              > PPT生成功能仅`qwen-doc-turbo`模型支持。详细用法请参见[生成PPT](/zh/model-studio/data-mining-qwen-doc#f6a7b8c9d0pp1)。
 
-              messages = [
-                  {'role': 'system', 'content': [{'text': 'You are a helpful assistant.'}]},
-                  {'role': 'user', 'content': [{'text': '杭州明天天气是什么？'}]}
-                  ]
-              response = dashscope.MultiModalConversation.call(
-                  # 若没有配置环境变量，请用百炼API Key将下行替换为：api_key="sk-xxx"
-                  api_key=os.getenv('DASHSCOPE_API_KEY'),
-                  model="qwen3.8-max", # 此处以qwen3.8-max为例，可按需更换模型名称。模型列表：https://help.aliyun.com/zh/model-studio/getting-started/models
-                  messages=messages,
-                  enable_search=True,
-                  )
-              print(response)
-              ```
-
-              ```java Java expandable
-              // 建议dashscope SDK的版本 >= 2.12.0
-              import java.util.Arrays;
-              import java.lang.System;
-              import com.alibaba.dashscope.aigc.multimodalconversation.MultiModalConversation;
-              import com.alibaba.dashscope.aigc.multimodalconversation.MultiModalConversationParam;
-              import com.alibaba.dashscope.aigc.multimodalconversation.MultiModalConversationResult;
-              import com.alibaba.dashscope.common.MultiModalMessage;
-              import java.util.Collections;
-              import com.alibaba.dashscope.common.Role;
-              import com.alibaba.dashscope.exception.ApiException;
-              import com.alibaba.dashscope.exception.InputRequiredException;
-              import com.alibaba.dashscope.exception.NoApiKeyException;
-              import com.alibaba.dashscope.utils.JsonUtils;
-              import com.alibaba.dashscope.utils.Constants;
-
-              public class Main {
-                  static {Constants.baseHttpApiUrl="https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1";}
-                  public static MultiModalConversationResult callWithMessage() throws ApiException, NoApiKeyException, InputRequiredException {
-                      MultiModalConversation conv = new MultiModalConversation();
-                      MultiModalMessage systemMsg = MultiModalMessage.builder()
-                              .role(Role.SYSTEM.getValue())
-                              .content(Arrays.asList(Collections.singletonMap("text", "You are a helpful assistant.")))
-                              .build();
-                      MultiModalMessage userMsg = MultiModalMessage.builder()
-                              .role(Role.USER.getValue())
-                              .content(Arrays.asList(Collections.singletonMap("text", "明天杭州什么天气？")))
-                              .build();
-                      MultiModalConversationParam param = MultiModalConversationParam.builder()
-                              // 若没有配置环境变量，请用百炼API Key将下行替换为：.apiKey("sk-xxx")
-                              .apiKey(System.getenv("DASHSCOPE_API_KEY"))
-                              // 此处以qwen3.8-max为例，可按需更换模型名称。模型列表：https://help.aliyun.com/zh/model-studio/getting-started/models
-                              .model("qwen3.8-max")
-                              .messages(Arrays.asList(systemMsg, userMsg))
-                              .enableSearch(true)
-                              .build();
-                      return conv.call(param);
-                  }
-                  public static void main(String[] args) {
-                      try {
-                          MultiModalConversationResult result = callWithMessage();
-                          System.out.println(JsonUtils.toJson(result));
-                      } catch (ApiException | NoApiKeyException | InputRequiredException e) {
-                          // 使用日志框架记录异常信息
-                          System.err.println("An error occurred while calling the generation service: " + e.getMessage());
-                      }
-                      System.exit(0);
-                  }
-              }
-              ```
-
-              ```bash curl
-              curl -X POST https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation \
-              -H "Authorization: Bearer $DASHSCOPE_API_KEY" \
-              -H "Content-Type: application/json" \
-              -d '{
-                  "model": "qwen3.8-max",
-                  "input":{
-                      "messages":[
-                          {
-                              "role": "system",
-                              "content": [{"text": "You are a helpful assistant."}]
-                          },
-                          {
-                              "role": "user",
-                              "content": [{"text": "明天杭州天气如何？"}]
-                          }
-                      ]
-                  },
-                  "parameters": {
-                      "enable_search": true,
-                      "result_format": "message"
-                  }
-              }'
-              ```
-            </CodeGroup>
-          </Tab>
-
-          <Tab title="工具调用">
-            > 完整的Function Calling 流程代码请参见[Function Calling](/zh/model-studio/qwen-function-calling)。
-
-            <CodeGroup dropdown>
-              ```python Python expandable
-              import os
-              import dashscope
-              dashscope.base_http_api_url = "https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1"
-
-              tools = [
-                  {
-                      "type": "function",
-                      "function": {
-                          "name": "get_current_time",
-                          "description": "当你想知道现在的时间时非常有用。",
-                          "parameters": {}
-                      }
-                  },
-                  {
-                      "type": "function",
-                      "function": {
-                          "name": "get_current_weather",
-                          "description": "当你想查询指定城市的天气时非常有用。",
-                          "parameters": {
-                              "type": "object",
-                              "properties": {
-                                  "location": {
-                                      "type": "string",
-                                      "description": "城市或县区，比如北京市、杭州市、余杭区等。"
-                                  }
-                              }
-                          },
-                          "required": [
-                              "location"
-                          ]
-                      }
-                  }
-              ]
-              messages = [{"role": "user", "content": [{"text": "杭州天气怎么样"}]}]
-              response = dashscope.MultiModalConversation.call(
-                  # 若没有配置环境变量，请用百炼API Key将下行替换为：api_key="sk-xxx"
-                  api_key=os.getenv('DASHSCOPE_API_KEY'),
-                  model='qwen3.8-max',  # 此处以qwen3.8-max为例，可按需更换模型名称。模型列表：https://help.aliyun.com/zh/model-studio/getting-started/models
-                  messages=messages,
-                  tools=tools,
-              )
-              print(response)
-              ```
-
-              ```java Java expandable
-              import java.util.ArrayList;
-              import java.util.Arrays;
-              import java.util.List;
-              import com.alibaba.dashscope.aigc.conversation.ConversationParam.ResultFormat;
-              import com.alibaba.dashscope.aigc.multimodalconversation.MultiModalConversation;
-              import com.alibaba.dashscope.aigc.multimodalconversation.MultiModalConversationParam;
-              import com.alibaba.dashscope.aigc.multimodalconversation.MultiModalConversationResult;
-              import com.alibaba.dashscope.common.MultiModalMessage;
-              import java.util.Collections;
-              import com.alibaba.dashscope.common.Role;
-              import com.alibaba.dashscope.exception.ApiException;
-              import com.alibaba.dashscope.exception.InputRequiredException;
-              import com.alibaba.dashscope.exception.NoApiKeyException;
-              import com.alibaba.dashscope.tools.FunctionDefinition;
-              import com.alibaba.dashscope.tools.ToolFunction;
-              import com.alibaba.dashscope.utils.JsonUtils;
-              import com.fasterxml.jackson.databind.node.ObjectNode;
-              import com.github.victools.jsonschema.generator.Option;
-              import com.github.victools.jsonschema.generator.OptionPreset;
-              import com.github.victools.jsonschema.generator.SchemaGenerator;
-              import com.github.victools.jsonschema.generator.SchemaGeneratorConfig;
-              import com.github.victools.jsonschema.generator.SchemaGeneratorConfigBuilder;
-              import com.github.victools.jsonschema.generator.SchemaVersion;
-              import java.time.LocalDateTime;
-              import java.time.format.DateTimeFormatter;
-              import com.alibaba.dashscope.utils.Constants;
-
-              public class Main {
-                  static {Constants.baseHttpApiUrl="https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1";}
-                  public class GetWeatherTool {
-                      private String location;
-                      public GetWeatherTool(String location) {
-                          this.location = location;
-                      }
-                      public String call() {
-                          return location+"今天是晴天";
-                      }
-                  }
-                  public class GetTimeTool {
-                      public GetTimeTool() {
-                      }
-                      public String call() {
-                          LocalDateTime now = LocalDateTime.now();
-                          DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
-                          String currentTime = "当前时间：" + now.format(formatter) + "。";
-                          return currentTime;
-                      }
-                  }
-                  public static void SelectTool()
-                          throws NoApiKeyException, ApiException, InputRequiredException {
-                      SchemaGeneratorConfigBuilder configBuilder =
-                              new SchemaGeneratorConfigBuilder(SchemaVersion.DRAFT_2020_12, OptionPreset.PLAIN_JSON);
-                      SchemaGeneratorConfig config = configBuilder.with(Option.EXTRA_OPEN_API_FORMAT_VALUES)
-                              .without(Option.FLATTENED_ENUMS_FROM_TOSTRING).build();
-                      SchemaGenerator generator = new SchemaGenerator(config);
-                      ObjectNode jsonSchema_weather = generator.generateSchema(GetWeatherTool.class);
-                      ObjectNode jsonSchema_time = generator.generateSchema(GetTimeTool.class);
-                      FunctionDefinition fdWeather = FunctionDefinition.builder().name("get_current_weather").description("获取指定地区的天气")
-                              .parameters(JsonUtils.parseString(jsonSchema_weather.toString()).getAsJsonObject()).build();
-                      FunctionDefinition fdTime = FunctionDefinition.builder().name("get_current_time").description("获取当前时刻的时间")
-                              .parameters(JsonUtils.parseString(jsonSchema_time.toString()).getAsJsonObject()).build();
-                      MultiModalMessage systemMsg = MultiModalMessage.builder().role(Role.SYSTEM.getValue())
-                              .content(Arrays.asList(Collections.singletonMap("text", "You are a helpful assistant. When asked a question, use tools wherever possible.")))
-                              .build();
-                      MultiModalMessage userMsg = MultiModalMessage.builder().role(Role.USER.getValue()).content(Arrays.asList(Collections.singletonMap("text", "杭州天气"))).build();
-                      List<MultiModalMessage> messages = new ArrayList<>();
-                      messages.addAll(Arrays.asList(systemMsg, userMsg));
-                      MultiModalConversationParam param = MultiModalConversationParam.builder()
-                              // 若没有配置环境变量，请用百炼API Key将下行替换为：.apiKey("sk-xxx")
-                              .apiKey(System.getenv("DASHSCOPE_API_KEY"))
-                              // 此处以qwen3.8-max为例，可按需更换模型名称。模型列表：https://help.aliyun.com/zh/model-studio/getting-started/models
-                              .model("qwen3.8-max")
-                              .messages(messages)
-                              .tools(Arrays.asList(
-                                      ToolFunction.builder().function(fdWeather).build(),
-                                      ToolFunction.builder().function(fdTime).build()))
-                              .build();
-                      MultiModalConversation conv = new MultiModalConversation();
-                      MultiModalConversationResult result = conv.call(param);
-                      System.out.println(JsonUtils.toJson(result));
-                  }
-                  public static void main(String[] args) {
-                      try {
-                          SelectTool();
-                      } catch (ApiException | NoApiKeyException | InputRequiredException e) {
-                          System.out.println(String.format("Exception %s", e.getMessage()));
-                      }
-                      System.exit(0);
-                  }
-              }
-              ```
-
-              ```bash curl expandable
-              curl --location "https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation" \
-              --header "Authorization: Bearer $DASHSCOPE_API_KEY" \
-              --header "Content-Type: application/json" \
-              --data '{
-                  "model": "qwen3.8-max",
-                  "input": {
-                      "messages": [{
-                          "role": "user",
-                          "content": [{"text": "杭州天气怎么样"}]
-                      }]
-                  },
-                  "parameters": {
-                      "result_format": "message",
-                      "tools": [{
-                          "type": "function",
-                          "function": {
-                              "name": "get_current_time",
-                              "description": "当你想知道现在的时间时非常有用。",
-                              "parameters": {}
-                          }
-                      },{
-                          "type": "function",
-                          "function": {
-                              "name": "get_current_weather",
-                              "description": "当你想查询指定城市的天气时非常有用。",
-                              "parameters": {
-                                  "type": "object",
-                                  "properties": {
-                                      "location": {
-                                          "type": "string",
-                                          "description": "城市或县区，比如北京市、杭州市、余杭区等。"
-                                      }
-                                  }
-                              },
-                              "required": ["location"]
-                          }
-                      }]
-                  }
-              }'
-              ```
-            </CodeGroup>
-          </Tab>
-
-          <Tab title="异步调用">
-            ```python
-            # 您的Dashscope Python SDK版本需要不低于 1.19.0。
-            import asyncio
-            import platform
-            import os
-            from dashscope.aigc.multimodal_conversation import AioMultiModalConversation
-
-            async def main():
-                response = await AioMultiModalConversation.call(
-                    # 若没有配置环境变量，请用百炼API Key将下行替换为：api_key="sk-xxx"
-                    api_key=os.getenv('DASHSCOPE_API_KEY'),
-                    model="qwen3.8-max",  # 此处以qwen3.8-max为例，可按需更换模型名称。模型列表：https://help.aliyun.com/zh/model-studio/getting-started/models
-                    messages=[{"role": "user", "content": [{"text": "你是谁"}]}],
-                )
-                print(response)
-
-            if platform.system() == "Windows":
-                asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
-            asyncio.run(main())
-            ```
-          </Tab>
-
-          <Tab title="文档理解">
-            <Tabs>
-              <Tab title="Python">
-                ```python
+              <CodeGroup dropdown>
+                ```python Python
                 import os
                 import dashscope
-                dashscope.base_http_api_url = "https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1"
+                from dashscope import DashScopeError
 
-                messages = [
-                        {'role': 'system', 'content': 'you are a helpful assisstant'},
-                        # 请将 '{FILE_ID}'替换为您实际对话场景所使用的 fileid
-                        {'role':'system','content':f'fileid://{FILE_ID}'},
-                        {'role': 'user', 'content': '这篇文章讲了什么'}]
-                response = dashscope.Generation.call(
+                # 以下为华北2（北京）地域的配置，调用时请将{WorkspaceId}替换为真实的业务空间ID，各地域的region取值不同。
+                client = dashscope.Client(
                     # 若没有配置环境变量，请用百炼API Key将下行替换为：api_key="sk-xxx"
+                    # 各地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
                     api_key=os.getenv('DASHSCOPE_API_KEY'),
-                    model="qwen-long",
-                    messages=messages,
-                    result_format="message",
+                    workspace="{WorkspaceId}",
+                    region="cn-beijing",
                 )
-                print(response)
+
+                try:
+                    response = client.chat.completions.create(
+                        model='qwen-doc-turbo',
+                        messages=[
+                            {"role": "system", "content": "you are a helpful assistant."},
+                            {"role": "system", "content": "您的文档内容"},
+                            {"role": "user", "content": "生成一个10到20页的ppt"}
+                        ],
+                        parameters={"skill": [{"type": "ppt", "mode": "general", "template_id": "news_01"}]}
+                    )
+                    print(response.choices[0].message.content)
+                except DashScopeError as e:
+                    print(f"HTTP返回码：{e.status_code}")
+                    print(f"错误码：{e.code}")
+                    print(f"错误信息：{e.message}")
+                    print("请参考文档：https://help.aliyun.com/zh/model-studio/developer-reference/error-code")
                 ```
-              </Tab>
 
-              <Tab title="Java">
-                ```java expandable
-                import java.util.Arrays;
-                import com.alibaba.dashscope.aigc.generation.Generation;
-                import com.alibaba.dashscope.aigc.generation.GenerationParam;
-                import com.alibaba.dashscope.aigc.generation.GenerationResult;
-                import com.alibaba.dashscope.common.Message;
-                import com.alibaba.dashscope.common.Role;
-                import com.alibaba.dashscope.exception.ApiException;
-                import com.alibaba.dashscope.exception.InputRequiredException;
-                import com.alibaba.dashscope.exception.NoApiKeyException;
-                import com.alibaba.dashscope.utils.JsonUtils;
-                import com.alibaba.dashscope.utils.Constants;
-
-                public class Main {
-                    static {Constants.baseHttpApiUrl="https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1";}
-
-                    public static GenerationResult callWithFile() throws ApiException, NoApiKeyException, InputRequiredException {
-                        Generation gen = new Generation();
-
-                        Message systemMsg = Message.builder()
-                                .role(Role.SYSTEM.getValue())
-                                .content("you are a helpful assistant")
-                                .build();
-
-                        Message fileSystemMsg = Message.builder()
-                                .role(Role.SYSTEM.getValue())
-                                // 请将 '{FILE_ID}'替换为您实际对话场景所使用的 file-id
-                                .content("fileid://{FILE_ID}")
-                                .build();
-
-                        Message userMsg = Message.builder()
-                                .role(Role.USER.getValue())
-                                .content("这篇文章讲了什么")
-                                .build();
-
-                        GenerationParam param = GenerationParam.builder()
-                                // 若没有配置环境变量，请用百炼API Key将下行替换为：.apiKey("sk-xxx")
-                                .apiKey(System.getenv("DASHSCOPE_API_KEY"))
-                                .model("qwen-long")
-                                .messages(Arrays.asList(systemMsg, fileSystemMsg, userMsg))
-                                .resultFormat(GenerationParam.ResultFormat.MESSAGE)
-                                .build();
-
-                        return gen.call(param);
-                    }
-
-                    public static void main(String[] args) {
-                        try {
-                            GenerationResult result = callWithFile();
-                            System.out.println(JsonUtils.toJson(result));
-                        } catch (ApiException | NoApiKeyException | InputRequiredException e) {
-                            System.err.println("调用 DashScope API 出错: " + e.getMessage());
-                            e.printStackTrace();
-                        }
-                    }
-                }
-                ```
-              </Tab>
-
-              <Tab title="curl">
-                > 请将 \{FILE\_ID}替换为您实际对话场景所使用的 file-id
-
-                ```bash
-                curl --location "https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/aigc/text-generation/generation" \
-                --header "Authorization: Bearer $DASHSCOPE_API_KEY" \
-                --header "Content-Type: application/json" \
+                ```bash curl expandable
+                curl --location 'https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/aigc/text-generation/generation' \
+                --header 'Content-Type: application/json' \
+                --header 'Authorization: Bearer $DASHSCOPE_API_KEY' \
+                --header 'X-DashScope-SSE: enable' \
                 --data '{
-                    "model": "qwen-long",
-                    "input":{
-                        "messages":[
+                    "model": "qwen-doc-turbo",
+                    "input": {
+                        "messages": [
                             {
                                 "role": "system",
-                                "content": "You are a helpful assistant."
+                                "content": "you are a helpful assistant."
                             },
                             {
                                 "role": "system",
-                                "content": "fileid://{FILE_ID}"
+                                "content": "您的文档内容"
                             },
                             {
                                 "role": "user",
-                                "content": "这篇文章讲了什么？"
+                                "content": "生成一个10到20页的ppt"
                             }
                         ]
                     },
                     "parameters": {
-                        "result_format": "message"
+                        "skill": [
+                            {
+                                "type": "ppt",
+                                "mode": "general",
+                                "template_id": "news_01"
+                            }
+                        ]
                     }
                 }'
                 ```
-              </Tab>
-            </Tabs>
-          </Tab>
-
-          <Tab title="PPT生成">
-            > PPT生成功能仅`qwen-doc-turbo`模型支持。详细用法请参见[生成PPT](/zh/model-studio/data-mining-qwen-doc#f6a7b8c9d0pp1)。
-
-            <CodeGroup dropdown>
-              ```python Python
-              import os
-              import dashscope
-              dashscope.base_http_api_url = "https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1"
-
-              response = dashscope.Generation.call(
-                  api_key=os.getenv('DASHSCOPE_API_KEY'),
-                  model='qwen-doc-turbo',
-                  messages=[
-                      {"role": "system", "content": "you are a helpful assistant."},
-                      {"role": "system", "content": "您的文档内容"},
-                      {"role": "user", "content": "生成一个10到20页的ppt"}
-                  ],
-                  result_format="message",
-                  skill=[{"type": "ppt", "mode": "general", "template_id": "news_01"}]
-              )
-              try:
-                  if response.status_code == 200:
-                      print(response.output.choices[0].message.content)
-                  else:
-                      print(f"请求失败，状态码: {response.status_code}")
-                      print(f"错误信息: {response.message}")
-                      print("请参考文档：https://help.aliyun.com/zh/model-studio/developer-reference/error-code")
-              except Exception as e:
-                  print(f"发生错误: {e}")
-                  print("请参考文档：https://help.aliyun.com/zh/model-studio/developer-reference/error-code")
-              ```
-
-              ```bash curl expandable
-              curl --location 'https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/aigc/text-generation/generation' \
-              --header 'Content-Type: application/json' \
-              --header 'Authorization: Bearer $DASHSCOPE_API_KEY' \
-              --header 'X-DashScope-SSE: enable' \
-              --data '{
-                  "model": "qwen-doc-turbo",
-                  "input": {
-                      "messages": [
-                          {
-                              "role": "system",
-                              "content": "you are a helpful assistant."
-                          },
-                          {
-                              "role": "system",
-                              "content": "您的文档内容"
-                          },
-                          {
-                              "role": "user",
-                              "content": "生成一个10到20页的ppt"
-                          }
-                      ]
-                  },
-                  "parameters": {
-                      "skill": [
-                          {
-                              "type": "ppt",
-                              "mode": "general",
-                              "template_id": "news_01"
-                          }
-                      ]
-                  }
-              }'
-              ```
-            </CodeGroup>
-          </Tab>
-        </Tabs>
+              </CodeGroup>
+            </Tab>
+          </Tabs>
+        </div>
       </td>
     </tr>
   </tbody>
 </table>
 
-<table bordertype="no-border" style={{ display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere" }}>
+<table className="text-api-table" bordertype="no-border" style={{     display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere"     }}>
   <colgroup>
     <col style={{ width: "50%" }} />
 
@@ -2684,14 +2822,8 @@
 
   <tbody>
     <tr>
-      <td style={{ verticalAlign: "top" }}>
+      <td style={{  verticalAlign: "top"  }}>
         ## chat响应对象（流式与非流式输出格式一致） <span id="0e1c44902ea1e" />
-
-        <strong>status\_code</strong>`string`
-
-        本次请求的状态码。200 表示请求成功，否则表示请求失败。
-
-        > Java SDK不会返回该参数。调用失败会抛出异常，异常信息为<strong>status\_code</strong>和<strong>message</strong>的内容。
 
         <strong>request\_id</strong>`string`
 
@@ -2701,9 +2833,9 @@
 
         <strong>code</strong>`string`
 
-        错误码，调用成功时为空值。
+        错误码，调用失败时返回。
 
-        > 只有Python SDK返回该参数。
+        > Python SDK 2.0 调用失败时不返回信封字段，而是抛出 DashScopeError（e.code/e.status\_code/e.message/e.request\_id）。
 
         <strong>output</strong>`object`
 
@@ -2766,6 +2898,12 @@
                 - 图像输入：返回图像的高度和高度（数值单位：像素）
                 - 视频输入：返回空数组
               </Accordion>
+
+              <strong>encrypted\_content</strong> `string`
+
+              加密的完整思维链，用于多轮对话中恢复历史思考。
+
+              `qwen4-max` 在 `thinking_display="summarized"` 时返回。 [思维链摘要与加密](/zh/model-studio/cot-summary#multi-turn)
 
               <strong>reasoning\_content</strong> `string`
 
@@ -2991,33 +3129,32 @@
         </Accordion>
       </td>
 
-      <td style={{ verticalAlign: "top" }}>
-        ```json
-        {
-          "status_code": 200,
-          "request_id": "902fee3b-f7f0-9a8c-96a1-6b4ea25af114",
-          "code": "",
-          "message": "",
-          "output": {
-            "text": null,
-            "finish_reason": null,
-            "choices": [
-              {
-                "finish_reason": "stop",
-                "message": {
-                  "role": "assistant",
-                  "content": "我是阿里云开发的一款超大规模语言模型，我叫千问。"
+      <td style={{  verticalAlign: "top"  }}>
+        <div className="text-api-example stick-top">
+          ```json
+          {
+            "request_id": "902fee3b-f7f0-9a8c-96a1-6b4ea25af114",
+            "output": {
+              "text": null,
+              "finish_reason": null,
+              "choices": [
+                {
+                  "finish_reason": "stop",
+                  "message": {
+                    "role": "assistant",
+                    "content": "我是阿里云开发的一款超大规模语言模型，我叫千问。"
+                  }
                 }
-              }
-            ]
-          },
-          "usage": {
-            "input_tokens": 22,
-            "output_tokens": 17,
-            "total_tokens": 39
+              ]
+            },
+            "usage": {
+              "input_tokens": 22,
+              "output_tokens": 17,
+              "total_tokens": 39
+            }
           }
-        }
-        ```
+          ```
+        </div>
       </td>
     </tr>
   </tbody>

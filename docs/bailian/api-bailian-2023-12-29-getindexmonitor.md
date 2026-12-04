@@ -10,7 +10,11 @@
 
 ## 接口说明 <span id="api-detail-51" />
 
-本接口不支持国际站。
+- RAM 用户（子账号）需要首先获取阿里云百炼的 [API 权限](/zh/model-studio/permission-management-overview)（需要`AliyunBailianDataFullAccess`），并加入一个业务空间后，方可调用本接口。阿里云账号（主账号）可直接调用无须授权。建议您通过最新版[阿里云百炼 SDK](https://api.aliyun.com/api-tools/sdk/bailian?version=2023-12-29)来调用本接口。
+- 调用本接口前，请确保您的知识库已经创建完成且未被删除（即知识库 ID `IndexId` 有效）。
+- 本接口具有幂等性。
+- 查询时间范围（`EndTimestamp` - `StartTimestamp`）最大支持 30 天。
+- 返回数据中的时间窗口粒度会根据您查询的时间范围动态调整。
 
 ## 调试 <span id="api-detail-23" />
 
@@ -31,7 +35,7 @@
 - 条件关键字：是指云产品自身定义的条件关键字。
 - 关联操作：是指成功执行操作所需要的其他权限。操作者必须同时具备关联操作的权限，操作才能成功。
 
-<table><thead><tr><th>操作</th><th>访问级别</th><th>资源类型</th><th>条件关键字</th><th>关联操作</th></tr></thead><tbody><tr><td><span>sfm:GetIndexMonitor</span></td><td><span>get</span></td><td><div><div><span>\*</span><span>全部资源</span></div><div><code>\*</code></div></div></td><td><ul>无</ul></td><td>无</td></tr></tbody></table>
+<table style={{ display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere" }}><colgroup><col style={{ width: "26.92%" }} /><col style={{ width: "10.51%" }} /><col style={{ width: "35.68%" }} /><col style={{ width: "16.34%" }} /><col style={{ width: "10.55%" }} /></colgroup><thead><tr><th style={{ verticalAlign: "top" }}>操作</th><th style={{ verticalAlign: "top" }}>访问级别</th><th style={{ verticalAlign: "top" }}>资源类型</th><th style={{ verticalAlign: "top" }}>条件关键字</th><th style={{ verticalAlign: "top" }}>关联操作</th></tr></thead><tbody><tr><td style={{ verticalAlign: "top" }}><span>sfm:GetIndexMonitor</span></td><td style={{ verticalAlign: "top" }}><span>get</span></td><td style={{ verticalAlign: "top" }}><div><div><span>\*</span><span>全部资源</span></div><div><code>\*</code></div></div></td><td style={{ verticalAlign: "top" }}><ul>无</ul></td><td style={{ verticalAlign: "top" }}>无</td></tr></tbody></table>
 
 ## 请求语法 <span id="api-detail-53" />
 
@@ -41,26 +45,36 @@ GET /{WorkspaceId}/rag/index/monitor HTTP/1.1
 
 ## 请求参数 <span id="api-detail-36" />
 
-<table><thead><tr><th>名称</th><th>类型</th><th>必填</th><th>描述</th><th>示例值</th></tr></thead><tbody><tr><td><span>WorkspaceId</span></td><td>string</td><td>是</td><td><div><p>知识库所在工作空间 ID</p></div></td><td><span>llm-3shx2gu255oqxxxx</span></td></tr><tr><td><span>IndexId</span></td><td>string</td><td>是</td><td><div><p>目标知识库的唯一 ID</p></div></td><td><span>kb-123456xxxx</span></td></tr><tr><td><span>StartTimestamp</span></td><td>long</td><td>是</td><td><div><p>查询起始时间，秒级 Unix 时间戳</p></div></td><td><span>1767604500</span></td></tr><tr><td><span>EndTimestamp</span></td><td>long</td><td>是</td><td><div><p>查询结束时间，最大支持起始时间+30d，秒级 Unix 时间戳</p></div></td><td><span>1767604500</span></td></tr></tbody></table>
+<table style={{ display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere" }}><colgroup><col style={{ width: "22.64%" }} /><col style={{ width: "11.82%" }} /><col style={{ width: "10.84%" }} /><col style={{ width: "30.47%" }} /><col style={{ width: "24.23%" }} /></colgroup><thead><tr><th style={{ verticalAlign: "top" }}>名称</th><th style={{ verticalAlign: "top" }}>类型</th><th style={{ verticalAlign: "top" }}>必填</th><th style={{ verticalAlign: "top" }}>描述</th><th style={{ verticalAlign: "top" }}>示例值</th></tr></thead><tbody><tr><td style={{ verticalAlign: "top" }}><span>WorkspaceId</span></td><td style={{ verticalAlign: "top" }}>string</td><td style={{ verticalAlign: "top" }}>是</td><td style={{ verticalAlign: "top" }}><div><p>知识库所在工作空间 ID</p></div></td><td style={{ verticalAlign: "top" }}><span>llm-3shx2gu255oqxxxx</span></td></tr><tr><td style={{ verticalAlign: "top" }}><span>IndexId</span></td><td style={{ verticalAlign: "top" }}>string</td><td style={{ verticalAlign: "top" }}>是</td><td style={{ verticalAlign: "top" }}><div><p>目标知识库的唯一 ID</p></div></td><td style={{ verticalAlign: "top" }}><span>kb-123456xxxx</span></td></tr><tr><td style={{ verticalAlign: "top" }}><span>StartTimestamp</span></td><td style={{ verticalAlign: "top" }}>long</td><td style={{ verticalAlign: "top" }}>是</td><td style={{ verticalAlign: "top" }}><div><p>查询起始时间，秒级 Unix 时间戳</p></div></td><td style={{ verticalAlign: "top" }}><span>1767604500</span></td></tr><tr><td style={{ verticalAlign: "top" }}><span>EndTimestamp</span></td><td style={{ verticalAlign: "top" }}>long</td><td style={{ verticalAlign: "top" }}>是</td><td style={{ verticalAlign: "top" }}><div><p>查询结束时间，最大支持起始时间+30d，秒级 Unix 时间戳</p></div></td><td style={{ verticalAlign: "top" }}><span>1767604500</span></td></tr></tbody></table>
 
 ## 返回参数 <span id="api-detail-41" />
 
-<table>
+<table style={{ display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere" }}>
+  <colgroup>
+    <col style={{ width: "25.497064%" }} />
+
+    <col style={{ width: "13.773565%" }} />
+
+    <col style={{ width: "34.119707%" }} />
+
+    <col style={{ width: "26.609664%" }} />
+  </colgroup>
+
   <thead>
     <tr>
-      <th>
+      <th style={{ verticalAlign: "top" }}>
         名称
       </th>
 
-      <th>
+      <th style={{ verticalAlign: "top" }}>
         类型
       </th>
 
-      <th>
+      <th style={{ verticalAlign: "top" }}>
         描述
       </th>
 
-      <th>
+      <th style={{ verticalAlign: "top" }}>
         示例值
       </th>
     </tr>
@@ -68,65 +82,65 @@ GET /{WorkspaceId}/rag/index/monitor HTTP/1.1
 
   <tbody>
     <tr>
-      <td />
+      <td style={{ verticalAlign: "top" }} />
 
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         object
       </td>
 
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         Schema of Response
       </td>
 
-      <td />
+      <td style={{ verticalAlign: "top" }} />
     </tr>
 
     <tr>
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         RequestId
       </td>
 
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         string
       </td>
 
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         请求 ID
       </td>
 
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         778C0B3B-xxxx-5FC1-A947-36EDD13606AB
       </td>
     </tr>
 
     <tr>
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         Code
       </td>
 
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         string
       </td>
 
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         状态码
       </td>
 
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         200
       </td>
     </tr>
 
     <tr>
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         Data
       </td>
 
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         any
       </td>
 
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         响应的核心数据对象。
 
         <strong>pipelineCommercialType</strong>(String):知识库规格
@@ -168,7 +182,7 @@ GET /{WorkspaceId}/rag/index/monitor HTTP/1.1
           </Accordion>
       </td>
 
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         \{
         "code": "Success",
         "status\_code": 200,
@@ -185,55 +199,55 @@ GET /{WorkspaceId}/rag/index/monitor HTTP/1.1
     </tr>
 
     <tr>
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         Message
       </td>
 
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         string
       </td>
 
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         状态信息
       </td>
 
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         success
       </td>
     </tr>
 
     <tr>
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         Success
       </td>
 
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         boolean
       </td>
 
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         请求是否成功
       </td>
 
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         true
       </td>
     </tr>
 
     <tr>
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         Status
       </td>
 
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         integer
       </td>
 
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         接口返回的状态码
       </td>
 
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         SUCCESS
       </td>
     </tr>
@@ -263,4 +277,4 @@ GET /{WorkspaceId}/rag/index/monitor HTTP/1.1
 
 ## 变更历史 <span id="workbench-doc-change-demo" />
 
-<table><thead><tr><th>变更时间</th><th>变更内容概要</th><th>操作</th></tr></thead><tbody><tr><td><span>2026-01-14</span></td><td><span>新增 OpenAPI</span></td><td><a href="https://api.aliyun.com/document/bailian/2023-12-29/GetIndexMonitor?updateTime=2026-01-14#workbench-doc-change-demo">查看变更详情</a></td></tr></tbody></table>
+<table style={{ display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere" }}><colgroup><col style={{ width: "22%" }} /><col style={{ width: "48%" }} /><col style={{ width: "30%" }} /></colgroup><thead><tr><th style={{ verticalAlign: "top" }}>变更时间</th><th style={{ verticalAlign: "top" }}>变更内容概要</th><th style={{ verticalAlign: "top" }}>操作</th></tr></thead><tbody><tr><td style={{ verticalAlign: "top" }}><span>2026-01-14</span></td><td style={{ verticalAlign: "top" }}><span>新增 OpenAPI</span></td><td style={{ verticalAlign: "top" }}><a href="https://api.aliyun.com/document/bailian/2023-12-29/GetIndexMonitor?updateTime=2026-01-14#workbench-doc-change-demo">查看变更详情</a></td></tr></tbody></table>

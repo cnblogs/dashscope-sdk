@@ -24,12 +24,12 @@
 
 ## 请求体 <span id="h-ragapi-list-chunks-req" />
 
-| 字段         | 必填 | 类型      | 说明                                                                                  |
-| ---------- | -- | ------- | ----------------------------------------------------------------------------------- |
-| `indexId`  | 是  | string  | 知识库 ID，即 [createIndex](/zh/model-studio/rag-api-create-index) 接口返回的 `data.id`       |
-| `pageNum`  | 否  | integer | 页码，从 1 开始，默认为 1                                                                     |
-| `pageSize` | 否  | integer | 每页返回的切片数量，默认为 20，最大 100                                                             |
-| `docId`    | 否  | string  | 按文档 ID 过滤，仅返回该文档下的切片。文档 ID 可通过[查询文档列表](/zh/model-studio/rag-api-list-documents)接口获取 |
+| 字段         | 必填 | 类型      | 说明                                                                                    |
+| ---------- | -- | ------- | ------------------------------------------------------------------------------------- |
+| `indexId`  | 是  | string  | 知识库 ID，即 [createIndex](/zh/model-studio/rag-api-create-index) 接口返回的 `data.pipelineId` |
+| `pageNum`  | 否  | integer | 页码，从 1 开始，默认为 1                                                                       |
+| `pageSize` | 否  | integer | 每页返回的切片数量，默认为 20，最大 100                                                               |
+| `docId`    | 否  | string  | 按文档 ID 过滤，仅返回该文档下的切片。文档 ID 可通过[查询文档列表](/zh/model-studio/rag-api-list-documents)接口获取   |
 
 ## 请求示例 <span id="h-ragapi-list-chunks-eg" />
 

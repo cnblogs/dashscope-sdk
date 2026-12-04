@@ -13,7 +13,7 @@
 - <strong>权限要求</strong>：调用本接口需提供阿里云百炼 API Key及业务空间。在控制台 [API Key 页面](https://bailian.console.aliyun.com/?tab=model#/api-key)及[业务空间管理](https://bailian.console.aliyun.com/cn-beijing?tab=globalset#/efm/business_management)获取。
 - <strong>调用方式</strong>：HTTP REST，`POST` + `application/json`。Base URL 为 `https://{workspaceId}.cn-beijing.maas.aliyuncs.com`，其中 `{workspaceId}` 为业务空间 ID。
 - <strong>前置条件</strong>：调用前须在百炼控制台 [知识检索服务页面](https://bailian.console.aliyun.com/cn-beijing/rag/retrieval/list) 创建并发布[知识检索](/zh/model-studio/rag-knowledge-retrieval)服务，获取服务 ID（`agent_id`）。检索策略（多库权重、知识路由、混排模型、混排模型模式等）预先在控制台配置进服务实例并发布，调用方只需传入检索意图（`query` / `images`）与 `agent_id`，还可通过 `kb_search_configs` 为每个知识库指定文档/标签过滤条件。未发布时返回 Agent 未发布错误。
-- <strong>限流</strong>：默认用户维度 25 QPS。如遇限流，请稍后重试。
+- <strong>限流</strong>：按实例绑定的知识库（pipeline）维度限流；绑定多个知识库时，取其中最低并发能力。标准版知识库为 1 QPS（接口表现为每 10 秒最多 10 次请求），旗舰版知识库按 RCU 配置，1 RCU = 50 QPS。触发限流返回 HTTP 429，错误码 `THROTTLING.pipelineQPSLimit`，请稍后重试。完整规则见[限流](/zh/model-studio/rag-api-rate-limits)。
 
 ## 请求语法 <span id="section-request-syntax-title" />
 
@@ -101,66 +101,148 @@ Content-Type: application/json
 
 <strong>常见参数错误场景</strong>
 
-| 场景                      | 错误码                | 错误信息                                                                                                         |
-| ----------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------ |
-| `agent_id` 缺失           | `InvalidParameter` | `agent_id is required`                                                                                       |
-| `query` 缺失              | `InvalidParameter` | `query is required`                                                                                          |
-| kb\_id 不属于 agent 绑定的知识库 | `InvalidParameter` | `kb not bound to agent: {id}`                                                                                |
-| kb\_id 重复               | `InvalidParameter` | `duplicate kb id in kb_search_configs: {id}`                                                                 |
-| kb\_id 为空               | `InvalidParameter` | `kb_search_configs[{i}].id is required`                                                                      |
-| search\_filters 总字节数超限  | `InvalidParameter` | `search_filters total bytes must less than 80000`                                                            |
-| 非结构化 filter 包含非法 key    | `InvalidParameter` | `search_filters[{i}] contains invalid key '{key}'. Only 'tags' and 'meta' are allowed for unstructured data` |
-| 非结构化 tags/meta 数组超限     | `InvalidParameter` | `search_filters[{i}].tags array size must not exceed 1000`                                                   |
+| 场景                         | 错误码                     | 错误信息                                                                                                         |
+| -------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `agent_id` 缺失              | `InvalidParameter`      | `agent_id is required`                                                                                       |
+| `query` 缺失                 | `InvalidParameter`      | `query is required`                                                                                          |
+| kb\_id 不属于 agent 绑定的知识库    | `InvalidParameter`      | `kb not bound to agent: {id}`                                                                                |
+| kb\_id 重复                  | `InvalidParameter`      | `duplicate kb id in kb_search_configs: {id}`                                                                 |
+| kb\_id 为空                  | `InvalidParameter`      | `kb_search_configs[{i}].id is required`                                                                      |
+| search\_filters 总字节数超限     | `InvalidParameter`      | `search_filters total bytes must less than 80000`                                                            |
+| 非结构化 filter 包含非法 key       | `InvalidParameter`      | `search_filters[{i}] contains invalid key '{key}'. Only 'tags' and 'meta' are allowed for unstructured data` |
+| 非结构化 tags/meta 数组超限        | `InvalidParameter`      | `search_filters[{i}].tags array size must not exceed 1000`                                                   |
+| Wiki 检索 `query` 缺失或为空串     | `InvalidParameter`      | `Required parameter(query) missing or invalid ... Query is required for wiki retrieval.`                     |
+| Wiki 检索传入非空 `file_id_list` | `InvalidParameter`      | `Required parameter(file_id_list) missing or invalid ... file_id_list is not supported for wiki retrieval.`  |
+| Wiki 检索使用不支持的过滤字段          | `InvalidParameter`      | `... Wiki search_filters contains invalid key 'tags'. Allowed: [page_type, folder_id, category_path].`       |
+| 绑定的知识库未全部开启 Wiki           | `WikiNotEnabled`        | `wiki is not enabled, pipeline_id: kb_xxx`                                                                   |
+| `agent_id` 传入知识库 ID 或服务不存在 | `RagAgentGroupNotExist` | `Agent application not found.`                                                                               |
+
+## Wiki 检索 <span id="section-wiki-retrieval" />
+
+知识库开启 Wiki 后，系统会自动创建对应的 Wiki 检索服务。用[查询 Agent 列表](/zh/model-studio/rag-api-agent-list)（`agent_scene=search` + `search_type=wiki`）取得 Wiki 检索服务的 `agent_id`，传入本接口即可检索 Wiki 页面。检索类型在服务创建时确定，调用时不可切换。功能说明见[Wiki 与本体知识图谱](/zh/model-studio/rag-wiki)。
+
+<Warning>
+  `agent_id` 是知识检索服务 ID，**不是**知识库 ID（`pipeline_id`）；误传知识库 ID 会报 `RagAgentGroupNotExist`（`Agent application not found.`）。
+</Warning>
+
+Wiki 检索与向量检索的差异：
+
+- `query` 必填，缺失或为空串返回 `InvalidParameter`。
+- 不支持 `file_id_list`（传空数组 `[]` 等同不传，仅非空时报错），也不支持向量检索的 `doc_id`、`tags` 与自定义元数据过滤；`kb_search_configs[].search_filters` 仅支持 `page_type`、`folder_id`、`category_path`。
+- 命中结果 `metadata.source_type` 为 `WIKI_PAGE`，返回 `wiki_page_id`、`title`、`summary`、`page_type`、`slug`、`wiki_path`、`category_path`、`source_doc_ids`、`version` 等页面元数据；`text` 默认由页面标题和摘要组成，不保证是完整正文，关键内容请核对来源文档（`source_doc_ids`）。
+
+Wiki 过滤字段：
+
+| 过滤字段            | 说明                                                                                               |
+| --------------- | ------------------------------------------------------------------------------------------------ |
+| `page_type`     | 页面类型，字符串或字符串数组，支持 `SUMMARY` / `ENTITY` / `CONCEPT` / `INDEX` / `SYNTHESIS` / `COMPARISON`，大小写不敏感 |
+| `folder_id`     | 目录 ID，字符串，空串表示根目录                                                                                |
+| `category_path` | 从根目录到当前目录的名称路径，字符串数组                                                                             |
+
+<Note>
+  过滤字段的**值**非法（如 `page_type` 拼写错误）不会报错，而是返回空结果，请以返回的 `page_type` 等枚举值为准。
+</Note>
 
 ## 示例 <span id="section-examples-title" />
 
-以下示例查询「推荐一件适合秋冬的运动夹克」，`agent_id` 替换为已发布的知识检索服务 ID。
+以下示例中 `agent_id` 替换为已发布的知识检索服务 ID。向量检索与 Wiki 检索使用同一接口，区别在于 `agent_id` 对应的服务类型与 `search_filters` 过滤字段。
 
-### cURL <span id="section-examples-curl" />
+### 向量检索 <span id="section-examples-vector" />
 
-```bash
-curl -X POST "https://{workspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/indices/knowledge/search" \
-  -H "Authorization: Bearer $DASHSCOPE_API_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "agent_id": "aid-xxxxxxxxxxxxxxxx",
-    "query": "推荐一件适合秋冬的运动夹克",
-    "images": [],
-    "kb_search_configs": [
-      {
-        "id": "kb_product_001",
-        "search_filters": [
-          {"tags": ["秋冬", "运动"]}
-        ]
-      }
-    ]
-  }'
-```
+<CodeGroup>
+  ```bash cURL
+  curl -X POST "https://{workspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/indices/knowledge/search" \
+    -H "Authorization: Bearer $DASHSCOPE_API_KEY" \
+    -H "Content-Type: application/json" \
+    -d '{
+      "agent_id": "aid-xxxxxxxxxxxxxxxx",
+      "query": "推荐一件适合秋冬的运动夹克",
+      "kb_search_configs": [
+        {
+          "id": "kb_product_001",
+          "search_filters": [
+            {"tags": ["秋冬", "运动"]}
+          ]
+        }
+      ]
+    }'
+  ```
 
-### Python <span id="section-examples-python" />
+  ```python Python
+  import os
+  import requests
 
-```python
-import os
-import requests
+  resp = requests.post(
+      "https://{workspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/indices/knowledge/search",
+      headers={
+          "Authorization": f"Bearer {os.getenv('DASHSCOPE_API_KEY')}",
+          "Content-Type": "application/json",
+      },
+      json={
+          "agent_id": "aid-xxxxxxxxxxxxxxxx",
+          "query": "推荐一件适合秋冬的运动夹克",
+          "kb_search_configs": [
+              {
+                  "id": "kb_product_001",
+                  "search_filters": [
+                      {"tags": ["秋冬", "运动"]}
+                  ],
+              }
+          ],
+      },
+  )
+  print(resp.json())
+  ```
+</CodeGroup>
 
-resp = requests.post(
-    "https://{workspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/indices/knowledge/search",
-    headers={
-        "Authorization": f"Bearer {os.getenv('DASHSCOPE_API_KEY')}",
-        "Content-Type": "application/json",
-    },
-    json={
-        "agent_id": "aid-xxxxxxxxxxxxxxxx",
-        "query": "推荐一件适合秋冬的运动夹克",
-        "kb_search_configs": [
-            {
-                "id": "kb_product_001",
-                "search_filters": [
-                    {"tags": ["秋冬", "运动"]}
-                ],
-            }
-        ],
-    },
-)
-print(resp.json())
-```
+### Wiki 检索 <span id="section-examples-wiki" />
+
+<CodeGroup>
+  ```bash cURL
+  # agent_id 换成 Wiki 类型的检索应用，即按 Wiki 页面召回
+  curl -X POST "https://{workspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/indices/knowledge/search" \
+    -H "Authorization: Bearer $DASHSCOPE_API_KEY" \
+    -H "Content-Type: application/json" \
+    -d '{
+      "agent_id": "aid-wiki-xxxxxxxxxxxx",
+      "query": "什么是混合检索",
+      "kb_search_configs": [
+        {
+          "id": "kb_tech_001",
+          "search_filters": [
+            {"page_type": ["concept", "entity"]},
+            {"category_path": ["技术", "检索"]}
+          ]
+        }
+      ]
+    }'
+  ```
+
+  ```python Python
+  import os
+  import requests
+
+  # agent_id 换成 Wiki 类型的检索应用，即按 Wiki 页面召回
+  resp = requests.post(
+      "https://{workspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/indices/knowledge/search",
+      headers={
+          "Authorization": f"Bearer {os.getenv('DASHSCOPE_API_KEY')}",
+          "Content-Type": "application/json",
+      },
+      json={
+          "agent_id": "aid-wiki-xxxxxxxxxxxx",
+          "query": "什么是混合检索",
+          "kb_search_configs": [
+              {
+                  "id": "kb_tech_001",
+                  "search_filters": [
+                      {"page_type": ["concept", "entity"]},
+                      {"category_path": ["技术", "检索"]},
+                  ],
+              }
+          ],
+      },
+  )
+  print(resp.json())
+  ```
+</CodeGroup>

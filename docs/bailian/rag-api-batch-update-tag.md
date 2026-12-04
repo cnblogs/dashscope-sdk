@@ -10,7 +10,7 @@
 
 ## 前提 <span id="h-ragapi-batch-update-tag-prereq" />
 
-已获取阿里云百炼 API Key（[控制台 API Key 页面](https://bailian.console.aliyun.com/?tab=model#/api-key)）并完成鉴权配置，详见 [RAG API 概览](/zh/model-studio/rag-api-overview)与[鉴权](/zh/model-studio/rag-api-authentication)。数据导入接口与其他 RAG API 使用相同的 Base URL 与鉴权方式，路径前缀为 `/api/v1/connector/dash/`。
+已获取阿里云百炼 API Key（[控制台 API Key 页面](https://bailian.console.aliyun.com/?tab=model#/api-key)）并完成鉴权配置，详见 [Knowledge（原RAG） API 概览](/zh/model-studio/rag-api-overview)与[鉴权](/zh/model-studio/rag-api-authentication)。数据导入接口与其他 Knowledge API（原RAG API） 使用相同的 Base URL 与鉴权方式，路径前缀为 `/api/v1/connector/dash/`。
 
 ## 接口 <span id="h-ragapi-batch-update-tag-endpoint" />
 
@@ -26,7 +26,7 @@
 
 | 字段           | 必填 | 类型             | 说明                                                                                                                                                    |
 | ------------ | -- | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `fileInfos`  | 是  | array\<object> | 文件标签信息列表，1\~20 个元素。元素为对象，必填子字段：`fileId`（string，文件 ID，通过 `listFile` 获取）、`tags`（array\<string>，文件关联的标签列表。最多传入 100 个标签，所有标签字符长度总和不超过 700，单个标签最多 32 个字符）。 |
+| `fileInfos`  | 是  | array\<object> | 文件标签信息列表，1\~20 个元素。元素为对象，必填子字段：`fileId`（string，文件 ID，通过 `listFile` 获取）、`tags`（array\<string>，文件关联的标签列表。最多传入 100 个标签，所有标签字符长度总和不超过 700，单个标签最多 64 个字符）。 |
 | `updateMode` | 否  | string         | 更新模式：`OVERWRITE`（覆盖现有标签）、`APPEND`（追加标签）。                                                                                                              |
 
 ## 请求示例 <span id="h-ragapi-batch-update-tag-eg" />
@@ -54,7 +54,12 @@ curl -X POST "$BASE_URL/api/v1/connector/dash/batchUpdateFileTag" \
 {
   "code": "Success",
   "status_code": 200,
-  "data": {},
+  "data": {
+    "results": [
+      {"fileId": "file_abc123", "success": true},
+      {"fileId": "file_def456", "success": true}
+    ]
+  },
   "requestId": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
 }
 ```

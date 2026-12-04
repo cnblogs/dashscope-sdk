@@ -2,9 +2,9 @@
 > Fetch the complete documentation index at: https://docs.bailian.console.aliyun.com/llms.txt
 > Use this file to discover all available pages before exploring further.
 
-# 事实记忆
+# 记忆管理
 
-<meta property="og:title" content="事实记忆" />
+<meta property="og:title" content="记忆管理" />
 
 - [添加记忆](/zh/model-studio/memory/add-memory)
 - [异步添加记忆](/zh/model-studio/memory/add-memory-async)

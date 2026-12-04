@@ -20,28 +20,60 @@
 
 ## 请求体 <span id="h-ragapi-list-req" />
 
-| 字段             | 必填 | 类型      | 说明                                                 |
-| -------------- | -- | ------- | -------------------------------------------------- |
-| `agent_scene`  | 是  | string  | Agent 场景：`chat`（知识问答）或 `search`（知识检索）。             |
-| `agent_status` | 否  | string  | 按状态过滤：`draft` / `deployed`（含 `edited`）/ `deleted`。 |
-| `agent_name`   | 否  | string  | 按名称模糊搜索。                                           |
-| `agent_id`     | 否  | string  | 精确匹配 Agent ID。                                     |
-| `pipeline_id`  | 否  | string  | 按关联知识库 Pipeline ID 过滤。                             |
-| `page_number`  | 否  | integer | 页码，默认 1。                                           |
-| `page_size`    | 否  | integer | 每页条数，默认 10，上限 100。                                 |
+| 字段             | 必填 | 类型      | 说明                                                                                 |
+| -------------- | -- | ------- | ---------------------------------------------------------------------------------- |
+| `agent_scene`  | 是  | string  | Agent 场景：`chat`（知识问答）或 `search`（知识检索）。                                             |
+| `agent_status` | 否  | string  | 按状态过滤：`draft` / `deployed`（含 `edited`）/ `deleted`。                                 |
+| `agent_name`   | 否  | string  | 按名称模糊搜索。                                                                           |
+| `agent_id`     | 否  | string  | 精确匹配 Agent ID。                                                                     |
+| `pipeline_id`  | 否  | string  | 按关联知识库 Pipeline ID 过滤。                                                             |
+| `search_type`  | 否  | string  | 按检索类型过滤，仅在 `agent_scene` 为 `search` 时有意义：`chunk`（向量检索）或 `wiki`（Wiki 检索）；不传即不按类型过滤。 |
+| `page_number`  | 否  | integer | 页码，默认 1。                                                                           |
+| `page_size`    | 否  | integer | 每页条数，默认 10，上限 100。                                                                 |
+
+<Note>
+  知识库开启 Wiki 后，系统会自动创建对应的 **Wiki 检索** 服务。用 `agent_scene=search` + `search_type=wiki`（可加 `pipeline_id`）即可筛出 Wiki 检索服务并取其 `agent_id`，供[知识检索](/zh/model-studio/knowledgesearch)的 Wiki 检索使用。关闭 Wiki 不会删除已创建的 Wiki 检索服务，重新开启后原 `agent_id` 恢复可用。详见[Wiki 与本体知识图谱](/zh/model-studio/rag-wiki)。
+</Note>
 
 ## 请求示例 <span id="h-ragapi-list-eg" />
 
-```bash
-curl -X POST "$BASE_URL/api/v1/indices/rag/app/list" \
-  -H "Authorization: Bearer $BAILIAN_API_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "agent_scene": "chat",
-    "page_number": 1,
-    "page_size": 20
-}'
-```
+<CodeGroup>
+  ```bash 问答应用
+  curl -X POST "$BASE_URL/api/v1/indices/rag/app/list" \
+    -H "Authorization: Bearer $BAILIAN_API_KEY" \
+    -H "Content-Type: application/json" \
+    -d '{
+      "agent_scene": "chat",
+      "page_number": 1,
+      "page_size": 20
+  }'
+  ```
+
+  ```bash 向量检索应用
+  curl -X POST "$BASE_URL/api/v1/indices/rag/app/list" \
+    -H "Authorization: Bearer $BAILIAN_API_KEY" \
+    -H "Content-Type: application/json" \
+    -d '{
+      "agent_scene": "search",
+      "search_type": "chunk",
+      "page_number": 1,
+      "page_size": 20
+  }'
+  ```
+
+  ```bash Wiki 检索应用
+  # 筛出开启 Wiki 时自动创建的 Wiki 检索应用，取 agent_id 供知识检索按页面召回
+  curl -X POST "$BASE_URL/api/v1/indices/rag/app/list" \
+    -H "Authorization: Bearer $BAILIAN_API_KEY" \
+    -H "Content-Type: application/json" \
+    -d '{
+      "agent_scene": "search",
+      "search_type": "wiki",
+      "page_number": 1,
+      "page_size": 20
+  }'
+  ```
+</CodeGroup>
 
 其中 `BASE_URL` 为 `https://{workspace_id}.cn-beijing.maas.aliyuncs.com`（`{workspace_id}` 为业务空间 ID），`BAILIAN_API_KEY` 为阿里云百炼 API Key。
 
@@ -138,9 +170,10 @@ curl -X POST "$BASE_URL/api/v1/indices/rag/app/list" \
 
 ## 错误码 <span id="h-ragapi-list-err" />
 
-| HTTP 状态码 | 错误码                      | 说明                      |
-| -------- | ------------------------ | ----------------------- |
-| 400      | `Index.InvalidParameter` | 请求参数不合法，请检查参数是否完整且类型正确。 |
+| HTTP 状态码 | 错误码                      | 说明                                                             |
+| -------- | ------------------------ | -------------------------------------------------------------- |
+| 400      | `Index.InvalidParameter` | 请求参数不合法，请检查参数是否完整且类型正确。                                        |
+| 400      | `Index.InvalidParameter` | `agent_scene` 缺失或取值非法；`search_type` 取值非法（须为 `chunk` 或 `wiki`）。 |
 
 失败响应示例：
 

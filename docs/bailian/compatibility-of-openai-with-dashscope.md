@@ -97,7 +97,7 @@ def get_response():
         base_url="https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
     )
     completion = client.chat.completions.create(
-        model="qwen3.8-max",  # 此处以qwen-plus为例，可按需更换模型名称。模型列表：https://help.aliyun.com/zh/model-studio/getting-started/models
+        model="qwen4-max",  # 此处以qwen4-max为例，可按需更换模型名称。模型列表：https://help.aliyun.com/zh/model-studio/getting-started/models
         messages=[{'role': 'system', 'content': 'You are a helpful assistant.'},
                   {'role': 'user', 'content': '你是谁？'}]
         )
@@ -108,6 +108,8 @@ if __name__ == '__main__':
 ```
 
 运行代码可以获得以下结果：
+
+以下为 `qwen3.8-max` 的历史响应示例，用于说明字段。
 
 ```json
 {
@@ -152,7 +154,7 @@ def get_response():
         base_url="https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
     )
     completion = client.chat.completions.create(
-        model="qwen3.8-max",  # 此处以qwen-plus为例，可按需更换模型名称。模型列表：https://help.aliyun.com/zh/model-studio/getting-started/models
+        model="qwen4-max",  # 此处以qwen4-max为例，可按需更换模型名称。模型列表：https://help.aliyun.com/zh/model-studio/getting-started/models
         messages=[{'role': 'system', 'content': 'You are a helpful assistant.'},
                   {'role': 'user', 'content': '你是谁？'}],
         stream=True,
@@ -167,6 +169,8 @@ if __name__ == '__main__':
 ```
 
 运行代码可以获得以下结果：
+
+以下为 `qwen3.8-max` 的历史响应示例，用于说明字段。
 
 ```json
 {"id":"chatcmpl-xxx","choices":[{"delta":{"content":"","function_call":null,"role":"assistant","tool_calls":null},"finish_reason":null,"index":0,"logprobs":null}],"created":1719286190,"model":"qwen3.8-max","object":"chat.completion.chunk","system_fingerprint":null,"usage":null}
@@ -248,7 +252,7 @@ def get_current_time():
 # 封装模型响应函数
 def get_response(messages):
     completion = client.chat.completions.create(
-        model="qwen3.8-max",  # 此处以qwen-plus为例，可按需更换模型名称。模型列表：https://help.aliyun.com/zh/model-studio/getting-started/models
+        model="qwen4-max",  # 此处以qwen4-max为例，可按需更换模型名称。模型列表：https://help.aliyun.com/zh/model-studio/getting-started/models
         messages=messages,
         tools=tools
         )
@@ -691,7 +695,7 @@ def get_response():
         api_key=os.getenv("DASHSCOPE_API_KEY"),
         # 以下是北京地域base_url
         base_url="https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
-        model="qwen3.8-max"    # 此处以qwen-plus为例，可按需更换模型名称。模型列表：https://help.aliyun.com/zh/model-studio/getting-started/models
+        model="qwen4-max"    # 此处以qwen4-max为例，可按需更换模型名称。模型列表：https://help.aliyun.com/zh/model-studio/getting-started/models
         )
     messages = [
         {"role":"system","content":"You are a helpful assistant."},
@@ -745,7 +749,7 @@ def get_response():
         api_key=os.getenv("DASHSCOPE_API_KEY"),
         # 以下是北京地域base_url
         base_url="https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
-        model="qwen3.8-max",  # 此处以qwen-plus为例，可按需更换模型名称。模型列表：https://help.aliyun.com/zh/model-studio/getting-started/models
+        model="qwen4-max",  # 此处以qwen4-max为例，可按需更换模型名称。模型列表：https://help.aliyun.com/zh/model-studio/getting-started/models
         stream_usage=True
         )
     messages = [
@@ -799,7 +803,7 @@ if __name__ == "__main__":
 以下示例展示通过`cURL`命令来调用API的脚本。
 
 <Note>
-  如果您没有配置API-KEY为环境变量，需将\$DASHSCOPE\_API\_KEY更改为您的API-KEY\*。\*
+  如果您没有配置API-KEY为环境变量，需将\$DASHSCOPE\_API\_KEY更改为您的API-KEY*。*
 </Note>
 
 #### 非流式输出 <span id="4ce0604d0104l" />
@@ -813,7 +817,7 @@ curl --location 'https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/compatible-m
 --header "Authorization: Bearer $DASHSCOPE_API_KEY" \
 --header 'Content-Type: application/json' \
 --data '{
-    "model": "qwen3.8-max",
+    "model": "qwen4-max",
     "messages": [
         {
             "role": "system",
@@ -828,6 +832,8 @@ curl --location 'https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/compatible-m
 ```
 
 运行命令可得到以下结果：
+
+以下为 `qwen3.8-max` 的历史响应示例，用于说明字段。
 
 ```json
 {
@@ -868,7 +874,7 @@ curl --location 'https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/compatible-m
 --header "Authorization: Bearer $DASHSCOPE_API_KEY" \
 --header 'Content-Type: application/json' \
 --data '{
-    "model": "qwen3.8-max",
+    "model": "qwen4-max",
     "messages": [
         {
             "role": "system",
@@ -884,6 +890,8 @@ curl --location 'https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/compatible-m
 ```
 
 运行命令可得到以下结果：
+
+以下为 `qwen3.8-max` 的历史响应示例，用于说明字段。
 
 ```json
 data: {"choices":[{"delta":{"content":"","role":"assistant"},"index":0,"logprobs":null,"finish_reason":null}],"object":"chat.completion.chunk","usage":null,"created":1715931028,"system_fingerprint":null,"model":"qwen3.8-max","id":"chatcmpl-3bb05cf5cd819fbca5f0b8d67a025022"}
@@ -919,6 +927,47 @@ data: [DONE]
     }
 }
 ```
+
+## 在审计日志中关联业务标识 <span id="h2-custom-data" />
+
+调用模型时，可在请求头 `X-DashScope-Custom-Data` 中传入业务标识（如订单关联标识、业务请求 ID 或链路 ID）。该标识会原样写入本次调用的审计日志（`extras.custom_data` 字段），用于将业务请求与模型调用关联起来。将 `{WorkspaceId}` 替换为您的业务空间 ID。
+
+<Tabs>
+  <Tab title="cURL">
+    ```bash
+    curl --request POST 'https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/chat/completions' \
+      --header "Authorization: Bearer $DASHSCOPE_API_KEY" \
+      --header 'Content-Type: application/json' \
+      --header 'X-DashScope-Custom-Data: order-20261028-001' \
+      --data '{
+        "model": "qwen-plus",
+        "messages": [{"role": "user", "content": "你好"}]
+      }'
+    ```
+  </Tab>
+
+  <Tab title="OpenAI Python SDK">
+    通过 `extra_headers` 为本次调用设置自定义请求头，无需修改请求体。
+
+    ```python
+    import os
+    from openai import OpenAI
+
+    client = OpenAI(
+        api_key=os.environ["DASHSCOPE_API_KEY"],
+        base_url="https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+    )
+
+    response = client.chat.completions.create(
+        model="qwen-plus",
+        messages=[{"role": "user", "content": "你好"}],
+        extra_headers={"X-DashScope-Custom-Data": "order-20261028-001"},
+    )
+    ```
+  </Tab>
+</Tabs>
+
+该请求头当前仅支持 Chat 接口（含流式调用），OpenAI 兼容 Responses 接口暂不支持。请求头的值最多保留前 512 个字符，建议使用 ASCII 字符，请勿传入 AccessKey、API Key、Token、密码、手机号等敏感信息。在审计日志中核对业务标识的方法与完整使用限制，请参见[自定义业务标识最佳实践](/zh/model-studio/model-log#h2-al-custom-data)。
 
 ## 第三方客户端配置 <span id="h2-third-party-client-config" /> <span id="third-party-client-config" />
 

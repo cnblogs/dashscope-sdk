@@ -2,11 +2,11 @@
 > Fetch the complete documentation index at: https://docs.bailian.console.aliyun.com/llms.txt
 > Use this file to discover all available pages before exploring further.
 
-# 错误码
+# Knowledge（原RAG） API 错误码
 
 > RAG API 的错误响应结构、HTTP 状态码、业务错误码与重试策略。
 
-<meta property="og:title" content="错误码" />
+<meta property="og:title" content="Knowledge（原RAG） API 错误码" />
 
 所有错误响应使用统一结构：
 
@@ -51,6 +51,19 @@
 | EMBEDDING\_FAILED         | 500  | 嵌入服务异常                      |
 | RETRIEVAL\_TIMEOUT        | 504  | 检索超时,建议降低 top\_k 或启用更小的重排模型 |
 | SYNC\_SOURCE\_UNREACHABLE | 502  | 数据源连接失败                     |
+
+## Wiki 相关错误码 <span id="h-ragapi-errors-wiki" />
+
+旗舰版知识库开启 Wiki 与 Wiki 检索相关错误码如下。实际响应中 `code` 可能带服务名前缀（如 `Index.WikiConfigInvalid`）。Wiki 配置的请求字段使用 camelCase（如 `wikiAutoUpdate`、`synthesisModelId`），但校验失败时 `message` 中的字段名为 snake\_case（如 `wiki_auto_update`、`synthesis_model_id`），需注意映射。
+
+| code                      | HTTP | 说明                                                                                                               |
+| ------------------------- | ---- | ---------------------------------------------------------------------------------------------------------------- |
+| `WikiNotEnabled`          | 400  | Wiki 检索时服务绑定的知识库未全部开启 Wiki                                                                                       |
+| `WikiPreconditionNotMet`  | 400  | 知识库不存在、不属于当前账号、已被删除，或知识库服务尚未就绪                                                                                   |
+| `WikiEditionNotSupported` | 400  | 开启 Wiki 时知识库不是旗舰版；或降配为标准版的同时要求开启                                                                                 |
+| `WikiSceneNotSupported`   | 400  | 开启 Wiki 时知识场景不是 `basic_document_qa`                                                                              |
+| `WikiOperationConflict`   | 409  | 开启中要求关闭、关闭中要求开启，或有其他 Wiki 操作进行中                                                                                  |
+| `WikiConfigInvalid`       | 400  | Wiki 配置键非法，如缺少 `extraction` 组、`synthesisModelId` 缺失或不在候选清单、`extractionGranularity` 取值非法、指令超长，按 `message` 里的字段名定位 |
 
 ## 重试策略 <span id="h-ragapi-errors-retry" />
 

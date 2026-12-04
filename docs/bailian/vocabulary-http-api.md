@@ -2,11 +2,11 @@
 > Fetch the complete documentation index at: https://docs.bailian.console.aliyun.com/llms.txt
 > Use this file to discover all available pages before exploring further.
 
-# 定制热词HTTP API参考
+# 定制热词 HTTP API
 
 > 通过HTTP API管理定制热词列表，包括创建、查询、更新和删除热词列表。
 
-<meta property="og:title" content="定制热词HTTP API参考" />
+<meta property="og:title" content="定制热词 HTTP API" />
 
 <strong>用户指南：</strong>[提升识别准确率](/zh/model-studio/improve-asr-accuracy)。热词列表数量上限等使用限制详见[热词限制与计费](/zh/model-studio/improve-asr-accuracy#hw10_limit_h2)。
 

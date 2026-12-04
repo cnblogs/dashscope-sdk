@@ -6,8 +6,6 @@
 
 <meta property="og:title" content="实时语音识别" />
 
-- [Qwen-Audio-ASR-Message](/zh/model-studio/qwen-asr-message-api)
 - [Qwen-Audio-ASR-Streaming](/zh/model-studio/qwen-audio-asr-streaming-api)
-- [Fun-ASR-Realtime](/zh/model-studio/fun-asr-real-time-speech-recognition-api-reference)
-- [Qwen-ASR-Realtime](/zh/model-studio/qwen-asr-realtime-api)
-- [Paraformer](/zh/model-studio/paraformer-real-time-speech-recognition-api-reference)
+- [Qwen-Audio-ASR-Message](/zh/model-studio/qwen-asr-message-api)
+- [其他模型](/zh/model-studio/realtime-asr-other-models)

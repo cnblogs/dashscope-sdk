@@ -54,7 +54,6 @@
 
 <Note>
   - 创建成功后，使用接口返回的 `task_id` 查询结果，task\_id 有效期为 24 小时。<strong>请勿重复创建任务</strong>，轮询获取即可。
-  - 新手指引请参见[Postman](/zh/model-studio/first-call-to-image-and-video-api)。
 </Note>
 
 <table bordertype="no-border" style={{ display: "table", tableLayout: "fixed", width: "100%" }}>
@@ -669,22 +668,22 @@ SDK 的参数命名与[HTTP接口](/zh/model-studio/text-to-video-api-reference)
 ### Python SDK调用 <span id="a3ad9a3b6d9if" />
 
 <Tip>
-  请确保 DashScope Python SDK 版本<strong>不低于</strong>`1.23.8`，再运行以下代码。
+  请确保 DashScope Python SDK 版本<strong>不低于</strong>2.0.1，再运行以下代码。
 
   若版本过低，可能会触发 “url error, please check url!” 等错误。请参考[安装SDK](/zh/model-studio/install-sdk)进行更新。
 </Tip>
 
-根据模型所在地域设置 `base_http_api_url`:
+根据模型所在地域设置 `region`（构造 Client 时传入，各地域的region取值不同）:
 
 <Tabs>
   <Tab title="北京">
-    `dashscope.base_http_api_url = 'https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1'`
+    `region="cn-beijing"`
 
     调用时请将`{WorkspaceId}`替换为真实的[业务空间ID](/zh/model-studio/regions#h2_migrate_domain)。
   </Tab>
 
   <Tab title="新加坡">
-    `dashscope.base_http_api_url = 'https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/api/v1'`
+    `region="ap-southeast-1"`
 
     调用时请将`{WorkspaceId}`替换为真实的[业务空间ID](/zh/model-studio/regions#h2_migrate_domain)。
   </Tab>
@@ -701,17 +700,18 @@ SDK 的参数命名与[HTTP接口](/zh/model-studio/text-to-video-api-reference)
     ```python expandable
     import base64
     import os
-    from http import HTTPStatus
-    from dashscope import VideoSynthesis
     import mimetypes
     import dashscope
+    from dashscope import DashScopeError
 
-    # 以下为北京地域URL，各地域的URL不同，获取URL：https://help.aliyun.com/zh/model-studio/text-to-video-api-reference
-    dashscope.base_http_api_url = 'https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1'
-
-    # 若没有配置环境变量，请用百炼API Key将下行替换为：api_key="sk-xxx"
-    # 各地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
-    api_key = os.getenv("DASHSCOPE_API_KEY")
+    # 以下为华北2（北京）地域的配置。请将 {WorkspaceId} 替换为您的百炼业务空间ID，各地域的region取值不同。
+    client = dashscope.Client(
+        # 若没有配置环境变量，请用百炼API Key将下行替换为：api_key="sk-xxx"
+        # 各地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
+        api_key=os.getenv("DASHSCOPE_API_KEY"),
+        workspace="{WorkspaceId}",
+        region="cn-beijing",
+    )
 
     # --- 辅助函数：用于 Base64 编码 ---
     # 格式为 data:{MIME_type};base64,{base64_data}
@@ -751,19 +751,22 @@ SDK 的参数命名与[HTTP接口](/zh/model-studio/text-to-video-api-reference)
 
     def sample_sync_call_kf2v():
         print('please wait...')
-        rsp = VideoSynthesis.call(api_key=api_key,
-                                  model="wan2.2-kf2v-flash",
-                                  prompt="写实风格，一只黑色小猫好奇地看向天空，镜头从平视逐渐上升，最后俯拍它的好奇的眼神。",
-                                  first_frame_url=first_frame_url,
-                                  last_frame_url=last_frame_url,
-                                  resolution="720P",
-                                  prompt_extend=True)
-        print(rsp)
-        if rsp.status_code == HTTPStatus.OK:
-            print(rsp.output.video_url)
-        else:
-            print('Failed, status_code: %s, code: %s, message: %s' %
-                  (rsp.status_code, rsp.code, rsp.message))
+        # generate 为一步式调用（提交任务并等待完成），返回已完成的 Job
+        # first_frame_url / last_frame_url 为 input 段字段，不在具名签名内，经 extra_input 透传
+        try:
+            job = client.videos.generate(model="wan2.2-kf2v-flash",
+                                         prompt="写实风格，一只黑色小猫好奇地看向天空，镜头从平视逐渐上升，最后俯拍它的好奇的眼神。",
+                                         extra_input={'first_frame_url': first_frame_url,
+                                                      'last_frame_url': last_frame_url},
+                                         resolution="720P",
+                                         prompt_extend=True)
+            print(job)
+            print(job.video_url)
+        except DashScopeError as e:
+            print(f"HTTP返回码：{e.status_code}")
+            print(f"错误码：{e.code}")
+            print(f"错误信息：{e.message}")
+            print("请参考文档：https://help.aliyun.com/zh/model-studio/developer-reference/error-code")
 
     if __name__ == '__main__':
         sample_sync_call_kf2v()
@@ -775,19 +778,14 @@ SDK 的参数命名与[HTTP接口](/zh/model-studio/text-to-video-api-reference)
 
     ```json
     {
-        "status_code": 200,
         "request_id": "efa545b3-f95c-9e3a-a3b6-xxxxxx",
-        "code": null,
-        "message": "",
-        "output": {
-            "task_id": "721164c6-8619-4a35-a6d9-xxxxxx",
-            "task_status": "SUCCEEDED",
-            "video_url": "https://dashscope-result-sh.oss-cn-shanghai.aliyuncs.com/xxx.mp4?xxxxx",
-            "submit_time": "2025-02-12 11:03:30.701",
-            "scheduled_time": "2025-02-12 11:06:05.378",
-            "end_time": "2025-02-12 11:12:18.853",
-            "orig_prompt": "写实风格，一只黑色小猫好奇地看向天空，镜头从平视逐渐上升，最后俯拍它的好奇的眼神。",
-            "actual_prompt": "写实风格，一只黑色小猫好奇地看向天空，镜头从平视逐渐上升，最后俯拍它的好奇的眼神。小猫毛发乌黑光亮，眼睛大而明亮，瞳孔呈金黄色。它抬头仰望，耳朵竖立，显得格外专注。镜头上移后，小猫转头直视镜头，眼神中充满好奇与警觉。背景简洁，突出小猫的细节特征。近景特写，自然光线柔和。"
+        "task_id": "721164c6-8619-4a35-a6d9-xxxxxx",
+        "status": "SUCCEEDED",
+        "video_url": "https://dashscope-result-sh.oss-cn-shanghai.aliyuncs.com/xxx.mp4?xxxxx",
+        "task_metrics": {
+            "TOTAL": 1,
+            "SUCCEEDED": 1,
+            "FAILED": 0
         },
         "usage": {
             "video_count": 1,
@@ -799,17 +797,21 @@ SDK 的参数命名与[HTTP接口](/zh/model-studio/text-to-video-api-reference)
   </Tab>
 
   <Tab title="异步调用">
-    本示例展示异步调用方式。该方式会立即返回任务ID，需要自行轮询或等待任务完成。
+    本示例展示异步调用方式。该方式立即返回任务 ID，可通过 fetch 查询状态，或调用 wait 等待完成（内部自动轮询）。
 
     ##### 请求示例 <span id="b994ca9918t7e" />
 
     ```python
     import os
-    from http import HTTPStatus
-    from dashscope import VideoSynthesis
     import dashscope
+    from dashscope import DashScopeError
 
-    # 以下为华北2（北京）地域的URL，调用时请将 {WorkspaceId} 替换为真实的业务空间ID，各地域的URL不同。
+    # 以下为华北2（北京）地域的配置，调用时请将 {WorkspaceId} 替换为真实的业务空间ID，各地域的region取值不同。
+    client = dashscope.Client(
+        api_key=os.getenv("DASHSCOPE_API_KEY"),
+        workspace="{WorkspaceId}",
+        region="cn-beijing",
+    )
 
     ```
   </Tab>

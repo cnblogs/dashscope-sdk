@@ -1064,18 +1064,28 @@
   <Tab title="北京地域">
     HTTP 请求地址：`POST https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/aigc/text-generation/generation`
 
-    SDK 调用无需配置 `base_url`，其默认值为`https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1`。
+    SDK 调用无需配置接入地址，构造 `Client` 时通过 `workspace` 与 `region` 参数指定地域（默认华北2（北京）地域）。
   </Tab>
 
   <Tab title="新加坡地域">
     HTTP 请求地址：`POST https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/api/v1/services/aigc/text-generation/generation`
 
-    SDK调用配置的`base_url`：
+    SDK调用的地域配置：
 
     <Tabs>
       <Tab title="Python代码">
         ```python
-        dashscope.base_http_api_url = 'https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/api/v1'
+        import os
+        import dashscope
+
+        # 以下为新加坡地域的配置，调用时请将{WorkspaceId}替换为真实的业务空间ID，各地域的region取值不同。
+        client = dashscope.Client(
+            # 若没有配置环境变量，请用阿里云百炼API Key将下行替换为：api_key="sk-xxx"
+            # 各地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
+            api_key=os.getenv("DASHSCOPE_API_KEY"),
+            workspace="{WorkspaceId}",
+            region="ap-southeast-1",
+        )
         ```
       </Tab>
 
@@ -1100,12 +1110,22 @@
   <Tab title="美国（弗吉尼亚）地域">
     HTTP 请求地址：`POST https://{WorkspaceId}.us-east-1.maas.aliyuncs.com/api/v1/services/aigc/text-generation/generation`
 
-    SDK调用配置的`base_url`：
+    SDK调用的地域配置：
 
     <Tabs>
       <Tab title="Python代码">
         ```python
-        dashscope.base_http_api_url = 'https://{WorkspaceId}.us-east-1.maas.aliyuncs.com/api/v1'
+        import os
+        import dashscope
+
+        # 以下为美国（弗吉尼亚）地域的配置，调用时请将{WorkspaceId}替换为真实的业务空间ID，各地域的region取值不同。
+        client = dashscope.Client(
+            # 若没有配置环境变量，请用阿里云百炼API Key将下行替换为：api_key="sk-xxx"
+            # 各地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
+            api_key=os.getenv("DASHSCOPE_API_KEY"),
+            workspace="{WorkspaceId}",
+            region="us-east-1",
+        )
         ```
       </Tab>
 
@@ -1152,8 +1172,15 @@
                 import os
                 import dashscope
 
-                # 若使用新加坡地域的模型，请将{WorkspaceId}替换为真实的业务空间ID，并释放下列注释
-                # dashscope.base_http_api_url = "https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/api/v1"
+                # 以下为华北2（北京）地域的配置，调用时请将{WorkspaceId}替换为真实的业务空间ID，各地域的region取值不同。
+                # 若使用新加坡地域的模型，请将下行region替换为：region="ap-southeast-1"
+                client = dashscope.Client(
+                    # 若没有配置环境变量，请用阿里云百炼API Key将下行替换为：api_key="sk-xxx",
+                    # 各地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
+                    api_key=os.getenv('DASHSCOPE_API_KEY'),
+                    workspace="{WorkspaceId}",
+                    region="cn-beijing",
+                )
 
                 messages = [
                     {
@@ -1165,15 +1192,12 @@
                     "source_lang": "auto",
                     "target_lang": "English",
                 }
-                response = dashscope.Generation.call(
-                    # 若没有配置环境变量，请用阿里云百炼API Key将下行替换为：api_key="sk-xxx",
-                    api_key=os.getenv('DASHSCOPE_API_KEY'),
+                response = client.chat.completions.create(
                     model="qwen-mt-plus",
                     messages=messages,
-                    result_format='message',
-                    translation_options=translation_options
+                    parameters={"translation_options": translation_options}
                 )
-                print(response.output.choices[0].message.content)
+                print(response.choices[0].message.content)
                 ```
               </Tab>
 
@@ -1269,8 +1293,15 @@
                 import os
                 import dashscope
 
-                # 若使用新加坡地域的模型，请将{WorkspaceId}替换为真实的业务空间ID，并释放下列注释
-                # dashscope.base_http_api_url = "https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/api/v1"
+                # 以下为华北2（北京）地域的配置，调用时请将{WorkspaceId}替换为真实的业务空间ID，各地域的region取值不同。
+                # 若使用新加坡地域的模型，请将下行region替换为：region="ap-southeast-1"
+                client = dashscope.Client(
+                    # 若没有配置环境变量，请用阿里云百炼API Key将下行替换为：api_key="sk-xxx",
+                    # 各地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
+                    api_key=os.getenv('DASHSCOPE_API_KEY'),
+                    workspace="{WorkspaceId}",
+                    region="cn-beijing",
+                )
                 messages = [
                     {
                         "role": "user",
@@ -1299,15 +1330,12 @@
                         }
                     ]
                 }
-                response = dashscope.Generation.call(
-                    # 若没有配置环境变量，请用阿里云百炼API Key将下行替换为：api_key="sk-xxx",
-                    api_key=os.getenv('DASHSCOPE_API_KEY'),
+                response = client.chat.completions.create(
                     model="qwen-mt-plus",
                     messages=messages,
-                    result_format='message',
-                    translation_options=translation_options
+                    parameters={"translation_options": translation_options}
                 )
-                print(response.output.choices[0].message.content)
+                print(response.choices[0].message.content)
                 ```
               </Tab>
 
@@ -1419,8 +1447,15 @@
                 import os
                 import dashscope
 
-                # 若使用新加坡地域的模型，请将{WorkspaceId}替换为真实的业务空间ID，并释放下列注释
-                # dashscope.base_http_api_url = "https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/api/v1"
+                # 以下为华北2（北京）地域的配置，调用时请将{WorkspaceId}替换为真实的业务空间ID，各地域的region取值不同。
+                # 若使用新加坡地域的模型，请将下行region替换为：region="ap-southeast-1"
+                client = dashscope.Client(
+                    # 若没有配置环境变量，请用阿里云百炼API Key将下行替换为：api_key="sk-xxx",
+                    # 各地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
+                    api_key=os.getenv('DASHSCOPE_API_KEY'),
+                    workspace="{WorkspaceId}",
+                    region="cn-beijing",
+                )
                 messages = [
                     {
                         "role": "user",
@@ -1444,15 +1479,12 @@
                             "target": "You can run the following command in Python Package Index (PyPI) to install Elastic Container Instance SDK for Python:"
                         }
                     ]}
-                response = dashscope.Generation.call(
-                    # 若没有配置环境变量，请用阿里云百炼API Key将下行替换为：api_key="sk-xxx",
-                    api_key=os.getenv('DASHSCOPE_API_KEY'),
+                response = client.chat.completions.create(
                     model="qwen-mt-plus",
                     messages=messages,
-                    result_format='message',
-                    translation_options=translation_options
+                    parameters={"translation_options": translation_options}
                 )
-                print(response.output.choices[0].message.content)
+                print(response.choices[0].message.content)
                 ```
               </Tab>
 
@@ -1563,8 +1595,15 @@
                 import os
                 import dashscope
 
-                # 若使用新加坡地域的模型，请将{WorkspaceId}替换为真实的业务空间ID，并释放下列注释
-                # dashscope.base_http_api_url = "https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/api/v1"
+                # 以下为华北2（北京）地域的配置，调用时请将{WorkspaceId}替换为真实的业务空间ID，各地域的region取值不同。
+                # 若使用新加坡地域的模型，请将下行region替换为：region="ap-southeast-1"
+                client = dashscope.Client(
+                    # 若没有配置环境变量，请用阿里云百炼API Key将下行替换为：api_key="sk-xxx",
+                    # 各地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
+                    api_key=os.getenv('DASHSCOPE_API_KEY'),
+                    workspace="{WorkspaceId}",
+                    region="cn-beijing",
+                )
 
                 messages = [
                     {
@@ -1577,15 +1616,12 @@
                     "target_lang": "English",
                     "domains": "The sentence is from Ali Cloud IT domain. It mainly involves computer-related software development and usage methods, including many terms related to computer software and hardware. Pay attention to professional troubleshooting terminologies and sentence patterns when translating. Translate into this IT domain style."
                 }
-                response = dashscope.Generation.call(
-                    # 若没有配置环境变量，请用阿里云百炼API Key将下行替换为：api_key="sk-xxx",
-                    api_key=os.getenv('DASHSCOPE_API_KEY'),
+                response = client.chat.completions.create(
                     model="qwen-mt-plus",
                     messages=messages,
-                    result_format='message',
-                    translation_options=translation_options
+                    parameters={"translation_options": translation_options}
                 )
-                print(response.output.choices[0].message.content)
+                print(response.choices[0].message.content)
                 ```
               </Tab>
 
@@ -1714,7 +1750,7 @@
 
         默认值与最大值均为模型的最大输出长度，请参见[模型选型](/zh/model-studio/machine-translation#154957e783dxk)。
 
-        > Java SDK中为<strong>maxTokens</strong>\*。\*通过HTTP调用时，请将 <strong>max\_tokens</strong>放入 <strong>parameters</strong> 对象中。
+        > Java SDK中为<strong>maxTokens</strong>*。*通过HTTP调用时，请将 <strong>max\_tokens</strong>放入 <strong>parameters</strong> 对象中。
       </td>
     </tr>
 
@@ -1758,7 +1794,7 @@
 
         temperature与top\_p均可以控制生成文本的多样性，建议只设置其中一个值。
 
-        > Java SDK中为<strong>topP</strong>\*。\*通过HTTP调用时，请将 <strong>top\_p</strong>放入 <strong>parameters</strong> 对象中。
+        > Java SDK中为<strong>topP</strong>*。*通过HTTP调用时，请将 <strong>top\_p</strong>放入 <strong>parameters</strong> 对象中。
       </td>
     </tr>
 
@@ -1768,7 +1804,7 @@
 
         模型生成时连续序列中的重复度。提高repetition\_penalty时可以降低模型生成的重复度，1.0表示不做惩罚。没有严格的取值范围，只要大于0即可。
 
-        > Java SDK中为<strong>repetitionPenalty</strong>\*。\*通过HTTP调用时，请将 <strong>repetition\_penalty</strong>放入 <strong>parameters</strong> 对象中。
+        > Java SDK中为<strong>repetitionPenalty</strong>*。*通过HTTP调用时，请将 <strong>repetition\_penalty</strong>放入 <strong>parameters</strong> 对象中。
       </td>
     </tr>
 
@@ -1780,7 +1816,7 @@
 
         取值需要大于或等于0。
 
-        > Java SDK中为<strong>topK</strong>\*。\*通过HTTP调用时，请将 <strong>top\_k</strong>放入 <strong>parameters</strong> 对象中。
+        > Java SDK中为<strong>topK</strong>*。*通过HTTP调用时，请将 <strong>top\_k</strong>放入 <strong>parameters</strong> 对象中。
       </td>
     </tr>
 
@@ -1882,29 +1918,24 @@
     <tr>
       <td>
         ### chat响应对象（流式与非流式输出格式一致） <span id="0e1c44902ea1e" />
+
+        > Python SDK 调用失败时会抛出`DashScopeError`，可通过`e.code`/`e.status_code`/`e.message`/`e.request_id`获取错误信息。Java SDK 调用失败会抛出`ApiException`，可通过`ApiException.getStatus().getStatusCode()`获取错误状态码。
       </td>
 
-      <td rowSpan={6}>
+      <td rowSpan={4}>
         ```json
         {
-          "status_code": 200,
           "request_id": "9b4ec3b2-6d29-40a6-a08b-7e3c9a51c289",
-          "code": "",
-          "message": "",
-          "output": {
-            "text": null,
-            "finish_reason": "stop",
-            "choices": [
-              {
-                "finish_reason": "stop",
-                "message": {
-                  "role": "assistant",
-                  "content": "I didn't laugh after watching this video."
-                }
+          "choices": [
+            {
+              "index": 0,
+              "finish_reason": "stop",
+              "message": {
+                "role": "assistant",
+                "content": "I didn't laugh after watching this video."
               }
-            ],
-            "model_name": "qwen-mt-plus"
-          },
+            }
+          ],
           "usage": {
             "input_tokens": 53,
             "output_tokens": 9,
@@ -1912,16 +1943,6 @@
           }
         }
         ```
-      </td>
-    </tr>
-
-    <tr>
-      <td>
-        <strong>status\_code</strong>`string`
-
-        本次请求的状态码。200 表示请求成功，否则表示请求失败。
-
-        > Java SDK 通过`GenerationResult.getStatusCode()`返回该参数（成功时为 200）。调用失败会抛出异常，可通过`ApiException.getStatus().getStatusCode()`获取错误状态码。
       </td>
     </tr>
 
@@ -1937,64 +1958,36 @@
 
     <tr>
       <td>
-        <strong>code</strong>`string`
+        <strong>choices</strong>`array`
 
-        错误码，调用成功时为空值。
-
-        > 只有Python SDK返回该参数。
-      </td>
-    </tr>
-
-    <tr>
-      <td>
-        <strong>output</strong>`object`
-
-        调用结果信息。
+        模型的输出信息。
 
         <Accordion title="属性">
-          <strong>text</strong>`string`
+          <strong>index</strong>`integer`
 
-          该参数当前固定为`null`。
+          当前对象在`choices`数组中的索引。
 
           <strong>finish\_reason</strong>`string`
 
           模型结束生成的原因。有以下情况：
 
           - 正在生成时为`null`；
-          - 模型输出自然结束为`stop`；
+          - 因模型输出自然结束为`stop`；
           - 因生成长度过长而结束为`length`；
 
-          <strong>choices</strong>`array`
+          <strong>message</strong>`object`
 
-          模型的输出信息。
+          模型输出的消息对象。
 
           <Accordion title="属性">
-            <strong>finish\_reason</strong>`string`
+            <strong>role</strong>`string`
 
-            有以下情况：
+            输出消息的角色，固定为`assistant`。
 
-            - 正在生成时为`null`；
-            - 因模型输出自然结束为`stop`；
-            - 因生成长度过长而结束为`length`；
+            <strong>content</strong>`string`
 
-            <strong>message</strong>`object`
-
-            模型输出的消息对象。
-
-            <Accordion title="属性">
-              <strong>role</strong>`string`
-
-              输出消息的角色，固定为`assistant`。
-
-              <strong>content</strong>`string`
-
-              翻译的结果。
-            </Accordion>
+            翻译的结果。
           </Accordion>
-
-          <strong>model\_name</strong>`string`
-
-          本次请求使用的模型名称。
         </Accordion>
       </td>
     </tr>
@@ -2025,7 +2018,7 @@
 
 ## 错误码 <span id="97e145aeabbwf" />
 
-如果模型调用失败并返回报错信息，请参见[错误码](/zh/model-studio/error-code)进行解决。
+如果模型调用失败，Python SDK 会抛出`DashScopeError`，可通过`e.code`/`e.message`/`e.request_id`获取错误信息，请参见[错误码](/zh/model-studio/error-code)进行解决。
 
 .aliyun-docs-content .one-codeblocks pre \{
 

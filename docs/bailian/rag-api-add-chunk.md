@@ -19,14 +19,18 @@
 向指定知识库添加切片内容。
 
 <Note>
-  支持文档搜索类（document）、数据查询类（table）、图片问答类（image）知识库；不支持音视频搜索类（multimedia）。数据查询和图片问答类知识库仅支持表格连接器（Excel）数据源。本接口具有幂等性，频繁调用会被限流，频率请勿超过 10 次/秒。
+  支持文档搜索类（document）、数据查询类（table）、图片问答类（image）知识库；不支持音视频搜索类（multimedia）。数据查询和图片问答类知识库仅支持表格数据集（Excel）数据源。本接口具有幂等性，频繁调用会被限流，频率请勿超过 10 次/秒。
+</Note>
+
+<Note>
+  目标文档须已完成导入（[查询文档列表](/zh/model-studio/rag-api-list-documents)中状态为 `FINISH`）后才能添加切片。文档尚在导入时调用本接口会返回 `Required parameter(dataId) missing or invalid`，该错误信息不代表 `dataId` 参数本身有误。
 </Note>
 
 ## 请求体 <span id="h-ragapi-add-chunk-req" />
 
 | 字段           | 必填 | 类型     | 说明                                                                                                                                                                                                                                                                                                                                                                                              |
 | ------------ | -- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pipelineId` | 是  | string | 知识库 ID，即 [createIndex](/zh/model-studio/rag-api-create-index) 接口返回的 `data.id`                                                                                                                                                                                                                                                                                                                   |
+| `pipelineId` | 是  | string | 知识库 ID，即 [createIndex](/zh/model-studio/rag-api-create-index) 接口返回的 `data.pipelineId`                                                                                                                                                                                                                                                                                                           |
 | `dataId`     | 否  | string | 文件 ID，即 [addFile](/zh/model-studio/rag-api-add-file) 接口返回的 `fileId`。文档搜索类知识库用于指定切片所属文档                                                                                                                                                                                                                                                                                                          |
 | `field`      | 是  | object | 切片内容信息，以键值对形式传入，结构因知识库类型而异。文档搜索类（document）使用固定 key，子字段 `content`（string，必填，切片正文内容，最大长度 6000）、`title`（string，选填，切片标题，最大长度 50）、`image_urls`（array\<string>，选填，切片包含的图片链接，最多 10 张）。数据查询类（table）、图片问答类（image）key 不固定，由知识库的数据源表格决定，key 为 Excel 列标题，value 为对应列的值，参与检索或回复的表头为必填；各类型取值要求：String 类型最大长度 6000；时间类型为 13 位时间戳（毫秒）；Long 类型为整数，最大 2147483647；Double 类型支持小数；image\_url 类型最多 5 张，多张用英文逗号拼接为一个字符串 |
 

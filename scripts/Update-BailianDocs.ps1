@@ -49,11 +49,13 @@
 [CmdletBinding()]
 param(
     [string[]]$Section = @(
-        '使用 API', '文本生成', '图像生成', '视频生成', '世界模型', '3D模型生成', '音频',
-        '实时多模态', 'Realtime API', '向量与排序', '翻译模型', '决策模型', '更多模型',
-        '工具包/框架', 'TokenPlan', '模型生产', '文件管理', '账单', '模型管理', '更多',
-        'Managed Agent API', 'Flow Agent API', 'Sandbox API', 'RAG API', '长期记忆',
-        'ParseX API', 'Security API', '框架集成', '应用组件', 'Assistant API（下线中）'
+        '使用 API', '文本生成', '图像生成', '视频生成', '音视频（实时）',
+        '音视频（非实时）', '音色定制', '世界模型', '3D模型生成', '向量与排序',
+        '翻译模型', '决策模型', '更多模型', '工具包/框架', 'Token Plan API',
+        '模型生产', '文件管理', '账单', '模型管理', '更多', 'Managed Agent API',
+        'Flow Agent API', 'Agent API（Beta）', 'Sandbox API', 'Knowledge API（原RAG API）',
+        '长期记忆', 'ParseX API', 'Security API', 'MCP API', 'Skill API', '框架集成',
+        '应用组件', 'Assistant API（下线中）'
     ),
     [switch]$IncludeSdkPages,
     [switch]$Prune,

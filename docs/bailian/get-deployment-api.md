@@ -10,11 +10,11 @@
 
 ## 适用范围 <span id="634380ea1e3am" />
 
-- <strong>适用地域</strong>：本文描述的功能仅在<strong>华北2（北京）地域</strong>可用，且必须使用该地域的[API Key](https://bailian.console.aliyun.com/model/settings/api-key)。
+- <strong>适用地域</strong>：本文描述的功能在<strong>华北2（北京）地域</strong>可用；其中吞吐预留与按 Token 用量部署的相关操作也支持<strong>新加坡地域</strong>。须使用部署所在地域对应的[API Key](https://bailian.console.aliyun.com/model/settings/api-key)。华北2（北京）地域使用 `dashscope.aliyuncs.com`，新加坡地域使用 `dashscope-intl.aliyuncs.com`，各地域完整域名信息请参见[各地域接入信息](/zh/model-studio/regions)。
 - 已成功[获取 API Key](/zh/model-studio/get-api-key)并[配置到环境变量](/zh/model-studio/configure-api-key-through-environment-variables)。
 - 已阅读[模型部署](/zh/model-studio/model-deployment-introduction)和[使用 API 进行模型部署](/zh/model-studio/model-deployment-quick-start)，了解模型部署的基本步骤。
 
-<Note>DTU 计费模式的部署使用同一组部署接口创建与管理，请求中以 `plan="dtu"` 区分部署形式（创建、查询、扩缩容、修改限流与更新模型），DTU 相关参数、状态与域名说明详见 [模型部署 API 参考](/zh/model-studio/model-deployment-api-reference)。续费与自动续费变更请在控制台操作，详见 [DTU 独占算力部署](/zh/model-studio/dtu-model-deployment)。</Note>
+<Note>DTU 计费模式的部署使用同一组部署接口创建与管理，请求中以 `plan="dtu"` 区分部署形式（创建、查询、扩缩容、修改限流与更新模型），DTU 相关参数、状态与域名说明详见 [模型部署 API 参考](/zh/model-studio/model-deployment-api-reference)。续费与自动续费变更请在控制台操作，详见 [独占吞吐（DTU）](/zh/model-studio/dtu-model-deployment)。</Note>
 
 ## 查询部署模型状态 <span id="09893a6ec96xp" />
 

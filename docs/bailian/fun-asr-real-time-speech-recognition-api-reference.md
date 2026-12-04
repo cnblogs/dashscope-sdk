@@ -6,6 +6,8 @@
 
 <meta property="og:title" content="Fun-ASR-Realtime" />
 
-- [模型接入方式](/zh/model-studio/fun-asr-realtime-model-access)
 - [客户端事件](/zh/model-studio/fun-asr-client-events)
 - [服务端事件](/zh/model-studio/fun-asr-server-events)
+- [WebSocket 接入](/zh/model-studio/fun-asr-realtime-websocket-api)
+- [AOQ 接入](/zh/model-studio/fun-asr-realtime-aoq-access)
+- [SDK 参考](/zh/model-studio/fun-asr-realtime-websocket-sdk)

@@ -2,11 +2,11 @@
 > Fetch the complete documentation index at: https://docs.bailian.console.aliyun.com/llms.txt
 > Use this file to discover all available pages before exploring further.
 
-# 错误码
+# ParseX API 错误码
 
 > 查看 ParseX API 的错误响应格式、HTTP 状态码、错误消息与处理含义。
 
-<meta property="og:title" content="错误码" />
+<meta property="og:title" content="ParseX API 错误码" />
 
 当请求失败时，API 返回请求 ID、错误码和错误消息。
 

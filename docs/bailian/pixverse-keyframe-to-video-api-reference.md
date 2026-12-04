@@ -41,7 +41,6 @@
 
 <Note>
   - 创建成功后，使用接口返回的 `task_id` 查询结果，task\_id 有效期为 24 小时。<strong>请勿重复创建任务</strong>，轮询获取即可。
-  - 新手指引请参见[Postman](/zh/model-studio/first-call-to-image-and-video-api)。
 </Note>
 
 <table bordertype="no-border" style={{ display: "table", tableLayout: "fixed", width: "100%" }}>
@@ -235,49 +234,54 @@
 
           <Tab title="Python SDK">
             ```python expandable
-            from http import HTTPStatus
-            from dashscope import VideoSynthesis
             import dashscope
             import os
+            from dashscope import DashScopeError
 
             # 若没有配置环境变量，请用百炼API Key将下行替换为：api_key="sk-xxx"
             # 获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
-            api_key = os.getenv("DASHSCOPE_API_KEY")
+            client = dashscope.Client(api_key=os.getenv("DASHSCOPE_API_KEY"))
 
             media = [{'type': 'first_frame', 'url': 'https://wanx.alicdn.com/material/20250318/first_frame.png'}, {'type': 'last_frame', 'url': 'https://wanx.alicdn.com/material/20250318/last_frame.png'}]
 
             def sample_async_call():
                 # 异步提交视频生成任务
-                rsp = VideoSynthesis.async_call(api_key=api_key,
-                                            model='pixverse/pixverse-c1-kf2v',
-                                            media=media,
-                                            prompt='一只小猫从窗台向下跳跃，轻盈地落在沙发上，然后好奇地环顾四周。',
-                                            resolution='720P',
-                                            duration=5,
-                                            watermark=True)
-                print(rsp)
-                if rsp.status_code == HTTPStatus.OK:
-                    print("task_id: %s" % rsp.output.task_id)
-                else:
-                    print('Failed, status_code: %s, code: %s, message: %s' %
-                          (rsp.status_code, rsp.code, rsp.message))
+                try:
+                    job = client.videos.jobs.create(model='pixverse/pixverse-c1-kf2v',
+                                                    media=media,
+                                                    prompt='一只小猫从窗台向下跳跃，轻盈地落在沙发上，然后好奇地环顾四周。',
+                                                    resolution='720P',
+                                                    duration=5,
+                                                    watermark=True)
+                    print(job)
+                    print("task_id: %s" % job.task_id)
+                except DashScopeError as e:
+                    print(f"HTTP返回码：{e.status_code}")
+                    print(f"错误码：{e.code}")
+                    print(f"错误信息：{e.message}")
+                    print("请参考文档：https://help.aliyun.com/zh/model-studio/developer-reference/error-code")
+                    return
 
                 # 查询任务状态
-                status = VideoSynthesis.fetch(task=rsp, api_key=api_key)
-                if status.status_code == HTTPStatus.OK:
-                    print(status.output.task_status)
-                else:
-                    print('Failed, status_code: %s, code: %s, message: %s' %
-                          (status.status_code, status.code, status.message))
+                try:
+                    snapshot = client.videos.jobs.fetch(job.task_id)
+                    print(snapshot.status)
+                except DashScopeError as e:
+                    print(f"HTTP返回码：{e.status_code}")
+                    print(f"错误码：{e.code}")
+                    print(f"错误信息：{e.message}")
+                    print("请参考文档：https://help.aliyun.com/zh/model-studio/developer-reference/error-code")
 
                 # 等待任务完成
-                rsp = VideoSynthesis.wait(task=rsp, api_key=api_key)
-                print(rsp)
-                if rsp.status_code == HTTPStatus.OK:
-                    print(rsp.output.video_url)
-                else:
-                    print('Failed, status_code: %s, code: %s, message: %s' %
-                          (rsp.status_code, rsp.code, rsp.message))
+                try:
+                    done = client.videos.jobs.wait(job)
+                    print(done)
+                    print(done.video_url)
+                except DashScopeError as e:
+                    print(f"HTTP返回码：{e.status_code}")
+                    print(f"错误码：{e.code}")
+                    print(f"错误信息：{e.message}")
+                    print("请参考文档：https://help.aliyun.com/zh/model-studio/developer-reference/error-code")
 
             if __name__ == '__main__':
                 sample_async_call()

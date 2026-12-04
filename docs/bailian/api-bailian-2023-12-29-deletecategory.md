@@ -45,7 +45,7 @@ DELETE /{WorkspaceId}/datacenter/category/{CategoryId}/ HTTP/1.1
 
 ## 请求参数 <span id="api-detail-36" />
 
-<table><thead><tr><th>名称</th><th>类型</th><th>必填</th><th>描述</th><th>示例值</th></tr></thead><tbody><tr><td><span>CategoryId</span></td><td>string</td><td>是</td><td><div><p>类目 ID，即 <strong>AddCategory</strong> 接口返回的<code>CategoryId</code>。您也可以在<a href="https://bailian.console.aliyun.com/cn-beijing/?tab=app#/data-center">应用数据</a>-文件页签，单击类目名称旁的 ID 图标获取。</p></div></td><td><span>cate\_cdd11b1b79a74e8bbd675c356a91ee35xxxxxxxx</span></td></tr><tr><td><span>WorkspaceId</span></td><td>string</td><td>是</td><td><div><p>类目所属的业务空间 ID。获取方式请参见<a href="/zh/model-studio/use-workspace">如何使用业务空间</a>。</p></div></td><td><span>llm-3shx2gu255oqxxxx</span></td></tr></tbody></table>
+<table><thead><tr><th>名称</th><th>类型</th><th>必填</th><th>描述</th><th>示例值</th></tr></thead><tbody><tr><td><span>CategoryId</span></td><td>string</td><td>是</td><td><div><p>类目 ID，即 <strong>AddCategory</strong> 接口返回的<code>CategoryId</code>。<br />1. 打开<a href="https://bailian.console.aliyun.com/cn-beijing/rag/connector/list"><strong>数据集</strong></a>，在目标文件数据集上单击<strong>详情</strong>。<br />2. 单击目标类目的 <strong>ID</strong> 图标，再单击提示中的复制图标，复制类目 ID。</p></div></td><td><span>cate\_cdd11b1b79a74e8bbd675c356a91ee35xxxxxxxx</span></td></tr><tr><td><span>WorkspaceId</span></td><td>string</td><td>是</td><td><div><p>类目所属的业务空间 ID。获取方式请参见<a href="/zh/model-studio/use-workspace">如何使用业务空间</a>。</p></div></td><td><span>llm-3shx2gu255oqxxxx</span></td></tr></tbody></table>
 
 ## 返回参数 <span id="api-detail-41" />
 

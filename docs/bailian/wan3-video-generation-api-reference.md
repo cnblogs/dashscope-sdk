@@ -58,7 +58,6 @@
 
 <Note>
   - 创建成功后，使用接口返回的 `task_id` 查询结果，task\_id 有效期为 24 小时。<strong>请勿重复创建任务</strong>，轮询获取即可。
-  - 新手指引请参见[Postman](/zh/model-studio/first-call-to-image-and-video-api)。
 </Note>
 
 <table bordertype="no-border" style={{ display: "table", tableLayout: "fixed", width: "100%" }}>
@@ -97,7 +96,7 @@
 
         模型名称。可选值：
 
-        - `wan3.0-video-prime`：高速版，能力对齐标准版，端到端速度显著提升。
+        - `wan3.0-video-prime`：能力对齐标准版。资源紧张时，个别任务可能以标准速率完成推理；系统将自动识别此类任务，并按标准速率的模型计费。
         - `wan3.0-video`：标准版。
 
         <strong>input</strong> `object` <strong>（必选）</strong>
@@ -765,6 +764,10 @@
         输出信息统计。只对成功的结果计数。
 
         <Accordion title="属性" defaultOpen>
+          <strong>served\_model</strong> `string`
+
+          实际提供服务的模型，用于计量计费，计费按该字段返回的模型计算。请求的模型为 Prime 模型时返回此字段且必有值：未降级时为 wan3.0-video-prime，降级时为 wan3.0-video。
+
           <strong>video\_count</strong> `integer`
 
           生成视频的数量。固定为1。
@@ -773,21 +776,21 @@
 
           总视频时长，单位为秒。无输入参考视频时，等于输出视频的时长；有输入参考视频时，等于输入视频时长与输出视频时长之和。
 
-          <strong>input\_video\_duration</strong> `float`
+          <strong>SR</strong> `integer`
 
-          输入视频的时长，单位为秒。无视频输入时为0.0。
+          生成视频的分辨率。示例值：720。
 
           <strong>output\_video\_duration</strong> `float`
 
           输出视频的时长，单位为秒。
 
+          <strong>input\_video\_duration</strong> `float`
+
+          输入视频的时长，单位为秒。无视频输入时为0.0。
+
           <strong>fps</strong> `integer`
 
           生成视频的帧率。默认值为30。
-
-          <strong>SR</strong> `integer`
-
-          生成视频的分辨率。示例值：720。
 
           <strong>ratio</strong> `string`
 
@@ -817,12 +820,13 @@
                     "video_url": "https://dashscope-result-bj.oss-cn-beijing.aliyuncs.com/xxx/video.mp4"
                 },
                 "usage": {
+                    "served_model": "wan3.0-video",
                     "video_count": 1,
                     "duration": 5.0,
-                    "input_video_duration": 0.0,
+                    "SR": 480,
                     "output_video_duration": 5.0,
+                    "input_video_duration": 0.0,
                     "fps": 30,
-                    "SR": 720,
                     "ratio": "16:9"
                 }
             }

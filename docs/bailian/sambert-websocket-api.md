@@ -8,6 +8,8 @@
 
 <meta property="og:title" content="WebSocket 接入指南" />
 
+使用 Python 调用模型时，请参见 [Sambert Python SDK](/zh/model-studio/realtime-websocket-python-sdk-sambert)。
+
 DashScope SDK目前仅支持Java和Python。使用其他编程语言时，可通过WebSocket连接与服务进行通信。
 
 <strong>用户指南：</strong>关于模型介绍和选型建议请参见[语音合成](/zh/model-studio/tts-model)。
@@ -61,7 +63,7 @@ WebSocket 接口地址固定为：`wss://{WorkspaceId}.cn-beijing.maas.aliyuncs.
   Sambert 不支持流式输入（streaming 为 `out` 而非 duplex），所有待合成文本必须在 run-task 事件中一次性发送。不支持 continue-task 和 finish-task 指令。
 </Tip>
 
-通过 Java SDK 使用对象池并发调用 Sambert 的方法和完整示例，请参见[语音合成高并发最佳实践](/zh/model-studio/tts-high-concurrency-best-practices#sambert-java)。直接使用 WebSocket 协议时，可按上述流程复用连接。
+通过 Java SDK 使用对象池并发调用 Sambert 的方法和完整示例，请参见[语音合成最佳实践](/zh/model-studio/tts-high-concurrency-best-practices#sambert-java)。直接使用 WebSocket 协议时，可按上述流程复用连接。
 
 ## 示例代码 <span id="ws-examples" />
 
@@ -792,3 +794,11 @@ WebSocket 接口地址固定为：`wss://{WorkspaceId}.cn-beijing.maas.aliyuncs.
     ```
   </Tab>
 </Tabs>
+
+## 可用的 SDK
+
+- [Python SDK](/zh/model-studio/realtime-websocket-python-sdk-sambert)
+- [Java SDK](/zh/model-studio/sambert-java-sdk)
+- [Android SDK](/zh/model-studio/sambert-android-sdk)
+- [iOS SDK](/zh/model-studio/sambert-ios-sdk)
+- [HarmonyOS SDK](/zh/model-studio/sambert-harmonyos-sdk)
