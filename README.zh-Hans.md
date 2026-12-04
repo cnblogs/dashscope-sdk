@@ -1,5 +1,3 @@
-[English](https://github.com/cnblogs/dashscope-sdk/blob/main/README.md) | 简体中文
-
 # Cnblogs.DashScopeSDK
 
 [![NuGet Version](https://img.shields.io/nuget/v/Cnblogs.DashScope.AI?style=flat&logo=nuget&label=Cnblogs.DashScope.AI)](https://www.nuget.org/packages/Cnblogs.DashScope.AI)
@@ -547,59 +545,176 @@ var completion = await client.GetTextCompletionAsync(new ModelRequest<TextGenera
 
 客户端级配置同样作用于 WebSocket 接口（如 CosyVoice），该接口只支持整体开关——任一方向启用即为 WebSocket 连接带上 `X-DashScope-DataInspection` 请求头。默认不发送该请求头。也可以在创建会话时传入 `dataInspection` 参数实现会话级配置；与客户端级配置不一致时，将为该会话临时创建连接并在结束后释放。
 
+## 本 SDK 未覆盖的接口
+
+本 SDK 覆盖的是百炼的 DashScope API。下面这些接口不在覆盖范围内：它们各自属于某个协议或产品，有对应的客户端库，把 base URL 换成业务空间专属域名即可调用（`cn-beijing` 是地域 ID，业务空间 ID 见[工作空间与地域](#工作空间与地域)）：
+
+| 接口 | 替代方案 |
+| --- | --- |
+| [OpenAI 兼容 Responses API](https://docs.bailian.console.aliyun.com/zh/model-studio/qwen-api-via-openai-responses) | `OpenAI` 库，配合 `Microsoft.Extensions.AI.OpenAI` |
+| [Anthropic 兼容 Messages API](https://docs.bailian.console.aliyun.com/zh/model-studio/anthropic-api-messages) | 官方 .NET SDK，即 `Anthropic` 库 |
+| [OpenAI 兼容 Agents API（Beta）](https://docs.bailian.console.aliyun.com/zh/model-studio/openai-compatible-agents-api-overview) | `OpenAI` 库暂时没有对应的客户端（2.15.0），需要自行向 `https://{workspaceId}.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` 发送请求 |
+| [Token Plan API](https://docs.bailian.console.aliyun.com/zh/model-studio/token-plan-api-overview) | 阿里云 SDK：使用 AccessKey + ACS3-HMAC-SHA256 签名认证，不接受 API Key |
+
+### OpenAI 兼容 Responses API
+
+安装 NuGet 包 `Microsoft.Extensions.AI.OpenAI`（会带上 `OpenAI` 库）。
+
+```csharp
+// OPENAI001：OpenAI 库的 Responses 客户端仍是实验性 API
+#pragma warning disable OPENAI001
+using System.ClientModel;
+using System.ClientModel.Primitives;
+using Microsoft.Extensions.AI;
+using OpenAI;
+
+var workspaceId = "your-workspace-id";
+var options = new OpenAIClientOptions
+{
+    Endpoint = new Uri($"https://{workspaceId}.cn-beijing.maas.aliyuncs.com/compatible-mode/v1")
+};
+// 不带业务空间请求头时，未绑定业务空间的 API Key 会被服务端拒绝
+options.AddPolicy(new WorkspaceHeaderPolicy(workspaceId), PipelinePosition.PerCall);
+
+IChatClient chatClient = new OpenAIClient(new ApiKeyCredential("your-api-key"), options)
+    .GetResponsesClient()
+    .AsIChatClient("qwen-plus");
+Console.WriteLine((await chatClient.GetResponseAsync("用一句话介绍博客园。")).Text);
+
+sealed class WorkspaceHeaderPolicy(string workspaceId) : PipelinePolicy
+{
+    public override void Process(PipelineMessage message, IReadOnlyList<PipelinePolicy> pipeline, int currentIndex)
+    {
+        message.Request.Headers.Add("X-DashScope-WorkSpace", workspaceId);
+        ProcessNext(message, pipeline, currentIndex);
+    }
+
+    public override ValueTask ProcessAsync(PipelineMessage message, IReadOnlyList<PipelinePolicy> pipeline, int currentIndex)
+    {
+        message.Request.Headers.Add("X-DashScope-WorkSpace", workspaceId);
+        return ProcessNextAsync(message, pipeline, currentIndex);
+    }
+}
+```
+
+### Anthropic 兼容 Messages API
+
+安装 NuGet 包 `Anthropic`。
+
+```csharp
+using Anthropic;
+using Anthropic.Core;
+using Microsoft.Extensions.AI;
+
+var anthropic = new AnthropicClient(new ClientOptions
+{
+    ApiKey = "your-api-key",
+    BaseUrl = "https://your-workspace-id.cn-beijing.maas.aliyuncs.com/apps/anthropic"
+});
+// 要调用的模型，以及允许输出的最大 Token 数
+IChatClient chatClient = anthropic.AsIChatClient("qwen3.7-plus", 1024);
+Console.WriteLine((await chatClient.GetResponseAsync("用一句话介绍博客园。")).Text);
+```
+
 ## 支持的 API
 
-- [文本生成](#文本生成) - QWen3, DeepSeek 等，支持推理/工具调用/网络搜索/翻译等场景
-    - [多轮对话](#多轮对话)
-    - [深度思考](#深度思考)
-    - [联网搜索](#联网搜索)
-    - [工具调用](#工具调用)
-    - [代码解释器](#代码解释器)
-    - [前缀续写](#前缀续写)
-    - [长上下文（Qwen-Long）](#长上下文（Qwen-Long）)
-    - [翻译能力（Qwen-MT）](#翻译能力（Qwen-MT）)
-    - [角色扮演（Qwen-Character）](#角色扮演（Qwen-Character）)
-    - [数据挖掘（Qwen-doc-turbo）](#数据挖掘（Qwen-doc-turbo）)
-    - [PPT 生成（Qwen-doc-turbo）](#ppt-生成（qwen-doc-turbo）)
-    - [深入研究（Qwen-Deep-Research）](#深入研究（Qwen-Deep-Research）)
-- [多模态](#多模态) - QWen-VL，QVQ 等，支持推理/视觉理解/OCR/音频理解等场景
-    - [视觉理解/推理](#视觉理解/推理) - 图像/视频输入与理解，支持推理模式
-    - [PDF 理解](#pdf-理解) - qwen4-max、qwen3.8-max、qwen3.8-flash 等，直接读取 user 消息里的 PDF（URL 或字节）
-    - [文字提取](#文字提取) - OCR 任务，读取表格/文档/公式等
-      - [高精识别](#高精识别)
-      - [信息抽取](#信息抽取)
-      - [表格解析](#表格解析)
-      - [文档解析](#文档解析)
-      - [公式识别](#公式识别)
-      - [通用文本识别](#通用文本识别)
-      - [多语言识别](#多语言识别)
-    - [界面交互](#界面交互)
-    - [全模态（Qwen-Omni）](#全模态qwen-omni) - qwen3.8-omni-flash、qwen3.5-omni、qwen3-omni-flash，理解音频和视频，用文本或语音回答
-- [语音合成](#语音合成) - CosyVoice，Sambert 等，支持 TTS 等应用场景
-- [实时语音识别](#实时语音识别) - Paraformer、Qwen-Audio ASR，支持实时 ASR 等应用场景
-- [非实时语音识别](#非实时语音识别) - qwen3-asr-flash、Fun-ASR-Flash、Qwen-Audio ASR，支持录音文件识别等应用场景
-- [图像生成](#图像生成) - qwen-image-2.0-pro、wanx2.1 等，支持文生图、图像编辑、人像风格重绘、图像翻译等应用场景
-- [视频生成](#视频生成) - wan2.7/wan3.0、PixVerse、Kling、Vidu 等，支持文生视频、图生视频、视频编辑等应用场景
-- [3D 生成（Tripo）](#3d-生成tripo) - Tripo-H3.1/P1.0 3D 生成、Gaussian Splat、模型后处理与动画
+- [模型调用](#模型调用) - 按模态调用百炼模型，分组与百炼文档一致
+    - [文本生成与视觉理解](#文本生成与视觉理解) - QWen3, DeepSeek 等，支持推理/工具调用/网络搜索/翻译等场景
+        - [图像与视频理解](#图像与视频理解) - QWen-VL，QVQ 等，图像/视频输入与理解，支持推理模式
+            - [限制上传速度](#限制上传速度)
+            - [传入视频文件](#传入视频文件)
+        - [多轮对话](#多轮对话)
+            - [快速开始](#快速开始-1)
+            - [思考模型](#思考模型)
+            - [流式输出](#流式输出)
+        - [深度思考](#深度思考)
+            - [限制思考长度](#限制思考长度)
+        - [结构化输出（JSON 输出）](#结构化输出json-输出)
+        - [前缀续写](#前缀续写)
+        - [工具调用](#工具调用) - Function Calling、联网搜索、代码解释器和 PDF 理解
+            - [Function Calling](#function-calling)
+            - [联网搜索](#联网搜索-1)
+            - [代码解释器](#代码解释器)
+            - [PDF 理解](#pdf-理解) - qwen4-max、qwen3.8-max、qwen3.8-flash 等，直接读取 user 消息里的 PDF（URL 或字节）
+            - [智能体（Microsoft Agent Framework）](#智能体microsoft-agent-framework)
+        - [专项模型](#专项模型) - 为单一任务优化的模型：长上下文、翻译、角色扮演、数据挖掘、OCR 和界面交互
+            - [长上下文（Qwen-Long）](#长上下文qwen-long)
+            - [翻译能力（Qwen-MT）](#翻译能力qwen-mt)
+            - [角色扮演（Qwen-Character）](#角色扮演qwen-character)
+            - [数据挖掘（Qwen-doc-turbo）](#数据挖掘qwen-doc-turbo)
+            - [PPT 生成（Qwen-doc-turbo）](#ppt-生成qwen-doc-turbo)
+            - [深入研究（Qwen-Deep-Research）](#深入研究qwen-deep-research)
+            - [文字提取](#文字提取) - OCR 任务，读取表格/文档/公式等
+                - [高精识别](#高精识别)
+                - [信息抽取](#信息抽取)
+                - [表格解析](#表格解析)
+                - [文档解析](#文档解析)
+                - [公式识别](#公式识别)
+                - [通用文本识别](#通用文本识别)
+                - [多语言识别](#多语言识别)
+            - [界面交互](#界面交互)
+    - [视觉](#视觉) - 图像、视频、3D 和世界模型生成
+        - [图像生成](#图像生成) - qwen-image-2.0-pro、wanx2.1 等，支持文生图、图像编辑、人像风格重绘、图像翻译等应用场景
+            - [文生图](#文生图)
+            - [图像编辑](#图像编辑)
+            - [文生图（异步任务）](#文生图异步任务)
+            - [图像翻译](#图像翻译)
+                - [人像风格重绘和图像背景生成](#人像风格重绘和图像背景生成)
+            - [人物写真（FaceChain）](#人物写真facechain)
+        - [视频生成](#视频生成) - wan2.7/wan3.0、PixVerse、Kling、Vidu 等，支持文生视频、图生视频、视频编辑等应用场景
+        - [3D 生成（Tripo）](#3d-生成tripo) - Tripo-H3.1/P1.0 3D 生成、Gaussian Splat、模型后处理与动画
+        - [HappyOyster（世界模型）](#happyoyster世界模型) - 交互式世界模型：创建和管理 World、签发体验 ticket、查询 Travel 并获取视频产物
+    - [语音](#语音) - 语音识别、语音合成和实时语音对话
+        - [语音识别](#语音识别) - 实时/非实时语音识别和定制热词
+            - [实时语音识别](#实时语音识别) - Paraformer、Qwen-Audio ASR，支持实时 ASR 等应用场景
+                - [Qwen3-ASR-Flash-Realtime](#qwen3-asr-flash-realtime)
+            - [非实时语音识别](#非实时语音识别) - qwen3-asr-flash、Fun-ASR-Flash、Qwen-Audio ASR，支持录音文件识别等应用场景
+                - [qwen3-asr-flash](#qwen3-asr-flash)
+                - [Fun-ASR-Flash / Qwen-Audio-3.x-ASR-Flash](#fun-asr-flash--qwen-audio-3x-asr-flash)
+                - [长音频文件（文件转写）](#长音频文件文件转写)
+            - [定制热词](#定制热词)
+        - [语音合成](#语音合成) - CosyVoice，Sambert 等，支持 TTS 等应用场景
+            - [声音复刻与声音设计](#声音复刻与声音设计)
+        - [实时语音对话（Qwen-Audio-Realtime）](#实时语音对话qwen-audio-realtime)
+    - [向量与重排序](#向量与重排序) - 文本和多模态向量化，以及对向量召回的文档重排序
+        - [文本向量](#文本向量)
+        - [多模态向量](#多模态向量) - tongyi-embedding-vision-plus/flash、qwen3-vl-embedding、qwen2.5-vl-embedding、multimodal-embedding-v1，把文本、图片和视频向量化到同一向量空间
+        - [文本排序](#文本排序) - qwen3-rerank、qwen3.7-text-rerank、gte-rerank-v2、qwen3-vl-rerank，用于对向量召回的文档精排
+    - [全模态](#全模态) - Qwen-Omni 和 Qwen-Livetranslate：理解文本、图片、音频和视频，用文本或语音回答，实时翻译
+        - [实时多模态对话（Qwen-Omni-Realtime）](#实时多模态对话qwen-omni-realtime)
+            - [Function Calling 与 MCP 工具](#function-calling-与-mcp-工具)
+        - [全模态（Qwen-Omni）](#全模态qwen-omni) - qwen3.8-omni-flash、qwen3.5-omni、qwen3-omni-flash，理解音频和视频，用文本或语音回答
+        - [实时音视频翻译（Qwen-Livetranslate-Realtime）](#实时音视频翻译qwen-livetranslate-realtime)
+        - [非实时翻译（qwen3-livetranslate-flash）](#非实时翻译qwen3-livetranslate-flash)
+    - [决策模型（System One）](#决策模型system-one) - decision-model，一次前向计算完成分类、是否判断和评分，不生成文本
+    - [全模态翻译（Qwen-MT-Uni）](#全模态翻译qwen-mt-uni) - qwen-mt-uni，翻译文本、文档、图片和音频
+- [模型推理](#模型推理) - 吞吐预留、批量推理和模型部署
+    - [吞吐预留](#吞吐预留) - 为模型购买专属模型代码下的输入输出吞吐量：容量实例、扩缩容、续订、释放和溢出策略
+    - [批量推理](#批量推理) - 提交批量推理进行异步处理
+        - [上传文件并创建批量推理](#上传文件并创建批量推理)
+        - [轮询任务状态并获取结果](#轮询任务状态并获取结果)
+        - [查询和取消批量推理](#查询和取消批量推理)
+        - [清理文件](#清理文件)
+    - [模型部署](#模型部署) - 把模型发布为在线服务：可部署模型目录、模型单元、LoRA、预置吞吐和独占吞吐方案，以及扩缩容、限流、停止、启动和删除
+- [模型训练](#模型训练) - 模型调优、压缩、导入，以及管理 Checkpoint
+    - [模型调优](#模型调优) - 创建和管理文本、图像、视频、语音模型的调优任务：数据集、超参数、训练日志、取消和删除
+    - [Checkpoint](#checkpoint) - 调优任务的 checkpoint：列举、导出为可部署模型、读取图像和视频模型的验证预览
+    - [模型压缩](#模型压缩) - 通过量化压缩全参调优模型：模板、压缩任务及其日志、取消和删除
+    - [模型导入](#模型导入) - 把存放在 OSS 里的 LoRA 模型导入百炼，像调优模型一样部署
 - [应用调用](#应用调用)
-- [批量推理](#批量推理) - 提交批量推理进行异步处理
-- [文本向量](#文本向量)
-- [多模态向量](#多模态向量) - tongyi-embedding-vision-plus/flash、qwen3-vl-embedding、qwen2.5-vl-embedding、multimodal-embedding-v1，把文本、图片和视频向量化到同一向量空间
-- [文本排序](#文本排序) - qwen3-rerank、qwen3.7-text-rerank、gte-rerank-v2、qwen3-vl-rerank，用于对向量召回的文档精排
-- [全模态翻译（Qwen-MT-Uni）](#全模态翻译qwen-mt-uni) - qwen-mt-uni，翻译文本、文档、图片和音频
-- [模型部署](#模型部署) - 把模型发布为在线服务：可部署模型目录、模型单元、LoRA、预置吞吐和独占吞吐方案，以及扩缩容、限流、停止、启动和删除
-- [吞吐预留](#吞吐预留) - 为模型购买专属模型代码下的输入输出吞吐量：容量实例、扩缩容、续订、释放和溢出策略
-- [决策模型（System One）](#决策模型system-one) - decision-model，一次前向计算完成分类、是否判断和评分，不生成文本
-- [模型列表](#模型列表) - 查询百炼的模型：能力、模态、特性、价格和 Token 上限
-- [Checkpoint](#checkpoint) - 调优任务的 checkpoint：列举、导出为可部署模型、读取图像和视频模型的验证预览
-- [模型调优](#模型调优) - 创建和管理文本、图像、视频、语音模型的调优任务：数据集、超参数、训练日志、取消和删除
-- [模型导入](#模型导入) - 把存放在 OSS 里的 LoRA 模型导入百炼，像调优模型一样部署
+- [模型管理](#模型管理) - 查询模型列表，配置限流和授权
+    - [模型列表](#模型列表) - 查询百炼的模型：能力、模态、特性、价格和 Token 上限
+    - [模型限流](#模型限流)
+    - [模型授权](#模型授权)
 - [临时 API Key](#临时-api-key) - 短期临时的 Key，在浏览器、移动 App 等不可信环境调用模型时避免暴露永久 API Key
-- [模型压缩](#模型压缩) - 通过量化压缩全参调优模型：模板、压缩任务及其日志、取消和删除
 - [异步任务回调（EventBridge）](#异步任务回调eventbridge) - 在 HTTP 回调 URL 上接收 `dashscope:System:AsyncTaskFinish` 事件，代替轮询任务
-- [HappyOyster（世界模型）](#happyoyster世界模型) - 交互式世界模型：创建和管理 World、签发体验 ticket、查询 Travel 并获取视频产物
 
-## 文本生成
+## 模型调用
+
+<!-- 对齐百炼文档层级时被改名或拆分的标题的锚点，保留以兼容已有链接 -->
+<a id="文本生成"></a>
+
+### 文本生成与视觉理解
 
 使用 `dashScopeClient.GetTextCompletionAsync` 和 `dashScopeClient.GetTextCompletionStreamAsync()` 来访问文本生成 API。
 
@@ -626,9 +741,166 @@ var completion = await client.GetTextCompletionAsync(
 Console.WriteLine(completion.Output.Choices![0].Message.Content)
 ```
 
-### 多轮对话
+<a id="多模态"></a>
 
-#### 快速开始
+#### 图像与视频理解
+
+使用 `dashScopeClient.GetMultimodalGenerationAsync` 和 `dashScopeClient.GetMultimodalGenerationStreamAsync` 来访问多模态文本生成接口。
+
+相关文档：[多模态_大模型服务平台百炼(Model Studio)-阿里云帮助中心](https://help.aliyun.com/zh/model-studio/multimodal)
+
+使用 `MultimodalMessage.User()` 可以快速创建对应角色的消息。
+
+媒体内容可以通过公网 URL 或者 `byte[]` 传入。
+
+您也可以通过 `UploadTemporaryFileAsync` 方法上传临时文件获取 `oss://` 开头的链接。
+
+```csharp
+// 上传本地文件
+await using var lenna = File.OpenRead("Lenna.jpg");
+string ossLink = await client.UploadTemporaryFileAsync("qwen3-vl-plus", lenna, "lenna.jpg");
+Console.WriteLine($"File uploaded: {ossLink}");
+
+// 使用链接
+var messages = new List<MultimodalMessage>();
+messages.Add(
+    MultimodalMessage.User(
+    [
+        MultimodalMessageContent.ImageContent(ossLink),
+        MultimodalMessageContent.TextContent("她是谁？")
+    ]));
+```
+
+表单会提交到百炼的文件存储，文件存储通过上传授权里的字段校验请求。提交表单的 HttpClient 不带 API Key，与 `DownloadFileAsync` 用来读取下载链接的是同一个：`DashScopeClient` 的所有实例共用一个，ASP.NET Core 下是命名客户端 `Cnblogs.DashScope.FileStorage`。
+
+##### 限制上传速度
+
+你可以通过设置 `MaximumUploadSpeed` 来限制所有文件上传 API（`UploadTemporaryFileAsync`、`OpenAiCompatibleUploadFileAsync`、`UploadFilesAsync`）的上传速度。默认值为 `-1`（不限速）。
+
+控制台应用：
+
+```csharp
+var client = new DashScopeClient("your-api-key");
+client.MaximumUploadSpeed = 1024 * 1024; // 1 MB/s
+```
+
+ASP.NET Core 应用（`appsettings.json`）：
+
+```json
+{
+    "DashScope": {
+        "ApiKey": "your-api-key",
+        "MaximumUploadSpeed": 1048576
+    }
+}
+```
+
+您可以通过参数 `EnableThinking` 控制是否开启推理（需要模型支持）。
+
+参数 `VlHighResolutionImages` 控制模型读取模型的精度，开启后会增加图片/视频的 Token 使用量。
+
+以下是完整示例：
+
+```csharp
+await using var lenna = File.OpenRead("Lenna.jpg");
+var ossLink = await client.UploadTemporaryFileAsync("qwen3-vl-plus", lenna, "lenna.jpg");
+Console.WriteLine($"File uploaded: {ossLink}");
+var messages = new List<MultimodalMessage>();
+messages.Add(
+    MultimodalMessage.User(
+    [
+        MultimodalMessageContent.ImageContent(ossLink),
+        MultimodalMessageContent.TextContent("她是谁？")
+    ]));
+var completion = client.GetMultimodalGenerationStreamAsync(
+    new ModelRequest<MultimodalInput, IMultimodalParameters>()
+    {
+        Model = "qwen3-vl-plus",
+        Input = new MultimodalInput() { Messages = messages },
+        Parameters = new MultimodalParameters()
+        {
+            IncrementalOutput = true,
+            EnableThinking = true,
+            VlHighResolutionImages = true
+        }
+    });
+var reply = new StringBuilder();
+var reasoning = false;
+MultimodalTokenUsage? usage = null;
+await foreach (var chunk in completion)
+{
+    var choice = chunk.Output.Choices[0];
+    if (string.IsNullOrEmpty(choice.Message.ReasoningContent) == false)
+    {
+        // reasoning
+        if (reasoning == false)
+        {
+            Console.Write("Reasoning > ");
+            reasoning = true;
+        }
+
+        Console.Write(choice.Message.ReasoningContent);
+        continue;
+    }
+
+    if (reasoning)
+    {
+        reasoning = false;
+        Console.WriteLine();
+        Console.Write("Assistant > ");
+    }
+
+    if (choice.Message.Content.Count == 0)
+    {
+        continue;
+    }
+
+    Console.Write(choice.Message.Content[0].Text);
+    reply.Append(choice.Message.Content[0].Text);
+    usage = chunk.Usage;
+}
+
+Console.WriteLine();
+messages.Add(MultimodalMessage.Assistant([MultimodalMessageContent.TextContent(reply.ToString())]));
+if (usage != null)
+{
+    Console.WriteLine(
+        $"Usage: in({usage.InputTokens})/out({usage.OutputTokens})/image({usage.ImageTokens})/reasoning({usage.OutputTokensDetails?.ReasoningTokens})/total({usage.TotalTokens})");
+}
+
+/*
+Reasoning > 用户现在需要识别图中的人物。这张照片里的女性是Nancy Sinatra（南希·辛纳特拉），她是美国60年代著名的歌手、演员，也是Frank Sinatra的女儿。她的标志性风格包括复古装扮和独特的 音乐风格，这张照片的造型（宽檐帽、羽毛装饰）符合她那个时期的时尚风格。需要确认信息准确性，Nancy Sinatra在60年代的影像资料中常见这样的复古造型，所以判断是她。
+
+Assistant > 图中人物是**南希·辛纳特拉（Nancy Sinatra）**，她是美国20世纪60年代著名的歌手、演员，也是传奇歌手弗兰克·辛纳特拉（Frank Sinatra）的女儿。她以独特的复古风格、音乐作品（如经典歌曲 *These Boots Are Made for Walkin’* ）和影视表现闻名，这张照片的造型（宽檐帽搭配羽毛装饰等）也契合她标志性的时尚风格。
+Usage: in(271)/out(199)/image(258)/reasoning(98)/total(470)
+ */
+```
+
+##### 传入视频文件
+
+VL 系列模型支持传入视频文件，通过 Video 参数传入视频文件链接或者图片序列均可。
+
+传入视频文件时，您可以通过 `fps` 参数来控制模型应当隔多少秒（1/fps 秒）抽取一帧作为输入。
+
+```csharp
+// 使用本地文件需要提前上传
+await using var video = File.OpenRead("sample.mp4");
+var ossLink = await client.UploadTemporaryFileAsync("qwen3-vl-plus", video, "sample.mp4");
+Console.WriteLine($"File uploaded: {ossLink}");
+
+var messages = new List<MultimodalMessage>();
+messages.Add(
+    MultimodalMessage.User(
+    [
+        MultimodalMessageContent.VideoContent(ossLink, fps: 2),
+        // MultimodalMessageContent.VideoFrames(links),
+        MultimodalMessageContent.TextContent("这段视频的内容是什么？")
+    ]));
+```
+
+#### 多轮对话
+
+##### 快速开始
 
 核心是维护一个 `TextChatMessage` 数组作为对话历史。
 
@@ -670,7 +942,7 @@ while (true)
  */
 ```
 
-#### 思考模型
+##### 思考模型
 
 模型的思考过程会存放在独立的属性 `ReasoningContent` 中，存放到对话历史时要注意忽略它，仅保留模型的回复 `Content`。
 
@@ -725,7 +997,7 @@ Usage: in(24)/out(203)/reasoning(169)/total(227)
  */
 ```
 
-#### 流式输出
+##### 流式输出
 
 ```cs
 var request = new ModelRequest<TextGenerationInput, ITextGenerationParameters>()
@@ -827,7 +1099,7 @@ Usage: in(19)/out(125)/reasoning(112)/total(144)
  */
 ```
 
-### 深度思考
+#### 深度思考
 
 通过 `EnableThinking` 来控制模型是否开启深度思考。
 
@@ -845,7 +1117,7 @@ var request = new ModelRequest<TextGenerationInput, ITextGenerationParameters>()
 }
 ```
 
-#### 限制思考长度
+##### 限制思考长度
 
 通过 `Parameters` 里的 `ThinkingBudget` 来限制模型的思考长度。
 
@@ -929,42 +1201,64 @@ Usage: in(21)/out(59)/reasoning(10)/total(80)
  */
 ```
 
-### 联网搜索
+#### 结构化输出（JSON 输出）
 
-主要通过 `Parameters` 里的 `EnableSearch` 和 `SearchOptions` 来控制。
+设置 `Parameter` 里的 `ResponseFormat` （注意不是 `ResultFormat` ）为 JSON 即可强制大模型以 JSON 格式输出。
 
 示例请求：
 
-```cs
+```csharp
 var request = new ModelRequest<TextGenerationInput, ITextGenerationParameters>()
 {
-    Model = "qwen-turbo",
+    Model = "qwen-plus",
     Input = new TextGenerationInput() { Messages = messages },
     Parameters = new TextGenerationParameters()
     {
         ResultFormat = "message",
-        EnableThinking = true,
-        EnableSearch = true,
-        SearchOptions = new TextGenerationSearchOptions()
-        {
-            SearchStrategy = "max", // max/turbo 主要控制搜索条目的多少
-            EnableCitation = true,  // 模型回复中添加来源引用
-            CitationFormat = "[ref_<number>]", // 模型回复的来源引用格式
-            EnableSource = true, // 是否返回搜索来源列表，在 SearchInfo 中提供
-            ForcedSearch = true，// 是否强制模型进行搜索
-            EnableSearchExtension = true, // 开启垂直领域搜索，在 SearchInfo.Extra 里提供结果
-            PrependSearchResult = true // 第一个返回包将只包含搜索结果，模型回复在随后的包内提供，不能和 EnableSearchExtension 同时开启
-        }
+        ResponseFormat = DashScopeResponseFormat.JsonObject,
+        IncrementalOutput = true
     }
-};
+}
 ```
 
-通过返回结果里的 `response.Output.SearchInfo` 来获取搜索结果，这个值会在第一个包随模型回复完整返回。因此，开启增量流式输出时，不需要通过 `StringBuilder` 等方式来缓存 `SearchInfo`。
+如果需要大模型严格按照指定的 JSON Schema 输出，可以使用 `DashScopeResponseFormat.JsonSchema()` 并通过 `DashScopeJsonSchema` 提供结构定义（`Strict` 推荐设置为 `true`）：
 
-联网搜索的调用次数可以通过最后一个包的 `response.Usage.Plugins.Search.Count` 获取。
+```csharp
+var request = new ModelRequest<MultimodalInput, IMultimodalParameters>()
+{
+    Model = "qwen3.8-flash",
+    Input = new MultimodalInput() { Messages = messages },
+    Parameters = new MultimodalParameters()
+    {
+        ResponseFormat = DashScopeResponseFormat.JsonSchema(new DashScopeJsonSchema(
+            "calculation",
+            new JsonObject
+            {
+                ["type"] = "object",
+                ["properties"] = new JsonObject
+                {
+                    ["result"] = new JsonObject { ["type"] = "number" }
+                },
+                ["required"] = new JsonArray("result"),
+                ["additionalProperties"] = false
+            },
+            Strict: true))
+    }
+}
+```
+
+使用 `json_schema` 时需要注意：
+
+- 仅少数模型支持 `json_schema`（如 qwen3.7/qwen3.8 系列），请先查阅[结构化输出文档](https://docs.bailian.console.aliyun.com/zh/model-studio/qwen-structured-output)确认目标模型的支持情况，不支持的模型请使用 `json_object`。
+- 其中 qwen3.7-plus / qwen3.7-flash 和 qwen3.8 系列通过多模态接口调用（`MultimodalParameters`），qwen3.7-max 通过文本接口调用（`TextGenerationParameters`），端点和模型版本没有简单的对应规律。
+- 与 `json_object` 不同，`json_schema` 不要求提示词中包含 JSON 关键词。
+- `IChatClient`（Microsoft.Extensions.AI）集成中，使用 `ChatResponseFormat.ForJsonSchema(...)` 时：白名单内的模型（qwen3.7/qwen3.8 系列）会自动映射为 `json_schema`；其余模型映射为 `json_object`（schema 被忽略），可通过 `AdditionalProperties["useJsonSchema"]` 设置为 `true`/`false` 强制覆盖（类似 `useVl`），以应对模型更新导致白名单滞后的情况。`ChatResponseFormat.Json` 始终映射为 `json_object`。
+
+示例代码，大模型会以 JSON 输出用户输入的字数信息：
 
 ```csharp
 var messages = new List<TextChatMessage>();
+messages.Add(TextChatMessage.System("使用 JSON 输出用户输入的字数信息"));
 while (true)
 {
     Console.Write("User > ");
@@ -984,68 +1278,19 @@ while (true)
             Parameters = new TextGenerationParameters()
             {
                 ResultFormat = "message",
-                EnableThinking = true,
-                EnableSearch = true,
-                SearchOptions = new TextGenerationSearchOptions()
-                {
-                    SearchStrategy = "max",
-                    EnableCitation = true,
-                    CitationFormat = "[ref_<number>]",
-                    EnableSource = true,
-                    EnableSearchExtension = true,
-                    ForcedSearch = true
-                },
+                ResponseFormat = DashScopeResponseFormat.JsonObject,
                 IncrementalOutput = true
             }
         });
     var reply = new StringBuilder();
-    var searching = false;
-    var reasoning = false;
+    var firstChunk = true;
     TextGenerationTokenUsage? usage = null;
     await foreach (var chunk in completion)
     {
         var choice = chunk.Output.Choices![0];
-        var search = chunk.Output.SearchInfo;
-        if (search != null)
+        if (firstChunk)
         {
-            if (!searching)
-            {
-                searching = true;
-                Console.WriteLine();
-                Console.WriteLine("Search >");
-                foreach (var re in search.SearchResults)
-                {
-                    Console.WriteLine($"[{re.Index}].{re.Title} - {re.SiteName}, {re.Url}");
-                }
-
-                if (search.ExtraToolInfo != null)
-                {
-                    foreach (var extra in search.ExtraToolInfo)
-                    {
-                        Console.WriteLine($"[{extra.Tool}]: {extra.Result}");
-                    }
-                }
-            }
-        }
-
-        if (string.IsNullOrEmpty(choice.Message.ReasoningContent) == false)
-        {
-            // reasoning
-            if (reasoning == false)
-            {
-                Console.WriteLine();
-                Console.Write("Reasoning > ");
-                reasoning = true;
-            }
-
-            Console.Write(choice.Message.ReasoningContent);
-            continue;
-        }
-
-        if (reasoning)
-        {
-            reasoning = false;
-            Console.WriteLine();
+            firstChunk = false;
             Console.Write("Assistant > ");
         }
 
@@ -1059,120 +1304,100 @@ while (true)
     if (usage != null)
     {
         Console.WriteLine(
-            $"Usage: in({usage.InputTokens})/out({usage.OutputTokens})/reasoning({usage.OutputTokensDetails?.ReasoningTokens})/plugins({usage.Plugins?.Search?.Count})/total({usage.TotalTokens})");
+            $"Usage: in({usage.InputTokens})/out({usage.OutputTokens})/total({usage.TotalTokens})");
     }
 }
 
 /*
-User > 阿里股价
-
-Search >
-[1].截至目前为止,外资机构对 - 无, https://xueqiu.com/9216592857/355356488
-[2].阿里巴巴 - QQ, https://gu.qq.com/usBABA.N
-[3].$阿里巴巴(BABA)$2025年10月 - 新浪网, https://guba.sina.com.cn/?s=thread&tid=74408&bid=13015
-[4].阿里巴巴投資者關係-阿里巴巴集團 - 阿里巴巴集团, https://www.alibabagroup.com/zh-HK/investor-relations
-[5].阿里巴巴(BABA)_美股行情_今日股价与走势图_新浪财经 - 新浪网, https://gu.sina.cn/us/hq/quotes.php?code=BABA&from=pc
-[6].阿里巴巴－WR (89988.HK) 過往股價及數據 - , https://hk.finance.yahoo.com/quote/89988.HK/history/
-[7].阿里巴巴10月17日成交额为29.43亿美元 成交额较上个交易日增加59.59%。 - 同花顺财经网, https://stock.10jqka.com.cn/usstock/20251018/c671832899.shtml
-[8].阿里巴巴(BABA)股票历史数据 - , https://cn.investing.com/equities/alibaba-historical-data
-[9].阿里巴巴－W (9988.HK) 股價、新聞、報價和記錄 - , https://hk.finance.yahoo.com/quote/9988.HK/
-[stock]: 阿里巴巴美股：
-实时价格167.05USD
-上个交易日收盘价165.09USD
-日环比%1.19%
-月环比%-6.53
-日同比%66.33
-月同比%74.05
-历史价格列表[{"date":"2025-10-17","endPri":"167.050"},{"date":"2025-10-16","endPri":"165.090"},{"date":"2025-10-15","endPri":"165.910"},{"date":"2025-10-14","endPri":"162.860"},{"date":"2025-10-13","endPri":"166.810"},{"date":"2025-10-10","endPri":"159.010"},{"date":"2025-10-09","endPri":"173.680"},{"date":"2025-10-08","endPri":"181.120"},{"date":"2025-10-07","endPri":"181.330"},{"date":"2025-10-06","endPri":"187.220"},{"date":"2025-10-03","endPri":"188.030"},{"date":"2025-10-02","endPri":"189.340"},{"date":"2025-10-01","endPri":"182.780"},{"date":"2025-09-30","endPri":"178.730"},{"date":"2025-09-29","endPri":"179.900"},{"date":"2025-09-26","endPri":"171.910"},{"date":"2025-09-25","endPri":"175.470"},{"date":"2025-09-24","endPri":"176.440"},{"date":"2025-09-23","endPri":"163.080"},{"date":"2025-09-22","endPri":"164.250"},{"date":"2025-09-19","endPri":"162.810"},{"date":"2025-09-18","endPri":"162.480"},{"date":"2025-09-17","endPri":"166.170"},{"date":"2025-09-16","endPri":"162.210"},{"date":"2025-09-15","endPri":"158.040"},{"date":"2025-09-12","endPri":"155.060"},{"date":"2025-09-11","endPri":"155.440"},{"date":"2025-09-10","endPri":"143.930"},{"date":"2025-09-09","endPri":"147.100"},{"date":"2025-09-08","endPri":"141.200"}]
-
-
-
-Reasoning > 用户想了解阿里巴巴的股价信息。我需要从知识库中整理有关阿里巴巴股价的最新信息。
-
-首先，让我查看知识库中有关阿里巴巴股价的最新数据：
-
-1. 从ref_7中可以看到：2025年10月17日，阿里巴巴(BABA)涨1.19%，报167.05美元，该日成交额为29.43亿美元，成交量为1776.57万。
-
-2. 从ref_4中可以看到：2025年10月16日，阿里巴巴股价为$165.090，下跌了-0.820(-0.494%)
-
-3. 从ref_8中可以看到历史数据：
-   - 2025年10月15日: 165.91, 168.07
-   - 2025年10月14日: 162.86, 160.05
-   - 2025年10月13日: 166.81, 167.78
-   - 2025年10月10日: 159.01, 170.03
-
-4. 从ref_2中可以看到：2025年10月8日，阿里巴巴港股报价为181.12，下跌-0.12%
-
-5. 从ref_6中可以看到：2025年10月17日，阿里巴巴-WR (89988.HK)收市价为141.700，下跌-6.000 (-4.06%)
-
-6. 从ref_7中还提到：阿里巴巴(BABA)过去5个交易日涨5.06%，整个10月跌6.53%，年初至今涨97.02%，过去52周涨66.93%
-
-7. 从ref_5中可以看到一些股价指标：今开168.070，最高168.100，昨收162.860，最低164.600等
-
-8. 从ref_1中可以看到：摩根大通在2025年10月2日发布的报告中，将阿里巴巴美股(BABA.N)的目标价大幅上调至245美元
-
-9. 从ref_3中可以看到：2025年10月13日，高盛发布报告，上调阿里巴巴美股和港股目标价
-
-10. 从ref_9中可以看到阿里巴巴-W (9988.HK)的一些价值评估数据，如市值3.43T，企业价值3.23T等
-
-11. 从额外的"其他互联网信息"中提到：2025年10月19日，阿里巴巴集团的实际股票价格为155.30港币（但这条信息可能不准确，因为其他来源显示10月17日价格更高）
-
-12. 最后，系统提供的知识库中有一段最新的股市信息：
-"股市信息:阿里巴巴美股：
-实时价格167.05USD
-上个交易日收盘价165.09USD
-日环比%1.19%
-月环比%-6.53
-日同比%66.33
-月同比%74.05"
-
-根据系统提供的知识库中的最新股市信息和ref_7的信息，可以确认截至2025年10月17日（星期五），阿里巴巴美股收盘价为167.05美元，较前一交易日上涨1.19%。
-
-另外，从ref_4中可以看到10月16日的收盘价为165.09美元。
-
-根据ref_7，10月17日的成交额为29.43亿美元，较上个交易日增加59.59%，成交量为1776.57万。
-
-此外，还有一些分析师的目标价信息：
-- 摩根大通在10月2日将目标价上调至245美元
-- 高盛在10月13日上调了目标价（具体数值未提供）
-
-综合以上信息，我可以提供阿里巴巴股价的最新情况，包括近期走势、分析师预测等。
-Assistant > # 阿里巴巴股价最新情况
-
-## 美股(BABA)最新价格
-- 截至2025年10月17日，阿里巴巴美股收盘价为**167.05美元**，较前一交易日上涨1.19%[ref_7]
-- 上一交易日(10月16日)收盘价为165.09美元，下跌0.494%[ref_4]
-- 10月17日成交额达29.43亿美元，较上个交易日增加59.59%，当日成交量为1776.57万[ref_7]
-
-## 近期股价走势
-- 过去5个交易日累计上涨5.06%[ref_7]
-- 整个10月下跌6.53%[ref_7]
-- 年初至今上涨97.02%[ref_7]
-- 过去52周上涨66.93%[ref_7]
-
-## 近期历史价格
-- 2025年10月15日: 165.91美元[ref_8]
-- 2025年10月14日: 162.86美元[ref_8]
-- 2025年10月13日: 166.81美元[ref_8]
-- 2025年10月10日: 159.01美元[ref_8]
-
-## 港股情况
-- 阿里巴巴-WR (89988.HK)在2025年10月17日收市价为141.700港元，下跌6.000港元(-4.06%)[ref_6]
-- 2025年10月8日，阿里巴巴港股报价为181.12港元，下跌0.12%[ref_2]
-
-## 分析师目标价
-- 摩根大通在2025年10月2日发布的报告中，将阿里巴巴美股目标价大幅上调至**245美元**[ref_1]
-- 高盛于2025年10月13日发布报告，上调了阿里巴巴未来三年资本开支预测至4600亿元人民币，并上调其美股和港股目标价[ref_3]
-
-## 其他财务指标
-- 市盈率(TTM): 18.75[ref_5]
-- 阿里巴巴-W (9988.HK)市值达3.43万亿港元[ref_9]
-- 企业价值: 3.23万亿[ref_9]
-Usage: in(2178)/out(1571)/reasoning(952)/plugins:(1)/total(3749)
+User > 你好
+Assistant > {"word_count": 2}
+Usage: in(25)/out(7)/total(32)
  */
 ```
 
-### 工具调用
+#### 前缀续写
+
+将需要续写的前缀作为 `assistant` 消息放到 `messages` 数组末尾，并将 `Partial` 设置为 `true`，大模型将根据这个前缀补全剩下的内容。
+
+这个模式下无法开启深度思考。
+
+示例请求
+
+```csharp
+var messages = new List<TextChatMessage>
+{
+    TextChatMessage.User("请补全这个 C# 函数，不要添加其他内容"),
+    TextChatMessage.Assistant("public int Fibonacci(int n)", partial: true)
+};
+
+var completion = client.GetTextCompletionStreamAsync(
+new ModelRequest<TextGenerationInput, ITextGenerationParameters>()
+{
+    Model = "qwen-turbo",
+    Input = new TextGenerationInput() { Messages = messages },
+    Parameters = new TextGenerationParameters()
+    {
+        ResultFormat = "message",
+        IncrementalOutput = true
+    }
+});
+```
+
+完整代码：
+
+```csharp
+var messages = new List<TextChatMessage>
+{
+    TextChatMessage.User("请补全这个 C# 函数，不要添加其他内容"),
+    TextChatMessage.Assistant("public int Fibonacci(int n)", partial: true)
+};
+Console.WriteLine($"User > {messages[0].Content}");
+Console.Write($"Assistant > {messages[1].Content}");
+var completion = client.GetTextCompletionStreamAsync(
+    new ModelRequest<TextGenerationInput, ITextGenerationParameters>()
+    {
+        Model = "qwen-turbo",
+        Input = new TextGenerationInput() { Messages = messages },
+        Parameters = new TextGenerationParameters()
+        {
+            ResultFormat = "message",
+            IncrementalOutput = true
+        }
+    });
+var reply = new StringBuilder();
+TextGenerationTokenUsage? usage = null;
+await foreach (var chunk in completion)
+{
+    var choice = chunk.Output.Choices![0];
+    Console.Write(choice.Message.Content);
+    reply.Append(choice.Message.Content);
+    usage = chunk.Usage;
+}
+
+Console.WriteLine();
+messages.Add(TextChatMessage.Assistant(reply.ToString()));
+if (usage != null)
+{
+    Console.WriteLine(
+        $"Usage: in({usage.InputTokens})/out({usage.OutputTokens})/reasoning({usage.OutputTokensDetails?.ReasoningTokens})/total({usage.TotalTokens})");
+}
+
+/*
+User > 请补全这个 C# 函数，不要添加其他内容
+Assistant > public int Fibonacci(int n)
+{
+    if (n <= 1)
+        return n;
+
+    return Fibonacci(n - 1) + Fibonacci(n - 2);
+}
+Usage: in(31)/out(34)/reasoning()/total(65)
+ */
+```
+
+#### 工具调用
+
+##### Function Calling
 
 通过 `Parameter` 里的 `Tools` 来向模型提供可用的工具列表，模型会返回带有 `ToolCall` 属性的消息来调用工具。
 
@@ -1494,7 +1719,250 @@ Usage: in(302)/out(19)/total(321)
  */
 ```
 
-### 代码解释器
+##### 联网搜索
+
+主要通过 `Parameters` 里的 `EnableSearch` 和 `SearchOptions` 来控制。
+
+示例请求：
+
+```cs
+var request = new ModelRequest<TextGenerationInput, ITextGenerationParameters>()
+{
+    Model = "qwen-turbo",
+    Input = new TextGenerationInput() { Messages = messages },
+    Parameters = new TextGenerationParameters()
+    {
+        ResultFormat = "message",
+        EnableThinking = true,
+        EnableSearch = true,
+        SearchOptions = new TextGenerationSearchOptions()
+        {
+            SearchStrategy = "max", // max/turbo 主要控制搜索条目的多少
+            EnableCitation = true,  // 模型回复中添加来源引用
+            CitationFormat = "[ref_<number>]", // 模型回复的来源引用格式
+            EnableSource = true, // 是否返回搜索来源列表，在 SearchInfo 中提供
+            ForcedSearch = true，// 是否强制模型进行搜索
+            EnableSearchExtension = true, // 开启垂直领域搜索，在 SearchInfo.Extra 里提供结果
+            PrependSearchResult = true // 第一个返回包将只包含搜索结果，模型回复在随后的包内提供，不能和 EnableSearchExtension 同时开启
+        }
+    }
+};
+```
+
+通过返回结果里的 `response.Output.SearchInfo` 来获取搜索结果，这个值会在第一个包随模型回复完整返回。因此，开启增量流式输出时，不需要通过 `StringBuilder` 等方式来缓存 `SearchInfo`。
+
+联网搜索的调用次数可以通过最后一个包的 `response.Usage.Plugins.Search.Count` 获取。
+
+```csharp
+var messages = new List<TextChatMessage>();
+while (true)
+{
+    Console.Write("User > ");
+    var input = Console.ReadLine();
+    if (string.IsNullOrEmpty(input))
+    {
+        Console.WriteLine("Please enter a user input.");
+        return;
+    }
+
+    messages.Add(TextChatMessage.User(input));
+    var completion = client.GetTextCompletionStreamAsync(
+        new ModelRequest<TextGenerationInput, ITextGenerationParameters>()
+        {
+            Model = "qwen-plus",
+            Input = new TextGenerationInput() { Messages = messages },
+            Parameters = new TextGenerationParameters()
+            {
+                ResultFormat = "message",
+                EnableThinking = true,
+                EnableSearch = true,
+                SearchOptions = new TextGenerationSearchOptions()
+                {
+                    SearchStrategy = "max",
+                    EnableCitation = true,
+                    CitationFormat = "[ref_<number>]",
+                    EnableSource = true,
+                    EnableSearchExtension = true,
+                    ForcedSearch = true
+                },
+                IncrementalOutput = true
+            }
+        });
+    var reply = new StringBuilder();
+    var searching = false;
+    var reasoning = false;
+    TextGenerationTokenUsage? usage = null;
+    await foreach (var chunk in completion)
+    {
+        var choice = chunk.Output.Choices![0];
+        var search = chunk.Output.SearchInfo;
+        if (search != null)
+        {
+            if (!searching)
+            {
+                searching = true;
+                Console.WriteLine();
+                Console.WriteLine("Search >");
+                foreach (var re in search.SearchResults)
+                {
+                    Console.WriteLine($"[{re.Index}].{re.Title} - {re.SiteName}, {re.Url}");
+                }
+
+                if (search.ExtraToolInfo != null)
+                {
+                    foreach (var extra in search.ExtraToolInfo)
+                    {
+                        Console.WriteLine($"[{extra.Tool}]: {extra.Result}");
+                    }
+                }
+            }
+        }
+
+        if (string.IsNullOrEmpty(choice.Message.ReasoningContent) == false)
+        {
+            // reasoning
+            if (reasoning == false)
+            {
+                Console.WriteLine();
+                Console.Write("Reasoning > ");
+                reasoning = true;
+            }
+
+            Console.Write(choice.Message.ReasoningContent);
+            continue;
+        }
+
+        if (reasoning)
+        {
+            reasoning = false;
+            Console.WriteLine();
+            Console.Write("Assistant > ");
+        }
+
+        Console.Write(choice.Message.Content);
+        reply.Append(choice.Message.Content);
+        usage = chunk.Usage;
+    }
+
+    Console.WriteLine();
+    messages.Add(TextChatMessage.Assistant(reply.ToString()));
+    if (usage != null)
+    {
+        Console.WriteLine(
+            $"Usage: in({usage.InputTokens})/out({usage.OutputTokens})/reasoning({usage.OutputTokensDetails?.ReasoningTokens})/plugins({usage.Plugins?.Search?.Count})/total({usage.TotalTokens})");
+    }
+}
+
+/*
+User > 阿里股价
+
+Search >
+[1].截至目前为止,外资机构对 - 无, https://xueqiu.com/9216592857/355356488
+[2].阿里巴巴 - QQ, https://gu.qq.com/usBABA.N
+[3].$阿里巴巴(BABA)$2025年10月 - 新浪网, https://guba.sina.com.cn/?s=thread&tid=74408&bid=13015
+[4].阿里巴巴投資者關係-阿里巴巴集團 - 阿里巴巴集团, https://www.alibabagroup.com/zh-HK/investor-relations
+[5].阿里巴巴(BABA)_美股行情_今日股价与走势图_新浪财经 - 新浪网, https://gu.sina.cn/us/hq/quotes.php?code=BABA&from=pc
+[6].阿里巴巴－WR (89988.HK) 過往股價及數據 - , https://hk.finance.yahoo.com/quote/89988.HK/history/
+[7].阿里巴巴10月17日成交额为29.43亿美元 成交额较上个交易日增加59.59%。 - 同花顺财经网, https://stock.10jqka.com.cn/usstock/20251018/c671832899.shtml
+[8].阿里巴巴(BABA)股票历史数据 - , https://cn.investing.com/equities/alibaba-historical-data
+[9].阿里巴巴－W (9988.HK) 股價、新聞、報價和記錄 - , https://hk.finance.yahoo.com/quote/9988.HK/
+[stock]: 阿里巴巴美股：
+实时价格167.05USD
+上个交易日收盘价165.09USD
+日环比%1.19%
+月环比%-6.53
+日同比%66.33
+月同比%74.05
+历史价格列表[{"date":"2025-10-17","endPri":"167.050"},{"date":"2025-10-16","endPri":"165.090"},{"date":"2025-10-15","endPri":"165.910"},{"date":"2025-10-14","endPri":"162.860"},{"date":"2025-10-13","endPri":"166.810"},{"date":"2025-10-10","endPri":"159.010"},{"date":"2025-10-09","endPri":"173.680"},{"date":"2025-10-08","endPri":"181.120"},{"date":"2025-10-07","endPri":"181.330"},{"date":"2025-10-06","endPri":"187.220"},{"date":"2025-10-03","endPri":"188.030"},{"date":"2025-10-02","endPri":"189.340"},{"date":"2025-10-01","endPri":"182.780"},{"date":"2025-09-30","endPri":"178.730"},{"date":"2025-09-29","endPri":"179.900"},{"date":"2025-09-26","endPri":"171.910"},{"date":"2025-09-25","endPri":"175.470"},{"date":"2025-09-24","endPri":"176.440"},{"date":"2025-09-23","endPri":"163.080"},{"date":"2025-09-22","endPri":"164.250"},{"date":"2025-09-19","endPri":"162.810"},{"date":"2025-09-18","endPri":"162.480"},{"date":"2025-09-17","endPri":"166.170"},{"date":"2025-09-16","endPri":"162.210"},{"date":"2025-09-15","endPri":"158.040"},{"date":"2025-09-12","endPri":"155.060"},{"date":"2025-09-11","endPri":"155.440"},{"date":"2025-09-10","endPri":"143.930"},{"date":"2025-09-09","endPri":"147.100"},{"date":"2025-09-08","endPri":"141.200"}]
+
+
+
+Reasoning > 用户想了解阿里巴巴的股价信息。我需要从知识库中整理有关阿里巴巴股价的最新信息。
+
+首先，让我查看知识库中有关阿里巴巴股价的最新数据：
+
+1. 从ref_7中可以看到：2025年10月17日，阿里巴巴(BABA)涨1.19%，报167.05美元，该日成交额为29.43亿美元，成交量为1776.57万。
+
+2. 从ref_4中可以看到：2025年10月16日，阿里巴巴股价为$165.090，下跌了-0.820(-0.494%)
+
+3. 从ref_8中可以看到历史数据：
+   - 2025年10月15日: 165.91, 168.07
+   - 2025年10月14日: 162.86, 160.05
+   - 2025年10月13日: 166.81, 167.78
+   - 2025年10月10日: 159.01, 170.03
+
+4. 从ref_2中可以看到：2025年10月8日，阿里巴巴港股报价为181.12，下跌-0.12%
+
+5. 从ref_6中可以看到：2025年10月17日，阿里巴巴-WR (89988.HK)收市价为141.700，下跌-6.000 (-4.06%)
+
+6. 从ref_7中还提到：阿里巴巴(BABA)过去5个交易日涨5.06%，整个10月跌6.53%，年初至今涨97.02%，过去52周涨66.93%
+
+7. 从ref_5中可以看到一些股价指标：今开168.070，最高168.100，昨收162.860，最低164.600等
+
+8. 从ref_1中可以看到：摩根大通在2025年10月2日发布的报告中，将阿里巴巴美股(BABA.N)的目标价大幅上调至245美元
+
+9. 从ref_3中可以看到：2025年10月13日，高盛发布报告，上调阿里巴巴美股和港股目标价
+
+10. 从ref_9中可以看到阿里巴巴-W (9988.HK)的一些价值评估数据，如市值3.43T，企业价值3.23T等
+
+11. 从额外的"其他互联网信息"中提到：2025年10月19日，阿里巴巴集团的实际股票价格为155.30港币（但这条信息可能不准确，因为其他来源显示10月17日价格更高）
+
+12. 最后，系统提供的知识库中有一段最新的股市信息：
+"股市信息:阿里巴巴美股：
+实时价格167.05USD
+上个交易日收盘价165.09USD
+日环比%1.19%
+月环比%-6.53
+日同比%66.33
+月同比%74.05"
+
+根据系统提供的知识库中的最新股市信息和ref_7的信息，可以确认截至2025年10月17日（星期五），阿里巴巴美股收盘价为167.05美元，较前一交易日上涨1.19%。
+
+另外，从ref_4中可以看到10月16日的收盘价为165.09美元。
+
+根据ref_7，10月17日的成交额为29.43亿美元，较上个交易日增加59.59%，成交量为1776.57万。
+
+此外，还有一些分析师的目标价信息：
+- 摩根大通在10月2日将目标价上调至245美元
+- 高盛在10月13日上调了目标价（具体数值未提供）
+
+综合以上信息，我可以提供阿里巴巴股价的最新情况，包括近期走势、分析师预测等。
+Assistant > # 阿里巴巴股价最新情况
+
+## 美股(BABA)最新价格
+- 截至2025年10月17日，阿里巴巴美股收盘价为**167.05美元**，较前一交易日上涨1.19%[ref_7]
+- 上一交易日(10月16日)收盘价为165.09美元，下跌0.494%[ref_4]
+- 10月17日成交额达29.43亿美元，较上个交易日增加59.59%，当日成交量为1776.57万[ref_7]
+
+## 近期股价走势
+- 过去5个交易日累计上涨5.06%[ref_7]
+- 整个10月下跌6.53%[ref_7]
+- 年初至今上涨97.02%[ref_7]
+- 过去52周上涨66.93%[ref_7]
+
+## 近期历史价格
+- 2025年10月15日: 165.91美元[ref_8]
+- 2025年10月14日: 162.86美元[ref_8]
+- 2025年10月13日: 166.81美元[ref_8]
+- 2025年10月10日: 159.01美元[ref_8]
+
+## 港股情况
+- 阿里巴巴-WR (89988.HK)在2025年10月17日收市价为141.700港元，下跌6.000港元(-4.06%)[ref_6]
+- 2025年10月8日，阿里巴巴港股报价为181.12港元，下跌0.12%[ref_2]
+
+## 分析师目标价
+- 摩根大通在2025年10月2日发布的报告中，将阿里巴巴美股目标价大幅上调至**245美元**[ref_1]
+- 高盛于2025年10月13日发布报告，上调了阿里巴巴未来三年资本开支预测至4600亿元人民币，并上调其美股和港股目标价[ref_3]
+
+## 其他财务指标
+- 市盈率(TTM): 18.75[ref_5]
+- 阿里巴巴-W (9988.HK)市值达3.43万亿港元[ref_9]
+- 企业价值: 3.23万亿[ref_9]
+Usage: in(2178)/out(1571)/reasoning(952)/plugins:(1)/total(3749)
+ */
+```
+
+##### 代码解释器
 
 **该能力与 Function call 互斥，无法同时使用。**
 
@@ -1600,121 +2068,51 @@ Usage: in(704)/out(234)/reasoning(142)/plugins(1)/total(938)
 */
 ```
 
-### 结构化输出（JSON 输出）
+##### PDF 理解
 
-设置 `Parameter` 里的 `ResponseFormat` （注意不是 `ResultFormat` ）为 JSON 即可强制大模型以 JSON 格式输出。
-
-示例请求：
+qwen4-max、qwen3.8-max、qwen3.8-flash、qwen3.8-27b 和 kimi-k3.1-pro 可以读取放在多模态接口 **user** 消息里的 PDF，既支持公网 URL 也支持直接传字节：单个文件最大 150 MB、256 页。每一页都会被解析并计费（北京地域 0.02 元/页），解析出的文字和图片计入输入 Token，解析页数在 `usage.plugins.pdf_page_parser` 里返回。
 
 ```csharp
-var request = new ModelRequest<TextGenerationInput, ITextGenerationParameters>()
+// 通过 URL
+var messages = new List<MultimodalMessage>
 {
-    Model = "qwen-plus",
-    Input = new TextGenerationInput() { Messages = messages },
-    Parameters = new TextGenerationParameters()
+    MultimodalMessage.User(
+    [
+        MultimodalMessageContent.FileContent("https://help-static-aliyun-doc.aliyuncs.com/file-manage-files/zh-CN/20260616/qmycjl/1506.02640v5.pdf"),
+        MultimodalMessageContent.TextContent("What is the title of this paper? One short sentence.")
+    ])
+};
+var completion = await client.GetMultimodalGenerationAsync(
+    new ModelRequest<MultimodalInput, IMultimodalParameters>()
     {
-        ResultFormat = "message",
-        ResponseFormat = DashScopeResponseFormat.JsonObject,
-        IncrementalOutput = true
-    }
-}
+        Model = "qwen3.8-flash",
+        Input = new MultimodalInput() { Messages = messages }
+    });
+Console.WriteLine(completion.Output.Choices[0].Message.Content[0].Text);
+Console.WriteLine($"Parsed pages: {completion.Usage?.Plugins?.PdfPageParser?.Count}");
+
+// 通过字节：以 base64 data URI（比文件大三分之一）发送，并带上文档名
+var report = await File.ReadAllBytesAsync("report.pdf");
+messages[0] = MultimodalMessage.User(
+[
+    MultimodalMessageContent.FileContent(report, "report.pdf"),
+    MultimodalMessageContent.TextContent("What is the release codename written in the document?")
+]);
 ```
 
-如果需要大模型严格按照指定的 JSON Schema 输出，可以使用 `DashScopeResponseFormat.JsonSchema()` 并通过 `DashScopeJsonSchema` 提供结构定义（`Strict` 推荐设置为 `true`）：
+`FileContent` 也接受 `UploadTemporaryFileAsync` 得到的 `oss://` 链接，SDK 会要求服务端解析它。`fileid://` 不能当作它的 URL（`file_url must be a valid HTTP or HTTPS URL`），其他文档也不会被读取（`Input file must be a valid PDF`）：这类文件请以 `file-extract` 用途上传，再把 id 以 `TextChatMessage.File` 传给 qwen-long / qwen-doc-turbo，见[长上下文（Qwen-Long）](#长上下文qwen-long)。
+
+使用 `Microsoft.Extensions.AI` 时，聊天客户端会把媒体类型为 `application/pdf` 的 `DataContent` 映射成字节形式（`Name` 作为文档名，没有则为 `document.pdf`），把 `UriContent` 映射成 URL 形式：
 
 ```csharp
-var request = new ModelRequest<MultimodalInput, IMultimodalParameters>()
-{
-    Model = "qwen3.8-flash",
-    Input = new MultimodalInput() { Messages = messages },
-    Parameters = new MultimodalParameters()
-    {
-        ResponseFormat = DashScopeResponseFormat.JsonSchema(new DashScopeJsonSchema(
-            "calculation",
-            new JsonObject
-            {
-                ["type"] = "object",
-                ["properties"] = new JsonObject
-                {
-                    ["result"] = new JsonObject { ["type"] = "number" }
-                },
-                ["required"] = new JsonArray("result"),
-                ["additionalProperties"] = false
-            },
-            Strict: true))
-    }
-}
+var chatClient = dashScopeClient.AsChatClient("qwen3.8-flash");
+var report = await DataContent.LoadFromAsync("report.pdf");
+var response = await chatClient.GetResponseAsync(
+    new ChatMessage(ChatRole.User, [report, new TextContent("What is the release codename written in the document?")]));
+Console.WriteLine($"{response.Text} (parsed pages: {response.Usage?.AdditionalCounts.GetValueOrDefault("Plugins.PdfPageParser.Count")})");
 ```
 
-使用 `json_schema` 时需要注意：
-
-- 仅少数模型支持 `json_schema`（如 qwen3.7/qwen3.8 系列），请先查阅[结构化输出文档](https://docs.bailian.console.aliyun.com/zh/model-studio/qwen-structured-output)确认目标模型的支持情况，不支持的模型请使用 `json_object`。
-- 其中 qwen3.7-plus / qwen3.7-flash 和 qwen3.8 系列通过多模态接口调用（`MultimodalParameters`），qwen3.7-max 通过文本接口调用（`TextGenerationParameters`），端点和模型版本没有简单的对应规律。
-- 与 `json_object` 不同，`json_schema` 不要求提示词中包含 JSON 关键词。
-- `IChatClient`（Microsoft.Extensions.AI）集成中，使用 `ChatResponseFormat.ForJsonSchema(...)` 时：白名单内的模型（qwen3.7/qwen3.8 系列）会自动映射为 `json_schema`；其余模型映射为 `json_object`（schema 被忽略），可通过 `AdditionalProperties["useJsonSchema"]` 设置为 `true`/`false` 强制覆盖（类似 `useVl`），以应对模型更新导致白名单滞后的情况。`ChatResponseFormat.Json` 始终映射为 `json_object`。
-
-示例代码，大模型会以 JSON 输出用户输入的字数信息：
-
-```csharp
-var messages = new List<TextChatMessage>();
-messages.Add(TextChatMessage.System("使用 JSON 输出用户输入的字数信息"));
-while (true)
-{
-    Console.Write("User > ");
-    var input = Console.ReadLine();
-    if (string.IsNullOrEmpty(input))
-    {
-        Console.WriteLine("Please enter a user input.");
-        return;
-    }
-
-    messages.Add(TextChatMessage.User(input));
-    var completion = client.GetTextCompletionStreamAsync(
-        new ModelRequest<TextGenerationInput, ITextGenerationParameters>()
-        {
-            Model = "qwen-plus",
-            Input = new TextGenerationInput() { Messages = messages },
-            Parameters = new TextGenerationParameters()
-            {
-                ResultFormat = "message",
-                ResponseFormat = DashScopeResponseFormat.JsonObject,
-                IncrementalOutput = true
-            }
-        });
-    var reply = new StringBuilder();
-    var firstChunk = true;
-    TextGenerationTokenUsage? usage = null;
-    await foreach (var chunk in completion)
-    {
-        var choice = chunk.Output.Choices![0];
-        if (firstChunk)
-        {
-            firstChunk = false;
-            Console.Write("Assistant > ");
-        }
-
-        Console.Write(choice.Message.Content);
-        reply.Append(choice.Message.Content);
-        usage = chunk.Usage;
-    }
-
-    Console.WriteLine();
-    messages.Add(TextChatMessage.Assistant(reply.ToString()));
-    if (usage != null)
-    {
-        Console.WriteLine(
-            $"Usage: in({usage.InputTokens})/out({usage.OutputTokens})/total({usage.TotalTokens})");
-    }
-}
-
-/*
-User > 你好
-Assistant > {"word_count": 2}
-Usage: in(25)/out(7)/total(32)
- */
-```
-
-### 智能体（Microsoft Agent Framework）
+##### 智能体（Microsoft Agent Framework）
 
 `AsChatClient()` 返回的 `IChatClient` 可以直接配合 [Microsoft Agent Framework](https://learn.microsoft.com/en-us/dotnet/ai/microsoft-agent-framework-overview)（NuGet 包 `Microsoft.Agents.AI`）使用。Agent 自行维护对话历史，并通过 `ChatOptions.Instructions` 传入 Agent 级别的人设——SDK 会将其映射为最前面的 system 消息；工具调用由 Agent 循环自动执行。
 
@@ -1745,89 +2143,11 @@ while (true)
 }
 ```
 
-完整可运行的示例见 `sample/Cnblogs.DashScope.Sample/MsExtensionsAI/AgentExample.cs`。如果不想引入额外依赖，使用 `ChatOptions.Instructions` 配合工具消息（`FunctionCallContent`/`FunctionResultContent`）即可手写一个最小的 Agent 循环，参见[工具调用](#工具调用)一节。
+完整可运行的示例见 `sample/Cnblogs.DashScope.Sample/MsExtensionsAI/AgentExample.cs`。如果不想引入额外依赖，使用 `ChatOptions.Instructions` 配合工具消息（`FunctionCallContent`/`FunctionResultContent`）即可手写一个最小的 Agent 循环，参见[Function Calling](#function-calling)一节。
 
-### 前缀续写
+#### 专项模型
 
-将需要续写的前缀作为 `assistant` 消息放到 `messages` 数组末尾，并将 `Partial` 设置为 `true`，大模型将根据这个前缀补全剩下的内容。
-
-这个模式下无法开启深度思考。
-
-示例请求
-
-```csharp
-var messages = new List<TextChatMessage>
-{
-    TextChatMessage.User("请补全这个 C# 函数，不要添加其他内容"),
-    TextChatMessage.Assistant("public int Fibonacci(int n)", partial: true)
-};
-
-var completion = client.GetTextCompletionStreamAsync(
-new ModelRequest<TextGenerationInput, ITextGenerationParameters>()
-{
-    Model = "qwen-turbo",
-    Input = new TextGenerationInput() { Messages = messages },
-    Parameters = new TextGenerationParameters()
-    {
-        ResultFormat = "message",
-        IncrementalOutput = true
-    }
-});
-```
-
-完整代码：
-
-```csharp
-var messages = new List<TextChatMessage>
-{
-    TextChatMessage.User("请补全这个 C# 函数，不要添加其他内容"),
-    TextChatMessage.Assistant("public int Fibonacci(int n)", partial: true)
-};
-Console.WriteLine($"User > {messages[0].Content}");
-Console.Write($"Assistant > {messages[1].Content}");
-var completion = client.GetTextCompletionStreamAsync(
-    new ModelRequest<TextGenerationInput, ITextGenerationParameters>()
-    {
-        Model = "qwen-turbo",
-        Input = new TextGenerationInput() { Messages = messages },
-        Parameters = new TextGenerationParameters()
-        {
-            ResultFormat = "message",
-            IncrementalOutput = true
-        }
-    });
-var reply = new StringBuilder();
-TextGenerationTokenUsage? usage = null;
-await foreach (var chunk in completion)
-{
-    var choice = chunk.Output.Choices![0];
-    Console.Write(choice.Message.Content);
-    reply.Append(choice.Message.Content);
-    usage = chunk.Usage;
-}
-
-Console.WriteLine();
-messages.Add(TextChatMessage.Assistant(reply.ToString()));
-if (usage != null)
-{
-    Console.WriteLine(
-        $"Usage: in({usage.InputTokens})/out({usage.OutputTokens})/reasoning({usage.OutputTokensDetails?.ReasoningTokens})/total({usage.TotalTokens})");
-}
-
-/*
-User > 请补全这个 C# 函数，不要添加其他内容
-Assistant > public int Fibonacci(int n)
-{
-    if (n <= 1)
-        return n;
-
-    return Fibonacci(n - 1) + Fibonacci(n - 2);
-}
-Usage: in(31)/out(34)/reasoning()/total(65)
- */
-```
-
-### 长上下文（Qwen-Long）
+##### 长上下文（Qwen-Long）
 
 尽管 QWen-Long 支持直接传入字符串，但还是推荐先将文件上传后再通过 FileId 的形式传入 `message` 数组中。
 
@@ -1998,7 +2318,7 @@ Deleting file2...Success
 */
 ```
 
-### 翻译能力（Qwen-MT）
+##### 翻译能力（Qwen-MT）
 
 翻译能力主要通过 `Parameters` 里的 `TranslationOptions` 进行配置。
 
@@ -2083,7 +2403,7 @@ Usage: in(207)/out(72)/total(279)
  */
 ```
 
-### 角色扮演（Qwen-Character）
+##### 角色扮演（Qwen-Character）
 
 角色人设以 `system` 角色输入，开场白以 `assistant` 角色输入，最后加上用户的输入即可向模型发起请求
 
@@ -2179,7 +2499,7 @@ Usage: in(147)/out(130)/total(277)
  */
 ```
 
-### 数据挖掘（Qwen-doc-turbo）
+##### 数据挖掘（Qwen-doc-turbo）
 
 上传文件，使用 `OpenAiCompatibleUploadFileAsync()` 方法传入文件（注意不是 `UploadTemporaryFileAsync`， 后者是用于上传媒体文件的）：
 
@@ -2287,7 +2607,7 @@ Deleting file1...Success
 */
 ````
 
-### PPT 生成（Qwen-doc-turbo）
+##### PPT 生成（Qwen-doc-turbo）
 
 使用 `qwen-doc-turbo` 配合 PPT 技能，可以根据文档链接或提示词生成 PPT。通过 `TextChatMessage.DocUrl` 传入文档链接，并通过 `Parameters.Skill` 启用 PPT 技能。
 
@@ -2353,7 +2673,7 @@ if (usage != null)
 // reply.ToString() 包含 .pptx 文件的下载链接
 ```
 
-### 深入研究（Qwen-Deep-Research）
+##### 深入研究（Qwen-Deep-Research）
 
 深入研究大致可以分为如下步骤：
 
@@ -3061,209 +3381,7 @@ Usage: in(721)/out(7505)/total(0)
 
 ```
 
-
-## 多模态
-
-使用 `dashScopeClient.GetMultimodalGenerationAsync` 和 `dashScopeClient.GetMultimodalGenerationStreamAsync` 来访问多模态文本生成接口。
-
-相关文档：[多模态_大模型服务平台百炼(Model Studio)-阿里云帮助中心](https://help.aliyun.com/zh/model-studio/multimodal)
-
-### 视觉理解/推理
-
-使用 `MultimodalMessage.User()` 可以快速创建对应角色的消息。
-
-媒体内容可以通过公网 URL 或者 `byte[]` 传入。
-
-您也可以通过 `UploadTemporaryFileAsync` 方法上传临时文件获取 `oss://` 开头的链接。
-
-```csharp
-// 上传本地文件
-await using var lenna = File.OpenRead("Lenna.jpg");
-string ossLink = await client.UploadTemporaryFileAsync("qwen3-vl-plus", lenna, "lenna.jpg");
-Console.WriteLine($"File uploaded: {ossLink}");
-
-// 使用链接
-var messages = new List<MultimodalMessage>();
-messages.Add(
-    MultimodalMessage.User(
-    [
-        MultimodalMessageContent.ImageContent(ossLink),
-        MultimodalMessageContent.TextContent("她是谁？")
-    ]));
-```
-
-表单会提交到百炼的文件存储，文件存储通过上传授权里的字段校验请求。提交表单的 HttpClient 不带 API Key，与 `DownloadFileAsync` 用来读取下载链接的是同一个：`DashScopeClient` 的所有实例共用一个，ASP.NET Core 下是命名客户端 `Cnblogs.DashScope.FileStorage`。
-
-#### 限制上传速度
-
-你可以通过设置 `MaximumUploadSpeed` 来限制所有文件上传 API（`UploadTemporaryFileAsync`、`OpenAiCompatibleUploadFileAsync`、`UploadFilesAsync`）的上传速度。默认值为 `-1`（不限速）。
-
-控制台应用：
-
-```csharp
-var client = new DashScopeClient("your-api-key");
-client.MaximumUploadSpeed = 1024 * 1024; // 1 MB/s
-```
-
-ASP.NET Core 应用（`appsettings.json`）：
-
-```json
-{
-    "DashScope": {
-        "ApiKey": "your-api-key",
-        "MaximumUploadSpeed": 1048576
-    }
-}
-```
-
-您可以通过参数 `EnableThinking` 控制是否开启推理（需要模型支持）。
-
-参数 `VlHighResolutionImages` 控制模型读取模型的精度，开启后会增加图片/视频的 Token 使用量。
-
-以下是完整示例：
-
-```csharp
-await using var lenna = File.OpenRead("Lenna.jpg");
-var ossLink = await client.UploadTemporaryFileAsync("qwen3-vl-plus", lenna, "lenna.jpg");
-Console.WriteLine($"File uploaded: {ossLink}");
-var messages = new List<MultimodalMessage>();
-messages.Add(
-    MultimodalMessage.User(
-    [
-        MultimodalMessageContent.ImageContent(ossLink),
-        MultimodalMessageContent.TextContent("她是谁？")
-    ]));
-var completion = client.GetMultimodalGenerationStreamAsync(
-    new ModelRequest<MultimodalInput, IMultimodalParameters>()
-    {
-        Model = "qwen3-vl-plus",
-        Input = new MultimodalInput() { Messages = messages },
-        Parameters = new MultimodalParameters()
-        {
-            IncrementalOutput = true,
-            EnableThinking = true,
-            VlHighResolutionImages = true
-        }
-    });
-var reply = new StringBuilder();
-var reasoning = false;
-MultimodalTokenUsage? usage = null;
-await foreach (var chunk in completion)
-{
-    var choice = chunk.Output.Choices[0];
-    if (string.IsNullOrEmpty(choice.Message.ReasoningContent) == false)
-    {
-        // reasoning
-        if (reasoning == false)
-        {
-            Console.Write("Reasoning > ");
-            reasoning = true;
-        }
-
-        Console.Write(choice.Message.ReasoningContent);
-        continue;
-    }
-
-    if (reasoning)
-    {
-        reasoning = false;
-        Console.WriteLine();
-        Console.Write("Assistant > ");
-    }
-
-    if (choice.Message.Content.Count == 0)
-    {
-        continue;
-    }
-
-    Console.Write(choice.Message.Content[0].Text);
-    reply.Append(choice.Message.Content[0].Text);
-    usage = chunk.Usage;
-}
-
-Console.WriteLine();
-messages.Add(MultimodalMessage.Assistant([MultimodalMessageContent.TextContent(reply.ToString())]));
-if (usage != null)
-{
-    Console.WriteLine(
-        $"Usage: in({usage.InputTokens})/out({usage.OutputTokens})/image({usage.ImageTokens})/reasoning({usage.OutputTokensDetails?.ReasoningTokens})/total({usage.TotalTokens})");
-}
-
-/*
-Reasoning > 用户现在需要识别图中的人物。这张照片里的女性是Nancy Sinatra（南希·辛纳特拉），她是美国60年代著名的歌手、演员，也是Frank Sinatra的女儿。她的标志性风格包括复古装扮和独特的 音乐风格，这张照片的造型（宽檐帽、羽毛装饰）符合她那个时期的时尚风格。需要确认信息准确性，Nancy Sinatra在60年代的影像资料中常见这样的复古造型，所以判断是她。
-
-Assistant > 图中人物是**南希·辛纳特拉（Nancy Sinatra）**，她是美国20世纪60年代著名的歌手、演员，也是传奇歌手弗兰克·辛纳特拉（Frank Sinatra）的女儿。她以独特的复古风格、音乐作品（如经典歌曲 *These Boots Are Made for Walkin’* ）和影视表现闻名，这张照片的造型（宽檐帽搭配羽毛装饰等）也契合她标志性的时尚风格。
-Usage: in(271)/out(199)/image(258)/reasoning(98)/total(470)
- */
-```
-
-#### 传入视频文件
-
-VL 系列模型支持传入视频文件，通过 Video 参数传入视频文件链接或者图片序列均可。
-
-传入视频文件时，您可以通过 `fps` 参数来控制模型应当隔多少秒（1/fps 秒）抽取一帧作为输入。
-
-```csharp
-// 使用本地文件需要提前上传
-await using var video = File.OpenRead("sample.mp4");
-var ossLink = await client.UploadTemporaryFileAsync("qwen3-vl-plus", video, "sample.mp4");
-Console.WriteLine($"File uploaded: {ossLink}");
-
-var messages = new List<MultimodalMessage>();
-messages.Add(
-    MultimodalMessage.User(
-    [
-        MultimodalMessageContent.VideoContent(ossLink, fps: 2),
-        // MultimodalMessageContent.VideoFrames(links),
-        MultimodalMessageContent.TextContent("这段视频的内容是什么？")
-    ]));
-```
-
-### PDF 理解
-
-qwen4-max、qwen3.8-max、qwen3.8-flash、qwen3.8-27b 和 kimi-k3.1-pro 可以读取放在多模态接口 **user** 消息里的 PDF，既支持公网 URL 也支持直接传字节：单个文件最大 150 MB、256 页。每一页都会被解析并计费（北京地域 0.02 元/页），解析出的文字和图片计入输入 Token，解析页数在 `usage.plugins.pdf_page_parser` 里返回。
-
-```csharp
-// 通过 URL
-var messages = new List<MultimodalMessage>
-{
-    MultimodalMessage.User(
-    [
-        MultimodalMessageContent.FileContent("https://help-static-aliyun-doc.aliyuncs.com/file-manage-files/zh-CN/20260616/qmycjl/1506.02640v5.pdf"),
-        MultimodalMessageContent.TextContent("What is the title of this paper? One short sentence.")
-    ])
-};
-var completion = await client.GetMultimodalGenerationAsync(
-    new ModelRequest<MultimodalInput, IMultimodalParameters>()
-    {
-        Model = "qwen3.8-flash",
-        Input = new MultimodalInput() { Messages = messages }
-    });
-Console.WriteLine(completion.Output.Choices[0].Message.Content[0].Text);
-Console.WriteLine($"Parsed pages: {completion.Usage?.Plugins?.PdfPageParser?.Count}");
-
-// 通过字节：以 base64 data URI（比文件大三分之一）发送，并带上文档名
-var report = await File.ReadAllBytesAsync("report.pdf");
-messages[0] = MultimodalMessage.User(
-[
-    MultimodalMessageContent.FileContent(report, "report.pdf"),
-    MultimodalMessageContent.TextContent("What is the release codename written in the document?")
-]);
-```
-
-`FileContent` 也接受 `UploadTemporaryFileAsync` 得到的 `oss://` 链接，SDK 会要求服务端解析它。`fileid://` 不能当作它的 URL（`file_url must be a valid HTTP or HTTPS URL`），其他文档也不会被读取（`Input file must be a valid PDF`）：这类文件请以 `file-extract` 用途上传，再把 id 以 `TextChatMessage.File` 传给 qwen-long / qwen-doc-turbo，见[长上下文（Qwen-Long）](#长上下文（Qwen-Long）)。
-
-使用 `Microsoft.Extensions.AI` 时，聊天客户端会把媒体类型为 `application/pdf` 的 `DataContent` 映射成字节形式（`Name` 作为文档名，没有则为 `document.pdf`），把 `UriContent` 映射成 URL 形式：
-
-```csharp
-var chatClient = dashScopeClient.AsChatClient("qwen3.8-flash");
-var report = await DataContent.LoadFromAsync("report.pdf");
-var response = await chatClient.GetResponseAsync(
-    new ChatMessage(ChatRole.User, [report, new TextContent("What is the release codename written in the document?")]));
-Console.WriteLine($"{response.Text} (parsed pages: {response.Usage?.AdditionalCounts.GetValueOrDefault("Plugins.PdfPageParser.Count")})");
-```
-
-### 文字提取
+##### 文字提取
 
 使用 `qwen-vl-ocr` 系列模型可以很好的完成文字提取任务，基础用法：
 
@@ -3361,11 +3479,10 @@ Usage: in(2434)/out(155)/image(2410)/total(2589)
 */
 ```
 
-#### 调用内置任务
 
 调用内置任务时，不建议开启流式增量传输。（将不会提供 `OcrResult` 里的额外内容，只能从文字内容中手动读取）
 
-##### 高精识别
+###### 高精识别
 
 使用内置任务时，不建议开启流式传输，否则 `completion.Output.Choices[0].Message.Content[0].OcrResult.WordsInfo` 将为 `null`。
 
@@ -3451,7 +3568,7 @@ Location: [356,175,401,175,401,207,356,207]
 RotateRect: [378,191,32,45,90]
 ````
 
-##### 信息抽取
+###### 信息抽取
 
 使用内置任务时，不建议开启流式传输，否则 `completion.Output.Choices[0].Message.Content[0].OcrResult.KvResult` 将为 `null`。
 
@@ -3555,7 +3672,7 @@ Usage: in(524)/out(65)/image(310)/total(589)
 */
 ````
 
-##### 表格解析
+###### 表格解析
 
 设置 `Parameters.OcrOptions.Task` 为 `table_parsing` 即可调用该内置任务，不需要传入额外的文字信息。
 
@@ -3821,7 +3938,7 @@ Console.WriteLine(completion.Output.Choices[0].Message.Content[0].Text);
 ```
 ````
 
-##### 文档解析
+###### 文档解析
 
 设置 `Parameters.OcrOptions.Task` 为 `document_parsing` 即可调用该内置任务，不需要传入额外的文字信息。
 
@@ -3876,7 +3993,7 @@ Recent advancements in large vision-language models (LVLMS) (Li et al., 2023c; L
 ```
 ````
 
-##### 公式识别
+###### 公式识别
 
 设置 `Parameters.OcrOptions.Task` 为 `formula_recognition` 即可调用该内置任务，不需要传入额外的文字信息。
 
@@ -3930,7 +4047,7 @@ I^{m_n} - (L+1) &= z + \int_0^1 I^{m_n} - (L)z \leq x_m | L^{m_n} - (L) |^3 \\
 ```
 ````
 
-##### 通用文本识别
+###### 通用文本识别
 
 设置 `Parameters.OcrOptions.Task` 为 `text_recognition` 即可调用该内置任务，不需要传入额外的文字信息。
 
@@ -3969,7 +4086,7 @@ OpenAI 兼容 DashScope
 Python Java curl
 ```
 
-##### 多语言识别
+###### 多语言识别
 
 设置 `Parameters.OcrOptions.Task` 为 `multi_lan` 即可调用该内置任务，不需要传入额外的文字信息。
 
@@ -4019,7 +4136,7 @@ Ola!
 Salam!
 ```
 
-### 界面交互
+##### 界面交互
 
 利用 `gui-plus` 来基于屏幕截图和用户意图生成标准化操作信息。
 
@@ -4139,189 +4256,1025 @@ var completion = client.GetMultimodalGenerationStreamAsync(
 
 随后您需要自行实现大模型返回的操作（这里是点击屏幕上的位置），然后返回下一步的截图和意图。
 
-### 全模态（Qwen-Omni）
+### 视觉
 
-Qwen-Omni 模型在一次请求中理解文本、图片、音频和视频。调用哪个端点取决于需要的输出：
+#### 图像生成
 
-| 模型 | 输入 | 输出 |
-|---|---|---|
-| `qwen3.8-omni-flash` | 文本、图片、音频、视频 | 文本，默认思考，支持函数调用和联网搜索 |
-| `qwen3.5-omni-flash`、`qwen3.5-omni-plus` | 文本、图片、音频、视频 | 文本 + 音频 |
-| `qwen3-omni-flash` | 文本 + 单一其他模态 | 文本 + 音频，思考（`EnableThinking`）与语音二选一 |
+##### 文生图
 
-**输出文本的理解**走 DashScope 接口，`GetMultimodalGenerationAsync`（流式或非流式）和 `Microsoft.Extensions.AI` 集成的用法与其他多模态模型完全一致。音频放在 `AudioContent` 里（url 或本地文件的字节），`qwen3.8-omni-flash` 的思考过程通过 `ReasoningContent` 返回：
+使用 `GetMultimodalGenerationAsync` 配合模型 `qwen-image-2.0-pro` 可以同步生成图像。
 
 ```csharp
-var response = await client.GetMultimodalGenerationAsync(new ModelRequest<MultimodalInput, IMultimodalParameters>
-{
-    Model = "qwen3.8-omni-flash",
-    Input = new MultimodalInput
+var response = await client.GetMultimodalGenerationAsync(
+    new ModelRequest<MultimodalInput, IMultimodalParameters>()
     {
-        Messages =
-        [
-            MultimodalMessage.User(
-            [
-                MultimodalMessageContent.ImageContent(imageUrl),
-                // 本地文件：MultimodalMessageContent.AudioContent(File.ReadAllBytes("meeting.wav"), "audio/wav")
-                MultimodalMessageContent.AudioContent(audioUrl),
-                MultimodalMessageContent.TextContent("请描述图片内容，并告诉我音频在说什么。")
-            ])
-        ]
-    },
-    Parameters = new MultimodalParameters()
-});
-Console.WriteLine(response.Output.Choices[0].Message.ReasoningContent); // 思考过程
-Console.WriteLine(response.Output.Choices[0].Message.Content[0].Text);
-```
-
-使用 `Microsoft.Extensions.AI` 时，音频是一个 `UriContent`（媒体类型取自 url 的扩展名）或带 `audio/*` 媒体类型的 `DataContent`：
-
-```csharp
-var response = await chatClient.GetResponseAsync(new ChatMessage(ChatRole.User,
-[
-    new UriContent(new Uri(audioUrl)), new TextContent("这段音频在说什么")
-]));
-```
-
-**语音输出**只由 OpenAI 兼容端点（`/compatible-mode/v1/chat/completions`）提供，且仅支持流式：非流式请求（`OpenAiCompatibleGetChatCompletionAsync`）只返回文本，音频被丢弃但其 token 仍然计费。模型分段的输出回答，每一段文本之后紧跟读出它的音频；音频增量的载荷是裸 PCM（24 kHz、16 位有符号、单声道）：
-
-```csharp
-var chunks = dashScopeClient.OpenAiCompatibleGetChatCompletionStreamAsync(
-    new OpenAiCompatibleChatRequest
-    {
-        Model = "qwen3.5-omni-flash",
-        Messages =
-        [
-            new OpenAiCompatibleChatMessage
+        Model = "qwen-image-2.0-pro",
+        Input = new MultimodalInput()
+        {
+            Messages = new List<MultimodalMessage>()
             {
-                Role = "user", Content = [new OpenAiCompatibleChatContentPart(Type: "text", Text: "用一句话介绍博客园。")]
+                MultimodalMessage.User(
+                    new List<MultimodalMessageContent>()
+                    {
+                        MultimodalMessageContent.TextContent("一只在草地上奔跑的金毛犬")
+                    })
             }
-        ],
-        Modalities = ["text", "audio"],
-        // 音色因模型而异（Qwen3.5-Omni 用 Tina，Qwen3-Omni 用 Cherry），
-        // 见百炼文档的音色列表
-        Audio = new OpenAiCompatibleChatAudioOptions(Voice: "Tina", Format: "wav"),
-        StreamOptions = new OpenAiCompatibleChatStreamOptions(IncludeUsage: true)
+        },
+        Parameters = new MultimodalParameters()
+        {
+            NegativePrompt = "低分辨率，低画质，肢体畸形，手指畸形，画面过饱和，蜡像感，人脸无细节，过度光滑，画面具有AI感。构图混乱。文字模糊，扭曲。",
+            N = 1,
+            PromptExtend = true,
+            Watermark = false,
+            Size = "2048*2048"
+        }
+    });
+var url = response.Output.Choices[0].Message.Content[0].Image;
+Console.WriteLine($"Generated image url: {url}");
+```
+
+万相系列模型同理：`wan2.6-t2i` 支持通过同一 API 同步生成，尺寸可在总像素 [1280*1280, 1440*1440]、宽高比 [1:4, 4:1] 的约束内自由选择；`wan2.5-t2i-preview` 及以下版本仅支持异步任务方式（见「文生图（异步任务）」）。
+
+```csharp
+var response = await client.GetMultimodalGenerationAsync(
+    new ModelRequest<MultimodalInput, IMultimodalParameters>()
+    {
+        Model = "wan2.6-t2i",
+        Input = new MultimodalInput()
+        {
+            Messages = new List<MultimodalMessage>()
+            {
+                MultimodalMessage.User(
+                    new List<MultimodalMessageContent>()
+                    {
+                        MultimodalMessageContent.TextContent("一间有着精致窗户的花店，漂亮的木质门，摆放着花朵")
+                    })
+            }
+        },
+        Parameters = new MultimodalParameters()
+        {
+            N = 1,
+            Size = "1280*1280",
+            PromptExtend = true,
+            Watermark = false,
+            Seed = 233
+        }
+    });
+var url = response.Output.Choices[0].Message.Content[0].Image;
+Console.WriteLine($"Generated image url: {url}");
+```
+
+`wan2.7-image` / `wan2.7-image-pro` 在此基础上增加了思考模式（`ThinkingMode`）、色板控制（`ColorPalette`，ratio 合计须为 100.00%）、组图生成（`EnableSequential`，此时 `n` 表示最大张数 1-12）以及框选交互式编辑（`BboxList`，每张输入图一组 `[x1, y1, x2, y2]` 框）。`wan2.7-image-pro` 文生图支持 4K 输出（编辑与组图最高 2K）。
+
+```csharp
+var response = await client.GetMultimodalGenerationAsync(
+    new ModelRequest<MultimodalInput, IMultimodalParameters>()
+    {
+        Model = "wan2.7-image",
+        Input = new MultimodalInput()
+        {
+            Messages = new List<MultimodalMessage>()
+            {
+                MultimodalMessage.User(
+                    new List<MultimodalMessageContent>()
+                    {
+                        MultimodalMessageContent.TextContent("一间有着精致窗户的花店，漂亮的木质门，摆放着花朵")
+                    })
+            }
+        },
+        Parameters = new MultimodalParameters()
+        {
+            Size = "1K",
+            N = 1,
+            Watermark = false,
+            ThinkingMode = true,
+            ColorPalette =
+            [
+                new MultimodalColorPalette("#C2D1E6", "50.00%"),
+                new MultimodalColorPalette("#CDD8E9", "30.00%"),
+                new MultimodalColorPalette("#B5C8DB", "20.00%")
+            ]
+        }
+    });
+var url = response.Output.Choices[0].Message.Content[0].Image;
+Console.WriteLine($"Generated image url: {url}");
+```
+
+轻量模型 `z-image-turbo` 通过同一 API 快速生成单张图片，支持中英文字渲染。`size` 默认 `1024*1536`，总像素须在 [512*512, 2048*2048] 之间；注意 `prompt_extend` 默认为 `false`，开启后计费更高——设为 `true` 时响应中还会返回改写后的提示词和思考过程（`ReasoningContent`）。
+
+```csharp
+var response = await client.GetMultimodalGenerationAsync(
+    new ModelRequest<MultimodalInput, IMultimodalParameters>()
+    {
+        Model = "z-image-turbo",
+        Input = new MultimodalInput()
+        {
+            Messages = new List<MultimodalMessage>()
+            {
+                MultimodalMessage.User(
+                    new List<MultimodalMessageContent>()
+                    {
+                        MultimodalMessageContent.TextContent("一只坐着的橘黄色的猫，表情愉悦，活泼可爱，逼真准确。")
+                    })
+            }
+        },
+        Parameters = new MultimodalParameters() { PromptExtend = false, Seed = 233, Size = "1120*1440" }
+    });
+var url = response.Output.Choices[0].Message.Content[0].Image;
+Console.WriteLine($"Generated image url: {url}");
+```
+
+##### 图像编辑
+
+千问图像编辑模型（`qwen-image-2.0-pro`、`qwen-image-2.0`，以及「图像生成与编辑」统一模型 `qwen-image-3.0-pro`、`qwen-image-3.0`、`qwen-image-2.1-pro`、`qwen-image-2.1-turbo`）通过同一个多模态 API 按指令编辑图像：1~3 张输入图（qwen-image-2.1 系列最多 10 张）加一条文字指令，输出 1~6 张图片。多图输入时，输出图像的比例以最后一张为准。
+
+```csharp
+var response = await client.GetMultimodalGenerationAsync(
+    new ModelRequest<MultimodalInput, IMultimodalParameters>()
+    {
+        Model = "qwen-image-2.0-pro",
+        Input = new MultimodalInput()
+        {
+            Messages = new List<MultimodalMessage>()
+            {
+                MultimodalMessage.User(
+                [
+                    MultimodalMessageContent.ImageContent("<底图-url>"),
+                    MultimodalMessageContent.ImageContent("<风格图-url>"),
+                    MultimodalMessageContent.TextContent("使用图一的城市照片作为底图，请勿更改照片中的真实建筑、街道、车辆或人物，将图二中的三个卡通形象以扁平化海报插图的风格绘制在建筑物周围。")
+                ])
+            }
+        },
+        Parameters = new MultimodalParameters()
+        {
+            NegativePrompt = "低分辨率，低画质，构图混乱。",
+            N = 1,
+            PromptExtend = true,
+            PromptExtendMode = "direct",
+            Seed = 233,
+            Size = "1328*1328",
+            Watermark = false
+        }
+    });
+var url = response.Output.Choices[0].Message.Content[0].Image;
+Console.WriteLine($"Edited image url: {url}");
+```
+
+`PromptExtendMode` 控制 `PromptExtend` 改写提示词的方式：`direct`（默认，直接提示词增强 DPE）或 `agent`（智能体提示词增强 APE，仅文生图支持，图像编辑传入会返回 400）。统一模型也支持以异步任务方式调用：使用相同的消息输入，通过 `CreateImageGenerationTaskAsync` 创建任务并轮询 `GetImageGenerationTaskAsync` 获取结果。
+
+编辑本地图片时，先上传文件再传入返回的 OSS 链接：
+
+```csharp
+await using var image = File.OpenRead("input.jpg");
+var ossLink = await client.UploadTemporaryFileAsync("qwen-image-2.0-pro", image, "input.jpg");
+Console.WriteLine($"File uploaded: {ossLink}");
+var messages = new List<MultimodalMessage>
+{
+    MultimodalMessage.User(
+    [
+        MultimodalMessageContent.ImageContent(ossLink),
+        MultimodalMessageContent.TextContent("请帮我增强这张照片的清晰度")
+    ])
+};
+var response = await client.GetMultimodalGenerationAsync(
+    new ModelRequest<MultimodalInput, IMultimodalParameters>()
+    {
+        Model = "qwen-image-2.0-pro",
+        Input = new MultimodalInput() { Messages = messages },
+        Parameters = new MultimodalParameters()
+        {
+            NegativePrompt = "低分辨率，低画质，肢体畸形，手指畸形，画面过饱和，蜡像感，人脸无细节，过度光滑，画面具有AI感。构图混乱。文字模糊，扭曲。",
+            N = 1,
+            PromptExtend = true,
+            Watermark = false,
+            Size = "2048*2048"
+        }
+    });
+var url = response.Output.Choices[0].Message.Content[0].Image;
+Console.WriteLine($"Generated image url: {url}");
+```
+
+`wan2.6-image` 支持基于 1~4 张参考图的图像编辑；`EnableInterleave = true` 时启用图文混排输出（仅支持流式）。
+
+```csharp
+var response = await client.GetMultimodalGenerationAsync(
+    new ModelRequest<MultimodalInput, IMultimodalParameters>()
+    {
+        Model = "wan2.6-image",
+        Input = new MultimodalInput()
+        {
+            Messages = new List<MultimodalMessage>()
+            {
+                MultimodalMessage.User(
+                    new List<MultimodalMessageContent>()
+                    {
+                        MultimodalMessageContent.TextContent("参考图1的风格和图2的背景，生成番茄炒蛋"),
+                        MultimodalMessageContent.ImageContent("<参考图1-url>"),
+                        MultimodalMessageContent.ImageContent("<参考图2-url>")
+                    })
+            }
+        },
+        Parameters = new MultimodalParameters() { N = 1, EnableInterleave = false, Size = "1K" }
+    });
+var url = response.Output.Choices[0].Message.Content[0].Image;
+Console.WriteLine($"Generated image url: {url}");
+```
+
+`wan2.5-i2i-preview` 模型基于文本指令编辑图像，支持最多 3 张参考图并保持主体一致性。以异步任务方式运行，结果中会返回改写后的提示词：
+
+```csharp
+var response = await client.CreateImage2ImageSynthesisTaskAsync(
+    new ModelRequest<Image2ImageSynthesisInput, IImage2ImageSynthesisParameters>()
+    {
+        Model = "wan2.5-i2i-preview",
+        Input = new Image2ImageSynthesisInput()
+        {
+            Prompt = "将图1中的闹钟放置到图2的餐桌的花瓶旁边位置",
+            Images = ["<参考图1-url>", "<参考图2-url>"]
+        },
+        Parameters = new Image2ImageSynthesisParameters() { N = 1 }
+    });
+var task = await client.GetImage2ImageSynthesisTaskAsync(response.Output.TaskId);
+Console.WriteLine($"Edited image url: {task.Output.Results?[0].Url}, actual prompt: {task.Output.Results?[0].ActualPrompt}");
+```
+
+经典的 `wanx2.1-imageedit` 模型通过预定义功能（function）以异步任务方式编辑图像，使用同一个输入类型并填 `Function`：
+
+```csharp
+var response = await client.CreateImage2ImageSynthesisTaskAsync(
+    new ModelRequest<Image2ImageSynthesisInput, IImage2ImageSynthesisParameters>()
+    {
+        Model = "wanx2.1-imageedit",
+        Input = new Image2ImageSynthesisInput()
+        {
+            Function = "description_edit",
+            Prompt = "把她的头发修改为红色。",
+            BaseImageUrl = "<your-image-url>"
+        },
+        Parameters = new Image2ImageSynthesisParameters() { N = 1 }
+    });
+var task = await client.GetImage2ImageSynthesisTaskAsync(response.Output.TaskId);
+Console.WriteLine($"Edited image url: {task.Output.Results?[0].Url}");
+```
+
+可用 function 包括 `description_edit`、`description_edit_with_mask`（需 `MaskImageUrl`）、`stylization_all`、`stylization_local`、`remove_watermark`、`expand`、`super_resolution`、`colorization`、`doodle`、`control_cartoon_feature`；`Strength`、`UpscaleFactor`、四个 `*Scale` 等按 function 适用的参数在 `Image2ImageSynthesisParameters` 上。
+
+`wanx-sketch-to-image-lite` 模型通过同一个任务 API 将涂鸦/线稿补全为完整图像，线稿 URL 填在 `SketchImageUrl` 上（宽高比需与输出一致，建议白底）。`SketchWeight`（0-10，默认 10）控制输出与线稿的相似程度；`SketchExtraction = true` 时对 RGB 输入图提取线稿边缘；线稿线条有颜色时用 `SketchColor` 指定画笔色 RGB 列表（启用 `SketchExtraction` 时忽略）：
+
+```csharp
+var response = await client.CreateImage2ImageSynthesisTaskAsync(
+    new ModelRequest<Image2ImageSynthesisInput, IImage2ImageSynthesisParameters>()
+    {
+        Model = "wanx-sketch-to-image-lite",
+        Input = new Image2ImageSynthesisInput()
+        {
+            Prompt = "一棵参天大树",
+            SketchImageUrl = "<线稿-url>"
+        },
+        Parameters = new Image2ImageSynthesisParameters()
+        {
+            Size = "768*768",
+            N = 1,
+            SketchWeight = 3,
+            Style = "<watercolor>"
+        }
+    });
+var task = await client.GetImage2ImageSynthesisTaskAsync(response.Output.TaskId);
+Console.WriteLine($"Generated image url: {task.Output.Results?[0].Url}");
+```
+
+##### 文生图（异步任务）
+
+使用 `CreateImageSynthesisTaskAsync` 创建任务，再轮询 `GetImageSynthesisTaskAsync` 检查任务完成状态。
+
+```csharp
+var response = await client.CreateImageSynthesisTaskAsync(
+    new ModelRequest<ImageSynthesisInput, IImageSynthesisParameters>()
+    {
+        Model = "qwen-image-plus",
+        Input = new ImageSynthesisInput() { Prompt = "一只在草地上奔跑的金毛犬" },
+        Parameters = new ImageSynthesisParameters()
+        {
+            Size = "1664*928",
+            N = 1,
+            PromptExtend = true,
+            Watermark = false
+        }
+    });
+var taskId = response.Output.TaskId;
+Console.WriteLine($"Task Created: {taskId}");
+var waited = 0;
+var timeout = 300;
+do
+{
+    var task = await client.GetImageSynthesisTaskAsync(taskId);
+    if (task.Output.TaskStatus == DashScopeTaskStatus.Succeeded)
+    {
+        Console.WriteLine($"图片 URL: {task.Output.Results?.FirstOrDefault()?.Url}");
+        break;
+    }
+    if (task.Output.TaskStatus == DashScopeTaskStatus.Failed)
+    {
+        Console.WriteLine($"任务失败: {task.Output.Message}");
+        break;
+    }
+    Console.WriteLine($"任务状态: {task.Output.TaskStatus}");
+    await Task.Delay(TimeSpan.FromSeconds(10));
+    waited += 10;
+} while (waited < timeout);
+```
+
+`wan2.6-t2i` 使用新版异步协议：用 `CreateImageGenerationTaskAsync` 创建任务，在 `ImageGenerationInput` 上填多模态 `Messages`（旧版 wanx 风格重绘模型则填同一类型上的 `ImageUrl` + `StyleIndex`），再轮询 `GetImageGenerationTaskAsync`：
+
+```csharp
+var response = await client.CreateImageGenerationTaskAsync(
+    new ModelRequest<ImageGenerationInput, IMultimodalParameters>()
+    {
+        Model = "wan2.6-t2i",
+        Input = new ImageGenerationInput()
+        {
+            Messages = new List<MultimodalMessage>()
+            {
+                MultimodalMessage.User(
+                    new List<MultimodalMessageContent>()
+                    {
+                        MultimodalMessageContent.TextContent("一间有着精致窗户的花店，漂亮的木质门，摆放着花朵")
+                    })
+            }
+        },
+        Parameters = new MultimodalParameters() { N = 1, Size = "1280*1280", Seed = 233 }
+    });
+var task = await client.GetImageGenerationTaskAsync(response.Output.TaskId);
+var url = task.Output.Choices?[0].Message.Content[0].Image;
+Console.WriteLine($"Generated image url: {url}");
+```
+
+可灵（`kling/kling-v3-image-generation`、`kling/kling-v3-omni-image-generation`）与 Vidu（`vidu/vidu-image_reference2image`、`vidu/vidu-image-pro_reference2image`、`vidu/vidu-image-lite_reference2image`、`vidu/viduq3-fast_reference2image`、`vidu/viduq2-pro_reference2image`、`vidu/viduq2-fast_reference2image`）图像模型运行在同一个任务 API 上，消息内容中可附参考图。可灵用 `AspectRatio`（16:9 / 9:16 / 1:1）加 `Resolution`（1k / 2k，omni 支持 4k）替代 `Size`；`kling-v3-omni` 额外支持 `ResultType = "series"` + `SeriesAmount`（2-9）生成保持叙事连续性的分镜组图，并可通过 input 上的 `ElementList` 传入可灵主体列表中的主体。Vidu 使用 `Size` / `Seed`，固定输出 1 张图（`N = 1`）。
+
+```csharp
+var response = await client.CreateImageGenerationTaskAsync(
+    new ModelRequest<ImageGenerationInput, IMultimodalParameters>()
+    {
+        Model = "kling/kling-v3-omni-image-generation",
+        Input = new ImageGenerationInput()
+        {
+            Messages = new List<MultimodalMessage>()
+            {
+                MultimodalMessage.User(
+                    new List<MultimodalMessageContent>()
+                    {
+                        MultimodalMessageContent.TextContent("参考图1的风格和图2的背景，生成番茄炒蛋"),
+                        MultimodalMessageContent.ImageContent("<参考图1-url>"),
+                        MultimodalMessageContent.ImageContent("<参考图2-url>")
+                    })
+            }
+        },
+        Parameters = new MultimodalParameters()
+        {
+            N = 4,
+            ResultType = "series",
+            SeriesAmount = 4,
+            AspectRatio = "1:1",
+            Resolution = "1k"
+        }
+    });
+var task = await client.GetImageGenerationTaskAsync(response.Output.TaskId);
+// 组图模式下所有图片都在同一个 choice 的 content 里
+var urls = task.Output.Choices?[0].Message.Content.Select(c => c.Image).ToList();
+Console.WriteLine($"Usage: count({task.Usage?.ImageCount}) size({task.Usage?.Size}) tier({task.Usage?.SR})");
+```
+
+##### 图像翻译
+
+在保留原图排版的基础上翻译图片中的文字。`qwen-mt-image-2.0` 支持通过 `GetImage2ImageSynthesisAsync` **同步调用**——阻塞直到译文图片生成完毕；该模型无语种限制（55 种语言任意组合互译）。
+
+```csharp
+var response = await client.GetImage2ImageSynthesisAsync(
+    new ModelRequest<Image2ImageSynthesisInput>()
+    {
+        Model = "qwen-mt-image-2.0",
+        Input = new Image2ImageSynthesisInput()
+        {
+            SourceLang = "zh",
+            TargetLang = "en",
+            ImageUrl = "<your-image-url>"
+        }
+    });
+Console.WriteLine($"Translated image url: {response.Output.ImageUrl}");
+```
+
+`qwen-mt-image`（要求源/目标语种至少一项为中文或英文）请使用异步任务方式：用 `CreateImage2ImageSynthesisTaskAsync` 配合 `Image2ImageSynthesisInput` 创建任务，再轮询 `GetImage2ImageSynthesisTaskAsync` 获取结果。
+
+```csharp
+var response = await client.CreateImage2ImageSynthesisTaskAsync(
+    new ModelRequest<Image2ImageSynthesisInput, IImage2ImageSynthesisParameters>()
+    {
+        Model = "qwen-mt-image",
+        Input = new Image2ImageSynthesisInput()
+        {
+            SourceLang = "zh",
+            TargetLang = "en",
+            ImageUrl = "https://example.com/image-with-text.jpg",
+            Ext = new Image2ImageSynthesisInputExt()
+            {
+                // 领域提示，描述源文本的场景和翻译风格
+                DomainHint = "These sentences are from seller-buyer conversations on a B2C ecommerce platform.",
+                // 翻译前需要过滤掉的术语
+                Sensitives = ["基础"],
+                // 指定术语的翻译
+                Terminologies = [new Image2ImageSynthesisInputExtTerm("一体化", "Unified")],
+                Config = new Image2ImageSynthesisConfig()
+                {
+                    // 是否跳过图片中的主体（人物/商品/Logo 等）不进行翻译
+                    ImageSegment = false
+                }
+            }
+        }
+    });
+var taskId = response.Output.TaskId;
+Console.WriteLine($"Task Created: {taskId}");
+var waited = 0;
+var timeout = 300;
+do
+{
+    var task = await client.GetImage2ImageSynthesisTaskAsync(taskId);
+    if (task.Output.TaskStatus == DashScopeTaskStatus.Succeeded)
+    {
+        Console.WriteLine($"翻译后的图片 URL: {task.Output.ImageUrl}");
+        break;
+    }
+    if (task.Output.TaskStatus == DashScopeTaskStatus.Failed)
+    {
+        Console.WriteLine($"任务失败: {task.Output.Message}");
+        break;
+    }
+    Console.WriteLine($"任务状态: {task.Output.TaskStatus}");
+    await Task.Delay(TimeSpan.FromSeconds(10));
+    waited += 10;
+} while (waited < timeout);
+```
+
+###### 人像风格重绘和图像背景生成
+
+与文生图类似，先创建任务，再轮询状态。
+
+人像风格重绘 - `CreateImageGenerationTaskAsync` 和 `GetImageGenerationTaskAsync`
+
+图像背景生成 - `CreateBackgroundGenerationTaskAsync` 和 `GetBackgroundGenerationTaskAsync`
+
+##### 人物写真（FaceChain）
+
+FaceChain 通过某个人物的 1~10 张人脸照片训练专属形象模型（模型 `facechain-finetune`，按训练次数计费），再用训练出的模型批量生成各种风格的写真照片。可先用 `DetectFacesAsync`（模型 `facechain-facedetect`，同步调用，限时免费）校验图像质量：
+
+```csharp
+var response = await client.DetectFacesAsync(
+    new ModelRequest<FaceDetectionInput>()
+    {
+        Model = "facechain-facedetect",
+        Input = new FaceDetectionInput() { Images = ["<人脸图1-url>", "<人脸图2-url>"] }
+    });
+foreach (var (isFace, reason) in response.Output.IsFace!.Zip(response.Output.FailedReason!))
+{
+    Console.WriteLine($"{isFace}: {reason}");
+}
+```
+
+用图片 URL（或 `UploadFilesAsync` 上传得到的 file id）创建训练任务并轮询，训练完成的模型名在 `FinetunedOutput` 里：
+
+```csharp
+var job = await client.CreateFineTuneJobAsync(
+    new DashScopeCreateFineTuneJobRequest()
+    {
+        Model = "facechain-finetune",
+        TrainingFileIds = ["<人脸图1-url>", "<人脸图2-url>"]
+    });
+DashScopeFineTuneJob finished;
+do
+{
+    await Task.Delay(TimeSpan.FromSeconds(30));
+    finished = await client.GetFineTuneJobAsync(job.Output.JobId);
+} while (finished.Output.Status is DashScopeTaskStatus.Pending or DashScopeTaskStatus.Running);
+Console.WriteLine($"Trained model: {finished.Output.FinetunedOutput}");
+```
+
+百炼文档暂未覆盖训练完成后写真生成的调用方式，`FinetunedOutput` 的推理调用请以官方后续发布的文档为准。
+
+#### 视频生成
+
+视频生成与编辑均为异步任务：用 `CreateVideoSynthesisTaskAsync` 创建任务，轮询 `GetVideoSynthesisTaskAsync` 获取结果。该端点由 HappyHorse、wan2.7、wan3.0、旧版 wan2.1-2.6、wanx2.1-vace、爱诗（PixVerse）、可灵（Kling）、Vidu 以及 MiniMax 系列模型共用，一个输入类型覆盖全部模型，支持的字段随模型而异。文生视频（HappyHorse / wan2.7 / wan3.0）：
+
+```csharp
+var response = await client.CreateVideoSynthesisTaskAsync(
+    new ModelRequest<VideoSynthesisInput, IVideoSynthesisParameters>()
+    {
+        Model = "wan2.7-t2v",
+        Input = new VideoSynthesisInput() { Prompt = "一只猫在草地上奔跑", NegativePrompt = "低分辨率" },
+        Parameters = new VideoSynthesisParameters() { Resolution = "720P", Ratio = "16:9", Duration = 5, Seed = 42 }
+    });
+var task = await client.GetVideoSynthesisTaskAsync(response.Output.TaskId);
+Console.WriteLine($"Video url: {task.Output.VideoUrl}, billed duration: {task.Usage?.Duration}");
+```
+
+带媒体输入时通过 `Media` 传入：首帧或首尾帧（图生视频）、参考图片/参考视频（参考生视频，可选为每个媒体附加 `reference_voice` 参考音色）、驱动音频或首段视频（wan2.7 图生视频续写）、待编辑视频 `video` + 可选 `reference_image`（视频编辑）。wan3.0 额外支持参考音频、文件和网页链接，并可用 `Audio = false` 关闭音轨：
+
+```csharp
+var response = await client.CreateVideoSynthesisTaskAsync(
+    new ModelRequest<VideoSynthesisInput, IVideoSynthesisParameters>()
+    {
+        Model = "wan2.7-i2v-2026-04-25",
+        Input = new VideoSynthesisInput()
+        {
+            Prompt = "让画面动起来",
+            Media =
+            [
+                new VideoSynthesisMedia("first_frame", "<首帧图片-url>"),
+                new VideoSynthesisMedia("last_frame", "<尾帧图片-url>")
+            ]
+        },
+        Parameters = new VideoSynthesisParameters() { Resolution = "720P", Duration = 5 }
+    });
+```
+
+旧版 wan2.1-2.6 模型仍用同一个输入类型：图生视频填首帧 `ImgUrl`，wan2.6 参考生视频填 `ReferenceUrls`，参数侧用 `Size`（"1280*720"）与 `ShotType`：
+
+```csharp
+var response = await client.CreateVideoSynthesisTaskAsync(
+    new ModelRequest<VideoSynthesisInput, IVideoSynthesisParameters>()
+    {
+        Model = "wan2.6-i2v-flash",
+        Input = new VideoSynthesisInput() { Prompt = "让画面动起来", ImgUrl = "<首帧图片-url>" },
+        Parameters = new VideoSynthesisParameters() { Resolution = "720P", Duration = 5, Audio = false }
+    });
+```
+
+wanx2.1-vace-plus 也用同一组类型，`Function` 指定多图参考/视频重绘/视频编辑/视频续写/视频扩展，并使用各自的输入字段（参考图、视频、首尾帧/片段、掩码）与参数（控制条件、强度、掩码、扩展与缩放选项）。
+
+视频风格重绘模型 video-style-transform 只填 `VideoUrl`，parameters 支持 `Style`（0 日式漫画到 7 国风水墨）、`VideoFps`（15-25）、`AnimateEmotion`（面部表情优化）、`MinLen`（720 或 540，影响计费）和 `UseSR`（免费超分，配合 540 可升到 1080P 但按 540P 计费），结果视频在 `Output.OutputVideoUrl`，计费短边像素在 `Usage.SR`。
+
+爱诗（PixVerse）系列模型（仅华北2（北京）地域，需先在百炼控制台开通 PixVerse 服务）覆盖文生视频（`pixverse-*-t2v`）、图生视频-首帧（`pixverse-*-it2v`）与首尾帧（`pixverse-*-kf2v`）、参考生视频（`pixverse-*-r2v` 及 `pixverse-v6-r2v-omni`）、视频对口型（`pixverse-lipsync`）、视频动作模仿（`pixverse-motioncontrol`）和视频超清（`pixverse-upscale`）。t2v / r2v（omni 除外）设置 `Size` + `Duration`，其余设置 `Resolution`（omni 再加 `AspectRatio`）；`Audio` 会生成匹配的音效（计费，默认 false），`ShotType`（多镜头）仅 v6 的 t2v/it2v 支持，omni 传入参考视频时 `Duration` 需为 0（输出跟随最长输入视频时长）。参考素材用 `image_url` / `video_url` 媒体项传入，可用 `RefName` 命名并在 prompt 中以 `@ref_name` 引用（服务端会在 `Output.OrigPrompt` 中把引用改写成 `@1`、`@2`……）。对口型模型传入 `video_url`，再配 `audio_url` 音频或 `lip_sync_tts_speaker_id`（音色 `Id`，auto 或音色 ID）+ `lip_sync_tts_content`（文本 `Content`）两个 TTS 媒体项（二选一），无需 prompt；动作模仿传 `image_url` 角色图 + `video_url` 动作视频；超清只传一个 `video_url`，固定输出 4K。PixVerse 系列的 `Usage.SR` 是字符串（"720"/"4K"，不适用时为空）。参考生视频（图片 + 视频 + `@ref_name` 引用）示例：
+```csharp
+var response = await client.CreateVideoSynthesisTaskAsync(
+    new ModelRequest<VideoSynthesisInput, IVideoSynthesisParameters>()
+    {
+        Model = "pixverse/pixverse-v6-r2v-omni",
+        Input = new VideoSynthesisInput()
+        {
+            Prompt = "@男人 在@咖啡厅 中弹吉他 参考@参考视频",
+            Media =
+            [
+                new VideoSynthesisMedia("video_url", "https://example.com/motion.mp4", RefName: "参考视频"),
+                new VideoSynthesisMedia("image_url", "https://example.com/man.jpg", RefName: "男人"),
+                new VideoSynthesisMedia("image_url", "https://example.com/cafe.png", RefName: "咖啡厅")
+            ]
+        },
+        Parameters = new VideoSynthesisParameters() { Resolution = "720P", AspectRatio = "16:9", Duration = 0 }
+    });
+```
+
+可灵（Kling）系列模型（`kling/kling-v3-turbo`、`kling/kling-v3`、`kling/kling-v3-omni`-video-generation）覆盖文生视频、图生视频（首帧/首尾帧）、参考生视频和视频编辑（仅 omni）。可灵使用 `AspectRatio`（16:9 / 9:16 / 1:1，文生视频必填）加 `Mode` 参数（std 720P、pro 1080P 或 4k）替代分辨率档位；媒体项类型为 first_frame / last_frame / refer（参考图）/ feature（参考视频）/ base（待编辑视频，输出时长与其相同），视频媒体项支持 `KeepOriginalSound`（"yes"/"no" 保留原声）；omni 的 prompt 按媒体数组顺序以 `&lt;&lt;&lt;image_1&gt;&gt;&gt;` / `&lt;&lt;&lt;video_1&gt;&gt;&gt;` / `&lt;&lt;&lt;element_1&gt;&gt;&gt;` 引用素材（主体来自可灵主体列表，经 `ElementList` 传入）。多镜头用 `MultiShot` 加 input 级 `ShotType`（intelligence 智能分镜，或 customize 配 `MultiPrompt` 逐段提示词）；watermark=true 时额外返回 `Output.WatermarkVideoUrl`。参考生视频（feature 视频 + refer 参考图）示例：
+```csharp
+var response = await client.CreateVideoSynthesisTaskAsync(
+    new ModelRequest<VideoSynthesisInput, IVideoSynthesisParameters>()
+    {
+        Model = "kling/kling-v3-omni-video-generation",
+        Input = new VideoSynthesisInput()
+        {
+            Prompt = "参考<<<video_1>>>中人物的动作，让<<<image_1>>>中的角色在街头随音乐起舞",
+            Media =
+            [
+                new VideoSynthesisMedia("feature", "https://example.com/motion.mp4", KeepOriginalSound: "no"),
+                new VideoSynthesisMedia("refer", "https://example.com/man.jpg")
+            ]
+        },
+        Parameters = new VideoSynthesisParameters() { Mode = "std", AspectRatio = "16:9", Duration = 5 }
+    });
+```
+
+Vidu 系列模型（`vidu/viduq2*`、`viduq3*`，以 `_text2video` / `_img2video` / `_start-end2video` / `_reference2video` 后缀区分调用模式）使用普通的 `image` / `video` 媒体项（首尾帧模式按数组顺序区分首/尾帧），参数复用现有的 resolution / duration / audio（q3 系列）/ watermark / seed；`viduq2-pro_reference2video` 额外支持参考视频和 `Duration = 0`（自动规划时长，上限 10 秒）。
+
+MiniMax 模型（`MiniMax/MiniMax-H3`）支持文生视频、图生视频（首帧/尾帧/首尾帧）和多模态参考生视频（`image_url` / `feature` 视频 / `driving_audio` 音频媒体项，不可与帧图混用）。使用 `Resolution`（768P 或 2K）、`Ratio`（默认 adaptive，文生视频必须指定具体比例），usage 额外返回 `ImageCount`、`InputSeconds`、`OutputSeconds`、`TotalSeconds` 计费字段。
+
+wan2.2 首尾帧图生视频（kf2v）与图生动作/视频换人（wan2.2-animate-move、wan2.2-animate-mix）在另一个端点上，共用 `Image2VideoSynthesisInput` / `IImage2VideoSynthesisParameters`，用 `CreateImage2VideoSynthesisTaskAsync`：
+
+```csharp
+var response = await client.CreateImage2VideoSynthesisTaskAsync(
+    new ModelRequest<Image2VideoSynthesisInput, IImage2VideoSynthesisParameters>()
+    {
+        Model = "wan2.2-kf2v-flash",
+        Input = new Image2VideoSynthesisInput()
+        {
+            Prompt = "镜头从平视逐渐上升",
+            FirstFrameUrl = "<首帧图片-url>",
+            LastFrameUrl = "<尾帧图片-url>"
+        },
+        Parameters = new Image2VideoSynthesisParameters() { Resolution = "480P" }
+    });
+```
+
+animate 模型则填 `ImageUrl`/`VideoUrl` 和必填的 `Mode`（"wan-std"/"wan-pro"），水印也是放在 input 而非 parameters。数字人模型 wan2.2-s2v 填 `ImageUrl` 加 `AudioUrl`，生成说话/表演视频。视频口型替换模型 videoretalk 填 `VideoUrl` 加 `AudioUrl`，视频中有多张人脸时可用可选的 `RefImageUrl` 指定目标人脸；parameters 支持 `VideoExtension`（音频较长时是否以"倒放-正放"交替延长视频）和 `QueryFaceThreshold`（参考图人脸匹配的严格程度，120-200，需配合 `RefImageUrl`）。轮询统一用 `GetImage2VideoSynthesisTaskAsync`；kf2v 和 videoretalk 的视频地址在 `Output.VideoUrl`，animate 和 s2v 的在 `Output.Results.VideoUrl`。
+
+用同步的 `GetFaceDetectAsync`（模型 wan2.2-s2v-detect）检测图片是否适合数字人生成：
+
+```csharp
+var response = await client.GetFaceDetectAsync(
+    new ModelRequest<FaceDetectInput>() { Model = "wan2.2-s2v-detect", Input = new FaceDetectInput() { ImageUrl = "<人物图片-url>" } });
+Console.WriteLine($"检测通过: {response.Output.CheckPass}，检测到人像: {response.Output.Humanoid}");
+```
+
+#### 3D 生成（Tripo）
+
+Tripo 系列模型是 3d-generation 端点上的异步任务，用 `CreateTripo3DTaskAsync` 创建任务、`GetTripo3DTaskAsync` 轮询结果。仅支持北京地域，需先在百炼控制台开通 Tripo 服务。整个模型家族共用一套输入类型，支持哪些成员取决于模型：
+
+- 生成：`Tripo/Tripo-H3.1`（高精度，最高 200 万面）和 `Tripo/Tripo-P1.0`（速度快、拓扑干净）支持文生 3D（`Prompt`）、单图生 3D（`Image`）和多图生 3D（`Images`，固定 4 个元素，按前/左/后/右排序，成员全为 null 的元素表示空视角）。
+- `Tripo/Tripo-ImageToSplat` 从单张图片生成 Gaussian Splat 文件（.splat）。
+- 模型后处理：`Tripo/Tripo-Texture`（贴图，可用 `TexturePrompt` 引导）、`Tripo/Tripo-Segmentation`（网格分割）、`Tripo/Tripo-SmartSegmentation`（端到端智能分割，支持图像或模型输入）、`Tripo/Tripo-MeshCompletion`（部件补全）、`Tripo/Tripo-Retopology`（减面/智能低模重拓扑）和 `Tripo/Tripo-ConvertFormat`（通过 `Format` 导出 GLTF / USDZ / FBX / OBJ / STL / 3MF）。后处理模型通过 `OriginalModelTaskId`（同账号下前序 Tripo 任务的 task id）或 `ModelUrl` 指定源模型。
+- 动画：`Tripo/Tripo-RigCheck`（免费检查模型能否绑骨，返回推荐的 `RigType`）、`Tripo/Tripo-AutoRig`（自动绑骨）和 `Tripo/Tripo-AnimationRetarget`（将预设动画重定向到已绑骨模型，单次最多 5 个）。
+
+文生 3D：
+```csharp
+var response = await client.CreateTripo3DTaskAsync(
+    new ModelRequest<Tripo3DInput, ITripo3DParameters>()
+    {
+        Model = "Tripo/Tripo-P1.0",
+        Input = new Tripo3DInput { Prompt = "一只可爱的猫" },
+        Parameters = new Tripo3DParameters { TextureQuality = "standard" }
+    });
+var task = await client.GetTripo3DTaskAsync(response.Output.TaskId);
+// task.Output.TaskStatus 为 SUCCEEDED 时：
+// 模型地址：  task.Output.Results[0].ModelUrl（或 PbrModelUrl / BaseModelUrl，有效期 2 小时）
+// 预览图：    task.Output.Results[0].RenderedImageUrl
+// 消耗积分：  task.Usage.CreditsConsumed
+```
+多图生 3D（前视角 + 后视角）：
+```csharp
+var response = await client.CreateTripo3DTaskAsync(
+    new ModelRequest<Tripo3DInput, ITripo3DParameters>()
+    {
+        Model = "Tripo/Tripo-P1.0",
+        Input = new Tripo3DInput()
+        {
+            Images =
+            [
+                new Tripo3DImage("png", "<前视角-image-url>"),
+                new Tripo3DImage(), // 空视角，序列化为 {}
+                new Tripo3DImage("png", "<后视角-image-url>"),
+                new Tripo3DImage()
+            ]
+        },
+        Parameters = new Tripo3DParameters { TextureQuality = "standard" }
+    });
+```
+通过前序任务 id 串联任务，例如给生成的模型贴图（也可直接传任意公网模型 url）：
+```csharp
+var response = await client.CreateTripo3DTaskAsync(
+    new ModelRequest<Tripo3DInput, ITripo3DParameters>()
+    {
+        Model = "Tripo/Tripo-Texture",
+        Input = new Tripo3DInput { OriginalModelTaskId = generationTaskId },
+        Parameters = new Tripo3DParameters { TextureQuality = "detailed" }
+    });
+```
+典型的动画流水线：`Tripo-RigCheck`（免费，返回 `Riggable` 和推荐的 `RigType`）→ `Tripo-AutoRig`（`RigType`，非人形动物需 `ModelVersion = "v2.5-20260210"`）→ `Tripo-AnimationRetarget`（`Animations`，例如 `["preset:walk"]`；非人形骨骼使用 `preset:<rigType>:<name>` 格式）。结果 url 均为有效期 2 小时的临时链接。可运行完整流水线见 Cnblogs.DashScope.Sample 的 `Tripo3D` 分组。
+
+#### HappyOyster（世界模型）
+
+HappyOyster 是百炼的实时交互式世界模型：输入一段 Prompt 和一张首帧图，生成一个可以实时演绎、探索和互动的数字世界，输出为实时视频流。它有三种体验模式，各自独立部署但 Open API 相同：世界探索 `Adventure`（用方向 / 视角 / 动作指令探索）、实时导演 `Directing`（由 Prompt 或结构化剧本生成剧情，用文本指令驱动，支持暂停 / 回溯 / 恢复）和角色演绎 `Acting`（竖屏首帧，用文本指令驱动，支持暂停 / 恢复）。参见[百炼文档](https://docs.bailian.console.aliyun.com/zh/model-studio/happyoyster-overview)。
+
+Open API 是「服务端 + 客户端」分离架构中的服务端部分：你的后端管理 World 并下发凭证，实时体验本身由阿里提供的客户端 SDK（Android、iOS、Web）完成。本 SDK 封装的就是这部分服务端能力，每个 `HappyOyster*` 方法的第一个参数都是 `HappyOysterMode`：
+
+```csharp
+// 该 API 只在 workspace 域名提供，业务空间须与 API Key 同地域
+var client = new DashScopeClient("your-api-key", workspaceId: "your-workspace-id");
+
+// 1. 创建 World，World 在后台构建
+var world = await client.HappyOysterCreateWorldAsync(HappyOysterMode.Adventure, new HappyOysterCreateWorldInput
+{
+    Perspective = "third_person",
+    Prompt = "A rider on a black snowmobile heading for snowy mountains",
+    FirstFrameImage = new HappyOysterImage { Url = "https://example.com/first-frame.png" }
+});
+
+// 2. 每隔 3-5 秒轮询构建状态，直到 World 就绪
+var status = world.Data;
+while (status.Status == "generating")
+{
+    await Task.Delay(TimeSpan.FromSeconds(3));
+    status = (await client.HappyOysterGetWorldBuildStatusAsync(HappyOysterMode.Adventure, status.EncryptedWorldId)).Data;
+}
+
+// 3. 用就绪的 World 换取一次性 ticket（30 分钟有效），连同临时 API Key 一起下发给客户端，
+//    客户端 SDK 用它们开始 Travel
+var ticket = (await client.HappyOysterGetTravelCredentialAsync(HappyOysterMode.Adventure, status.EncryptedWorldId)).Data.Ticket;
+var temporaryApiKey = (await client.CreateTemporaryApiKeyAsync(1800)).Token;
+
+// 4. 跟踪该 World 的 Travel，Travel 结束后获取视频产物
+var travels = await client.HappyOysterListTravelsAsync(HappyOysterMode.Adventure, encryptedWorldId: status.EncryptedWorldId);
+var travel = await client.HappyOysterGetTravelStatusAsync(HappyOysterMode.Adventure, travels.Data.Items[0].EncryptedTravelId);
+var artifacts = await client.HappyOysterGetTravelArtifactsAsync(HappyOysterMode.Adventure, travels.Data.Items[0].EncryptedTravelId);
+// artifacts.Data.ComposeStatus 不是 ready 时继续轮询
+var deliveryUrl = artifacts.Data.Video.WithInstructionAndWatermark.Url;
+
+// 5. 清理
+await client.HappyOysterDeleteWorldAsync(HappyOysterMode.Adventure, status.EncryptedWorldId);
+```
+
+此外还可以分页列出 World 并按构建状态筛选（`HappyOysterListWorldsAsync`）、查询 World 的完整定义（`HappyOysterGetWorldDetailAsync`），以及在服务端结束 Travel（`HappyOysterEndTravelAsync`）。`HappyOysterCreateWorldInput` 承载三种模式的创建参数，哪些必选取决于模式（见 XML 注释）。客户端 SDK 用 ticket 和临时 Key 发起的调用——进房、发送指令、暂停 / 恢复 / 回溯、更新剧本——没有封装。
+
+真机测试时服务端的实际表现：
+
+- 该 API 只在 workspace 域名提供，创建客户端时需要配置 `WorkspaceId`（参见[工作空间与地域](#工作空间与地域)），共享域名返回 `400 UnsupportedDomain`。`Adventure` 在 cn-beijing、ap-southeast-1 和 us-east-1 提供，`Directing` 和 `Acting` 只在 ap-southeast-1 和 us-east-1 提供，cn-beijing 的网关对它们返回 `403 AccessDenied`。
+- 每个调用的响应都包在标准信封里（`request_id` + `output`），文档只展示了里面的业务信封。业务失败同样返回 HTTP 200：参数无效（`400000`）、World 不存在或已删除（`403001`）、Travel 尚未结束（`404000`）等都会抛出 `DashScopeException`，业务码在 `Error.Code` 里。
+- 无法解密的加密 ID（格式错误或被篡改）返回 `400000 invalid encryptedWorldId` / `invalid encryptedTravelId`；已删除 World 的详情返回 `403001`。
+- 文档允许查询 World 构建状态和查询 Travel 状态使用临时 API Key，但实测临时 Key 一律被网关以 `401 InvalidApiToken` 拒绝。`HappyOyster*` 调用请使用主 API Key，临时 Key 留给客户端 SDK。
+- 抓包时，进房后始终没人播放的 Travel 在约 17 秒后自行结束（`completed`，计费 13 秒），对已结束的 Travel 再次调用结束接口会原样返回它的最终状态。响应里有一些文档未记载的字段：Travel 列表项和视频上的 `billingDurationSec`，World 构建状态 / World 列表项 / Travel 状态 / 产物上的 `resolution`，图片上的 `mediaId`。
+
+### 语音
+
+#### 语音识别
+
+##### 实时语音识别
+
+通过 `dashScopeClient.CreateSpeechRecognitionSocketSessionAsync()` 来创建一个实时语音识别会话。音频以二进制帧的形式发送给服务端，识别结果通过 `GetMessagesAsync()` 持续返回，其中 `SentenceEnd` 为 `false` 的是句子的中间结果，为 `true` 的是句子的最终结果。
+
+**注意：使用 using 语句来自动释放会话，或者手动 Dispose 会话，尽量不要重用会话。**
+
+相关文档：[实时语音识别（Paraformer）_大模型服务平台百炼(Model Studio)-阿里云帮助中心](https://help.aliyun.com/zh/model-studio/paraformer-real-time-speech-recognition-api-reference)、[实时语音识别（Qwen-Audio-ASR-Message）](https://help.aliyun.com/zh/model-studio/qwen-asr-message-api)、[实时语音识别（Qwen-Audio-ASR-Streaming）](https://help.aliyun.com/zh/model-studio/qwen-audio-asr-streaming-api)
+
+```csharp
+using var asr = await dashScopeClient.CreateSpeechRecognitionSocketSessionAsync("paraformer-realtime-v2");
+var taskId = await asr.RunTaskAsync(
+    new SpeechRecognitionParameters
+    {
+        Format = "wav",
+        SampleRate = 16000,
+        LanguageHints = ["zh"],
+        MaxSentenceSilence = 800
+    });
+await using var audio = File.OpenRead("speech.wav");
+await asr.SendAudioAsync(audio); // 也可以调用 SendAudioAsync(ReadOnlyMemory<byte>) 自行分片发送
+await asr.FinishTaskAsync(taskId);
+
+var duration = 0;
+await foreach (var message in asr.GetMessagesAsync())
+{
+    var sentence = message.Payload.Output?.Sentence;
+    if (sentence?.SentenceEnd == true)
+    {
+        Console.WriteLine($"识别结果: {sentence.Text}");
+        duration = Math.Max(duration, message.Payload.Usage?.Duration ?? 0);
+    }
+}
+
+Console.WriteLine($"计费时长: {duration}s");
+```
+
+该会话同样适用于 Fun-ASR-Realtime 和 Qwen-Audio ASR 系列模型，它们支持上下文增强、即时热词等能力（各模型支持的参数见 `SpeechRecognitionParameters`）：
+
+- `fun-asr-realtime`：始终返回中间结果，最终结果的词带已固化的时间戳（`Fixed`）。支持上下文、`VocabularyId` 和 `LanguageHints`（仅第一个值生效）。
+- `qwen-audio-3.1-asr-flash-message`：默认只返回每句话的最终结果，设置 `IntermediateResultEnabled` 后同时返回中间结果；`DisfluencyRemovalEnabled` 还会去除最终结果中的语气词、重复和自我纠正。未发送任何音频就结束任务会失败（`NO_VALID_AUDIO_ERROR`）。
+- `qwen-audio-3.1-asr-flash-streaming` / `qwen-audio-3.0-asr-flash-streaming`：始终返回中间结果；`SpecialWordFilter` 用于替换或移除敏感词。3.1 的用量包含 token 数，3.0 只有用于计费的音频时长。
+
+对话上下文（前几轮用户语音的识别结果和大模型的回复）可以提升专有词汇的识别准确率：在 `RunTaskAsync` 的 input 中传入，任务运行过程中通过 `ContinueTaskAsync` 更新（仅 message 模型支持）：
+
+```csharp
+using var asr = await dashScopeClient.CreateSpeechRecognitionSocketSessionAsync("qwen-audio-3.1-asr-flash-message");
+var taskId = await asr.RunTaskAsync(
+    new SpeechRecognitionParameters
+    {
+        Format = "wav",
+        SampleRate = 16000,
+        IntermediateResultEnabled = true, // 该模型默认不返回中间结果
+        Vocabulary = new Dictionary<string, int> { ["博客园"] = 5 } // 即时热词，权重取 1~5 或 50
+    },
+    new SpeechRecognitionInput
+    {
+        Context =
+        [
+            new SpeechRecognitionContext("user", [new SpeechRecognitionContextContent("input_text", "博客园是什么时候成立的")]),
+            new SpeechRecognitionContext("assistant", [new SpeechRecognitionContextContent("text", "博客园成立于2004年。")])
+        ]
+    });
+await using var audio = File.OpenRead("speech.wav");
+await asr.SendAudioAsync(audio);
+// 任务运行过程中可以更新上下文
+await asr.ContinueTaskAsync(taskId, new SpeechRecognitionInput
+{
+    Context = [new SpeechRecognitionContext("user", [new SpeechRecognitionContextContent("input_text", "代码改变世界")])]
+});
+await asr.FinishTaskAsync(taskId);
+
+var duration = 0;
+await foreach (var message in asr.GetMessagesAsync())
+{
+    var sentence = message.Payload.Output?.Sentence;
+    if (sentence?.SentenceEnd == true)
+    {
+        Console.WriteLine($"识别结果: {sentence.Text}");
+        duration = Math.Max(duration, message.Payload.Usage?.Duration ?? 0);
+    }
+    else if (sentence?.Text?.Length > 0)
+    {
+        // 中间结果可能被修正，应按 SentenceId 更新对应句子的文本，而不是逐条拼接
+        Console.WriteLine($"句子 {sentence.SentenceId} 的中间结果: {sentence.Text}");
+    }
+}
+
+Console.WriteLine($"计费时长: {duration}s");
+```
+
+streaming 模型的敏感词过滤。服务端要求该字段是 JSON 编码后的字符串，SDK 已做处理，按对象填写即可：
+
+```csharp
+using var asr = await dashScopeClient.CreateSpeechRecognitionSocketSessionAsync("qwen-audio-3.1-asr-flash-streaming");
+var taskId = await asr.RunTaskAsync(
+    new SpeechRecognitionParameters
+    {
+        Format = "pcm",
+        SampleRate = 16000,
+        SpecialWordFilter = new SpeechRecognitionSpecialWordFilter
+        {
+            SystemReservedFilter = true, // 默认不开启过滤
+            FilterWithSigned = new SpeechRecognitionSpecialWordList { WordList = ["代码"] }, // 替换为等长的 **
+            FilterWithEmpty = new SpeechRecognitionSpecialWordList { WordList = ["世界"] } // 直接移除
+        }
+    });
+// 发送音频、读取结果的方式与上面的示例相同
+```
+
+用量请从每句话最终结果的事件中读取，`task-finished` 事件并不总是携带用量。
+
+使用 `Microsoft.Extensions.AI` 时，同一个接口以 `ISpeechToTextClient` 的形式提供（`AsSpeechToTextClient()`，见[语音识别客户端](#语音识别客户端)），它为每次调用运行一个会话。
+
+###### Qwen3-ASR-Flash-Realtime
+
+`qwen3-asr-flash-realtime` 模型使用独立的 realtime 会话（`CreateAsrRealtimeSocketSessionAsync`），走 `/api-ws/v1/realtime` 端点的事件协议：用 `UpdateSessionAsync` 配置会话（音频格式、语种、VAD），用 `AppendAudioAsync` 流式发送音频（base64 编码在消息里，不是二进制帧），最后 `FinishAsync` 结束。`session.finished` 之后服务端会关闭连接，会话不能复用。
+
+会话默认处于 VAD 模式，服务端自动检测语音边界并提交识别，增量结果通过 `conversation.item.input_audio_transcription.text` 事件返回（累积文本在 `Stash` 中，`Text` 保持为空），最终结果在 `...completed` 事件中（带 Token 用量）。`TurnDetection` 保持默认即可沿用服务端的 VAD 设置，也可以传配置对象来调整；设为 null（线上是显式的 `turn_detection: null`）则切换到手动模式，需要调用 `CommitAudioAsync` 提交缓冲区中的音频：
+
+```csharp
+using var asr = await dashScopeClient.CreateAsrRealtimeSocketSessionAsync("qwen3-asr-flash-realtime");
+await asr.UpdateSessionAsync(
+    new AsrRealtimeSession
+    {
+        InputAudioFormat = "pcm", // 或 opus
+        SampleRate = 16000, // 或 8000
+        InputAudioTranscription = new AsrRealtimeTranscription { Language = "zh" }, // 不设置则自动检测
+        // 自定义 VAD 参数；不设置则沿用服务端默认设置，null 切换到手动模式（见下方 commit）
+        TurnDetection = new AsrRealtimeTurnDetection { Threshold = 0.0f, SilenceDurationMs = 400 }
+    });
+await using var audio = File.OpenRead("speech.pcm");
+await asr.AppendAudioAsync(audio); // 按 3200 字节分块 base64 发送
+// 仅手动模式：提交缓冲区中的音频进行识别
+// await asr.CommitAudioAsync();
+// 仅 VAD 模式：发完音频等一会儿再结束，见下方说明
+await Task.Delay(TimeSpan.FromSeconds(1));
+await asr.FinishAsync();
+
+await foreach (var e in asr.GetEventsAsync())
+{
+    switch (e.Type)
+    {
+        case "conversation.item.input_audio_transcription.text":
+            Console.WriteLine($"中间结果：{e.Stash}");
+            break;
+        case "conversation.item.input_audio_transcription.completed":
+            Console.WriteLine($"识别结果：{e.Transcript}（语种：{e.Language}，情感：{e.Emotion}）");
+            break;
+    }
+}
+```
+
+VAD 模式下不要在最后一段音频之后立刻调用 `FinishAsync`：`input_audio_buffer.append` 没有确认消息，服务端还没消费完缓冲的音频就收到 finish 时，会直接结束会话、不返回任何转写。4 秒的音频整段一次发出时每次都丢，按 3200 字节分块（上面的 `Stream` 重载）后需要约 300 ms，稳妥起见等 1 秒。实时麦克风流里音频是持续到达的，不存在这个问题。
+
+##### 非实时语音识别
+
+###### qwen3-asr-flash
+
+使用 `GetMultimodalGenerationAsync` 识别录音文件（最长 5 分钟）：音频地址（或 base64 data uri）放在 audio content 里，选项放在 `AsrOptions` 中。system 消息可以提供上下文（背景文本、实体词表），提升专有名词的识别准确率。识别结果在消息 content 中，音频的语种和情感在 annotations 中。
+
+```csharp
+var response = await dashScopeClient.GetMultimodalGenerationAsync(
+    new ModelRequest<MultimodalInput, IMultimodalParameters>()
+    {
+        Model = "qwen3-asr-flash",
+        Input = new MultimodalInput()
+        {
+            Messages =
+            [
+                MultimodalMessage.System([MultimodalMessageContent.TextContent("这是一段古诗朗读的音频")]),
+                MultimodalMessage.User([MultimodalMessageContent.AudioContent(audioUrl)])
+            ]
+        },
+        Parameters = new MultimodalParameters()
+        {
+            AsrOptions = new AsrOptions { Language = "zh", EnableItn = true }
+        }
     });
 
-var text = new StringBuilder();
-var audio = new MemoryStream();
-await foreach (var chunk in chunks)
-{
-    foreach (var choice in chunk.Choices)
+var choice = response.Output.Choices[0];
+Console.WriteLine($"识别结果：{choice.Message.Content[0].Text}");
+Console.WriteLine($"语种：{choice.Message.Annotations![0].Language}，情感：{choice.Message.Annotations[0].Emotion}");
+Console.WriteLine($"音频时长：{response.Usage?.Seconds}s，Token 数：{response.Usage?.TotalTokens}");
+```
+
+###### Fun-ASR-Flash / Qwen-Audio-3.x-ASR-Flash
+
+Fun-ASR-Flash 和 Qwen-Audio-3.x-ASR-Flash 模型用于录音文件转写，返回句级/词级时间戳，与多模态生成共用端点和方法（`GetMultimodalGenerationAsync` / `GetMultimodalGenerationStreamAsync`，流式调用在音频时长不少于 1 分钟时会返回中间结果，`Fixed` 为 `false` 的词后续仍可能被修正），但使用 typed content，结果在 `Output.Text` / `Output.Sentence` 中而非 `Output.Choices`。音频放在 `InputAudioContent` 中（公网可访问的地址或 base64 data uri），前几轮对话放在 `InputTextContent` / `AssistantTextContent` 中作为上下文。
+
+```csharp
+var response = await dashScopeClient.GetMultimodalGenerationAsync(
+    new ModelRequest<MultimodalInput, IMultimodalParameters>()
     {
-        text.Append(choice.Delta?.Content);
-        if (choice.Delta?.Audio?.Data is { } data)
+        Model = "qwen-audio-3.1-asr-flash",
+        Input = new MultimodalInput()
         {
-            audio.Write(Convert.FromBase64String(data));
-        }
-    }
-
-    var usage = chunk.Usage; // 出现在最后一个 chunk 中
-}
-
-// wav 文件就是在 PCM 前面加 44 字节的文件头
-using (var wav = new BinaryWriter(File.Create("answer.wav")))
-{
-    var pcm = audio.ToArray();
-    wav.Write("RIFF"u8);
-    wav.Write(36 + pcm.Length);
-    wav.Write("WAVEfmt "u8);
-    wav.Write(16);
-    wav.Write((short)1); // pcm
-    wav.Write((short)1); // 单声道
-    wav.Write(24000);
-    wav.Write(48000); // 每秒字节数
-    wav.Write((short)2); // 每个采样的字节数
-    wav.Write((short)16); // 每个采样的位数
-    wav.Write("data"u8);
-    wav.Write(pcm.Length);
-    wav.Write(pcm);
-}
-```
-
-OpenAI 兼容端点的其他 omni 能力也在同一个请求类型上：`ReasoningEffort`（`none` 关闭 `qwen3.8-omni-flash` 的思考，`low` / `medium` / `xhigh` / `max` 限制思考力度）或 `ThinkingBudget`、`video` part（视频的帧列表）和视频的 `Fps`、空间音频的 `UseMultichannel`、`ResponseFormat`，以及通过 `Tools` / `ToolChoice` 的函数调用。模型在 `ToolCalls` 中请求调用工具，用一条 `tool` 消息回答后把对话再发一次：
-
-```csharp
-var messages = new List<OpenAiCompatibleChatMessage>
-{
-    new() { Role = "user", Content = [new OpenAiCompatibleChatContentPart(Type: "text", Text: "北京今天天气怎么样？")] }
-};
-var request = new OpenAiCompatibleChatRequest
-{
-    Model = "qwen3.8-omni-flash",
-    Messages = messages,
-    Tools =
-    [
-        new ToolDefinition("function", new FunctionDefinition("get_weather", "查询指定城市的实时天气",
-            new { type = "object", properties = new { city = new { type = "string" } }, required = new[] { "city" } }))
-    ],
-    ToolChoice = ToolChoice.FunctionChoice("get_weather"), // 强制调用，AutoChoice 则由模型决定
-    ReasoningEffort = "none"
-};
-var completion = await client.OpenAiCompatibleGetChatCompletionAsync(request);
-var call = completion.Choices[0].Message.ToolCalls![0]; // finish reason 为 "tool_calls"，Arguments 是 json 字符串
-messages.Add(new OpenAiCompatibleChatMessage { Role = "assistant", Content = [], ToolCalls = [call] });
-messages.Add(new OpenAiCompatibleChatMessage
-{
-    Role = "tool", ToolCallId = call.Id,
-    Content = [new OpenAiCompatibleChatContentPart(Type: "text", Text: "{\"weather\": \"晴\", \"temperature\": \"12℃\"}")]
-});
-request.ToolChoice = null; // 让模型根据工具的结果回答
-Console.WriteLine((await client.OpenAiCompatibleGetChatCompletionAsync(request)).Choices[0].Message.Content);
-```
-
-实测 Qwen3.5-Omni 模型同样可以函数调用和联网搜索，尽管百炼文档只为 Qwen3.8-Omni-Flash 描述了这两项能力。`qwen3.8-omni-flash` 的联网搜索（`EnableSearch` 配合 `agent` 策略，也是它唯一接受的策略）仅支持流式，且只在 workspace 子域名上提供，需要用带 `WorkspaceId` 的客户端（见[工作空间与地域](#工作空间与地域)）。它的流以一个 choice 不带 delta 的 chunk 开头：
-
-```csharp
-var workspaceClient = new DashScopeClient("your-api-key", workspaceId: "your-workspace-id");
-var chunks = workspaceClient.OpenAiCompatibleGetChatCompletionStreamAsync(new OpenAiCompatibleChatRequest
-{
-    Model = "qwen3.8-omni-flash",
-    Messages =
-    [
-        new OpenAiCompatibleChatMessage
+            Messages =
+            [
+                MultimodalMessage.User([MultimodalMessageContent.InputTextContent("请背诵《从军行》")]),
+                MultimodalMessage.Assistant([MultimodalMessageContent.AssistantTextContent("好的，您想听哪一首？")]),
+                MultimodalMessage.User([MultimodalMessageContent.InputAudioContent(audioUrl)])
+            ]
+        },
+        Parameters = new MultimodalParameters()
         {
-            Role = "user", Content = [new OpenAiCompatibleChatContentPart(Type: "text", Text: "请查询今天的日期和星期。")]
+            Format = "mp3",
+            SampleRate = "16000",
+            Vocabulary = new Dictionary<string, int> { ["青海"] = 5, ["楼兰"] = 5 }, // 即时热词，权重 1~5 或 50
+            SpeakerDiarizationEnabled = true // 仅 qwen-audio-3.1-asr-flash 支持，结果在 Output.Sentences 中并带 SpeakerId
         }
-    ],
-    ReasoningEffort = "none",
-    EnableSearch = true,
-    SearchOptions = new SearchOptions { SearchStrategy = "agent" },
-    StreamOptions = new OpenAiCompatibleChatStreamOptions(IncludeUsage: true)
-});
-await foreach (var chunk in chunks)
+    });
+
+Console.WriteLine($"识别结果：{response.Output.Text}");
+foreach (var sentence in response.Output.Sentences ?? [response.Output.Sentence!])
 {
-    Console.Write(chunk.Choices.FirstOrDefault()?.Delta?.Content);
+    Console.WriteLine($"说话人 {sentence.SpeakerId}：{sentence.Text} [{sentence.BeginTime}ms ~ {sentence.EndTime}ms]");
 }
 ```
 
-通过 DashScope 接口联网搜索时，参数是多模态参数里的 `EnableSearch` / `SearchOptions`，同样仅支持流式：
+###### 长音频文件（文件转写）
+
+长音频文件使用异步转写（模型族：qwen3-asr-flash-filetrans、qwen-audio-3.x-asr-flash-filetrans、fun-asr、paraformer-v2）：先用 `CreateSpeechTranscriptionTaskAsync` 提交任务，再用 `GetSpeechTranscriptionTaskAsync` 轮询，任务成功后从 `TranscriptionUrl`（24 小时内有效）下载 JSON 结果文件。各模型族支持的输入成员和参数不同，详见 `SpeechTranscriptionParameters` —— qwen3-asr-flash-filetrans 使用单个 `FileUrl`、结果在 `Output.Result` 中；其余模型地址放在 `FileUrls` 中、结果为按文件的 `Output.Results`（Paraformer 支持一个任务提交多个文件）。
 
 ```csharp
-await foreach (var frame in workspaceClient.GetMultimodalGenerationStreamAsync(
-                   new ModelRequest<MultimodalInput, IMultimodalParameters>
-                   {
-                       Model = "qwen3.8-omni-flash",
-                       Input = new MultimodalInput
-                       {
-                           Messages = [MultimodalMessage.User([MultimodalMessageContent.TextContent("请查询今天的日期和星期。")])]
-                       },
-                       Parameters = new MultimodalParameters
-                       {
-                           IncrementalOutput = true,
-                           EnableSearch = true,
-                           SearchOptions = new SearchOptions { SearchStrategy = "agent" }
-                       }
-                   }))
+var task = await dashScopeClient.CreateSpeechTranscriptionTaskAsync(
+    new ModelRequest<SpeechTranscriptionInput, SpeechTranscriptionParameters>()
+    {
+        Model = "paraformer-v2",
+        Input = new SpeechTranscriptionInput() { FileUrls = [audioUrl] },
+        Parameters = new SpeechTranscriptionParameters()
+        {
+            DisfluencyRemovalEnabled = true, // 过滤语气词
+            DiarizationEnabled = true, // 说话人分离，结果带 speaker_id
+            SpeakerCount = 2 // 可选的说话人数量参考值
+        }
+    });
+
+DashScopeTask<SpeechTranscriptionOutput, SpeechTranscriptionUsage>? result;
+do
 {
-    Console.Write(frame.Output.Choices[0].Message.Content.FirstOrDefault()?.Text);
+    await Task.Delay(TimeSpan.FromSeconds(2));
+    result = await dashScopeClient.GetSpeechTranscriptionTaskAsync(task.Output.TaskId);
+}
+while (result.Output.TaskStatus is DashScopeTaskStatus.Pending or DashScopeTaskStatus.Running);
+
+// 提交多个文件时请检查 SubTaskStatus：只要任一子任务成功，任务状态就是 SUCCEEDED
+foreach (var file in result.Output.Results!)
+{
+    Console.WriteLine($"{file.FileUrl}: {file.SubTaskStatus} -> {file.TranscriptionUrl}");
 }
 ```
 
-网关会用一个只宣告 assistant 角色的默认帧开启这个流。SDK 像读取其他帧一样读取它，无需跳过。
+##### 定制热词
 
-## 语音合成
+通过 `CustomizeVocabularyAsync` 管理定制热词列表，提升领域术语的识别准确率（模型 `speech-biasing`，仅在 workspace 域名上提供服务 —— 与音色复刻 API 一样配置 `WorkspaceId`）。action 决定操作：创建热词列表（`Action = "create_vocabulary"`）、查询列表 / 查询详情 / 更新 / 删除。返回的 id 用于识别请求的 `VocabularyId` 参数，创建时的 `TargetModel` 必须与识别请求使用的模型一致：
+
+```csharp
+var created = await dashScopeClient.CustomizeVocabularyAsync(
+    new ModelRequest<VocabularyCustomizationInput>
+    {
+        Model = "speech-biasing",
+        Input = new VocabularyCustomizationInput
+        {
+            Action = "create_vocabulary",
+            TargetModel = "fun-asr", // 必须与识别请求使用的模型一致
+            Prefix = "myvocab", // 仅数字和小写字母，不超过 10 个字符
+            Vocabulary = [new VocabularyWord(Text: "博客园", Weight: 4, Lang: "zh")]
+        }
+    });
+var vocabularyId = created.Output.VocabularyId; // vocab-{prefix}-{id}
+
+// 查询列表（按 prefix 过滤），按 id 查询详情 / 更新 / 删除
+var list = await dashScopeClient.CustomizeVocabularyAsync(
+    new ModelRequest<VocabularyCustomizationInput>
+    {
+        Model = "speech-biasing",
+        Input = new VocabularyCustomizationInput { Action = "list_vocabulary", Prefix = "myvocab" }
+    });
+```
+
+热词是 `(Text, Weight, Lang)` 三元组 —— 权重范围 [1, 5]（常用 4），`Lang` 可选（不设置时自动检测语种）。update_vocabulary 会整体替换热词列表；update_vocabulary 和 delete_vocabulary 返回空的 `Output`，热词列表详情（`Status`、`TargetModel`、热词）由 query_vocabulary 返回。
+
+#### 语音合成
 
 非实时语音合成模型——qwen3-tts（如 `qwen3-tts-flash`）和 MiniMax 语音合成（如 `MiniMax/speech-2.8-hd`）——使用多模态生成 HTTP 接口而非 WebSocket 会话。文本和音色配置放在 `MultimodalInput` 中；qwen3-tts 返回可下载的 wav url（流式时为 `Audio.Data` 中的 base64 分片），MiniMax 语音合成在 `Output.Data` 中返回 hex 编码的音频（`OutputFormat` 设为 `url` 时返回 url）：
 
@@ -4504,7 +5457,7 @@ await foreach (var b in tts.GetAudioAsync())
 }
 ```
 
-### 声音复刻与声音设计
+##### 声音复刻与声音设计
 
 定制音色通过 `CustomizeVoiceAsync` 管理（模型 `voice-enrollment`，与 qwen-audio-tts HTTP API 一样仅在 workspace 域名上提供服务）：用录音样本复刻音色，或用文本描述设计音色（`Action = "create_voice"`），以及音色的查询列表 / 查询详情 / 更新 / 删除。`VoiceCustomizationInput` 的哪些成员必选取决于 action；设计音色的试听音频以 base64 形式返回在 `Output.PreviewAudio`：
 
@@ -4556,160 +5509,8 @@ var list = await dashScopeClient.CustomizeVoiceAsync(
 
 创建的音色需要经过审核：`Status` 为 DEPLOYING 表示审核中，OK 表示可用，UNDEPLOYED 表示未通过。MiniMax 音色的复刻在共享域名上进行：调用 `GetMultimodalGenerationAsync`，设置 `MultimodalInput.Action = "voice_clone"`、样本 url（`AudioUrl`）、全局唯一的 `VoiceId` 和试听文本 `Text`（试听按合成价格计费）；试听音频返回在 `Output.DemoAudio`。MiniMax 音色无法通过这些接口管理（查询 / 更新 / 删除）。
 
-## 实时语音识别
+#### 实时语音对话（Qwen-Audio-Realtime）
 
-通过 `dashScopeClient.CreateSpeechRecognitionSocketSessionAsync()` 来创建一个实时语音识别会话。音频以二进制帧的形式发送给服务端，识别结果通过 `GetMessagesAsync()` 持续返回，其中 `SentenceEnd` 为 `false` 的是句子的中间结果，为 `true` 的是句子的最终结果。
-
-**注意：使用 using 语句来自动释放会话，或者手动 Dispose 会话，尽量不要重用会话。**
-
-相关文档：[实时语音识别（Paraformer）_大模型服务平台百炼(Model Studio)-阿里云帮助中心](https://help.aliyun.com/zh/model-studio/paraformer-real-time-speech-recognition-api-reference)、[实时语音识别（Qwen-Audio-ASR-Message）](https://help.aliyun.com/zh/model-studio/qwen-asr-message-api)、[实时语音识别（Qwen-Audio-ASR-Streaming）](https://help.aliyun.com/zh/model-studio/qwen-audio-asr-streaming-api)
-
-```csharp
-using var asr = await dashScopeClient.CreateSpeechRecognitionSocketSessionAsync("paraformer-realtime-v2");
-var taskId = await asr.RunTaskAsync(
-    new SpeechRecognitionParameters
-    {
-        Format = "wav",
-        SampleRate = 16000,
-        LanguageHints = ["zh"],
-        MaxSentenceSilence = 800
-    });
-await using var audio = File.OpenRead("speech.wav");
-await asr.SendAudioAsync(audio); // 也可以调用 SendAudioAsync(ReadOnlyMemory<byte>) 自行分片发送
-await asr.FinishTaskAsync(taskId);
-
-var duration = 0;
-await foreach (var message in asr.GetMessagesAsync())
-{
-    var sentence = message.Payload.Output?.Sentence;
-    if (sentence?.SentenceEnd == true)
-    {
-        Console.WriteLine($"识别结果: {sentence.Text}");
-        duration = Math.Max(duration, message.Payload.Usage?.Duration ?? 0);
-    }
-}
-
-Console.WriteLine($"计费时长: {duration}s");
-```
-
-该会话同样适用于 Fun-ASR-Realtime 和 Qwen-Audio ASR 系列模型，它们支持上下文增强、即时热词等能力（各模型支持的参数见 `SpeechRecognitionParameters`）：
-
-- `fun-asr-realtime`：始终返回中间结果，最终结果的词带已固化的时间戳（`Fixed`）。支持上下文、`VocabularyId` 和 `LanguageHints`（仅第一个值生效）。
-- `qwen-audio-3.1-asr-flash-message`：默认只返回每句话的最终结果，设置 `IntermediateResultEnabled` 后同时返回中间结果；`DisfluencyRemovalEnabled` 还会去除最终结果中的语气词、重复和自我纠正。未发送任何音频就结束任务会失败（`NO_VALID_AUDIO_ERROR`）。
-- `qwen-audio-3.1-asr-flash-streaming` / `qwen-audio-3.0-asr-flash-streaming`：始终返回中间结果；`SpecialWordFilter` 用于替换或移除敏感词。3.1 的用量包含 token 数，3.0 只有用于计费的音频时长。
-
-对话上下文（前几轮用户语音的识别结果和大模型的回复）可以提升专有词汇的识别准确率：在 `RunTaskAsync` 的 input 中传入，任务运行过程中通过 `ContinueTaskAsync` 更新（仅 message 模型支持）：
-
-```csharp
-using var asr = await dashScopeClient.CreateSpeechRecognitionSocketSessionAsync("qwen-audio-3.1-asr-flash-message");
-var taskId = await asr.RunTaskAsync(
-    new SpeechRecognitionParameters
-    {
-        Format = "wav",
-        SampleRate = 16000,
-        IntermediateResultEnabled = true, // 该模型默认不返回中间结果
-        Vocabulary = new Dictionary<string, int> { ["博客园"] = 5 } // 即时热词，权重取 1~5 或 50
-    },
-    new SpeechRecognitionInput
-    {
-        Context =
-        [
-            new SpeechRecognitionContext("user", [new SpeechRecognitionContextContent("input_text", "博客园是什么时候成立的")]),
-            new SpeechRecognitionContext("assistant", [new SpeechRecognitionContextContent("text", "博客园成立于2004年。")])
-        ]
-    });
-await using var audio = File.OpenRead("speech.wav");
-await asr.SendAudioAsync(audio);
-// 任务运行过程中可以更新上下文
-await asr.ContinueTaskAsync(taskId, new SpeechRecognitionInput
-{
-    Context = [new SpeechRecognitionContext("user", [new SpeechRecognitionContextContent("input_text", "代码改变世界")])]
-});
-await asr.FinishTaskAsync(taskId);
-
-var duration = 0;
-await foreach (var message in asr.GetMessagesAsync())
-{
-    var sentence = message.Payload.Output?.Sentence;
-    if (sentence?.SentenceEnd == true)
-    {
-        Console.WriteLine($"识别结果: {sentence.Text}");
-        duration = Math.Max(duration, message.Payload.Usage?.Duration ?? 0);
-    }
-    else if (sentence?.Text?.Length > 0)
-    {
-        // 中间结果可能被修正，应按 SentenceId 更新对应句子的文本，而不是逐条拼接
-        Console.WriteLine($"句子 {sentence.SentenceId} 的中间结果: {sentence.Text}");
-    }
-}
-
-Console.WriteLine($"计费时长: {duration}s");
-```
-
-streaming 模型的敏感词过滤。服务端要求该字段是 JSON 编码后的字符串，SDK 已做处理，按对象填写即可：
-
-```csharp
-using var asr = await dashScopeClient.CreateSpeechRecognitionSocketSessionAsync("qwen-audio-3.1-asr-flash-streaming");
-var taskId = await asr.RunTaskAsync(
-    new SpeechRecognitionParameters
-    {
-        Format = "pcm",
-        SampleRate = 16000,
-        SpecialWordFilter = new SpeechRecognitionSpecialWordFilter
-        {
-            SystemReservedFilter = true, // 默认不开启过滤
-            FilterWithSigned = new SpeechRecognitionSpecialWordList { WordList = ["代码"] }, // 替换为等长的 **
-            FilterWithEmpty = new SpeechRecognitionSpecialWordList { WordList = ["世界"] } // 直接移除
-        }
-    });
-// 发送音频、读取结果的方式与上面的示例相同
-```
-
-用量请从每句话最终结果的事件中读取，`task-finished` 事件并不总是携带用量。
-
-使用 `Microsoft.Extensions.AI` 时，同一个接口以 `ISpeechToTextClient` 的形式提供（`AsSpeechToTextClient()`，见[语音识别客户端](#语音识别客户端)），它为每次调用运行一个会话。
-
-### Qwen3-ASR-Flash-Realtime
-`qwen3-asr-flash-realtime` 模型使用独立的 realtime 会话（`CreateAsrRealtimeSocketSessionAsync`），走 `/api-ws/v1/realtime` 端点的事件协议：用 `UpdateSessionAsync` 配置会话（音频格式、语种、VAD），用 `AppendAudioAsync` 流式发送音频（base64 编码在消息里，不是二进制帧），最后 `FinishAsync` 结束。`session.finished` 之后服务端会关闭连接，会话不能复用。
-
-会话默认处于 VAD 模式，服务端自动检测语音边界并提交识别，增量结果通过 `conversation.item.input_audio_transcription.text` 事件返回（累积文本在 `Stash` 中，`Text` 保持为空），最终结果在 `...completed` 事件中（带 Token 用量）。`TurnDetection` 保持默认即可沿用服务端的 VAD 设置，也可以传配置对象来调整；设为 null（线上是显式的 `turn_detection: null`）则切换到手动模式，需要调用 `CommitAudioAsync` 提交缓冲区中的音频：
-
-```csharp
-using var asr = await dashScopeClient.CreateAsrRealtimeSocketSessionAsync("qwen3-asr-flash-realtime");
-await asr.UpdateSessionAsync(
-    new AsrRealtimeSession
-    {
-        InputAudioFormat = "pcm", // 或 opus
-        SampleRate = 16000, // 或 8000
-        InputAudioTranscription = new AsrRealtimeTranscription { Language = "zh" }, // 不设置则自动检测
-        // 自定义 VAD 参数；不设置则沿用服务端默认设置，null 切换到手动模式（见下方 commit）
-        TurnDetection = new AsrRealtimeTurnDetection { Threshold = 0.0f, SilenceDurationMs = 400 }
-    });
-await using var audio = File.OpenRead("speech.pcm");
-await asr.AppendAudioAsync(audio); // 按 3200 字节分块 base64 发送
-// 仅手动模式：提交缓冲区中的音频进行识别
-// await asr.CommitAudioAsync();
-// 仅 VAD 模式：发完音频等一会儿再结束，见下方说明
-await Task.Delay(TimeSpan.FromSeconds(1));
-await asr.FinishAsync();
-
-await foreach (var e in asr.GetEventsAsync())
-{
-    switch (e.Type)
-    {
-        case "conversation.item.input_audio_transcription.text":
-            Console.WriteLine($"中间结果：{e.Stash}");
-            break;
-        case "conversation.item.input_audio_transcription.completed":
-            Console.WriteLine($"识别结果：{e.Transcript}（语种：{e.Language}，情感：{e.Emotion}）");
-            break;
-    }
-}
-```
-
-VAD 模式下不要在最后一段音频之后立刻调用 `FinishAsync`：`input_audio_buffer.append` 没有确认消息，服务端还没消费完缓冲的音频就收到 finish 时，会直接结束会话、不返回任何转写。4 秒的音频整段一次发出时每次都丢，按 3200 字节分块（上面的 `Stream` 重载）后需要约 300 ms，稳妥起见等 1 秒。实时麦克风流里音频是持续到达的，不存在这个问题。
-
-## 实时语音对话（Qwen-Audio-Realtime）
 qwen-audio-3.x-realtime 模型（plus / flash）是全双工语音助手：流入用户音频，服务端以流水线方式跑 VAD / ASR / LLM / TTS，并流式返回回复文本和音频。用 `CreateAudioChatSocketSessionAsync` 创建会话（同样是 `/api-ws/v1/realtime` 端点、事件式消息）：
 
 ```csharp
@@ -4762,7 +5563,146 @@ await foreach (var b in chat.GetAudioAsync())
 
 音频循环之外，会话还支持文本输入与历史注入（`CreateItemAsync` 发送 message 项）、函数调用（会话配置 `Tools`，收到调用后执行并用 `function_call_output` 项写回结果，再 `CreateResponseAsync` 触发下一轮）、打断模型（`CancelResponseAsync`）以及对话管理（`RetrieveItemAsync` / `DeleteItemAsync`）。3.1 plus 模型额外支持 `InputAudioTranscription.Language` / `OutputAudio.Language`（双向语种控制）和 `MaxHistoryTurns`；smart_turn 支持 `VoiceprintAudioUrls` 做说话人增强。会话随 Dispose 结束 —— 没有 session.finish。
 
-## 实时多模态对话（Qwen-Omni-Realtime）
+### 向量与重排序
+
+#### 文本向量
+
+使用 `GetTextEmbeddingsAsync` 来调用文本向量接口。
+
+相关文档：[通用文本向量同步接口API详情_大模型服务平台百炼(Model Studio)-阿里云帮助中心](https://help.aliyun.com/zh/model-studio/text-embedding-synchronous-api)
+
+支持 `text-embedding-v1` ~ `v4`，以及 qwen3.7 系列：
+
+- `qwen3.7-text-embedding`：支持 2560/2048/1536/1024（默认）/768/512/256 维，单条最长 128,000 Token，批量最多 20 条。
+- `qwen3.7-text-embedding-flash`：支持 1024（默认）/768/512/256 维。
+
+qwen3.7 系列的 `usage` 会额外返回 `prompt_tokens` 或 `input_tokens`（与 `total_tokens` 相同），flash 还会返回 `prompt_tokens_details` 明细。
+
+```csharp
+var text = Console.ReadLine();
+var response = await dashScopeClient.GetTextEmbeddingsAsync(
+    "text-embedding-v4",
+    [text],
+    new TextEmbeddingParameters() { Dimension = 512, });
+var array = response.Output.Embeddings.First().Embedding;
+Console.WriteLine("Embedding");
+Console.WriteLine(string.Join('\n', array));
+Console.WriteLine($"Token usage: {response.Usage?.TotalTokens}");
+```
+
+#### 多模态向量
+
+通过 `GetMultimodalEmbeddingsAsync` 把文本、图片和视频向量化到同一向量空间，例如用文本搜索图片或视频，或者反过来。支持的模型（`Dimension` 的可选值，第一个为默认值）：
+
+- `tongyi-embedding-vision-plus`：1152/1024/512/256/128/64 维，另有 `-2026-03-06` 快照版本。
+- `tongyi-embedding-vision-flash`：768/512/256/128/64 维，另有 `-2026-03-06` 快照版本。
+- `multimodal-embedding-v1`：仅 1024 维。
+- `qwen3-vl-embedding`：2560/2048/1536/1024/768/512/256 维。
+- `qwen2.5-vl-embedding`：1024/2048/768/512 维。
+
+`Contents` 的每个元素都是一个 `MultimodalEmbeddingContent`：`Text`（`string` 可隐式转换）、`Image`（公网 URL 或 base64 data uri）或 `Video`（公网 URL）。每个元素对应一条向量，`Index` 为其位置，`Type` 为其模态：
+
+```csharp
+List<MultimodalEmbeddingContent> candidates =
+[
+    new(Image: imageUrl1),
+    new(Image: imageUrl2),
+    new(Video: videoUrl)
+];
+var response = await dashScopeClient.GetMultimodalEmbeddingsAsync(
+    new ModelRequest<MultimodalEmbeddingInput, MultimodalEmbeddingParameters>
+    {
+        Model = "tongyi-embedding-vision-plus",
+        // 候选只向量化一次，之后用余弦相似度把查询与它们逐一比较
+        Input = new MultimodalEmbeddingInput { Contents = candidates }
+    });
+foreach (var embedding in response.Output.Embeddings)
+{
+    Console.WriteLine($"{embedding.Index}: {embedding.Type}, {embedding.Embedding.Length} 维");
+}
+```
+
+把多条内容融合成一条向量的方式因模型而异：
+
+- `tongyi-embedding-vision-*-2026-03-06` 把同一个 content 的多个成员融合成一条 `fused` 类型的向量，如 `new MultimodalEmbeddingContent(Text: "...", Image: imageUrl)`。
+- `qwen3-vl-embedding` 设置 `EnableFusion = true` 后把所有 content 融合成一条 `fusion` 类型的向量。
+- `qwen2.5-vl-embedding` 始终把所有 content 融合成一条向量。
+- 其余模型要求每个 content 只有一个成员。
+
+```csharp
+var response = await dashScopeClient.GetMultimodalEmbeddingsAsync(
+    new ModelRequest<MultimodalEmbeddingInput, MultimodalEmbeddingParameters>
+    {
+        Model = "qwen3-vl-embedding",
+        Input = new MultimodalEmbeddingInput
+        {
+            Contents = ["白色运动鞋，轻量透气，适合跑步和日常穿着", new MultimodalEmbeddingContent(Image: imageUrl)]
+        },
+        Parameters = new MultimodalEmbeddingParameters { EnableFusion = true } // 把所有 content 融合成一条向量
+    });
+Console.WriteLine(response.Output.Embeddings.Single().Type); // fusion
+```
+
+`MultiImages`（一组图片作为一个 content）只有 tongyi-embedding-vision 系列模型支持。`Instruct` 只对 `qwen3-vl-embedding` 和 `qwen2.5-vl-embedding` 生效，`ResLevel` 和 `MaxVideoFrames` 只对 2026-03-06 快照版本生效。`Fps` 在官方文档中有记载，但实测对任何模型的向量和 usage 都没有影响。`Usage` 也因模型而异：tongyi-embedding-vision 系列把全部内容计入 `InputTokens`（附带 `InputTokensDetails` 明细），并返回 `OutputTokens`；其余模型的 `InputTokens` 只统计文本，图片和视频计入 `ImageTokens`，其中 `multimodal-embedding-v1` 还返回 `ImageCount` 和 `Duration`，它和 `qwen2.5-vl-embedding` 都不返回 `TotalTokens`。该接口在共享域名上同样可用，虽然官方文档写的是 workspace 域名的 URL，但无需配置 `WorkspaceId`。
+
+#### 文本排序
+
+通过 `RerankDocumentsAsync` 按与查询的相关性对向量召回的文档（或其他候选）重新排序，例如挑选出值得交给模型的段落。支持 `qwen3.7-text-rerank`、`qwen3-rerank`、`gte-rerank-v2` 等文本模型，以及可以对图片和视频排序的 `qwen3-vl-rerank`。结果按分数降序返回，每条结果带文档在输入列表中的 `Index` 和 [0, 1] 范围内的 `RelevanceScore`（仅与同一请求内的文档相对，不要跨请求比较）：
+
+```csharp
+var response = await dashScopeClient.RerankDocumentsAsync(
+    new ModelRequest<TextRerankInput, TextRerankParameters>
+    {
+        Model = "qwen3-rerank",
+        Input = new TextRerankInput
+        {
+            Query = "什么是文本排序模型？",
+            Documents = ["段落 a", "段落 b", "段落 c"]
+        },
+        Parameters = new TextRerankParameters
+        {
+            TopN = 2, // 返回排名前 2 的文档，不设置时返回全部
+            ReturnDocuments = true, // 在结果中回显文档原文，默认 false
+            Instruct = "Given a web search query, retrieve relevant passages that answer the query."
+        }
+    });
+foreach (var result in response.Output.Results)
+{
+    Console.WriteLine($"{result.Index}: {result.RelevanceScore} {result.Document?.Text}");
+}
+```
+
+`Query` 和 `Documents` 的每个元素都是 `TextRerankContent`，`string` 可以隐式转换（已有的分块列表需要逐个转换，如 `chunks.Select(c => (TextRerankContent)c)`）。`qwen3-vl-rerank` 还支持图片（公网 URL 或 base64 data uri）和视频（公网 URL），既可以作为查询，也可以作为文档；此时文本文档会和它们一起以 `{"text": ...}` 对象形式发送：
+
+```csharp
+var response = await dashScopeClient.RerankDocumentsAsync(
+    new ModelRequest<TextRerankInput, TextRerankParameters>
+    {
+        Model = "qwen3-vl-rerank",
+        Input = new TextRerankInput
+        {
+            Query = new TextRerankContent(Image: imageUrl), // 也可以是文本查询
+            Documents =
+            [
+                "段落",
+                new TextRerankContent(Image: imageUrl),
+                new TextRerankContent(Video: videoUrl)
+            ]
+        },
+        Parameters = new TextRerankParameters { ReturnDocuments = true, Fps = 0.5f } // Fps：视频抽帧比例
+    });
+foreach (var result in response.Output.Results)
+{
+    Console.WriteLine($"{result.RelevanceScore}: {result.Document?.Text ?? result.Document?.Image ?? result.Document?.Video}");
+}
+```
+
+`gte-rerank-v2` 只接受文本，且会忽略 `Instruct`。`qwen3.7-text-rerank` 的 `Usage` 还会返回 `PromptTokens`，`qwen3-vl-rerank` 会返回 `ImageTokens` 和 `InputTokens`。该接口在共享域名上同样可用，虽然官方文档写的是 workspace 域名的 URL，但无需配置 `WorkspaceId`。
+
+### 全模态
+
+#### 实时多模态对话（Qwen-Omni-Realtime）
+
 qwen3.8-omni-flash-realtime、qwen3.5-omni-plus-realtime、qwen3.5-omni-flash-realtime 模型可以理解语音、图片（视频帧）和文本，并用语音和文本回答，还支持 Function Calling、远程 MCP 工具和联网搜索。用 `CreateOmniRealtimeSocketSessionAsync` 创建会话（同样是 `/api-ws/v1/realtime` 端点，基于事件的消息）。百炼文档要求 qwen3.8-omni-flash-realtime 使用业务空间专属域名，请在客户端配置 `WorkspaceId`：
 
 ```csharp
@@ -4831,7 +5771,8 @@ var response = await chat.CreateResponseAsync(); // 在 response.done 处完成�
 Console.WriteLine(response.Output![0].Content![0].Transcript);
 ```
 
-### Function Calling 与 MCP 工具
+##### Function Calling 与 MCP 工具
+
 在会话的 `Tools` 里配置工具：`function` 工具由客户端执行，`mcp` 工具是一个远程 MCP 服务（公网 https，Streamable HTTP），其工具由服务端发现并执行。两者可以同时配置，但都不能和联网搜索（`EnableSearch`）同时开启。需要调用函数的响应会在 output 里带上 `function_call` 项：执行它们、把结果写回会话，然后触发下一个响应：
 
 ```csharp
@@ -4866,7 +5807,190 @@ MCP 工具改用 `new OmniRealtimeTool(Type: "mcp", ServerLabel: "deepwiki", Ser
 
 使用 `Microsoft.Extensions.AI` 时，同一套接口以 `IRealtimeClient` 的形式提供（`AsRealtimeClient()`，见[实时对话客户端](#实时对话客户端)），它把抽象层的消息映射到会话的事件上。
 
-## 实时音视频翻译（Qwen-Livetranslate-Realtime）
+#### 全模态（Qwen-Omni）
+
+Qwen-Omni 模型在一次请求中理解文本、图片、音频和视频。调用哪个端点取决于需要的输出：
+
+| 模型 | 输入 | 输出 |
+|---|---|---|
+| `qwen3.8-omni-flash` | 文本、图片、音频、视频 | 文本，默认思考，支持函数调用和联网搜索 |
+| `qwen3.5-omni-flash`、`qwen3.5-omni-plus` | 文本、图片、音频、视频 | 文本 + 音频 |
+| `qwen3-omni-flash` | 文本 + 单一其他模态 | 文本 + 音频，思考（`EnableThinking`）与语音二选一 |
+
+**输出文本的理解**走 DashScope 接口，`GetMultimodalGenerationAsync`（流式或非流式）和 `Microsoft.Extensions.AI` 集成的用法与其他多模态模型完全一致。音频放在 `AudioContent` 里（url 或本地文件的字节），`qwen3.8-omni-flash` 的思考过程通过 `ReasoningContent` 返回：
+
+```csharp
+var response = await client.GetMultimodalGenerationAsync(new ModelRequest<MultimodalInput, IMultimodalParameters>
+{
+    Model = "qwen3.8-omni-flash",
+    Input = new MultimodalInput
+    {
+        Messages =
+        [
+            MultimodalMessage.User(
+            [
+                MultimodalMessageContent.ImageContent(imageUrl),
+                // 本地文件：MultimodalMessageContent.AudioContent(File.ReadAllBytes("meeting.wav"), "audio/wav")
+                MultimodalMessageContent.AudioContent(audioUrl),
+                MultimodalMessageContent.TextContent("请描述图片内容，并告诉我音频在说什么。")
+            ])
+        ]
+    },
+    Parameters = new MultimodalParameters()
+});
+Console.WriteLine(response.Output.Choices[0].Message.ReasoningContent); // 思考过程
+Console.WriteLine(response.Output.Choices[0].Message.Content[0].Text);
+```
+
+使用 `Microsoft.Extensions.AI` 时，音频是一个 `UriContent`（媒体类型取自 url 的扩展名）或带 `audio/*` 媒体类型的 `DataContent`：
+
+```csharp
+var response = await chatClient.GetResponseAsync(new ChatMessage(ChatRole.User,
+[
+    new UriContent(new Uri(audioUrl)), new TextContent("这段音频在说什么")
+]));
+```
+
+**语音输出**只由 OpenAI 兼容端点（`/compatible-mode/v1/chat/completions`）提供，且仅支持流式：非流式请求（`OpenAiCompatibleGetChatCompletionAsync`）只返回文本，音频被丢弃但其 token 仍然计费。模型分段的输出回答，每一段文本之后紧跟读出它的音频；音频增量的载荷是裸 PCM（24 kHz、16 位有符号、单声道）：
+
+```csharp
+var chunks = dashScopeClient.OpenAiCompatibleGetChatCompletionStreamAsync(
+    new OpenAiCompatibleChatRequest
+    {
+        Model = "qwen3.5-omni-flash",
+        Messages =
+        [
+            new OpenAiCompatibleChatMessage
+            {
+                Role = "user", Content = [new OpenAiCompatibleChatContentPart(Type: "text", Text: "用一句话介绍博客园。")]
+            }
+        ],
+        Modalities = ["text", "audio"],
+        // 音色因模型而异（Qwen3.5-Omni 用 Tina，Qwen3-Omni 用 Cherry），
+        // 见百炼文档的音色列表
+        Audio = new OpenAiCompatibleChatAudioOptions(Voice: "Tina", Format: "wav"),
+        StreamOptions = new OpenAiCompatibleChatStreamOptions(IncludeUsage: true)
+    });
+
+var text = new StringBuilder();
+var audio = new MemoryStream();
+await foreach (var chunk in chunks)
+{
+    foreach (var choice in chunk.Choices)
+    {
+        text.Append(choice.Delta?.Content);
+        if (choice.Delta?.Audio?.Data is { } data)
+        {
+            audio.Write(Convert.FromBase64String(data));
+        }
+    }
+
+    var usage = chunk.Usage; // 出现在最后一个 chunk 中
+}
+
+// wav 文件就是在 PCM 前面加 44 字节的文件头
+using (var wav = new BinaryWriter(File.Create("answer.wav")))
+{
+    var pcm = audio.ToArray();
+    wav.Write("RIFF"u8);
+    wav.Write(36 + pcm.Length);
+    wav.Write("WAVEfmt "u8);
+    wav.Write(16);
+    wav.Write((short)1); // pcm
+    wav.Write((short)1); // 单声道
+    wav.Write(24000);
+    wav.Write(48000); // 每秒字节数
+    wav.Write((short)2); // 每个采样的字节数
+    wav.Write((short)16); // 每个采样的位数
+    wav.Write("data"u8);
+    wav.Write(pcm.Length);
+    wav.Write(pcm);
+}
+```
+
+OpenAI 兼容端点的其他 omni 能力也在同一个请求类型上：`ReasoningEffort`（`none` 关闭 `qwen3.8-omni-flash` 的思考，`low` / `medium` / `xhigh` / `max` 限制思考力度）或 `ThinkingBudget`、`video` part（视频的帧列表）和视频的 `Fps`、空间音频的 `UseMultichannel`、`ResponseFormat`，以及通过 `Tools` / `ToolChoice` 的函数调用。模型在 `ToolCalls` 中请求调用工具，用一条 `tool` 消息回答后把对话再发一次：
+
+```csharp
+var messages = new List<OpenAiCompatibleChatMessage>
+{
+    new() { Role = "user", Content = [new OpenAiCompatibleChatContentPart(Type: "text", Text: "北京今天天气怎么样？")] }
+};
+var request = new OpenAiCompatibleChatRequest
+{
+    Model = "qwen3.8-omni-flash",
+    Messages = messages,
+    Tools =
+    [
+        new ToolDefinition("function", new FunctionDefinition("get_weather", "查询指定城市的实时天气",
+            new { type = "object", properties = new { city = new { type = "string" } }, required = new[] { "city" } }))
+    ],
+    ToolChoice = ToolChoice.FunctionChoice("get_weather"), // 强制调用，AutoChoice 则由模型决定
+    ReasoningEffort = "none"
+};
+var completion = await client.OpenAiCompatibleGetChatCompletionAsync(request);
+var call = completion.Choices[0].Message.ToolCalls![0]; // finish reason 为 "tool_calls"，Arguments 是 json 字符串
+messages.Add(new OpenAiCompatibleChatMessage { Role = "assistant", Content = [], ToolCalls = [call] });
+messages.Add(new OpenAiCompatibleChatMessage
+{
+    Role = "tool", ToolCallId = call.Id,
+    Content = [new OpenAiCompatibleChatContentPart(Type: "text", Text: "{\"weather\": \"晴\", \"temperature\": \"12℃\"}")]
+});
+request.ToolChoice = null; // 让模型根据工具的结果回答
+Console.WriteLine((await client.OpenAiCompatibleGetChatCompletionAsync(request)).Choices[0].Message.Content);
+```
+
+实测 Qwen3.5-Omni 模型同样可以函数调用和联网搜索，尽管百炼文档只为 Qwen3.8-Omni-Flash 描述了这两项能力。`qwen3.8-omni-flash` 的联网搜索（`EnableSearch` 配合 `agent` 策略，也是它唯一接受的策略）仅支持流式，且只在 workspace 子域名上提供，需要用带 `WorkspaceId` 的客户端（见[工作空间与地域](#工作空间与地域)）。它的流以一个 choice 不带 delta 的 chunk 开头：
+
+```csharp
+var workspaceClient = new DashScopeClient("your-api-key", workspaceId: "your-workspace-id");
+var chunks = workspaceClient.OpenAiCompatibleGetChatCompletionStreamAsync(new OpenAiCompatibleChatRequest
+{
+    Model = "qwen3.8-omni-flash",
+    Messages =
+    [
+        new OpenAiCompatibleChatMessage
+        {
+            Role = "user", Content = [new OpenAiCompatibleChatContentPart(Type: "text", Text: "请查询今天的日期和星期。")]
+        }
+    ],
+    ReasoningEffort = "none",
+    EnableSearch = true,
+    SearchOptions = new SearchOptions { SearchStrategy = "agent" },
+    StreamOptions = new OpenAiCompatibleChatStreamOptions(IncludeUsage: true)
+});
+await foreach (var chunk in chunks)
+{
+    Console.Write(chunk.Choices.FirstOrDefault()?.Delta?.Content);
+}
+```
+
+通过 DashScope 接口联网搜索时，参数是多模态参数里的 `EnableSearch` / `SearchOptions`，同样仅支持流式：
+
+```csharp
+await foreach (var frame in workspaceClient.GetMultimodalGenerationStreamAsync(
+                   new ModelRequest<MultimodalInput, IMultimodalParameters>
+                   {
+                       Model = "qwen3.8-omni-flash",
+                       Input = new MultimodalInput
+                       {
+                           Messages = [MultimodalMessage.User([MultimodalMessageContent.TextContent("请查询今天的日期和星期。")])]
+                       },
+                       Parameters = new MultimodalParameters
+                       {
+                           IncrementalOutput = true,
+                           EnableSearch = true,
+                           SearchOptions = new SearchOptions { SearchStrategy = "agent" }
+                       }
+                   }))
+{
+    Console.Write(frame.Output.Choices[0].Message.Content.FirstOrDefault()?.Text);
+}
+```
+
+网关会用一个只宣告 assistant 角色的默认帧开启这个流。SDK 像读取其他帧一样读取它，无需跳过。
+
+#### 实时音视频翻译（Qwen-Livetranslate-Realtime）
+
 qwen3.5 / qwen3.8-livetranslate-flash-realtime 模型将实时语音（和视频帧）翻译成目标语言。用 `CreateLiveTranslateSocketSessionAsync` 创建会话，配置翻译并流入源音频：
 
 ```csharp
@@ -4916,7 +6040,8 @@ await foreach (var e in translator.GetEventsAsync())
 
 qwen3.8 模型的配置形状不同：`OutputModalities` 加 `Audio.Input.TurnDetection`（speaker_detection 分离说话人，原文项与译文项经 `PreviousItemId` 关联）；声音复刻（`EnableVoiceClone` + `VoiceCloneOptions.Frequency` never / once / always，`Voice` 设为 "default" 或预复刻的音色 ID）两个模型都支持。Manual 模式（`TurnDetection = null`）下用 `CommitAudioAsync()` 提交缓冲音频，提交后自动触发翻译。
 
-### 非实时翻译（qwen3-livetranslate-flash）
+#### 非实时翻译（qwen3-livetranslate-flash）
+
 qwen3-livetranslate-flash 模型一次性翻译音频/视频文件。它们**无法通过 DashScope 接口调用** —— 只在 OpenAI 兼容端点（`/compatible-mode/v1/chat/completions`）上提供服务，SDK 以通用的 `OpenAiCompatibleGetChatCompletionAsync` / `OpenAiCompatibleGetChatCompletionStreamAsync` 方法暴露该端点（livetranslate 模型仅支持流式）。模型同时支持两种调用方式时优先 DashScope 方法（或 Microsoft.Extensions.AI 集成）；OpenAI 兼容族只在 DashScope 调不了时使用：
 
 ```csharp
@@ -4953,806 +6078,505 @@ await foreach (var chunk in chunks)
 }
 ```
 
-## 非实时语音识别
+### 决策模型（System One）
 
-### qwen3-asr-flash
-使用 `GetMultimodalGenerationAsync` 识别录音文件（最长 5 分钟）：音频地址（或 base64 data uri）放在 audio content 里，选项放在 `AsrOptions` 中。system 消息可以提供上下文（背景文本、实体词表），提升专有名词的识别准确率。识别结果在消息 content 中，音频的语种和情感在 annotations 中。
+通过 `OpenAiCompatibleGetSystemOneDecisionAsync` 调用决策模型（`decision-model`，也接受预览版 `decision-model-preview`）得到结构化的决策结果：一次前向计算即可回答请求中的所有问题，每个问题返回多选一结果、是否判断的概率或评分，并附带概率分布（多选一和评分还有置信度）。模型不生成文本，因此延迟和成本与输出长度无关。适合工单分流、内容审核、智能体路由、结果校验等高频结构化决策场景。
 
-```csharp
-var response = await dashScopeClient.GetMultimodalGenerationAsync(
-    new ModelRequest<MultimodalInput, IMultimodalParameters>()
-    {
-        Model = "qwen3-asr-flash",
-        Input = new MultimodalInput()
-        {
-            Messages =
-            [
-                MultimodalMessage.System([MultimodalMessageContent.TextContent("这是一段古诗朗读的音频")]),
-                MultimodalMessage.User([MultimodalMessageContent.AudioContent(audioUrl)])
-            ]
-        },
-        Parameters = new MultimodalParameters()
-        {
-            AsrOptions = new AsrOptions { Language = "zh", EnableItn = true }
-        }
-    });
-
-var choice = response.Output.Choices[0];
-Console.WriteLine($"识别结果：{choice.Message.Content[0].Text}");
-Console.WriteLine($"语种：{choice.Message.Annotations![0].Language}，情感：{choice.Message.Annotations[0].Emotion}");
-Console.WriteLine($"音频时长：{response.Usage?.Seconds}s，Token 数：{response.Usage?.TotalTokens}");
-```
-
-### Fun-ASR-Flash / Qwen-Audio-3.x-ASR-Flash
-Fun-ASR-Flash 和 Qwen-Audio-3.x-ASR-Flash 模型用于录音文件转写，返回句级/词级时间戳，与多模态生成共用端点和方法（`GetMultimodalGenerationAsync` / `GetMultimodalGenerationStreamAsync`，流式调用在音频时长不少于 1 分钟时会返回中间结果，`Fixed` 为 `false` 的词后续仍可能被修正），但使用 typed content，结果在 `Output.Text` / `Output.Sentence` 中而非 `Output.Choices`。音频放在 `InputAudioContent` 中（公网可访问的地址或 base64 data uri），前几轮对话放在 `InputTextContent` / `AssistantTextContent` 中作为上下文。
+该接口只在 workspace 域名上提供，创建客户端时必须配置 `WorkspaceId`（见[工作空间与地域](#工作空间与地域)），否则服务端返回 404。
 
 ```csharp
-var response = await dashScopeClient.GetMultimodalGenerationAsync(
-    new ModelRequest<MultimodalInput, IMultimodalParameters>()
+// 决策模型只在 workspace 域名上提供
+var workspaceClient = new DashScopeClient("your-api-key", workspaceId: "your-workspace-id");
+var decision = await workspaceClient.OpenAiCompatibleGetSystemOneDecisionAsync(
+    new SystemOneDecisionInput
     {
-        Model = "qwen-audio-3.1-asr-flash",
-        Input = new MultimodalInput()
+        Model = "decision-model",
+        State = new { ticket_id = "T-1001", content = "订单支付后超过 24 小时仍未到账，用户无法继续使用核心服务，要求立即处理。" }, // 文本、对话（数组）或结构化对象
+        Questions = new Dictionary<string, SystemOneQuestion>
         {
-            Messages =
-            [
-                MultimodalMessage.User([MultimodalMessageContent.InputTextContent("请背诵《从军行》")]),
-                MultimodalMessage.Assistant([MultimodalMessageContent.AssistantTextContent("好的，您想听哪一首？")]),
-                MultimodalMessage.User([MultimodalMessageContent.InputAudioContent(audioUrl)])
-            ]
-        },
-        Parameters = new MultimodalParameters()
-        {
-            Format = "mp3",
-            SampleRate = "16000",
-            Vocabulary = new Dictionary<string, int> { ["青海"] = 5, ["楼兰"] = 5 }, // 即时热词，权重 1~5 或 50
-            SpeakerDiarizationEnabled = true // 仅 qwen-audio-3.1-asr-flash 支持，结果在 Output.Sentences 中并带 SpeakerId
-        }
-    });
-
-Console.WriteLine($"识别结果：{response.Output.Text}");
-foreach (var sentence in response.Output.Sentences ?? [response.Output.Sentence!])
-{
-    Console.WriteLine($"说话人 {sentence.SpeakerId}：{sentence.Text} [{sentence.BeginTime}ms ~ {sentence.EndTime}ms]");
-}
-```
-
-### 长音频文件（文件转写）
-长音频文件使用异步转写（模型族：qwen3-asr-flash-filetrans、qwen-audio-3.x-asr-flash-filetrans、fun-asr、paraformer-v2）：先用 `CreateSpeechTranscriptionTaskAsync` 提交任务，再用 `GetSpeechTranscriptionTaskAsync` 轮询，任务成功后从 `TranscriptionUrl`（24 小时内有效）下载 JSON 结果文件。各模型族支持的输入成员和参数不同，详见 `SpeechTranscriptionParameters` —— qwen3-asr-flash-filetrans 使用单个 `FileUrl`、结果在 `Output.Result` 中；其余模型地址放在 `FileUrls` 中、结果为按文件的 `Output.Results`（Paraformer 支持一个任务提交多个文件）。
-
-```csharp
-var task = await dashScopeClient.CreateSpeechTranscriptionTaskAsync(
-    new ModelRequest<SpeechTranscriptionInput, SpeechTranscriptionParameters>()
-    {
-        Model = "paraformer-v2",
-        Input = new SpeechTranscriptionInput() { FileUrls = [audioUrl] },
-        Parameters = new SpeechTranscriptionParameters()
-        {
-            DisfluencyRemovalEnabled = true, // 过滤语气词
-            DiarizationEnabled = true, // 说话人分离，结果带 speaker_id
-            SpeakerCount = 2 // 可选的说话人数量参考值
-        }
-    });
-
-DashScopeTask<SpeechTranscriptionOutput, SpeechTranscriptionUsage>? result;
-do
-{
-    await Task.Delay(TimeSpan.FromSeconds(2));
-    result = await dashScopeClient.GetSpeechTranscriptionTaskAsync(task.Output.TaskId);
-}
-while (result.Output.TaskStatus is DashScopeTaskStatus.Pending or DashScopeTaskStatus.Running);
-
-// 提交多个文件时请检查 SubTaskStatus：只要任一子任务成功，任务状态就是 SUCCEEDED
-foreach (var file in result.Output.Results!)
-{
-    Console.WriteLine($"{file.FileUrl}: {file.SubTaskStatus} -> {file.TranscriptionUrl}");
-}
-```
-
-## 定制热词
-通过 `CustomizeVocabularyAsync` 管理定制热词列表，提升领域术语的识别准确率（模型 `speech-biasing`，仅在 workspace 域名上提供服务 —— 与音色复刻 API 一样配置 `WorkspaceId`）。action 决定操作：创建热词列表（`Action = "create_vocabulary"`）、查询列表 / 查询详情 / 更新 / 删除。返回的 id 用于识别请求的 `VocabularyId` 参数，创建时的 `TargetModel` 必须与识别请求使用的模型一致：
-
-```csharp
-var created = await dashScopeClient.CustomizeVocabularyAsync(
-    new ModelRequest<VocabularyCustomizationInput>
-    {
-        Model = "speech-biasing",
-        Input = new VocabularyCustomizationInput
-        {
-            Action = "create_vocabulary",
-            TargetModel = "fun-asr", // 必须与识别请求使用的模型一致
-            Prefix = "myvocab", // 仅数字和小写字母，不超过 10 个字符
-            Vocabulary = [new VocabularyWord(Text: "博客园", Weight: 4, Lang: "zh")]
-        }
-    });
-var vocabularyId = created.Output.VocabularyId; // vocab-{prefix}-{id}
-
-// 查询列表（按 prefix 过滤），按 id 查询详情 / 更新 / 删除
-var list = await dashScopeClient.CustomizeVocabularyAsync(
-    new ModelRequest<VocabularyCustomizationInput>
-    {
-        Model = "speech-biasing",
-        Input = new VocabularyCustomizationInput { Action = "list_vocabulary", Prefix = "myvocab" }
-    });
-```
-
-热词是 `(Text, Weight, Lang)` 三元组 —— 权重范围 [1, 5]（常用 4），`Lang` 可选（不设置时自动检测语种）。update_vocabulary 会整体替换热词列表；update_vocabulary 和 delete_vocabulary 返回空的 `Output`，热词列表详情（`Status`、`TargetModel`、热词）由 query_vocabulary 返回。
-
-## 图像生成
-
-### 文生图
-
-使用 `GetMultimodalGenerationAsync` 配合模型 `qwen-image-2.0-pro` 可以同步生成图像。
-
-```csharp
-var response = await client.GetMultimodalGenerationAsync(
-    new ModelRequest<MultimodalInput, IMultimodalParameters>()
-    {
-        Model = "qwen-image-2.0-pro",
-        Input = new MultimodalInput()
-        {
-            Messages = new List<MultimodalMessage>()
-            {
-                MultimodalMessage.User(
-                    new List<MultimodalMessageContent>()
-                    {
-                        MultimodalMessageContent.TextContent("一只在草地上奔跑的金毛犬")
-                    })
-            }
-        },
-        Parameters = new MultimodalParameters()
-        {
-            NegativePrompt = "低分辨率，低画质，肢体畸形，手指畸形，画面过饱和，蜡像感，人脸无细节，过度光滑，画面具有AI感。构图混乱。文字模糊，扭曲。",
-            N = 1,
-            PromptExtend = true,
-            Watermark = false,
-            Size = "2048*2048"
-        }
-    });
-var url = response.Output.Choices[0].Message.Content[0].Image;
-Console.WriteLine($"Generated image url: {url}");
-```
-
-万相系列模型同理：`wan2.6-t2i` 支持通过同一 API 同步生成，尺寸可在总像素 [1280*1280, 1440*1440]、宽高比 [1:4, 4:1] 的约束内自由选择；`wan2.5-t2i-preview` 及以下版本仅支持异步任务方式（见「文生图（异步任务）」）。
-
-```csharp
-var response = await client.GetMultimodalGenerationAsync(
-    new ModelRequest<MultimodalInput, IMultimodalParameters>()
-    {
-        Model = "wan2.6-t2i",
-        Input = new MultimodalInput()
-        {
-            Messages = new List<MultimodalMessage>()
-            {
-                MultimodalMessage.User(
-                    new List<MultimodalMessageContent>()
-                    {
-                        MultimodalMessageContent.TextContent("一间有着精致窗户的花店，漂亮的木质门，摆放着花朵")
-                    })
-            }
-        },
-        Parameters = new MultimodalParameters()
-        {
-            N = 1,
-            Size = "1280*1280",
-            PromptExtend = true,
-            Watermark = false,
-            Seed = 233
-        }
-    });
-var url = response.Output.Choices[0].Message.Content[0].Image;
-Console.WriteLine($"Generated image url: {url}");
-```
-
-`wan2.7-image` / `wan2.7-image-pro` 在此基础上增加了思考模式（`ThinkingMode`）、色板控制（`ColorPalette`，ratio 合计须为 100.00%）、组图生成（`EnableSequential`，此时 `n` 表示最大张数 1-12）以及框选交互式编辑（`BboxList`，每张输入图一组 `[x1, y1, x2, y2]` 框）。`wan2.7-image-pro` 文生图支持 4K 输出（编辑与组图最高 2K）。
-
-```csharp
-var response = await client.GetMultimodalGenerationAsync(
-    new ModelRequest<MultimodalInput, IMultimodalParameters>()
-    {
-        Model = "wan2.7-image",
-        Input = new MultimodalInput()
-        {
-            Messages = new List<MultimodalMessage>()
-            {
-                MultimodalMessage.User(
-                    new List<MultimodalMessageContent>()
-                    {
-                        MultimodalMessageContent.TextContent("一间有着精致窗户的花店，漂亮的木质门，摆放着花朵")
-                    })
-            }
-        },
-        Parameters = new MultimodalParameters()
-        {
-            Size = "1K",
-            N = 1,
-            Watermark = false,
-            ThinkingMode = true,
-            ColorPalette =
-            [
-                new MultimodalColorPalette("#C2D1E6", "50.00%"),
-                new MultimodalColorPalette("#CDD8E9", "30.00%"),
-                new MultimodalColorPalette("#B5C8DB", "20.00%")
-            ]
-        }
-    });
-var url = response.Output.Choices[0].Message.Content[0].Image;
-Console.WriteLine($"Generated image url: {url}");
-```
-
-轻量模型 `z-image-turbo` 通过同一 API 快速生成单张图片，支持中英文字渲染。`size` 默认 `1024*1536`，总像素须在 [512*512, 2048*2048] 之间；注意 `prompt_extend` 默认为 `false`，开启后计费更高——设为 `true` 时响应中还会返回改写后的提示词和思考过程（`ReasoningContent`）。
-
-```csharp
-var response = await client.GetMultimodalGenerationAsync(
-    new ModelRequest<MultimodalInput, IMultimodalParameters>()
-    {
-        Model = "z-image-turbo",
-        Input = new MultimodalInput()
-        {
-            Messages = new List<MultimodalMessage>()
-            {
-                MultimodalMessage.User(
-                    new List<MultimodalMessageContent>()
-                    {
-                        MultimodalMessageContent.TextContent("一只坐着的橘黄色的猫，表情愉悦，活泼可爱，逼真准确。")
-                    })
-            }
-        },
-        Parameters = new MultimodalParameters() { PromptExtend = false, Seed = 233, Size = "1120*1440" }
-    });
-var url = response.Output.Choices[0].Message.Content[0].Image;
-Console.WriteLine($"Generated image url: {url}");
-```
-
-### 图像编辑
-
-千问图像编辑模型（`qwen-image-2.0-pro`、`qwen-image-2.0`，以及「图像生成与编辑」统一模型 `qwen-image-3.0-pro`、`qwen-image-3.0`、`qwen-image-2.1-pro`、`qwen-image-2.1-turbo`）通过同一个多模态 API 按指令编辑图像：1~3 张输入图（qwen-image-2.1 系列最多 10 张）加一条文字指令，输出 1~6 张图片。多图输入时，输出图像的比例以最后一张为准。
-
-```csharp
-var response = await client.GetMultimodalGenerationAsync(
-    new ModelRequest<MultimodalInput, IMultimodalParameters>()
-    {
-        Model = "qwen-image-2.0-pro",
-        Input = new MultimodalInput()
-        {
-            Messages = new List<MultimodalMessage>()
-            {
-                MultimodalMessage.User(
-                [
-                    MultimodalMessageContent.ImageContent("<底图-url>"),
-                    MultimodalMessageContent.ImageContent("<风格图-url>"),
-                    MultimodalMessageContent.TextContent("使用图一的城市照片作为底图，请勿更改照片中的真实建筑、街道、车辆或人物，将图二中的三个卡通形象以扁平化海报插图的风格绘制在建筑物周围。")
-                ])
-            }
-        },
-        Parameters = new MultimodalParameters()
-        {
-            NegativePrompt = "低分辨率，低画质，构图混乱。",
-            N = 1,
-            PromptExtend = true,
-            PromptExtendMode = "direct",
-            Seed = 233,
-            Size = "1328*1328",
-            Watermark = false
-        }
-    });
-var url = response.Output.Choices[0].Message.Content[0].Image;
-Console.WriteLine($"Edited image url: {url}");
-```
-
-`PromptExtendMode` 控制 `PromptExtend` 改写提示词的方式：`direct`（默认，直接提示词增强 DPE）或 `agent`（智能体提示词增强 APE，仅文生图支持，图像编辑传入会返回 400）。统一模型也支持以异步任务方式调用：使用相同的消息输入，通过 `CreateImageGenerationTaskAsync` 创建任务并轮询 `GetImageGenerationTaskAsync` 获取结果。
-
-编辑本地图片时，先上传文件再传入返回的 OSS 链接：
-
-```csharp
-await using var image = File.OpenRead("input.jpg");
-var ossLink = await client.UploadTemporaryFileAsync("qwen-image-2.0-pro", image, "input.jpg");
-Console.WriteLine($"File uploaded: {ossLink}");
-var messages = new List<MultimodalMessage>
-{
-    MultimodalMessage.User(
-    [
-        MultimodalMessageContent.ImageContent(ossLink),
-        MultimodalMessageContent.TextContent("请帮我增强这张照片的清晰度")
-    ])
-};
-var response = await client.GetMultimodalGenerationAsync(
-    new ModelRequest<MultimodalInput, IMultimodalParameters>()
-    {
-        Model = "qwen-image-2.0-pro",
-        Input = new MultimodalInput() { Messages = messages },
-        Parameters = new MultimodalParameters()
-        {
-            NegativePrompt = "低分辨率，低画质，肢体畸形，手指畸形，画面过饱和，蜡像感，人脸无细节，过度光滑，画面具有AI感。构图混乱。文字模糊，扭曲。",
-            N = 1,
-            PromptExtend = true,
-            Watermark = false,
-            Size = "2048*2048"
-        }
-    });
-var url = response.Output.Choices[0].Message.Content[0].Image;
-Console.WriteLine($"Generated image url: {url}");
-```
-
-`wan2.6-image` 支持基于 1~4 张参考图的图像编辑；`EnableInterleave = true` 时启用图文混排输出（仅支持流式）。
-
-```csharp
-var response = await client.GetMultimodalGenerationAsync(
-    new ModelRequest<MultimodalInput, IMultimodalParameters>()
-    {
-        Model = "wan2.6-image",
-        Input = new MultimodalInput()
-        {
-            Messages = new List<MultimodalMessage>()
-            {
-                MultimodalMessage.User(
-                    new List<MultimodalMessageContent>()
-                    {
-                        MultimodalMessageContent.TextContent("参考图1的风格和图2的背景，生成番茄炒蛋"),
-                        MultimodalMessageContent.ImageContent("<参考图1-url>"),
-                        MultimodalMessageContent.ImageContent("<参考图2-url>")
-                    })
-            }
-        },
-        Parameters = new MultimodalParameters() { N = 1, EnableInterleave = false, Size = "1K" }
-    });
-var url = response.Output.Choices[0].Message.Content[0].Image;
-Console.WriteLine($"Generated image url: {url}");
-```
-
-`wan2.5-i2i-preview` 模型基于文本指令编辑图像，支持最多 3 张参考图并保持主体一致性。以异步任务方式运行，结果中会返回改写后的提示词：
-
-```csharp
-var response = await client.CreateImage2ImageSynthesisTaskAsync(
-    new ModelRequest<Image2ImageSynthesisInput, IImage2ImageSynthesisParameters>()
-    {
-        Model = "wan2.5-i2i-preview",
-        Input = new Image2ImageSynthesisInput()
-        {
-            Prompt = "将图1中的闹钟放置到图2的餐桌的花瓶旁边位置",
-            Images = ["<参考图1-url>", "<参考图2-url>"]
-        },
-        Parameters = new Image2ImageSynthesisParameters() { N = 1 }
-    });
-var task = await client.GetImage2ImageSynthesisTaskAsync(response.Output.TaskId);
-Console.WriteLine($"Edited image url: {task.Output.Results?[0].Url}, actual prompt: {task.Output.Results?[0].ActualPrompt}");
-```
-
-经典的 `wanx2.1-imageedit` 模型通过预定义功能（function）以异步任务方式编辑图像，使用同一个输入类型并填 `Function`：
-
-```csharp
-var response = await client.CreateImage2ImageSynthesisTaskAsync(
-    new ModelRequest<Image2ImageSynthesisInput, IImage2ImageSynthesisParameters>()
-    {
-        Model = "wanx2.1-imageedit",
-        Input = new Image2ImageSynthesisInput()
-        {
-            Function = "description_edit",
-            Prompt = "把她的头发修改为红色。",
-            BaseImageUrl = "<your-image-url>"
-        },
-        Parameters = new Image2ImageSynthesisParameters() { N = 1 }
-    });
-var task = await client.GetImage2ImageSynthesisTaskAsync(response.Output.TaskId);
-Console.WriteLine($"Edited image url: {task.Output.Results?[0].Url}");
-```
-
-可用 function 包括 `description_edit`、`description_edit_with_mask`（需 `MaskImageUrl`）、`stylization_all`、`stylization_local`、`remove_watermark`、`expand`、`super_resolution`、`colorization`、`doodle`、`control_cartoon_feature`；`Strength`、`UpscaleFactor`、四个 `*Scale` 等按 function 适用的参数在 `Image2ImageSynthesisParameters` 上。
-
-`wanx-sketch-to-image-lite` 模型通过同一个任务 API 将涂鸦/线稿补全为完整图像，线稿 URL 填在 `SketchImageUrl` 上（宽高比需与输出一致，建议白底）。`SketchWeight`（0-10，默认 10）控制输出与线稿的相似程度；`SketchExtraction = true` 时对 RGB 输入图提取线稿边缘；线稿线条有颜色时用 `SketchColor` 指定画笔色 RGB 列表（启用 `SketchExtraction` 时忽略）：
-
-```csharp
-var response = await client.CreateImage2ImageSynthesisTaskAsync(
-    new ModelRequest<Image2ImageSynthesisInput, IImage2ImageSynthesisParameters>()
-    {
-        Model = "wanx-sketch-to-image-lite",
-        Input = new Image2ImageSynthesisInput()
-        {
-            Prompt = "一棵参天大树",
-            SketchImageUrl = "<线稿-url>"
-        },
-        Parameters = new Image2ImageSynthesisParameters()
-        {
-            Size = "768*768",
-            N = 1,
-            SketchWeight = 3,
-            Style = "<watercolor>"
-        }
-    });
-var task = await client.GetImage2ImageSynthesisTaskAsync(response.Output.TaskId);
-Console.WriteLine($"Generated image url: {task.Output.Results?[0].Url}");
-```
-
-### 文生图（异步任务）
-
-使用 `CreateImageSynthesisTaskAsync` 创建任务，再轮询 `GetImageSynthesisTaskAsync` 检查任务完成状态。
-
-```csharp
-var response = await client.CreateImageSynthesisTaskAsync(
-    new ModelRequest<ImageSynthesisInput, IImageSynthesisParameters>()
-    {
-        Model = "qwen-image-plus",
-        Input = new ImageSynthesisInput() { Prompt = "一只在草地上奔跑的金毛犬" },
-        Parameters = new ImageSynthesisParameters()
-        {
-            Size = "1664*928",
-            N = 1,
-            PromptExtend = true,
-            Watermark = false
-        }
-    });
-var taskId = response.Output.TaskId;
-Console.WriteLine($"Task Created: {taskId}");
-var waited = 0;
-var timeout = 300;
-do
-{
-    var task = await client.GetImageSynthesisTaskAsync(taskId);
-    if (task.Output.TaskStatus == DashScopeTaskStatus.Succeeded)
-    {
-        Console.WriteLine($"图片 URL: {task.Output.Results?.FirstOrDefault()?.Url}");
-        break;
-    }
-    if (task.Output.TaskStatus == DashScopeTaskStatus.Failed)
-    {
-        Console.WriteLine($"任务失败: {task.Output.Message}");
-        break;
-    }
-    Console.WriteLine($"任务状态: {task.Output.TaskStatus}");
-    await Task.Delay(TimeSpan.FromSeconds(10));
-    waited += 10;
-} while (waited < timeout);
-```
-
-`wan2.6-t2i` 使用新版异步协议：用 `CreateImageGenerationTaskAsync` 创建任务，在 `ImageGenerationInput` 上填多模态 `Messages`（旧版 wanx 风格重绘模型则填同一类型上的 `ImageUrl` + `StyleIndex`），再轮询 `GetImageGenerationTaskAsync`：
-
-```csharp
-var response = await client.CreateImageGenerationTaskAsync(
-    new ModelRequest<ImageGenerationInput, IMultimodalParameters>()
-    {
-        Model = "wan2.6-t2i",
-        Input = new ImageGenerationInput()
-        {
-            Messages = new List<MultimodalMessage>()
-            {
-                MultimodalMessage.User(
-                    new List<MultimodalMessageContent>()
-                    {
-                        MultimodalMessageContent.TextContent("一间有着精致窗户的花店，漂亮的木质门，摆放着花朵")
-                    })
-            }
-        },
-        Parameters = new MultimodalParameters() { N = 1, Size = "1280*1280", Seed = 233 }
-    });
-var task = await client.GetImageGenerationTaskAsync(response.Output.TaskId);
-var url = task.Output.Choices?[0].Message.Content[0].Image;
-Console.WriteLine($"Generated image url: {url}");
-```
-
-可灵（`kling/kling-v3-image-generation`、`kling/kling-v3-omni-image-generation`）与 Vidu（`vidu/vidu-image_reference2image`、`vidu/vidu-image-pro_reference2image`、`vidu/vidu-image-lite_reference2image`、`vidu/viduq3-fast_reference2image`、`vidu/viduq2-pro_reference2image`、`vidu/viduq2-fast_reference2image`）图像模型运行在同一个任务 API 上，消息内容中可附参考图。可灵用 `AspectRatio`（16:9 / 9:16 / 1:1）加 `Resolution`（1k / 2k，omni 支持 4k）替代 `Size`；`kling-v3-omni` 额外支持 `ResultType = "series"` + `SeriesAmount`（2-9）生成保持叙事连续性的分镜组图，并可通过 input 上的 `ElementList` 传入可灵主体列表中的主体。Vidu 使用 `Size` / `Seed`，固定输出 1 张图（`N = 1`）。
-
-```csharp
-var response = await client.CreateImageGenerationTaskAsync(
-    new ModelRequest<ImageGenerationInput, IMultimodalParameters>()
-    {
-        Model = "kling/kling-v3-omni-image-generation",
-        Input = new ImageGenerationInput()
-        {
-            Messages = new List<MultimodalMessage>()
-            {
-                MultimodalMessage.User(
-                    new List<MultimodalMessageContent>()
-                    {
-                        MultimodalMessageContent.TextContent("参考图1的风格和图2的背景，生成番茄炒蛋"),
-                        MultimodalMessageContent.ImageContent("<参考图1-url>"),
-                        MultimodalMessageContent.ImageContent("<参考图2-url>")
-                    })
-            }
-        },
-        Parameters = new MultimodalParameters()
-        {
-            N = 4,
-            ResultType = "series",
-            SeriesAmount = 4,
-            AspectRatio = "1:1",
-            Resolution = "1k"
-        }
-    });
-var task = await client.GetImageGenerationTaskAsync(response.Output.TaskId);
-// 组图模式下所有图片都在同一个 choice 的 content 里
-var urls = task.Output.Choices?[0].Message.Content.Select(c => c.Image).ToList();
-Console.WriteLine($"Usage: count({task.Usage?.ImageCount}) size({task.Usage?.Size}) tier({task.Usage?.SR})");
-```
-
-### 图像翻译
-
-在保留原图排版的基础上翻译图片中的文字。`qwen-mt-image-2.0` 支持通过 `GetImage2ImageSynthesisAsync` **同步调用**——阻塞直到译文图片生成完毕；该模型无语种限制（55 种语言任意组合互译）。
-
-```csharp
-var response = await client.GetImage2ImageSynthesisAsync(
-    new ModelRequest<Image2ImageSynthesisInput>()
-    {
-        Model = "qwen-mt-image-2.0",
-        Input = new Image2ImageSynthesisInput()
-        {
-            SourceLang = "zh",
-            TargetLang = "en",
-            ImageUrl = "<your-image-url>"
-        }
-    });
-Console.WriteLine($"Translated image url: {response.Output.ImageUrl}");
-```
-
-`qwen-mt-image`（要求源/目标语种至少一项为中文或英文）请使用异步任务方式：用 `CreateImage2ImageSynthesisTaskAsync` 配合 `Image2ImageSynthesisInput` 创建任务，再轮询 `GetImage2ImageSynthesisTaskAsync` 获取结果。
-
-```csharp
-var response = await client.CreateImage2ImageSynthesisTaskAsync(
-    new ModelRequest<Image2ImageSynthesisInput, IImage2ImageSynthesisParameters>()
-    {
-        Model = "qwen-mt-image",
-        Input = new Image2ImageSynthesisInput()
-        {
-            SourceLang = "zh",
-            TargetLang = "en",
-            ImageUrl = "https://example.com/image-with-text.jpg",
-            Ext = new Image2ImageSynthesisInputExt()
-            {
-                // 领域提示，描述源文本的场景和翻译风格
-                DomainHint = "These sentences are from seller-buyer conversations on a B2C ecommerce platform.",
-                // 翻译前需要过滤掉的术语
-                Sensitives = ["基础"],
-                // 指定术语的翻译
-                Terminologies = [new Image2ImageSynthesisInputExtTerm("一体化", "Unified")],
-                Config = new Image2ImageSynthesisConfig()
+            // 多选一
+            ["department"] = SystemOneQuestion.Choice(
+                "应该由哪个团队处理？",
+                new Dictionary<string, string>
                 {
-                    // 是否跳过图片中的主体（人物/商品/Logo 等）不进行翻译
-                    ImageSegment = false
+                    ["billing"] = "支付、退款和账单问题",
+                    ["technical"] = "产品故障和集成问题"
+                }),
+            // 是否判断，答案是“是”的概率
+            ["escalate"] = SystemOneQuestion.Noul("是否需要立即通知值班人员？"),
+            // 有序量表，等级从低到高
+            ["severity"] = SystemOneQuestion.Score(
+                "这个问题有多严重？",
+                ["轻微问题，不影响功能", "部分功能受影响，但存在替代方案", "核心功能不可用，没有替代方案", "造成严重业务或安全影响"])
+        }
+    });
+
+var answers = decision.Answers; // 以请求中的问题 id 为键
+var department = answers["department"];
+Console.WriteLine($"{department.Choice} {department.Confidence:F2}"); // 例如 billing 0.9956
+Console.WriteLine(department.Probabilities!["technical"]);            // 例如 0.0022
+Console.WriteLine(answers["escalate"].Noul);                          // P(是)，例如 0.9971
+Console.WriteLine($"{answers["severity"].Score:F2}");                 // 概率加权的等级索引，例如 2.02
+```
+
+答案包含的字段取决于问题类型：`choice` 答案有 `Choice`、`Confidence` 和 `Probabilities`，`noul` 答案只有 `Noul`，`score` 答案有 `Score`、`Confidence`、`Legend`（等级索引到等级描述的映射）和 `Probabilities`。一次请求最多 16 个问题，`choice` 问题最多 255 个选项，`score` 问题 2-255 个等级。虽然接口位于 `/compatible-mode` 路径下，请求失败时抛出的 `DashScopeException` 带的是 DashScope 常规的错误详情。
+
+### 全模态翻译（Qwen-MT-Uni）
+
+通过 `GetUniTranslationAsync` 使用全模态翻译模型 `qwen-mt-uni` 翻译文本、文档（pdf、docx、pptx、xlsx、txt、html、md）、图片（png、jpg）或音频（mp3、wav），调用会阻塞直到结果返回。文本通过 `SourceTexts` 传入，文件通过公网可访问的 `FileUrl` 传入，二者必须且只能提供一个。文本输入的结果按源文本的顺序返回在 `TranslatedTexts` 中：
+
+```csharp
+var response = await dashScopeClient.GetUniTranslationAsync(
+    new ModelRequest<UniTranslationInput>
+    {
+        Model = "qwen-mt-uni",
+        Input = new UniTranslationInput
+        {
+            SourceTexts = ["机器学习正在改变世界。", "全场9折", "这款商品支持七天无理由退换。"],
+            SourceLang = "zh", // 不设置则自动识别源语言
+            TargetLang = "en",
+            Ext = new UniTranslationInputExt
+            {
+                // 场景和译文风格的提示
+                DomainHint = "These sentences are from seller-buyer conversations on a B2C ecommerce platform.",
+                // 与其中一项完全相同的源文本保持原样
+                Sensitives = ["全场9折"],
+                // 引导模型按给定译法翻译的术语
+                Glossary = [new UniTranslationGlossaryTerm("机器学习", "ML")]
+            }
+        }
+    });
+foreach (var text in response.Output.Data.TranslatedTexts)
+{
+    Console.WriteLine(text);
+}
+```
+
+文件输入会返回同格式的译文文件（图片为 jpg，音频为 mp3），地址在 `TranslatedFileUrl` 中，是带签名、24 小时有效的 URL：
+
+```csharp
+var response = await dashScopeClient.GetUniTranslationAsync(
+    new ModelRequest<UniTranslationInput>
+    {
+        Model = "qwen-mt-uni",
+        Input = new UniTranslationInput
+        {
+            FileUrl = "https://example.com/image-with-text.jpg",
+            TargetLang = "zh",
+            Ext = new UniTranslationInputExt
+            {
+                // URL 没有可识别后缀时用它指定格式：image、pdf、docx、audio 等
+                FormatHint = "image",
+                Config = new UniTranslationConfig
+                {
+                    // 跳过图片主体（如人物、商品、Logo）上的文字
+                    ImageSegment = true
                 }
             }
         }
     });
-var taskId = response.Output.TaskId;
-Console.WriteLine($"Task Created: {taskId}");
-var waited = 0;
-var timeout = 300;
-do
-{
-    var task = await client.GetImage2ImageSynthesisTaskAsync(taskId);
-    if (task.Output.TaskStatus == DashScopeTaskStatus.Succeeded)
-    {
-        Console.WriteLine($"翻译后的图片 URL: {task.Output.ImageUrl}");
-        break;
-    }
-    if (task.Output.TaskStatus == DashScopeTaskStatus.Failed)
-    {
-        Console.WriteLine($"任务失败: {task.Output.Message}");
-        break;
-    }
-    Console.WriteLine($"任务状态: {task.Output.TaskStatus}");
-    await Task.Delay(TimeSpan.FromSeconds(10));
-    waited += 10;
-} while (waited < timeout);
+Console.WriteLine(response.Output.Data.FileType); // strings、document、image 或 audio
+Console.WriteLine($"Translated file url: {response.Output.Data.TranslatedFileUrl}");
 ```
 
-#### 人像风格重绘和图像背景生成
-
-与文生图类似，先创建任务，再轮询状态。
-
-人像风格重绘 - `CreateImageGenerationTaskAsync` 和 `GetImageGenerationTaskAsync`
-
-图像背景生成 - `CreateBackgroundGenerationTaskAsync` 和 `GetBackgroundGenerationTaskAsync`
-
-### 人物写真（FaceChain）
-
-FaceChain 通过某个人物的 1~10 张人脸照片训练专属形象模型（模型 `facechain-finetune`，按训练次数计费），再用训练出的模型批量生成各种风格的写真照片。可先用 `DetectFacesAsync`（模型 `facechain-facedetect`，同步调用，限时免费）校验图像质量：
+大文档、长音频的处理需要数分钟，会超过 `HttpClient` 的默认超时：请用 `CreateUniTranslationTaskAsync` 提交异步任务（请求与同步调用相同），再轮询 `GetUniTranslationTaskAsync`：
 
 ```csharp
-var response = await client.DetectFacesAsync(
-    new ModelRequest<FaceDetectionInput>()
+var task = await dashScopeClient.CreateUniTranslationTaskAsync(
+    new ModelRequest<UniTranslationInput>
     {
-        Model = "facechain-facedetect",
-        Input = new FaceDetectionInput() { Images = ["<人脸图1-url>", "<人脸图2-url>"] }
+        Model = "qwen-mt-uni",
+        Input = new UniTranslationInput
+        {
+            FileUrl = "https://example.com/document.pdf",
+            TargetLang = "en"
+        }
     });
-foreach (var (isFace, reason) in response.Output.IsFace!.Zip(response.Output.FailedReason!))
+
+DashScopeTask<UniTranslationOutput, UniTranslationUsage>? result;
+do
 {
-    Console.WriteLine($"{isFace}: {reason}");
+    await Task.Delay(TimeSpan.FromSeconds(10));
+    result = await dashScopeClient.GetUniTranslationTaskAsync(task.Output.TaskId!);
+}
+while (result.Output.TaskStatus is DashScopeTaskStatus.Pending or DashScopeTaskStatus.Running);
+
+// 翻译失败（如文件无法下载）时任务状态同样是 Succeeded
+if (result.Output.Success == false)
+{
+    Console.WriteLine($"Translation failed: {result.Output.Message}");
+}
+else
+{
+    Console.WriteLine($"Translated file url: {result.Output.Data?.TranslatedFileUrl}");
 }
 ```
 
-用图片 URL（或 `UploadFilesAsync` 上传得到的 file id）创建训练任务并轮询，训练完成的模型名在 `FinetunedOutput` 里：
+`SourceTexts` 最多 50 条非空字符串，每条不超过 10,000 字符，并且始终以数组形式发送，所以 `TranslatedTexts` 也是数组。`TargetLang` 可以是语言代码（如 `en`、`zh-tw`）或英文语言名称（如 `English`），不区分大小写；`Sensitives` 最多 50 项，`Glossary` 最多 100 组。单文件不超过 100 MB，文档不超过 200 页，音频时长在 3 秒到 60 分钟之间。服务端还接受文档未列出的扩展名 `.xls`、`.webp`、`.bmp`、`.m4a`、`.aac`、`.flac`、`.ogg`、`.opus` 和 `.mp4`。用量在 `InputTokensDetails` / `OutputTokensDetails` 中按内容类型细分（`CharacterTokens`、`ImageTokens`、`DocumentTokens`、`AudioTokens`），任务失败时为空。测试时音频输入未能验证成功：mp3 和 wav 输入服务端均返回 `InternalError`（`ASR failed after 5 retries`）。该接口在共享域名上同样可用，虽然官方文档写的是 workspace 域名的 URL，但无需配置 `WorkspaceId`。
+
+## 模型推理
+
+### 吞吐预留
+
+吞吐预留为基础模型购买输入和输出吞吐量，通过专属的模型代码调用：预留容量内的调用不计费，超出部分按溢出策略处理。它和部署共用路由，所以用 `CreateDeploymentAsync` 加 `Plan = "ptu"` 创建，并从创建时开始计费。
 
 ```csharp
-var job = await client.CreateFineTuneJobAsync(
-    new DashScopeCreateFineTuneJobRequest()
+var reservation = await client.CreateDeploymentAsync(new DashScopeCreateDeploymentRequest
+{
+    ModelName = "qwen3.7-flash-2026-07-15",
+    Plan = "ptu",
+    ServiceTier = "ptu_fast",
+    ChargeType = "post_paid",
+    PtuCapacity = new DashScopePtuCapacity(200000, 20000) // 最小容量：输入 200 kTPM，输出 20 kTPM
+});
+var code = reservation.Output.DeployedModel;    // 用这个代码调用模型
+var instance = reservation.Output.InstanceId;   // 购买吞吐的容量实例
+var operation = reservation.Output.OperationId; // 购买操作，需要轮询
+
+// 等购买完成，之后预留进入运行状态
+DashScopeCapacityOperation finished;
+do
+{
+    await Task.Delay(TimeSpan.FromSeconds(30));
+    finished = await client.GetCapacityOperationAsync(code, operation!);
+} while (finished.Output.OperationStatus == "PROCESSING");
+
+// 释放实例即停止计费。之后还需要停止并删除预留本身。
+await client.DeleteCapacityInstanceAsync(code, instance!, reason: "done");
+```
+
+- 容量按每分钟 Token 数计，最小输入 200,000、输出 20,000，步长分别为 10,000 和 1,000，而文档把单位叫作 kTPM：传 `200` 会被拒绝。
+- 后付费高速档从创建起按分钟计费，直到实例被释放。标速档和 8 小时时段仅支持预付费。
+- `ListCapacityInstancesAsync` 和 `GetCapacityInstanceAsync` 返回实例的生效容量、配置容量、目标容量，以及它当前允许的操作（`CanScale`、`CanRenew`、`CanDelete`）。已释放的实例仍可查询，`Deleted` 为 true。
+- 对容量实例的写操作（叠加、扩缩容、续订、释放）返回 `DashScopeCapacityOperation`，用 `GetCapacityOperationAsync` 轮询到 `SUCCEEDED` 或 `FAILED`。
+- `ScaleDeploymentAsync` 和 `RenewThroughputReservationAsync` 是通过模型代码扩缩容或续订的旧方式，优先使用实例路由。
+- `UpdateOverflowStrategyAsync` 决定超出预留容量的流量如何处理：`enable` 按 Token 计费，`disable` 返回 429。
+
+真机验证结果：
+
+- 预留从创建起计费，但 13 分钟后才进入运行状态。在此之前创建操作一直是 `PROCESSING`；查询把时间取整到秒，而创建响应带毫秒。
+- 溢出策略只能在预留运行后修改（之前返回 400 `InvalidParameter`）。它的响应和查询不同：`plan` 返回的是 `ptu_v2`，容量用的是配额的成员名。
+- 账号不能购买更多容量：对实例扩容和叠加实例都被返回 429 `QuotaLimit`（`Deployments quota limit`），一分钟后仍然如此。后付费实例不能续订，实例路由和预留路由一样（400 `CAPACITY_INSTANCE_OPERATION_UNSUPPORTED`）；降到最小容量以下被返回 `InvalidParameter`（`Capacity instance target violates PTUv2 capacity constraints`）。
+- 含字母的操作 id 不会被当作不存在拒绝，而是返回 500 `InternalError`，和文档的提醒一致。
+- 释放立即成功，模型代码随之停止，但第一次删除已停止的代码没有完成：两分钟后代码带着零容量回到运行状态，删除被拒绝（`Model Code must be STOPPED before deletion`）。文档里只对模型单元部署提到的停止路由把它重新停掉，三分钟后第二次删除成功。
+
+抓包用的预留在最小容量下约每小时 13.4 元，十五分钟的容量花费约 3.4 元。
+
+### 批量推理
+
+使用 `OpenAiCompatibleUploadFileAsync`、`OpenAiCompatibleCreateBatchAsync`、`OpenAiCompatibleGetBatchAsync`、`OpenAiCompatibleListBatchesAsync` 和 `OpenAiCompatibleCancelBatchAsync` 管理批量推理。
+
+批量推理 API 允许你将多个请求放在一个 JSONL 文件中提交进行异步处理，适用于大规模任务场景。
+
+相关文档：[批量推理-大模型服务平台百炼](https://help.aliyun.com/zh/model-studio/batch-inference?spm=a2c4g.11186623.help-menu-2400256.d_0_3_0_9.3d6c6f58NbhzhB#4b7a9299c5e1w)
+
+#### 上传文件并创建批量推理
+
+```csharp
+var client = new DashScopeClient("your-api-key");
+
+// 准备 JSONL 内容
+var jsonl =
+    """
+    {"custom_id":"1","method":"POST","url":"/v1/chat/ds-test","body":{"model":"batch-test-model","messages":[{"role":"system","content":"You are a helpful assistant."},{"role":"user","content":"你好！有什么可以帮助你的吗？"}]}}
+    {"custom_id":"2","method":"POST","url":"/v1/chat/ds-test","body":{"model":"batch-test-model","messages":[{"role":"system","content":"You are a helpful assistant."},{"role":"user","content":"What is 2+2?"}]}}
+    """;
+using var stream = new MemoryStream(Encoding.UTF8.GetBytes(jsonl));
+
+// 上传文件，purpose 设为 "batch"
+var inputFile = await client.OpenAiCompatibleUploadFileAsync(stream, "batch_input.jsonl", "batch");
+
+// 创建批量推理
+var batch = await client.OpenAiCompatibleCreateBatchAsync(new DashScopeCreateBatchRequest()
+{
+    InputFileId = inputFile.Id.Value,
+    CompletionWindow = "24h", // 支持 "h"（小时）和 "d"（天），范围：24h 到 336h
+    Endpoint = "/v1/chat/ds-test", // 可选 /v1/chat/completions、/v1/embeddings 或 /v1/chat/ds-test
+    Metadata = new DashScopeBatchMetadata()
     {
-        Model = "facechain-finetune",
-        TrainingFileIds = ["<人脸图1-url>", "<人脸图2-url>"]
-    });
+        DsName = "我的批量推理",             // 可选，最多 100 字符
+        DsDescription = "任务描述",          // 可选，最多 200 字符
+        DsBatchFinishCallback = "https://example.com/callback" // 可选回调地址
+    }
+});
+```
+
+#### 轮询任务状态并获取结果
+
+```csharp
+// 轮询批量推理状态
+batch = await client.OpenAiCompatibleGetBatchAsync(batch.Id);
+Console.WriteLine($"状态: {batch.Status}"); // validating, in_progress, completed, failed, expired, cancelling, cancelled
+
+// 任务完成后下载输出文件
+if (batch.Status == "completed" && batch.OutputFileId != null)
+{
+    await using var result = await client.OpenAiCompatibleGetFileContentAsync(batch.OutputFileId);
+    using var streamReader = new StreamReader(result);
+    var content = await streamReader.ReadToEndAsync();
+    // 或者另存为文件
+    // using var fileStream = new FileStream($"{batch.OutputFileId}.jsonl", FileMode.Create, FileAccess.Write, FileShare.None, 4096, true);
+    // await result.CopyToAsync(fileStream);
+}
+```
+
+#### 查询和取消批量推理
+
+```csharp
+// 查询批量推理列表，支持可选过滤条件
+var batches = await client.OpenAiCompatibleListBatchesAsync(
+    limit: 20,
+    dsName: "关键词"); // 按名称搜索
+
+// 取消批量推理
+var cancelled = await client.OpenAiCompatibleCancelBatchAsync(batchId);
+```
+
+#### 清理文件
+
+```csharp
+// 不再需要时删除已上传的文件
+var deletion = await client.OpenAiCompatibleDeleteFileAsync(fileId);
+```
+
+### 模型部署
+
+`CreateDeploymentAsync`（`POST /api/v1/deployments`）把模型发布为在线服务。`Plan` 决定服务方式和计费方式：`mu`（模型单元，按部署运行的小时数计费）、`lora`（高效微调模型的共享 LoRA 部署：部署免费，调用按 Token 计费）、`ptu`（吞吐预留，见[吞吐预留](#吞吐预留)）、`ptu_v2`（预置吞吐）和 `dtu`（独占吞吐，预付费）。先查目录，拿到可部署的模型和它们的部署模板：
+
+```csharp
+var catalog = await client.ListDeployableModelsAsync(
+    new DeployableModelsQuery { ModelSource = "custom", Version = "v1.0" });
+// 模型单元部署传目录模板的 DeploySpec（调优模型的 LoRA 部署则传 plan "lora" 和 capacity 1，且免费）
+var deployment = await client.CreateDeploymentAsync(new DashScopeCreateDeploymentRequest
+{
+    ModelName = "text-embedding-v4",
+    Plan = "mu",
+    DeploySpec = "MU5",
+    Capacity = 1
+});
+
+// 部署需要 5 到 10 分钟，轮询到运行状态
+DashScopeDeployment running;
+do
+{
+    await Task.Delay(TimeSpan.FromSeconds(30));
+    running = await client.GetDeploymentAsync(deployment.Output.DeployedModel);
+} while (running.Output.Status is "PENDING" or "DEPLOYING" or "STARTING");
+Console.WriteLine(running.Output.DeployedModel); // 调用时使用的模型代码
+```
+
+- 一个请求类型覆盖全部方案，各方案需要的成员在属性上说明。模型单元部署需要 `DeploySpec` 和 `Capacity`（PD 分离模板则是 prefill 和 decode 容量）；DTU 方案需要 SKU、模板代码和吞吐量；用 LoRA 调优的视频生成模型需要 `AigcConfig`。
+- 目录返回每个模型的全部方案及其模板。模型单元模板按可购买的计费类型各返回一份，并以节点（`unified`，或 `prefill` 和 `decode`）给出模型单元类型和基础容量，`Capacity` 必须是它的整数倍。DTU 模板给出的则是 SKU、可购买的吞吐量范围（`Max` 为 0 表示买不了）和标准工况。
+- 模型单元部署传目录模板的 `DeploySpec`，例如 `MU5`。文档把 `TemplateId` 说成是已废弃的 `deploy_spec` 的替代，但真机上带 `TemplateId` 的创建全部被拒，见下文。
+- 用 `ScaleDeploymentAsync`（扩缩容后的容量，仅限运行中的部署）、`UpdateDeploymentAsync`（模型单元部署的限流，或 DTU 部署提供服务的模型）、`UpdateDeploymentConfigAsync`（限流，文档写的是 DTU 部署用）、`StopDeploymentAsync`、`StartDeploymentAsync` 和 `DeleteDeploymentAsync`（文档要求模型单元部署先停止，真机上运行中的部署也能删除）管理模型单元部署。每个路由都返回新状态下的部署。
+
+真机验证结果：
+
+- 通过 API 创建模型单元部署，在账号开通模型单元商品之前被拒绝：403 `AccessDenied`（`Commodity not opened: Service not activated : sfm_modelunits_public_cn`）。开通并同意协议之后，只要请求里带着 `TemplateId`，仍然被拒绝：`No access to model '<模型>' under plan 'mu'`——这条消息把责任推给模型，但试过的每个模型都是同样的回应，带不带付费方式、展示名和后缀都一样，而控制台却能创建其中一个模型的部署。换成 `DeploySpec` 后同一个请求被接受，带不带 `ChargeType` 都可以。创建成功的用例抓在之后通过 API 创建的部署上；下面的生命周期用例抓在发现这一点之前由控制台创建的部署上：一个 embedding 模型，MU5 × 1。
+- 部署从创建到 `RUNNING` 用了十分钟。容量在部署上返回一次，又在 `MuCapacity` 里按节点返回一次；运行之前都没有就绪的容量。
+- 两个限流路由在运行中的模型单元部署上都能用，并且立即生效：`UpdateDeploymentAsync` 用 `RpmLimit` 传入请求数上限，服务端回显为 `QpmLimit`；`UpdateDeploymentConfigAsync` 也能改限流，尽管文档说它是给 DTU 部署用的。
+- 第一次把运行中的部署扩容到 2 个单元被拒绝，返回 429 `StockLimit`（`Deployments insufficient resource`），当时地域里没有多余的单元。一小时后在通过 API 创建的另一个部署上，同样的请求被接受：返回 `SCALING` 状态，容量为 2、就绪为 1，九分钟后两个单元都就绪并恢复运行。已停止的部署完全不能扩缩容（`UnsupportedOperation`，`Service is not running, cannot scale`）。
+- 停止请求返回 `STOPPING` 状态，大约一分半钟后变为已停止，容量变为 0 且不再计费。启动会立刻把容量放回去（`STARTING`），四分钟后部署重新运行。删除运行中的部署被接受，尽管文档只允许删除已停止或失败的部署。
+- LoRA 部署的各个变更路由都拒绝该方案：停止和扩缩容返回 400 `UnsupportedOperation`，限流路由（`/update` 和 `/config`）返回 500 `InternalError`。
+- LoRA 部署创建后处于待处理状态；查询把时间取整到秒，并返回一个空的吞吐档位，和创建响应不同。该部署在近三个小时里一直是待处理状态、从未运行；在这个状态下删除被接受，返回删除中状态。
+- 模型代码不存在时返回 404 `NotFound`（`Not found.`），吞吐预留的容量类路由则返回 `MODEL_CODE_NOT_FOUND`。
+
+## 模型训练
+
+### 模型调优
+
+`CreateFineTuneJobAsync`（`POST /api/v1/fine-tunes`）创建调优任务。该端点服务于文本生成、图像生成、视频生成和语音生成模型的微调，以及 facechain 人物写真模型（参见[人物写真（FaceChain）](#人物写真facechain)）。训练按消耗的 Token 计费，且仅华北2（北京）地域提供该 API。文本生成和语音合成模型通过 `TrainingDatasets` 传入数据集，图像生成、视频生成模型和 facechain 则通过 `TrainingFileIds` 传入文件 id 或 URL。请先用 `UploadFilesAsync` 以 `fine-tune` 用途上传训练文件：
+
+```csharp
+var job = await client.CreateFineTuneJobAsync(new DashScopeCreateFineTuneJobRequest
+{
+    Model = "qwen3-8b",
+    TrainingType = "sft",
+    TrainingDatasets = [new DashScopeFineTuneDataset("file_id", FileId: fileId)],
+    HyperParameters = new Dictionary<string, object?>
+    {
+        ["n_epochs"] = 1, ["batch_size"] = 32, ["max_length"] = 8192, ["learning_rate"] = "1.6e-5"
+    },
+    FinetunedOutputSuffix = "suffix"
+});
+```
+
+- `TrainingDatasets` 的每一项要么是已上传的文件（`DataSourceType = "file_id"` 加 `FileId`），要么是 OSS Bucket 的路径（`DataSourceType = "oss_mount"` 加 `MountStorage`：地域、Bucket 和文件路径）。`ValidationDatasets` 结构相同，不传时服务端会自行切分训练数据。
+- 图像生成和视频生成模型的数据集是两个 zip（训练集和验证集），通过 `TrainingFileIds` 和 `ValidationFileIds` 传入文件 id。
+- `TrainingType` 是调优方法：`cpt`、`sft`、`efficient_sft`、`dpo_full` 或 `dpo_lora`。
+- `HyperParameters` 的键取决于模型和调优方法，[文档](https://docs.bailian.console.aliyun.com/zh/model-studio/create-fine-tuning-job-api)里有列表。值会原样发送，文档里标注为字符串的参数请传字符串（如 `learning_rate`）。文本生成模型的 `n_epochs`、`batch_size` 和 `max_length` 必填，它们决定训练费用。
+- `JobName` 是任务名，`FinetunedOutputSuffix` 会出现在调优后模型的 ID 里（`qwen3-8b-sdkcnb-ft-202611291620-0c17`）。
+
+管理任务：
+
+```csharp
+// 轮询到任务离开待开始、排队、运行和取消中状态
 DashScopeFineTuneJob finished;
 do
 {
     await Task.Delay(TimeSpan.FromSeconds(30));
     finished = await client.GetFineTuneJobAsync(job.Output.JobId);
-} while (finished.Output.Status is DashScopeTaskStatus.Pending or DashScopeTaskStatus.Running);
-Console.WriteLine($"Trained model: {finished.Output.FinetunedOutput}");
+} while (finished.Output.Status is DashScopeTaskStatus.Pending or DashScopeTaskStatus.Queuing
+         or DashScopeTaskStatus.Running or DashScopeTaskStatus.Canceling);
+Console.WriteLine($"调优后的模型: {finished.Output.FinetunedOutput}，消耗 Token: {finished.Output.Usage}");
+
+// 训练日志：从第 `offset + 1` 行起读取 `line` 行，最多 1000 行，默认 100 行
+var log = await client.GetFineTuneJobLogsAsync(job.Output.JobId, offset: 0, line: 100);
+Console.WriteLine($"共 {log.Output.Total} 行，读取到 {log.Output.Logs.Count} 行");
+
+// 账号下的调优任务，按基础模型过滤并分页
+var page = await client.ListFineTuneJobsAsync(new FineTuneJobsQuery { Model = "qwen3-8b", PageNo = 1, PageSize = 10 });
+
+// 取消运行中的任务（已消耗的 Token 仍会计费），再删除任务记录
+await client.CancelFineTuneJobAsync(job.Output.JobId);
+await client.DeleteFineTuneJobAsync(job.Output.JobId);
 ```
 
-百炼文档暂未覆盖训练完成后写真生成的调用方式，`FinetunedOutput` 的推理调用请以官方后续发布的文档为准。
+- 任务创建时是 `Pending`，几秒后变为 `Running`，最终为 `Succeeded`、`Failed` 或 `Canceled`，取消会经过 `Canceling`。任务成功后 `FinetunedOutput` 是调优后模型的 ID，`Usage` 是消耗的 Token 数。
+- 服务端按创建时传入的数据集回显：基于数据集的任务放在 `TrainingDatasets` 和 `ValidationDatasets`，基于图像的任务放在 `TrainingFileIds` 和 `ValidationFileIds`，每个数据集项带有 `declaredMountSource` false。
+- `CancelFineTuneJobAsync` 和 `DeleteFineTuneJobAsync` 不带请求体，操作被接受时结果的 `Output.Status` 为 `success`。
+- 训练日志在任务结束后仍可读取：一个 facechain 任务的日志在它成功八天后依然能读到。
 
-## 视频生成
+真机验证结果：
 
-视频生成与编辑均为异步任务：用 `CreateVideoSynthesisTaskAsync` 创建任务，轮询 `GetVideoSynthesisTaskAsync` 获取结果。该端点由 HappyHorse、wan2.7、wan3.0、旧版 wan2.1-2.6、wanx2.1-vace、爱诗（PixVerse）、可灵（Kling）、Vidu 以及 MiniMax 系列模型共用，一个输入类型覆盖全部模型，支持的字段随模型而异。文生视频（HappyHorse / wan2.7 / wan3.0）：
+- 数据集文件不存在时，创建任务即被拒绝，返回 400 `InvalidParameter` 和 `Retrieve file <文件 id> failed cause File not found.`。训练不会开始，也不计费。
+- 创建路由有限流：一秒内连发的第 7 个请求被返回 429 `Throttling.RateQuota`（`Route requests rate limit exceeded, please try again later.`），响应体里没有 request id。约两分钟后同一请求正常通过。
+- 任务 id 不存在时，查询、取消和删除路由都返回 404 `NotFound`（`job <id> not found.`）。
+- 同一账号的任务并行运行：第一个任务运行期间创建的第二个任务几秒后也是运行状态，从未观察到排队状态。
+- 列表按最新的在前返回。运行中的任务带有一直在变的预估结束时间和已保存的 checkpoint 数；`Usage` 和最终的结束时间只在终态出现。
+- 小任务的时间几乎都花在平台开销上：数据预处理约 2.5 分钟，训练 16 秒（LoRA，8,055 Token）或 3 分钟（全参 SFT，两轮，16,860 Token），然后是模型转换。两个任务分别在创建后 34 分钟和 50 分钟成功，图像任务（24 张图、两轮、198,912 Token）用了 37 分钟。qwen3.5-flash 的全参任务（一轮、一步、5,349 Token）数据预处理之后训练了 9 分钟，同样在创建后 50 分钟成功。数据预处理完成前日志是空的。
+- 任务回显的超参里带有实际使用的学习率（qwen3-8b 的 `sft` 为 `1e-5`，`efficient_sft` 为 `3e-4`），浮点数按服务端自己的写法回显：`5E-05` 回显为 `5.0E-5`。
+- `MaxOutputCnt` 在 LoRA 任务运行期间是 2，成功后变为 1。
+- 超参的合法范围因模型而异：qwen3.5-flash-2026-02-23 拒绝 `batch_size` 为 8，返回 400 `InvalidParameter`（`Hyper parameters: batch_size need to be in range [64, 32768].`），并且比 qwen3-8b 多回显了两个默认值 `modality` 和 `reasoning_mode`；查询任务时还会多回显 `is_vl`（`false`），并且始终没有 `start_time`。该模型不支持 LoRA：`efficient_sft` 被返回 `InvalidParameter`（`unsupported model qwen3.5-flash-2026-02-23`），不会创建任务。
+- 只有运行中的任务能取消，已结束的任务返回 400 `UnsupportedOperation`。取消中的状态持续了约 3 分钟；在训练开始前取消则不消耗 Token。
+- 已取消的任务可以删除：它立刻从列表里消失、checkpoint 被清空，但一分钟后按 id 仍然能查到。
+
+查看 [快照文件](./test/Cnblogs.DashScope.Tests.Shared/Utils/Snapshots.FineTunes.cs) 获得 API 调用参数示例。
+
+### Checkpoint
+
+Checkpoint 是调优任务训练过程中保存的模型参数快照。`ListFineTuneJobCheckpointsAsync`（`GET /api/v1/fine-tunes/{jobId}/checkpoints`）列出它们，按步数从大到小排列：
 
 ```csharp
-var response = await client.CreateVideoSynthesisTaskAsync(
-    new ModelRequest<VideoSynthesisInput, IVideoSynthesisParameters>()
-    {
-        Model = "wan2.7-t2v",
-        Input = new VideoSynthesisInput() { Prompt = "一只猫在草地上奔跑", NegativePrompt = "低分辨率" },
-        Parameters = new VideoSynthesisParameters() { Resolution = "720P", Ratio = "16:9", Duration = 5, Seed = 42 }
-    });
-var task = await client.GetVideoSynthesisTaskAsync(response.Output.TaskId);
-Console.WriteLine($"Video url: {task.Output.VideoUrl}, billed duration: {task.Usage?.Duration}");
+var checkpoints = await client.ListFineTuneJobCheckpointsAsync(job.Output.JobId);
+foreach (var checkpoint in checkpoints.Output)
+{
+    Console.WriteLine($"{checkpoint.Checkpoint}: {checkpoint.Status} {checkpoint.ModelName}");
+}
+
+// 把中间的 checkpoint 发布为可部署模型，然后轮询列表直到它成功
+await client.ExportFineTuneJobCheckpointAsync(job.Output.JobId, "checkpoint-12", "my-model");
 ```
 
-带媒体输入时通过 `Media` 传入：首帧或首尾帧（图生视频）、参考图片/参考视频（参考生视频，可选为每个媒体附加 `reference_voice` 参考音色）、驱动音频或首段视频（wan2.7 图生视频续写）、待编辑视频 `video` + 可选 `reference_image`（视频编辑）。wan3.0 额外支持参考音频、文件和网页链接，并可用 `Audio = false` 关闭音轨：
+- 任务成功后，最终的 checkpoint 被发布为调优后的模型：它的 `ModelName` 就是任务的 `FinetunedOutput`。中间的 checkpoint 在导出前一直是待处理状态，可部署后才有 `ModelName`。
+- 导出在后台进行：checkpoint 会经过处理中状态，并立刻得到模型 ID（`{调优后模型 ID}-c{步数}`），之后才成功（抓包时用了 31 分钟）。`modelName` 只是模型在控制台里的名字，必须唯一。
+- checkpoint 在保存两周后过期（`ExpireTime`）。
+- 图像和视频生成模型在每个验证间隔用验证集验证 checkpoint。`ListFineTuneJobValidationResultsAsync` 给出生成了预览的 checkpoint，`GetFineTuneJobValidationDetailsAsync` 分页返回预览；预览的 URL 24 小时后过期。
 
 ```csharp
-var response = await client.CreateVideoSynthesisTaskAsync(
-    new ModelRequest<VideoSynthesisInput, IVideoSynthesisParameters>()
-    {
-        Model = "wan2.7-i2v-2026-04-25",
-        Input = new VideoSynthesisInput()
-        {
-            Prompt = "让画面动起来",
-            Media =
-            [
-                new VideoSynthesisMedia("first_frame", "<首帧图片-url>"),
-                new VideoSynthesisMedia("last_frame", "<尾帧图片-url>")
-            ]
-        },
-        Parameters = new VideoSynthesisParameters() { Resolution = "720P", Duration = 5 }
-    });
+var results = await client.ListFineTuneJobValidationResultsAsync(job.Output.JobId);
+var details = await client.GetFineTuneJobValidationDetailsAsync(job.Output.JobId, results.Output[0].Checkpoint);
+foreach (var preview in details.Output.Items)
+{
+    Console.WriteLine($"{preview.Prompt}: {preview.ImgPath ?? preview.VideoPath}");
+}
 ```
 
-旧版 wan2.1-2.6 模型仍用同一个输入类型：图生视频填首帧 `ImgUrl`，wan2.6 参考生视频填 `ReferenceUrls`，参数侧用 `Size`（"1280*720"）与 `ShotType`：
+真机验证结果：
+
+- 任务不存在时，各路由的回应并不一致：checkpoint 列表和导出返回 200 加 `NotFound` code，验证类路由返回 404。SDK 对两者都抛出 `DashScopeException`。
+- 模型名已被占用时导出返回 200 加 `Conflict`（`Model name already exists`），而不是文档说的 `output` false。任务已发布达到上限数量的模型后，导出不存在的 checkpoint 返回 `InvalidParameter`（`Cannot publish more models: maximum limit reached.`）。
+- 文本生成模型的 checkpoint 带 `CheckpointId`、`ModelDisplayName` 和一个文档没写的 `OutputModelDeleted`；facechain 任务两个 id 都不返回，并且全名用连字符而不是冒号拼接。
+- checkpoint 的命名和模型族有关：qwen3.5-flash 的全参任务把它唯一的 checkpoint 命名为 `iter_0000001`（step 1），qwen3-8b 的任务则按训练步数命名（`checkpoint-11`、`checkpoint-24`）。
+- 任务运行期间，第一轮的 checkpoint 是待处理状态、没有模型；任务成功后它仍然是待处理，直到被导出。
+- 图像任务还在运行时就返回了两个通过验证的 checkpoint。预览里带有 `ImgPath`、`Width`、`Height`、`Step`、`Epoch`、`Seed` 和评估细节，而文档只描述了视频模型的 `VideoPath` 和 `FirstFramePath`。
+- facechain 任务的验证结果是一个空列表，验证详情则返回 500 `InternalError`。
+
+查看 [快照文件](./test/Cnblogs.DashScope.Tests.Shared/Utils/Snapshots.FineTuneCheckpoints.cs) 获得 API 调用参数示例。
+
+### 模型压缩
+
+`CreateModelCompressionJobAsync`（`POST /api/v1/fine-tunes/compress/jobs`）通过量化压缩自定义模型，降低显存占用、提升吞吐。基于可压缩基模的调优模型都能压缩，基模会被拒绝。仅华北2（北京）地域提供该 API。
+
+**创建客户端时要带上业务空间 id**（`new DashScopeClient(apiKey, workspaceId: "...")` 或 `DashScopeOptions.WorkspaceId`）。压缩路由只返回 `X-DashScope-WorkSpace` 请求头所指业务空间里的自定义模型，哪怕是 Key 的默认业务空间也不例外：不带请求头时模板里一个自定义模型都没有，创建任务一律返回 `InvalidParameter`（`Model <模型> is not ready for compression. Only READY custom models can be compressed.`），和模型本身的状态无关。先查模板：
 
 ```csharp
-var response = await client.CreateVideoSynthesisTaskAsync(
-    new ModelRequest<VideoSynthesisInput, IVideoSynthesisParameters>()
-    {
-        Model = "wan2.6-i2v-flash",
-        Input = new VideoSynthesisInput() { Prompt = "让画面动起来", ImgUrl = "<首帧图片-url>" },
-        Parameters = new VideoSynthesisParameters() { Resolution = "720P", Duration = 5, Audio = false }
-    });
+var templates = await client.ListModelCompressionTemplatesAsync();
+foreach (var custom in templates.Output.CustomModels)
+{
+    Console.WriteLine($"{custom.Model}: {string.Join(", ", custom.Templates.Select(t => t.TemplateId))}");
+}
+
+var job = await client.CreateModelCompressionJobAsync(new DashScopeCreateModelCompressionJobRequest
+{
+    Model = custom.Model,
+    TemplateId = template.TemplateId,
+    OutputModelSuffix = "sdk" // 最多 8 个小写字母和数字
+});
+
+// 轮询到任务离开待开始、排队、运行和取消中状态
+DashScopeModelCompressionJob finished;
+do
+{
+    await Task.Delay(TimeSpan.FromSeconds(30));
+    finished = await client.GetModelCompressionJobAsync(job.Output.JobId);
+} while (finished.Output.Status is "PENDING" or "QUEUING" or "RUNNING" or "CANCELING");
+Console.WriteLine($"压缩后的模型: {finished.Output.QuantizedOutput}");
+
+// 日志的分页和调优任务一样；取消针对运行中的任务，删除针对已结束的任务
+var log = await client.GetModelCompressionJobLogsAsync(job.Output.JobId, offset: 0, line: 100);
+await client.CancelModelCompressionJobAsync(job.Output.JobId); // Output 为 "success"
+await client.DeleteModelCompressionJobAsync(job.Output.JobId);  // 压缩出的模型会保留
 ```
 
-wanx2.1-vace-plus 也用同一组类型，`Function` 指定多图参考/视频重绘/视频编辑/视频续写/视频扩展，并使用各自的输入字段（参考图、视频、首尾帧/片段、掩码）与参数（控制条件、强度、掩码、扩展与缩放选项）。
+- `Output.BaseModels` 给出可压缩基模，`Output.CustomModels` 给出业务空间里可压缩的自定义模型及其模板。`model` 参数把两者收窄到一个基模或一个自定义模型，传自定义模型的 id 时服务端会直接回显 id 而不是展示名。`lang` 决定名称和描述的语言：`zh-CN`（默认）或 `en-US`。
+- 模板的 `HyperParameters` 列出可以覆盖的超参及其类型、范围和默认值；空列表表示没有可覆盖的参数。qwen3.5-flash 的 NVFP4 模板只有一个 `calib_input`，类型是 `select`。
+- `Output.QuantizedOutput` 是压缩后模型的 ID（`{基模}-{后缀}-{任务 ID}`），任务创建时就会返回；任务成功后模型才存在，可以像其它模型一样部署。`Output.Usage` 是任务消耗的 GPU 秒数，`Output.Error` 是失败原因，`Output.WorkspaceId` 是任务所属的业务空间。
+- `ListModelCompressionJobsAsync` 按 `ModelCompressionJobsQuery` 的筛选条件（状态、模型、模板、时间、分页）分页列出任务；`GetModelCompressionJobLogsAsync` 读取日志，分页方式和调优任务相同。
+- `CancelModelCompressionJobAsync` 和 `DeleteModelCompressionJobAsync` 不带请求体，`Output` 直接是 `success` 字符串，而调优任务返回的是带状态的对象。删除任务会保留压缩后的模型。
 
-视频风格重绘模型 video-style-transform 只填 `VideoUrl`，parameters 支持 `Style`（0 日式漫画到 7 国风水墨）、`VideoFps`（15-25）、`AnimateEmotion`（面部表情优化）、`MinLen`（720 或 540，影响计费）和 `UseSR`（免费超分，配合 540 可升到 1080P 但按 540P 计费），结果视频在 `Output.OutputVideoUrl`，计费短边像素在 `Usage.SR`。
+真机验证结果：
 
-爱诗（PixVerse）系列模型（仅华北2（北京）地域，需先在百炼控制台开通 PixVerse 服务）覆盖文生视频（`pixverse-*-t2v`）、图生视频-首帧（`pixverse-*-it2v`）与首尾帧（`pixverse-*-kf2v`）、参考生视频（`pixverse-*-r2v` 及 `pixverse-v6-r2v-omni`）、视频对口型（`pixverse-lipsync`）、视频动作模仿（`pixverse-motioncontrol`）和视频超清（`pixverse-upscale`）。t2v / r2v（omni 除外）设置 `Size` + `Duration`，其余设置 `Resolution`（omni 再加 `AspectRatio`）；`Audio` 会生成匹配的音效（计费，默认 false），`ShotType`（多镜头）仅 v6 的 t2v/it2v 支持，omni 传入参考视频时 `Duration` 需为 0（输出跟随最长输入视频时长）。参考素材用 `image_url` / `video_url` 媒体项传入，可用 `RefName` 命名并在 prompt 中以 `@ref_name` 引用（服务端会在 `Output.OrigPrompt` 中把引用改写成 `@1`、`@2`……）。对口型模型传入 `video_url`，再配 `audio_url` 音频或 `lip_sync_tts_speaker_id`（音色 `Id`，auto 或音色 ID）+ `lip_sync_tts_content`（文本 `Content`）两个 TTS 媒体项（二选一），无需 prompt；动作模仿传 `image_url` 角色图 + `video_url` 动作视频；超清只传一个 `video_url`，固定输出 4K。PixVerse 系列的 `Usage.SR` 是字符串（"720"/"4K"，不适用时为空）。参考生视频（图片 + 视频 + `@ref_name` 引用）示例：
-```csharp
-var response = await client.CreateVideoSynthesisTaskAsync(
-    new ModelRequest<VideoSynthesisInput, IVideoSynthesisParameters>()
-    {
-        Model = "pixverse/pixverse-v6-r2v-omni",
-        Input = new VideoSynthesisInput()
-        {
-            Prompt = "@男人 在@咖啡厅 中弹吉他 参考@参考视频",
-            Media =
-            [
-                new VideoSynthesisMedia("video_url", "https://example.com/motion.mp4", RefName: "参考视频"),
-                new VideoSynthesisMedia("image_url", "https://example.com/man.jpg", RefName: "男人"),
-                new VideoSynthesisMedia("image_url", "https://example.com/cafe.png", RefName: "咖啡厅")
-            ]
-        },
-        Parameters = new VideoSynthesisParameters() { Resolution = "720P", AspectRatio = "16:9", Duration = 0 }
-    });
-```
+- workspace 请求头是关键：带上时模板列出了业务空间里的 4 个自定义模型，不带时一个都没有，并且每次创建都被拒绝为「未就绪」，包括任务早已成功的模型。
+- 文档说不支持 LoRA 模型；真机上 LoRA 模型出现在可压缩模型里，它的压缩任务也成功了。
+- 模板列出了六个基模，其中包括 qwen3-8b 和 qwen3.5-4b，而 API 文档只提到了 qwen3.5-flash-2026-02-23，控制台指南还多列了 qwen3.6-plus-2026-04-02。基模会被点名拒绝：`Base model quantization is not supported, only custom (fine-tuned) models are supported: qwen3-8b`。
+- 任务创建后是 `PENDING`，五秒后变为 `RUNNING`。运行期间 `start_time` 一直在变，日志在 `quantization started` 之前是空的，最终的日志一共三行。LoRA 模型的任务十分钟后成功，`usage` 为 0；flash 模型的任务用的是 NVFP4 模板，模型也大得多，用了两小时零八分钟，`usage` 同样为 0。
+- 取消请求立刻被接受；任务在 `CANCELING` 停留了四分钟，随后变为 `CANCELED` 并带上结束时间。运行中的任务不能删除（`UnsupportedOperation`，`The fine-tune job can not be deleted because it is not succeeded,failed or canceled.`，和调优任务的消息相同）；删除已取消或已成功的任务返回 `success`。已结束的任务也不能取消（`UnsupportedOperation`，`The fine-tune job can not be canceled because it is succeeded or failed`）。
+- 任务 id 不存在时，查询、日志、取消和删除路由都返回 404 `NotFound`。压缩路由上一秒内连发的第 6 个请求被限流，返回 429 `Throttling.RateQuota`（删除路由），和调优路由一样。
 
-可灵（Kling）系列模型（`kling/kling-v3-turbo`、`kling/kling-v3`、`kling/kling-v3-omni`-video-generation）覆盖文生视频、图生视频（首帧/首尾帧）、参考生视频和视频编辑（仅 omni）。可灵使用 `AspectRatio`（16:9 / 9:16 / 1:1，文生视频必填）加 `Mode` 参数（std 720P、pro 1080P 或 4k）替代分辨率档位；媒体项类型为 first_frame / last_frame / refer（参考图）/ feature（参考视频）/ base（待编辑视频，输出时长与其相同），视频媒体项支持 `KeepOriginalSound`（"yes"/"no" 保留原声）；omni 的 prompt 按媒体数组顺序以 `&lt;&lt;&lt;image_1&gt;&gt;&gt;` / `&lt;&lt;&lt;video_1&gt;&gt;&gt;` / `&lt;&lt;&lt;element_1&gt;&gt;&gt;` 引用素材（主体来自可灵主体列表，经 `ElementList` 传入）。多镜头用 `MultiShot` 加 input 级 `ShotType`（intelligence 智能分镜，或 customize 配 `MultiPrompt` 逐段提示词）；watermark=true 时额外返回 `Output.WatermarkVideoUrl`。参考生视频（feature 视频 + refer 参考图）示例：
-```csharp
-var response = await client.CreateVideoSynthesisTaskAsync(
-    new ModelRequest<VideoSynthesisInput, IVideoSynthesisParameters>()
-    {
-        Model = "kling/kling-v3-omni-video-generation",
-        Input = new VideoSynthesisInput()
-        {
-            Prompt = "参考<<<video_1>>>中人物的动作，让<<<image_1>>>中的角色在街头随音乐起舞",
-            Media =
-            [
-                new VideoSynthesisMedia("feature", "https://example.com/motion.mp4", KeepOriginalSound: "no"),
-                new VideoSynthesisMedia("refer", "https://example.com/man.jpg")
-            ]
-        },
-        Parameters = new VideoSynthesisParameters() { Mode = "std", AspectRatio = "16:9", Duration = 5 }
-    });
-```
+### 模型导入
 
-Vidu 系列模型（`vidu/viduq2*`、`viduq3*`，以 `_text2video` / `_img2video` / `_start-end2video` / `_reference2video` 后缀区分调用模式）使用普通的 `image` / `video` 媒体项（首尾帧模式按数组顺序区分首/尾帧），参数复用现有的 resolution / duration / audio（q3 系列）/ watermark / seed；`viduq2-pro_reference2video` 额外支持参考视频和 `Duration = 0`（自动规划时长，上限 10 秒）。
-
-MiniMax 模型（`MiniMax/MiniMax-H3`）支持文生视频、图生视频（首帧/尾帧/首尾帧）和多模态参考生视频（`image_url` / `feature` 视频 / `driving_audio` 音频媒体项，不可与帧图混用）。使用 `Resolution`（768P 或 2K）、`Ratio`（默认 adaptive，文生视频必须指定具体比例），usage 额外返回 `ImageCount`、`InputSeconds`、`OutputSeconds`、`TotalSeconds` 计费字段。
-
-wan2.2 首尾帧图生视频（kf2v）与图生动作/视频换人（wan2.2-animate-move、wan2.2-animate-mix）在另一个端点上，共用 `Image2VideoSynthesisInput` / `IImage2VideoSynthesisParameters`，用 `CreateImage2VideoSynthesisTaskAsync`：
+`CreateModelImportJobAsync`（`POST /api/v1/custom_models/import`）把存放在 OSS 里的 LoRA 模型导入百炼，导入后可以像调优模型一样部署。仅华北2（北京）地域提供该 API。目标 Bucket 需要先打上 `bailian-datahub-access=read` 标签，并完成百炼的服务关联角色 OSS 授权，两步都在控制台完成，参见[百炼文档](https://docs.bailian.console.aliyun.com/zh/model-studio/model-import)：
 
 ```csharp
-var response = await client.CreateImage2VideoSynthesisTaskAsync(
-    new ModelRequest<Image2VideoSynthesisInput, IImage2VideoSynthesisParameters>()
-    {
-        Model = "wan2.2-kf2v-flash",
-        Input = new Image2VideoSynthesisInput()
-        {
-            Prompt = "镜头从平视逐渐上升",
-            FirstFrameUrl = "<首帧图片-url>",
-            LastFrameUrl = "<尾帧图片-url>"
-        },
-        Parameters = new Image2VideoSynthesisParameters() { Resolution = "480P" }
-    });
+var job = await client.CreateModelImportJobAsync(new DashScopeCreateModelImportJobRequest
+{
+    ModelName = "qwen3-32b",
+    WeightType = "lora",
+    StorageInfo = new DashScopeModelImportStorage("my-model-bucket", "models/qwen3-32b-lora/")
+});
 ```
 
-animate 模型则填 `ImageUrl`/`VideoUrl` 和必填的 `Mode`（"wan-std"/"wan-pro"），水印也是放在 input 而非 parameters。数字人模型 wan2.2-s2v 填 `ImageUrl` 加 `AudioUrl`，生成说话/表演视频。视频口型替换模型 videoretalk 填 `VideoUrl` 加 `AudioUrl`，视频中有多张人脸时可用可选的 `RefImageUrl` 指定目标人脸；parameters 支持 `VideoExtension`（音频较长时是否以"倒放-正放"交替延长视频）和 `QueryFaceThreshold`（参考图人脸匹配的严格程度，120-200，需配合 `RefImageUrl`）。轮询统一用 `GetImage2VideoSynthesisTaskAsync`；kf2v 和 videoretalk 的视频地址在 `Output.VideoUrl`，animate 和 s2v 的在 `Output.Results.VideoUrl`。
-
-用同步的 `GetFaceDetectAsync`（模型 wan2.2-s2v-detect）检测图片是否适合数字人生成：
+- `ModelName` 是被导入模型所基于的基础模型，只有部分基础模型支持导入（Qwen3、Qwen3-VL、Qwen2.5 和 Qwen2.5-VL）。`WeightType` 为 `lora`：只能导入 LoRA 模型。`Source` 固定为 `oss`。
+- `StorageInfo.ObjectKey` 是模型文件所在的路径前缀，`adapter_model.safetensors`、`adapter_config.json` 和 `config.json` 直接放在该目录下，路径以斜杠结尾。
+- 轮询 `GetModelImportJobAsync` 直到 `Output.Status` 为 `SUCCESSED`（可用 `Output.ModelName` 部署）或 `FAILED`（原因在 `Output.ErrorCode`）。`WeightType` 只在创建任务时返回。
 
 ```csharp
-var response = await client.GetFaceDetectAsync(
-    new ModelRequest<FaceDetectInput>() { Model = "wan2.2-s2v-detect", Input = new FaceDetectInput() { ImageUrl = "<人物图片-url>" } });
-Console.WriteLine($"检测通过: {response.Output.CheckPass}，检测到人像: {response.Output.Humanoid}");
+var page = await client.ListModelImportJobsAsync(new ModelImportJobsQuery { Status = "SUCCESSED" });
+await client.DeleteModelImportJobAsync(job.Output.JobId); // 只有成功或失败的任务可以删除
 ```
 
-## 3D 生成（Tripo）
-Tripo 系列模型是 3d-generation 端点上的异步任务，用 `CreateTripo3DTaskAsync` 创建任务、`GetTripo3DTaskAsync` 轮询结果。仅支持北京地域，需先在百炼控制台开通 Tripo 服务。整个模型家族共用一套输入类型，支持哪些成员取决于模型：
+真机验证结果（`qwen3-8b` 的一个无操作 LoRA 适配器，rank 16）：
 
-- 生成：`Tripo/Tripo-H3.1`（高精度，最高 200 万面）和 `Tripo/Tripo-P1.0`（速度快、拓扑干净）支持文生 3D（`Prompt`）、单图生 3D（`Image`）和多图生 3D（`Images`，固定 4 个元素，按前/左/后/右排序，成员全为 null 的元素表示空视角）。
-- `Tripo/Tripo-ImageToSplat` 从单张图片生成 Gaussian Splat 文件（.splat）。
-- 模型后处理：`Tripo/Tripo-Texture`（贴图，可用 `TexturePrompt` 引导）、`Tripo/Tripo-Segmentation`（网格分割）、`Tripo/Tripo-SmartSegmentation`（端到端智能分割，支持图像或模型输入）、`Tripo/Tripo-MeshCompletion`（部件补全）、`Tripo/Tripo-Retopology`（减面/智能低模重拓扑）和 `Tripo/Tripo-ConvertFormat`（通过 `Format` 导出 GLTF / USDZ / FBX / OBJ / STL / 3MF）。后处理模型通过 `OriginalModelTaskId`（同账号下前序 Tripo 任务的 task id）或 `ModelUrl` 指定源模型。
-- 动画：`Tripo/Tripo-RigCheck`（免费检查模型能否绑骨，返回推荐的 `RigType`）、`Tripo/Tripo-AutoRig`（自动绑骨）和 `Tripo/Tripo-AnimationRetarget`（将预设动画重定向到已绑骨模型，单次最多 5 个）。
+- 成功状态拼写为 `SUCCESSED`，列表的状态过滤按这个文本精确匹配：`SUCCEEDED` 和其它未知取值不会被拒绝，只是匹配不到任何任务。过滤器的 `ModelName` 只匹配系统生成的模型 id，不匹配显示名称。
+- 创建返回 `PENDING`；一秒内任务变为 `RUNNING`，约七分钟后 `SUCCESSED`。
+- 模型文件在创建之后才校验，不合格的目录同样会创建出任务，随后失败：没有权重的目录返回 `Import.NoWeightFound`，不存在的路径和 Bucket 根目录（`/`）返回 `Import.OssPathMissing`。适配器的张量键不是 PEFT 保存时的形式（`base_model.model.model.layers...lora_A.weight`）会返回 `Import.LoraValidFail`。
+- 不支持导入的基础模型（`qwen3.5-flash-2026-02-23`）、`oss` 以外的来源、未知的调优类型、不带结尾斜杠的路径，都在创建时被 400 `InvalidParameter` 拒绝。
+- 文档里有 `weight_type: full`，但真机返回 403 `AccessDenied`（`No import access for base model: qwen3-8b`）。
+- 服务端无法读取的 Bucket 在创建时被 500 `InternalError` 拒绝（`Failed to access source OSS`）。这些情况下任务都不会被创建。
+- 删除运行中的任务被 400 `OperationDenied` 拒绝（`Only jobs in SUCCESS or FAILED status can be deleted, current status: RUNNING`），任务 id 不存在返回 404 `NotFound`（`Job: <id> not found!`）。删除成功返回被删除任务的详情，失败的任务带着它的错误码。
 
-文生 3D：
-```csharp
-var response = await client.CreateTripo3DTaskAsync(
-    new ModelRequest<Tripo3DInput, ITripo3DParameters>()
-    {
-        Model = "Tripo/Tripo-P1.0",
-        Input = new Tripo3DInput { Prompt = "一只可爱的猫" },
-        Parameters = new Tripo3DParameters { TextureQuality = "standard" }
-    });
-var task = await client.GetTripo3DTaskAsync(response.Output.TaskId);
-// task.Output.TaskStatus 为 SUCCEEDED 时：
-// 模型地址：  task.Output.Results[0].ModelUrl（或 PbrModelUrl / BaseModelUrl，有效期 2 小时）
-// 预览图：    task.Output.Results[0].RenderedImageUrl
-// 消耗积分：  task.Usage.CreditsConsumed
-```
-多图生 3D（前视角 + 后视角）：
-```csharp
-var response = await client.CreateTripo3DTaskAsync(
-    new ModelRequest<Tripo3DInput, ITripo3DParameters>()
-    {
-        Model = "Tripo/Tripo-P1.0",
-        Input = new Tripo3DInput()
-        {
-            Images =
-            [
-                new Tripo3DImage("png", "<前视角-image-url>"),
-                new Tripo3DImage(), // 空视角，序列化为 {}
-                new Tripo3DImage("png", "<后视角-image-url>"),
-                new Tripo3DImage()
-            ]
-        },
-        Parameters = new Tripo3DParameters { TextureQuality = "standard" }
-    });
-```
-通过前序任务 id 串联任务，例如给生成的模型贴图（也可直接传任意公网模型 url）：
-```csharp
-var response = await client.CreateTripo3DTaskAsync(
-    new ModelRequest<Tripo3DInput, ITripo3DParameters>()
-    {
-        Model = "Tripo/Tripo-Texture",
-        Input = new Tripo3DInput { OriginalModelTaskId = generationTaskId },
-        Parameters = new Tripo3DParameters { TextureQuality = "detailed" }
-    });
-```
-典型的动画流水线：`Tripo-RigCheck`（免费，返回 `Riggable` 和推荐的 `RigType`）→ `Tripo-AutoRig`（`RigType`，非人形动物需 `ModelVersion = "v2.5-20260210"`）→ `Tripo-AnimationRetarget`（`Animations`，例如 `["preset:walk"]`；非人形骨骼使用 `preset:<rigType>:<name>` 格式）。结果 url 均为有效期 2 小时的临时链接。可运行完整流水线见 Cnblogs.DashScope.Sample 的 `Tripo3D` 分组。
+查看 [快照文件](./test/Cnblogs.DashScope.Tests.Shared/Utils/Snapshots.ModelImport.cs) 获得 API 调用参数示例。
 
 ## 应用调用
 
@@ -5870,442 +6694,9 @@ await foreach (var chunk in client.GetApplicationResponseStreamAsync("your-appli
 }
 ```
 
-## 批量推理
+## 模型管理
 
-使用 `OpenAiCompatibleUploadFileAsync`、`OpenAiCompatibleCreateBatchAsync`、`OpenAiCompatibleGetBatchAsync`、`OpenAiCompatibleListBatchesAsync` 和 `OpenAiCompatibleCancelBatchAsync` 管理批量推理。
-
-批量推理 API 允许你将多个请求放在一个 JSONL 文件中提交进行异步处理，适用于大规模任务场景。
-
-相关文档：[批量推理-大模型服务平台百炼](https://help.aliyun.com/zh/model-studio/batch-inference?spm=a2c4g.11186623.help-menu-2400256.d_0_3_0_9.3d6c6f58NbhzhB#4b7a9299c5e1w)
-
-### 上传文件并创建批量推理
-
-```csharp
-var client = new DashScopeClient("your-api-key");
-
-// 准备 JSONL 内容
-var jsonl =
-    """
-    {"custom_id":"1","method":"POST","url":"/v1/chat/ds-test","body":{"model":"batch-test-model","messages":[{"role":"system","content":"You are a helpful assistant."},{"role":"user","content":"你好！有什么可以帮助你的吗？"}]}}
-    {"custom_id":"2","method":"POST","url":"/v1/chat/ds-test","body":{"model":"batch-test-model","messages":[{"role":"system","content":"You are a helpful assistant."},{"role":"user","content":"What is 2+2?"}]}}
-    """;
-using var stream = new MemoryStream(Encoding.UTF8.GetBytes(jsonl));
-
-// 上传文件，purpose 设为 "batch"
-var inputFile = await client.OpenAiCompatibleUploadFileAsync(stream, "batch_input.jsonl", "batch");
-
-// 创建批量推理
-var batch = await client.OpenAiCompatibleCreateBatchAsync(new DashScopeCreateBatchRequest()
-{
-    InputFileId = inputFile.Id.Value,
-    CompletionWindow = "24h", // 支持 "h"（小时）和 "d"（天），范围：24h 到 336h
-    Endpoint = "/v1/chat/ds-test", // 可选 /v1/chat/completions、/v1/embeddings 或 /v1/chat/ds-test
-    Metadata = new DashScopeBatchMetadata()
-    {
-        DsName = "我的批量推理",             // 可选，最多 100 字符
-        DsDescription = "任务描述",          // 可选，最多 200 字符
-        DsBatchFinishCallback = "https://example.com/callback" // 可选回调地址
-    }
-});
-```
-
-### 轮询任务状态并获取结果
-
-```csharp
-// 轮询批量推理状态
-batch = await client.OpenAiCompatibleGetBatchAsync(batch.Id);
-Console.WriteLine($"状态: {batch.Status}"); // validating, in_progress, completed, failed, expired, cancelling, cancelled
-
-// 任务完成后下载输出文件
-if (batch.Status == "completed" && batch.OutputFileId != null)
-{
-    await using var result = await client.OpenAiCompatibleGetFileContentAsync(batch.OutputFileId);
-    using var streamReader = new StreamReader(result);
-    var content = await streamReader.ReadToEndAsync();
-    // 或者另存为文件
-    // using var fileStream = new FileStream($"{batch.OutputFileId}.jsonl", FileMode.Create, FileAccess.Write, FileShare.None, 4096, true);
-    // await result.CopyToAsync(fileStream);
-}
-```
-
-### 查询和取消批量推理
-
-```csharp
-// 查询批量推理列表，支持可选过滤条件
-var batches = await client.OpenAiCompatibleListBatchesAsync(
-    limit: 20,
-    dsName: "关键词"); // 按名称搜索
-
-// 取消批量推理
-var cancelled = await client.OpenAiCompatibleCancelBatchAsync(batchId);
-```
-
-### 清理文件
-
-```csharp
-// 不再需要时删除已上传的文件
-var deletion = await client.OpenAiCompatibleDeleteFileAsync(fileId);
-```
-
-## 文本向量
-
-使用 `GetTextEmbeddingsAsync` 来调用文本向量接口。
-
-相关文档：[通用文本向量同步接口API详情_大模型服务平台百炼(Model Studio)-阿里云帮助中心](https://help.aliyun.com/zh/model-studio/text-embedding-synchronous-api)
-
-支持 `text-embedding-v1` ~ `v4`，以及 qwen3.7 系列：
-
-- `qwen3.7-text-embedding`：支持 2560/2048/1536/1024（默认）/768/512/256 维，单条最长 128,000 Token，批量最多 20 条。
-- `qwen3.7-text-embedding-flash`：支持 1024（默认）/768/512/256 维。
-
-qwen3.7 系列的 `usage` 会额外返回 `prompt_tokens` 或 `input_tokens`（与 `total_tokens` 相同），flash 还会返回 `prompt_tokens_details` 明细。
-
-```csharp
-var text = Console.ReadLine();
-var response = await dashScopeClient.GetTextEmbeddingsAsync(
-    "text-embedding-v4",
-    [text],
-    new TextEmbeddingParameters() { Dimension = 512, });
-var array = response.Output.Embeddings.First().Embedding;
-Console.WriteLine("Embedding");
-Console.WriteLine(string.Join('\n', array));
-Console.WriteLine($"Token usage: {response.Usage?.TotalTokens}");
-```
-
-## 多模态向量
-
-通过 `GetMultimodalEmbeddingsAsync` 把文本、图片和视频向量化到同一向量空间，例如用文本搜索图片或视频，或者反过来。支持的模型（`Dimension` 的可选值，第一个为默认值）：
-
-- `tongyi-embedding-vision-plus`：1152/1024/512/256/128/64 维，另有 `-2026-03-06` 快照版本。
-- `tongyi-embedding-vision-flash`：768/512/256/128/64 维，另有 `-2026-03-06` 快照版本。
-- `multimodal-embedding-v1`：仅 1024 维。
-- `qwen3-vl-embedding`：2560/2048/1536/1024/768/512/256 维。
-- `qwen2.5-vl-embedding`：1024/2048/768/512 维。
-
-`Contents` 的每个元素都是一个 `MultimodalEmbeddingContent`：`Text`（`string` 可隐式转换）、`Image`（公网 URL 或 base64 data uri）或 `Video`（公网 URL）。每个元素对应一条向量，`Index` 为其位置，`Type` 为其模态：
-
-```csharp
-List<MultimodalEmbeddingContent> candidates =
-[
-    new(Image: imageUrl1),
-    new(Image: imageUrl2),
-    new(Video: videoUrl)
-];
-var response = await dashScopeClient.GetMultimodalEmbeddingsAsync(
-    new ModelRequest<MultimodalEmbeddingInput, MultimodalEmbeddingParameters>
-    {
-        Model = "tongyi-embedding-vision-plus",
-        // 候选只向量化一次，之后用余弦相似度把查询与它们逐一比较
-        Input = new MultimodalEmbeddingInput { Contents = candidates }
-    });
-foreach (var embedding in response.Output.Embeddings)
-{
-    Console.WriteLine($"{embedding.Index}: {embedding.Type}, {embedding.Embedding.Length} 维");
-}
-```
-
-把多条内容融合成一条向量的方式因模型而异：
-
-- `tongyi-embedding-vision-*-2026-03-06` 把同一个 content 的多个成员融合成一条 `fused` 类型的向量，如 `new MultimodalEmbeddingContent(Text: "...", Image: imageUrl)`。
-- `qwen3-vl-embedding` 设置 `EnableFusion = true` 后把所有 content 融合成一条 `fusion` 类型的向量。
-- `qwen2.5-vl-embedding` 始终把所有 content 融合成一条向量。
-- 其余模型要求每个 content 只有一个成员。
-
-```csharp
-var response = await dashScopeClient.GetMultimodalEmbeddingsAsync(
-    new ModelRequest<MultimodalEmbeddingInput, MultimodalEmbeddingParameters>
-    {
-        Model = "qwen3-vl-embedding",
-        Input = new MultimodalEmbeddingInput
-        {
-            Contents = ["白色运动鞋，轻量透气，适合跑步和日常穿着", new MultimodalEmbeddingContent(Image: imageUrl)]
-        },
-        Parameters = new MultimodalEmbeddingParameters { EnableFusion = true } // 把所有 content 融合成一条向量
-    });
-Console.WriteLine(response.Output.Embeddings.Single().Type); // fusion
-```
-
-`MultiImages`（一组图片作为一个 content）只有 tongyi-embedding-vision 系列模型支持。`Instruct` 只对 `qwen3-vl-embedding` 和 `qwen2.5-vl-embedding` 生效，`ResLevel` 和 `MaxVideoFrames` 只对 2026-03-06 快照版本生效。`Fps` 在官方文档中有记载，但实测对任何模型的向量和 usage 都没有影响。`Usage` 也因模型而异：tongyi-embedding-vision 系列把全部内容计入 `InputTokens`（附带 `InputTokensDetails` 明细），并返回 `OutputTokens`；其余模型的 `InputTokens` 只统计文本，图片和视频计入 `ImageTokens`，其中 `multimodal-embedding-v1` 还返回 `ImageCount` 和 `Duration`，它和 `qwen2.5-vl-embedding` 都不返回 `TotalTokens`。该接口在共享域名上同样可用，虽然官方文档写的是 workspace 域名的 URL，但无需配置 `WorkspaceId`。
-
-## 文本排序
-
-通过 `RerankDocumentsAsync` 按与查询的相关性对向量召回的文档（或其他候选）重新排序，例如挑选出值得交给模型的段落。支持 `qwen3.7-text-rerank`、`qwen3-rerank`、`gte-rerank-v2` 等文本模型，以及可以对图片和视频排序的 `qwen3-vl-rerank`。结果按分数降序返回，每条结果带文档在输入列表中的 `Index` 和 [0, 1] 范围内的 `RelevanceScore`（仅与同一请求内的文档相对，不要跨请求比较）：
-
-```csharp
-var response = await dashScopeClient.RerankDocumentsAsync(
-    new ModelRequest<TextRerankInput, TextRerankParameters>
-    {
-        Model = "qwen3-rerank",
-        Input = new TextRerankInput
-        {
-            Query = "什么是文本排序模型？",
-            Documents = ["段落 a", "段落 b", "段落 c"]
-        },
-        Parameters = new TextRerankParameters
-        {
-            TopN = 2, // 返回排名前 2 的文档，不设置时返回全部
-            ReturnDocuments = true, // 在结果中回显文档原文，默认 false
-            Instruct = "Given a web search query, retrieve relevant passages that answer the query."
-        }
-    });
-foreach (var result in response.Output.Results)
-{
-    Console.WriteLine($"{result.Index}: {result.RelevanceScore} {result.Document?.Text}");
-}
-```
-
-`Query` 和 `Documents` 的每个元素都是 `TextRerankContent`，`string` 可以隐式转换（已有的分块列表需要逐个转换，如 `chunks.Select(c => (TextRerankContent)c)`）。`qwen3-vl-rerank` 还支持图片（公网 URL 或 base64 data uri）和视频（公网 URL），既可以作为查询，也可以作为文档；此时文本文档会和它们一起以 `{"text": ...}` 对象形式发送：
-
-```csharp
-var response = await dashScopeClient.RerankDocumentsAsync(
-    new ModelRequest<TextRerankInput, TextRerankParameters>
-    {
-        Model = "qwen3-vl-rerank",
-        Input = new TextRerankInput
-        {
-            Query = new TextRerankContent(Image: imageUrl), // 也可以是文本查询
-            Documents =
-            [
-                "段落",
-                new TextRerankContent(Image: imageUrl),
-                new TextRerankContent(Video: videoUrl)
-            ]
-        },
-        Parameters = new TextRerankParameters { ReturnDocuments = true, Fps = 0.5f } // Fps：视频抽帧比例
-    });
-foreach (var result in response.Output.Results)
-{
-    Console.WriteLine($"{result.RelevanceScore}: {result.Document?.Text ?? result.Document?.Image ?? result.Document?.Video}");
-}
-```
-
-`gte-rerank-v2` 只接受文本，且会忽略 `Instruct`。`qwen3.7-text-rerank` 的 `Usage` 还会返回 `PromptTokens`，`qwen3-vl-rerank` 会返回 `ImageTokens` 和 `InputTokens`。该接口在共享域名上同样可用，虽然官方文档写的是 workspace 域名的 URL，但无需配置 `WorkspaceId`。
-
-## 全模态翻译（Qwen-MT-Uni）
-
-通过 `GetUniTranslationAsync` 使用全模态翻译模型 `qwen-mt-uni` 翻译文本、文档（pdf、docx、pptx、xlsx、txt、html、md）、图片（png、jpg）或音频（mp3、wav），调用会阻塞直到结果返回。文本通过 `SourceTexts` 传入，文件通过公网可访问的 `FileUrl` 传入，二者必须且只能提供一个。文本输入的结果按源文本的顺序返回在 `TranslatedTexts` 中：
-
-```csharp
-var response = await dashScopeClient.GetUniTranslationAsync(
-    new ModelRequest<UniTranslationInput>
-    {
-        Model = "qwen-mt-uni",
-        Input = new UniTranslationInput
-        {
-            SourceTexts = ["机器学习正在改变世界。", "全场9折", "这款商品支持七天无理由退换。"],
-            SourceLang = "zh", // 不设置则自动识别源语言
-            TargetLang = "en",
-            Ext = new UniTranslationInputExt
-            {
-                // 场景和译文风格的提示
-                DomainHint = "These sentences are from seller-buyer conversations on a B2C ecommerce platform.",
-                // 与其中一项完全相同的源文本保持原样
-                Sensitives = ["全场9折"],
-                // 引导模型按给定译法翻译的术语
-                Glossary = [new UniTranslationGlossaryTerm("机器学习", "ML")]
-            }
-        }
-    });
-foreach (var text in response.Output.Data.TranslatedTexts)
-{
-    Console.WriteLine(text);
-}
-```
-
-文件输入会返回同格式的译文文件（图片为 jpg，音频为 mp3），地址在 `TranslatedFileUrl` 中，是带签名、24 小时有效的 URL：
-
-```csharp
-var response = await dashScopeClient.GetUniTranslationAsync(
-    new ModelRequest<UniTranslationInput>
-    {
-        Model = "qwen-mt-uni",
-        Input = new UniTranslationInput
-        {
-            FileUrl = "https://example.com/image-with-text.jpg",
-            TargetLang = "zh",
-            Ext = new UniTranslationInputExt
-            {
-                // URL 没有可识别后缀时用它指定格式：image、pdf、docx、audio 等
-                FormatHint = "image",
-                Config = new UniTranslationConfig
-                {
-                    // 跳过图片主体（如人物、商品、Logo）上的文字
-                    ImageSegment = true
-                }
-            }
-        }
-    });
-Console.WriteLine(response.Output.Data.FileType); // strings、document、image 或 audio
-Console.WriteLine($"Translated file url: {response.Output.Data.TranslatedFileUrl}");
-```
-
-大文档、长音频的处理需要数分钟，会超过 `HttpClient` 的默认超时：请用 `CreateUniTranslationTaskAsync` 提交异步任务（请求与同步调用相同），再轮询 `GetUniTranslationTaskAsync`：
-
-```csharp
-var task = await dashScopeClient.CreateUniTranslationTaskAsync(
-    new ModelRequest<UniTranslationInput>
-    {
-        Model = "qwen-mt-uni",
-        Input = new UniTranslationInput
-        {
-            FileUrl = "https://example.com/document.pdf",
-            TargetLang = "en"
-        }
-    });
-
-DashScopeTask<UniTranslationOutput, UniTranslationUsage>? result;
-do
-{
-    await Task.Delay(TimeSpan.FromSeconds(10));
-    result = await dashScopeClient.GetUniTranslationTaskAsync(task.Output.TaskId!);
-}
-while (result.Output.TaskStatus is DashScopeTaskStatus.Pending or DashScopeTaskStatus.Running);
-
-// 翻译失败（如文件无法下载）时任务状态同样是 Succeeded
-if (result.Output.Success == false)
-{
-    Console.WriteLine($"Translation failed: {result.Output.Message}");
-}
-else
-{
-    Console.WriteLine($"Translated file url: {result.Output.Data?.TranslatedFileUrl}");
-}
-```
-
-`SourceTexts` 最多 50 条非空字符串，每条不超过 10,000 字符，并且始终以数组形式发送，所以 `TranslatedTexts` 也是数组。`TargetLang` 可以是语言代码（如 `en`、`zh-tw`）或英文语言名称（如 `English`），不区分大小写；`Sensitives` 最多 50 项，`Glossary` 最多 100 组。单文件不超过 100 MB，文档不超过 200 页，音频时长在 3 秒到 60 分钟之间。服务端还接受文档未列出的扩展名 `.xls`、`.webp`、`.bmp`、`.m4a`、`.aac`、`.flac`、`.ogg`、`.opus` 和 `.mp4`。用量在 `InputTokensDetails` / `OutputTokensDetails` 中按内容类型细分（`CharacterTokens`、`ImageTokens`、`DocumentTokens`、`AudioTokens`），任务失败时为空。测试时音频输入未能验证成功：mp3 和 wav 输入服务端均返回 `InternalError`（`ASR failed after 5 retries`）。该接口在共享域名上同样可用，虽然官方文档写的是 workspace 域名的 URL，但无需配置 `WorkspaceId`。
-
-## 决策模型（System One）
-
-通过 `OpenAiCompatibleGetSystemOneDecisionAsync` 调用决策模型（`decision-model`，也接受预览版 `decision-model-preview`）得到结构化的决策结果：一次前向计算即可回答请求中的所有问题，每个问题返回多选一结果、是否判断的概率或评分，并附带概率分布（多选一和评分还有置信度）。模型不生成文本，因此延迟和成本与输出长度无关。适合工单分流、内容审核、智能体路由、结果校验等高频结构化决策场景。
-
-该接口只在 workspace 域名上提供，创建客户端时必须配置 `WorkspaceId`（见[工作空间与地域](#工作空间与地域)），否则服务端返回 404。
-
-```csharp
-// 决策模型只在 workspace 域名上提供
-var workspaceClient = new DashScopeClient("your-api-key", workspaceId: "your-workspace-id");
-var decision = await workspaceClient.OpenAiCompatibleGetSystemOneDecisionAsync(
-    new SystemOneDecisionInput
-    {
-        Model = "decision-model",
-        State = new { ticket_id = "T-1001", content = "订单支付后超过 24 小时仍未到账，用户无法继续使用核心服务，要求立即处理。" }, // 文本、对话（数组）或结构化对象
-        Questions = new Dictionary<string, SystemOneQuestion>
-        {
-            // 多选一
-            ["department"] = SystemOneQuestion.Choice(
-                "应该由哪个团队处理？",
-                new Dictionary<string, string>
-                {
-                    ["billing"] = "支付、退款和账单问题",
-                    ["technical"] = "产品故障和集成问题"
-                }),
-            // 是否判断，答案是“是”的概率
-            ["escalate"] = SystemOneQuestion.Noul("是否需要立即通知值班人员？"),
-            // 有序量表，等级从低到高
-            ["severity"] = SystemOneQuestion.Score(
-                "这个问题有多严重？",
-                ["轻微问题，不影响功能", "部分功能受影响，但存在替代方案", "核心功能不可用，没有替代方案", "造成严重业务或安全影响"])
-        }
-    });
-
-var answers = decision.Answers; // 以请求中的问题 id 为键
-var department = answers["department"];
-Console.WriteLine($"{department.Choice} {department.Confidence:F2}"); // 例如 billing 0.9956
-Console.WriteLine(department.Probabilities!["technical"]);            // 例如 0.0022
-Console.WriteLine(answers["escalate"].Noul);                          // P(是)，例如 0.9971
-Console.WriteLine($"{answers["severity"].Score:F2}");                 // 概率加权的等级索引，例如 2.02
-```
-
-答案包含的字段取决于问题类型：`choice` 答案有 `Choice`、`Confidence` 和 `Probabilities`，`noul` 答案只有 `Noul`，`score` 答案有 `Score`、`Confidence`、`Legend`（等级索引到等级描述的映射）和 `Probabilities`。一次请求最多 16 个问题，`choice` 问题最多 255 个选项，`score` 问题 2-255 个等级。虽然接口位于 `/compatible-mode` 路径下，请求失败时抛出的 `DashScopeException` 带的是 DashScope 常规的错误详情。
-
-## 模型部署
-
-`CreateDeploymentAsync`（`POST /api/v1/deployments`）把模型发布为在线服务。`Plan` 决定服务方式和计费方式：`mu`（模型单元，按部署运行的小时数计费）、`lora`（高效微调模型的共享 LoRA 部署：部署免费，调用按 Token 计费）、`ptu`（吞吐预留，见[吞吐预留](#吞吐预留)）、`ptu_v2`（预置吞吐）和 `dtu`（独占吞吐，预付费）。先查目录，拿到可部署的模型和它们的部署模板：
-
-```csharp
-var catalog = await client.ListDeployableModelsAsync(
-    new DeployableModelsQuery { ModelSource = "custom", Version = "v1.0" });
-// 模型单元部署传目录模板的 DeploySpec（调优模型的 LoRA 部署则传 plan "lora" 和 capacity 1，且免费）
-var deployment = await client.CreateDeploymentAsync(new DashScopeCreateDeploymentRequest
-{
-    ModelName = "text-embedding-v4",
-    Plan = "mu",
-    DeploySpec = "MU5",
-    Capacity = 1
-});
-
-// 部署需要 5 到 10 分钟，轮询到运行状态
-DashScopeDeployment running;
-do
-{
-    await Task.Delay(TimeSpan.FromSeconds(30));
-    running = await client.GetDeploymentAsync(deployment.Output.DeployedModel);
-} while (running.Output.Status is "PENDING" or "DEPLOYING" or "STARTING");
-Console.WriteLine(running.Output.DeployedModel); // 调用时使用的模型代码
-```
-
-- 一个请求类型覆盖全部方案，各方案需要的成员在属性上说明。模型单元部署需要 `DeploySpec` 和 `Capacity`（PD 分离模板则是 prefill 和 decode 容量）；DTU 方案需要 SKU、模板代码和吞吐量；用 LoRA 调优的视频生成模型需要 `AigcConfig`。
-- 目录返回每个模型的全部方案及其模板。模型单元模板按可购买的计费类型各返回一份，并以节点（`unified`，或 `prefill` 和 `decode`）给出模型单元类型和基础容量，`Capacity` 必须是它的整数倍。DTU 模板给出的则是 SKU、可购买的吞吐量范围（`Max` 为 0 表示买不了）和标准工况。
-- 模型单元部署传目录模板的 `DeploySpec`，例如 `MU5`。文档把 `TemplateId` 说成是已废弃的 `deploy_spec` 的替代，但真机上带 `TemplateId` 的创建全部被拒，见下文。
-- 用 `ScaleDeploymentAsync`（扩缩容后的容量，仅限运行中的部署）、`UpdateDeploymentAsync`（模型单元部署的限流，或 DTU 部署提供服务的模型）、`UpdateDeploymentConfigAsync`（限流，文档写的是 DTU 部署用）、`StopDeploymentAsync`、`StartDeploymentAsync` 和 `DeleteDeploymentAsync`（文档要求模型单元部署先停止，真机上运行中的部署也能删除）管理模型单元部署。每个路由都返回新状态下的部署。
-
-真机验证结果：
-
-- 通过 API 创建模型单元部署，在账号开通模型单元商品之前被拒绝：403 `AccessDenied`（`Commodity not opened: Service not activated : sfm_modelunits_public_cn`）。开通并同意协议之后，只要请求里带着 `TemplateId`，仍然被拒绝：`No access to model '<模型>' under plan 'mu'`——这条消息把责任推给模型，但试过的每个模型都是同样的回应，带不带付费方式、展示名和后缀都一样，而控制台却能创建其中一个模型的部署。换成 `DeploySpec` 后同一个请求被接受，带不带 `ChargeType` 都可以。创建成功的用例抓在之后通过 API 创建的部署上；下面的生命周期用例抓在发现这一点之前由控制台创建的部署上：一个 embedding 模型，MU5 × 1。
-- 部署从创建到 `RUNNING` 用了十分钟。容量在部署上返回一次，又在 `MuCapacity` 里按节点返回一次；运行之前都没有就绪的容量。
-- 两个限流路由在运行中的模型单元部署上都能用，并且立即生效：`UpdateDeploymentAsync` 用 `RpmLimit` 传入请求数上限，服务端回显为 `QpmLimit`；`UpdateDeploymentConfigAsync` 也能改限流，尽管文档说它是给 DTU 部署用的。
-- 第一次把运行中的部署扩容到 2 个单元被拒绝，返回 429 `StockLimit`（`Deployments insufficient resource`），当时地域里没有多余的单元。一小时后在通过 API 创建的另一个部署上，同样的请求被接受：返回 `SCALING` 状态，容量为 2、就绪为 1，九分钟后两个单元都就绪并恢复运行。已停止的部署完全不能扩缩容（`UnsupportedOperation`，`Service is not running, cannot scale`）。
-- 停止请求返回 `STOPPING` 状态，大约一分半钟后变为已停止，容量变为 0 且不再计费。启动会立刻把容量放回去（`STARTING`），四分钟后部署重新运行。删除运行中的部署被接受，尽管文档只允许删除已停止或失败的部署。
-- LoRA 部署的各个变更路由都拒绝该方案：停止和扩缩容返回 400 `UnsupportedOperation`，限流路由（`/update` 和 `/config`）返回 500 `InternalError`。
-- LoRA 部署创建后处于待处理状态；查询把时间取整到秒，并返回一个空的吞吐档位，和创建响应不同。该部署在近三个小时里一直是待处理状态、从未运行；在这个状态下删除被接受，返回删除中状态。
-- 模型代码不存在时返回 404 `NotFound`（`Not found.`），吞吐预留的容量类路由则返回 `MODEL_CODE_NOT_FOUND`。
-
-## 吞吐预留
-
-吞吐预留为基础模型购买输入和输出吞吐量，通过专属的模型代码调用：预留容量内的调用不计费，超出部分按溢出策略处理。它和部署共用路由，所以用 `CreateDeploymentAsync` 加 `Plan = "ptu"` 创建，并从创建时开始计费。
-
-```csharp
-var reservation = await client.CreateDeploymentAsync(new DashScopeCreateDeploymentRequest
-{
-    ModelName = "qwen3.7-flash-2026-07-15",
-    Plan = "ptu",
-    ServiceTier = "ptu_fast",
-    ChargeType = "post_paid",
-    PtuCapacity = new DashScopePtuCapacity(200000, 20000) // 最小容量：输入 200 kTPM，输出 20 kTPM
-});
-var code = reservation.Output.DeployedModel;    // 用这个代码调用模型
-var instance = reservation.Output.InstanceId;   // 购买吞吐的容量实例
-var operation = reservation.Output.OperationId; // 购买操作，需要轮询
-
-// 等购买完成，之后预留进入运行状态
-DashScopeCapacityOperation finished;
-do
-{
-    await Task.Delay(TimeSpan.FromSeconds(30));
-    finished = await client.GetCapacityOperationAsync(code, operation!);
-} while (finished.Output.OperationStatus == "PROCESSING");
-
-// 释放实例即停止计费。之后还需要停止并删除预留本身。
-await client.DeleteCapacityInstanceAsync(code, instance!, reason: "done");
-```
-
-- 容量按每分钟 Token 数计，最小输入 200,000、输出 20,000，步长分别为 10,000 和 1,000，而文档把单位叫作 kTPM：传 `200` 会被拒绝。
-- 后付费高速档从创建起按分钟计费，直到实例被释放。标速档和 8 小时时段仅支持预付费。
-- `ListCapacityInstancesAsync` 和 `GetCapacityInstanceAsync` 返回实例的生效容量、配置容量、目标容量，以及它当前允许的操作（`CanScale`、`CanRenew`、`CanDelete`）。已释放的实例仍可查询，`Deleted` 为 true。
-- 对容量实例的写操作（叠加、扩缩容、续订、释放）返回 `DashScopeCapacityOperation`，用 `GetCapacityOperationAsync` 轮询到 `SUCCEEDED` 或 `FAILED`。
-- `ScaleDeploymentAsync` 和 `RenewThroughputReservationAsync` 是通过模型代码扩缩容或续订的旧方式，优先使用实例路由。
-- `UpdateOverflowStrategyAsync` 决定超出预留容量的流量如何处理：`enable` 按 Token 计费，`disable` 返回 429。
-
-真机验证结果：
-
-- 预留从创建起计费，但 13 分钟后才进入运行状态。在此之前创建操作一直是 `PROCESSING`；查询把时间取整到秒，而创建响应带毫秒。
-- 溢出策略只能在预留运行后修改（之前返回 400 `InvalidParameter`）。它的响应和查询不同：`plan` 返回的是 `ptu_v2`，容量用的是配额的成员名。
-- 账号不能购买更多容量：对实例扩容和叠加实例都被返回 429 `QuotaLimit`（`Deployments quota limit`），一分钟后仍然如此。后付费实例不能续订，实例路由和预留路由一样（400 `CAPACITY_INSTANCE_OPERATION_UNSUPPORTED`）；降到最小容量以下被返回 `InvalidParameter`（`Capacity instance target violates PTUv2 capacity constraints`）。
-- 含字母的操作 id 不会被当作不存在拒绝，而是返回 500 `InternalError`，和文档的提醒一致。
-- 释放立即成功，模型代码随之停止，但第一次删除已停止的代码没有完成：两分钟后代码带着零容量回到运行状态，删除被拒绝（`Model Code must be STOPPED before deletion`）。文档里只对模型单元部署提到的停止路由把它重新停掉，三分钟后第二次删除成功。
-
-抓包用的预留在最小容量下约每小时 13.4 元，十五分钟的容量花费约 3.4 元。
-
-## 模型列表
+### 模型列表
 
 用 `ListModelsAsync`（`GET /api/v1/models`）查询百炼的模型。每个模型带有它的能力、输入输出模态、特性、价格和 Token 上限，每次调用返回一页：
 
@@ -6337,57 +6728,7 @@ Console.WriteLine($"{qwen.Name} 最多输入 {qwen.ModelInfo.MaxInputTokens} 个
 
 查看 [测试](./test) 获得更多 API 使用示例。
 
-## 模型压缩
-
-`CreateModelCompressionJobAsync`（`POST /api/v1/fine-tunes/compress/jobs`）通过量化压缩自定义模型，降低显存占用、提升吞吐。基于可压缩基模的调优模型都能压缩，基模会被拒绝。仅华北2（北京）地域提供该 API。
-
-**创建客户端时要带上业务空间 id**（`new DashScopeClient(apiKey, workspaceId: "...")` 或 `DashScopeOptions.WorkspaceId`）。压缩路由只返回 `X-DashScope-WorkSpace` 请求头所指业务空间里的自定义模型，哪怕是 Key 的默认业务空间也不例外：不带请求头时模板里一个自定义模型都没有，创建任务一律返回 `InvalidParameter`（`Model <模型> is not ready for compression. Only READY custom models can be compressed.`），和模型本身的状态无关。先查模板：
-
-```csharp
-var templates = await client.ListModelCompressionTemplatesAsync();
-foreach (var custom in templates.Output.CustomModels)
-{
-    Console.WriteLine($"{custom.Model}: {string.Join(", ", custom.Templates.Select(t => t.TemplateId))}");
-}
-
-var job = await client.CreateModelCompressionJobAsync(new DashScopeCreateModelCompressionJobRequest
-{
-    Model = custom.Model,
-    TemplateId = template.TemplateId,
-    OutputModelSuffix = "sdk" // 最多 8 个小写字母和数字
-});
-
-// 轮询到任务离开待开始、排队、运行和取消中状态
-DashScopeModelCompressionJob finished;
-do
-{
-    await Task.Delay(TimeSpan.FromSeconds(30));
-    finished = await client.GetModelCompressionJobAsync(job.Output.JobId);
-} while (finished.Output.Status is "PENDING" or "QUEUING" or "RUNNING" or "CANCELING");
-Console.WriteLine($"压缩后的模型: {finished.Output.QuantizedOutput}");
-
-// 日志的分页和调优任务一样；取消针对运行中的任务，删除针对已结束的任务
-var log = await client.GetModelCompressionJobLogsAsync(job.Output.JobId, offset: 0, line: 100);
-await client.CancelModelCompressionJobAsync(job.Output.JobId); // Output 为 "success"
-await client.DeleteModelCompressionJobAsync(job.Output.JobId);  // 压缩出的模型会保留
-```
-
-- `Output.BaseModels` 给出可压缩基模，`Output.CustomModels` 给出业务空间里可压缩的自定义模型及其模板。`model` 参数把两者收窄到一个基模或一个自定义模型，传自定义模型的 id 时服务端会直接回显 id 而不是展示名。`lang` 决定名称和描述的语言：`zh-CN`（默认）或 `en-US`。
-- 模板的 `HyperParameters` 列出可以覆盖的超参及其类型、范围和默认值；空列表表示没有可覆盖的参数。qwen3.5-flash 的 NVFP4 模板只有一个 `calib_input`，类型是 `select`。
-- `Output.QuantizedOutput` 是压缩后模型的 ID（`{基模}-{后缀}-{任务 ID}`），任务创建时就会返回；任务成功后模型才存在，可以像其它模型一样部署。`Output.Usage` 是任务消耗的 GPU 秒数，`Output.Error` 是失败原因，`Output.WorkspaceId` 是任务所属的业务空间。
-- `ListModelCompressionJobsAsync` 按 `ModelCompressionJobsQuery` 的筛选条件（状态、模型、模板、时间、分页）分页列出任务；`GetModelCompressionJobLogsAsync` 读取日志，分页方式和调优任务相同。
-- `CancelModelCompressionJobAsync` 和 `DeleteModelCompressionJobAsync` 不带请求体，`Output` 直接是 `success` 字符串，而调优任务返回的是带状态的对象。删除任务会保留压缩后的模型。
-
-真机验证结果：
-
-- workspace 请求头是关键：带上时模板列出了业务空间里的 4 个自定义模型，不带时一个都没有，并且每次创建都被拒绝为「未就绪」，包括任务早已成功的模型。
-- 文档说不支持 LoRA 模型；真机上 LoRA 模型出现在可压缩模型里，它的压缩任务也成功了。
-- 模板列出了六个基模，其中包括 qwen3-8b 和 qwen3.5-4b，而 API 文档只提到了 qwen3.5-flash-2026-02-23，控制台指南还多列了 qwen3.6-plus-2026-04-02。基模会被点名拒绝：`Base model quantization is not supported, only custom (fine-tuned) models are supported: qwen3-8b`。
-- 任务创建后是 `PENDING`，五秒后变为 `RUNNING`。运行期间 `start_time` 一直在变，日志在 `quantization started` 之前是空的，最终的日志一共三行。LoRA 模型的任务十分钟后成功，`usage` 为 0；flash 模型的任务用的是 NVFP4 模板，模型也大得多，用了两小时零八分钟，`usage` 同样为 0。
-- 取消请求立刻被接受；任务在 `CANCELING` 停留了四分钟，随后变为 `CANCELED` 并带上结束时间。运行中的任务不能删除（`UnsupportedOperation`，`The fine-tune job can not be deleted because it is not succeeded,failed or canceled.`，和调优任务的消息相同）；删除已取消或已成功的任务返回 `success`。已结束的任务也不能取消（`UnsupportedOperation`，`The fine-tune job can not be canceled because it is succeeded or failed`）。
-- 任务 id 不存在时，查询、日志、取消和删除路由都返回 404 `NotFound`。压缩路由上一秒内连发的第 6 个请求被限流，返回 429 `Throttling.RateQuota`（删除路由），和调优路由一样。
-
-## 模型限流
+### 模型限流
 
 用 `ListModelLimitsAsync`（`GET /api/v1/models/limits`）查询模型的限流配额。每一行带有模型的账号级别限流（`ModelLimit`，账号下所有业务空间共享的总上限）和业务空间级别限流（`WorkspaceLimit`，未设置时为 null）：
 
@@ -6428,48 +6769,7 @@ await client.UpdateModelLimitsAsync([new DashScopeUpdateModelLimit("qwen-plus", 
 
 查看 [测试](./test) 获得更多 API 使用示例。
 
-## Checkpoint
-
-Checkpoint 是调优任务训练过程中保存的模型参数快照。`ListFineTuneJobCheckpointsAsync`（`GET /api/v1/fine-tunes/{jobId}/checkpoints`）列出它们，按步数从大到小排列：
-
-```csharp
-var checkpoints = await client.ListFineTuneJobCheckpointsAsync(job.Output.JobId);
-foreach (var checkpoint in checkpoints.Output)
-{
-    Console.WriteLine($"{checkpoint.Checkpoint}: {checkpoint.Status} {checkpoint.ModelName}");
-}
-
-// 把中间的 checkpoint 发布为可部署模型，然后轮询列表直到它成功
-await client.ExportFineTuneJobCheckpointAsync(job.Output.JobId, "checkpoint-12", "my-model");
-```
-
-- 任务成功后，最终的 checkpoint 被发布为调优后的模型：它的 `ModelName` 就是任务的 `FinetunedOutput`。中间的 checkpoint 在导出前一直是待处理状态，可部署后才有 `ModelName`。
-- 导出在后台进行：checkpoint 会经过处理中状态，并立刻得到模型 ID（`{调优后模型 ID}-c{步数}`），之后才成功（抓包时用了 31 分钟）。`modelName` 只是模型在控制台里的名字，必须唯一。
-- checkpoint 在保存两周后过期（`ExpireTime`）。
-- 图像和视频生成模型在每个验证间隔用验证集验证 checkpoint。`ListFineTuneJobValidationResultsAsync` 给出生成了预览的 checkpoint，`GetFineTuneJobValidationDetailsAsync` 分页返回预览；预览的 URL 24 小时后过期。
-
-```csharp
-var results = await client.ListFineTuneJobValidationResultsAsync(job.Output.JobId);
-var details = await client.GetFineTuneJobValidationDetailsAsync(job.Output.JobId, results.Output[0].Checkpoint);
-foreach (var preview in details.Output.Items)
-{
-    Console.WriteLine($"{preview.Prompt}: {preview.ImgPath ?? preview.VideoPath}");
-}
-```
-
-真机验证结果：
-
-- 任务不存在时，各路由的回应并不一致：checkpoint 列表和导出返回 200 加 `NotFound` code，验证类路由返回 404。SDK 对两者都抛出 `DashScopeException`。
-- 模型名已被占用时导出返回 200 加 `Conflict`（`Model name already exists`），而不是文档说的 `output` false。任务已发布达到上限数量的模型后，导出不存在的 checkpoint 返回 `InvalidParameter`（`Cannot publish more models: maximum limit reached.`）。
-- 文本生成模型的 checkpoint 带 `CheckpointId`、`ModelDisplayName` 和一个文档没写的 `OutputModelDeleted`；facechain 任务两个 id 都不返回，并且全名用连字符而不是冒号拼接。
-- checkpoint 的命名和模型族有关：qwen3.5-flash 的全参任务把它唯一的 checkpoint 命名为 `iter_0000001`（step 1），qwen3-8b 的任务则按训练步数命名（`checkpoint-11`、`checkpoint-24`）。
-- 任务运行期间，第一轮的 checkpoint 是待处理状态、没有模型；任务成功后它仍然是待处理，直到被导出。
-- 图像任务还在运行时就返回了两个通过验证的 checkpoint。预览里带有 `ImgPath`、`Width`、`Height`、`Step`、`Epoch`、`Seed` 和评估细节，而文档只描述了视频模型的 `VideoPath` 和 `FirstFramePath`。
-- facechain 任务的验证结果是一个空列表，验证详情则返回 500 `InternalError`。
-
-查看 [快照文件](./test/Cnblogs.DashScope.Tests.Shared/Utils/Snapshots.FineTuneCheckpoints.cs) 获得 API 调用参数示例。
-
-## 模型授权
+### 模型授权
 
 用 `ListModelPermissionsAsync`（`GET /api/v1/models/permissions`）查询业务空间的模型授权。默认范围列出业务空间可授权的全部模型，`AuthorizationScope = "AUTHORIZED"` 只列出已授权的：
 
@@ -6515,110 +6815,6 @@ await client.UpdateModelPermissionsAsync(accessAllEntities: "OPEN");
 查看 [快照文件](./test/Cnblogs.DashScope.Tests.Shared/Utils/Snapshots.cs) 获得 API 调用参数示例。
 
 查看 [测试](./test) 获得更多 API 使用示例。
-
-## 模型调优
-
-`CreateFineTuneJobAsync`（`POST /api/v1/fine-tunes`）创建调优任务。该端点服务于文本生成、图像生成、视频生成和语音生成模型的微调，以及 facechain 人物写真模型（参见[人物写真（FaceChain）](#人物写真facechain)）。训练按消耗的 Token 计费，且仅华北2（北京）地域提供该 API。文本生成和语音合成模型通过 `TrainingDatasets` 传入数据集，图像生成、视频生成模型和 facechain 则通过 `TrainingFileIds` 传入文件 id 或 URL。请先用 `UploadFilesAsync` 以 `fine-tune` 用途上传训练文件：
-
-```csharp
-var job = await client.CreateFineTuneJobAsync(new DashScopeCreateFineTuneJobRequest
-{
-    Model = "qwen3-8b",
-    TrainingType = "sft",
-    TrainingDatasets = [new DashScopeFineTuneDataset("file_id", FileId: fileId)],
-    HyperParameters = new Dictionary<string, object?>
-    {
-        ["n_epochs"] = 1, ["batch_size"] = 32, ["max_length"] = 8192, ["learning_rate"] = "1.6e-5"
-    },
-    FinetunedOutputSuffix = "suffix"
-});
-```
-
-- `TrainingDatasets` 的每一项要么是已上传的文件（`DataSourceType = "file_id"` 加 `FileId`），要么是 OSS Bucket 的路径（`DataSourceType = "oss_mount"` 加 `MountStorage`：地域、Bucket 和文件路径）。`ValidationDatasets` 结构相同，不传时服务端会自行切分训练数据。
-- 图像生成和视频生成模型的数据集是两个 zip（训练集和验证集），通过 `TrainingFileIds` 和 `ValidationFileIds` 传入文件 id。
-- `TrainingType` 是调优方法：`cpt`、`sft`、`efficient_sft`、`dpo_full` 或 `dpo_lora`。
-- `HyperParameters` 的键取决于模型和调优方法，[文档](https://docs.bailian.console.aliyun.com/zh/model-studio/create-fine-tuning-job-api)里有列表。值会原样发送，文档里标注为字符串的参数请传字符串（如 `learning_rate`）。文本生成模型的 `n_epochs`、`batch_size` 和 `max_length` 必填，它们决定训练费用。
-- `JobName` 是任务名，`FinetunedOutputSuffix` 会出现在调优后模型的 ID 里（`qwen3-8b-sdkcnb-ft-202611291620-0c17`）。
-
-管理任务：
-
-```csharp
-// 轮询到任务离开待开始、排队、运行和取消中状态
-DashScopeFineTuneJob finished;
-do
-{
-    await Task.Delay(TimeSpan.FromSeconds(30));
-    finished = await client.GetFineTuneJobAsync(job.Output.JobId);
-} while (finished.Output.Status is DashScopeTaskStatus.Pending or DashScopeTaskStatus.Queuing
-         or DashScopeTaskStatus.Running or DashScopeTaskStatus.Canceling);
-Console.WriteLine($"调优后的模型: {finished.Output.FinetunedOutput}，消耗 Token: {finished.Output.Usage}");
-
-// 训练日志：从第 `offset + 1` 行起读取 `line` 行，最多 1000 行，默认 100 行
-var log = await client.GetFineTuneJobLogsAsync(job.Output.JobId, offset: 0, line: 100);
-Console.WriteLine($"共 {log.Output.Total} 行，读取到 {log.Output.Logs.Count} 行");
-
-// 账号下的调优任务，按基础模型过滤并分页
-var page = await client.ListFineTuneJobsAsync(new FineTuneJobsQuery { Model = "qwen3-8b", PageNo = 1, PageSize = 10 });
-
-// 取消运行中的任务（已消耗的 Token 仍会计费），再删除任务记录
-await client.CancelFineTuneJobAsync(job.Output.JobId);
-await client.DeleteFineTuneJobAsync(job.Output.JobId);
-```
-
-- 任务创建时是 `Pending`，几秒后变为 `Running`，最终为 `Succeeded`、`Failed` 或 `Canceled`，取消会经过 `Canceling`。任务成功后 `FinetunedOutput` 是调优后模型的 ID，`Usage` 是消耗的 Token 数。
-- 服务端按创建时传入的数据集回显：基于数据集的任务放在 `TrainingDatasets` 和 `ValidationDatasets`，基于图像的任务放在 `TrainingFileIds` 和 `ValidationFileIds`，每个数据集项带有 `declaredMountSource` false。
-- `CancelFineTuneJobAsync` 和 `DeleteFineTuneJobAsync` 不带请求体，操作被接受时结果的 `Output.Status` 为 `success`。
-- 训练日志在任务结束后仍可读取：一个 facechain 任务的日志在它成功八天后依然能读到。
-
-真机验证结果：
-
-- 数据集文件不存在时，创建任务即被拒绝，返回 400 `InvalidParameter` 和 `Retrieve file <文件 id> failed cause File not found.`。训练不会开始，也不计费。
-- 创建路由有限流：一秒内连发的第 7 个请求被返回 429 `Throttling.RateQuota`（`Route requests rate limit exceeded, please try again later.`），响应体里没有 request id。约两分钟后同一请求正常通过。
-- 任务 id 不存在时，查询、取消和删除路由都返回 404 `NotFound`（`job <id> not found.`）。
-- 同一账号的任务并行运行：第一个任务运行期间创建的第二个任务几秒后也是运行状态，从未观察到排队状态。
-- 列表按最新的在前返回。运行中的任务带有一直在变的预估结束时间和已保存的 checkpoint 数；`Usage` 和最终的结束时间只在终态出现。
-- 小任务的时间几乎都花在平台开销上：数据预处理约 2.5 分钟，训练 16 秒（LoRA，8,055 Token）或 3 分钟（全参 SFT，两轮，16,860 Token），然后是模型转换。两个任务分别在创建后 34 分钟和 50 分钟成功，图像任务（24 张图、两轮、198,912 Token）用了 37 分钟。qwen3.5-flash 的全参任务（一轮、一步、5,349 Token）数据预处理之后训练了 9 分钟，同样在创建后 50 分钟成功。数据预处理完成前日志是空的。
-- 任务回显的超参里带有实际使用的学习率（qwen3-8b 的 `sft` 为 `1e-5`，`efficient_sft` 为 `3e-4`），浮点数按服务端自己的写法回显：`5E-05` 回显为 `5.0E-5`。
-- `MaxOutputCnt` 在 LoRA 任务运行期间是 2，成功后变为 1。
-- 超参的合法范围因模型而异：qwen3.5-flash-2026-02-23 拒绝 `batch_size` 为 8，返回 400 `InvalidParameter`（`Hyper parameters: batch_size need to be in range [64, 32768].`），并且比 qwen3-8b 多回显了两个默认值 `modality` 和 `reasoning_mode`；查询任务时还会多回显 `is_vl`（`false`），并且始终没有 `start_time`。该模型不支持 LoRA：`efficient_sft` 被返回 `InvalidParameter`（`unsupported model qwen3.5-flash-2026-02-23`），不会创建任务。
-- 只有运行中的任务能取消，已结束的任务返回 400 `UnsupportedOperation`。取消中的状态持续了约 3 分钟；在训练开始前取消则不消耗 Token。
-- 已取消的任务可以删除：它立刻从列表里消失、checkpoint 被清空，但一分钟后按 id 仍然能查到。
-
-查看 [快照文件](./test/Cnblogs.DashScope.Tests.Shared/Utils/Snapshots.FineTunes.cs) 获得 API 调用参数示例。
-
-## 模型导入
-
-`CreateModelImportJobAsync`（`POST /api/v1/custom_models/import`）把存放在 OSS 里的 LoRA 模型导入百炼，导入后可以像调优模型一样部署。仅华北2（北京）地域提供该 API。目标 Bucket 需要先打上 `bailian-datahub-access=read` 标签，并完成百炼的服务关联角色 OSS 授权，两步都在控制台完成，参见[百炼文档](https://docs.bailian.console.aliyun.com/zh/model-studio/model-import)：
-
-```csharp
-var job = await client.CreateModelImportJobAsync(new DashScopeCreateModelImportJobRequest
-{
-    ModelName = "qwen3-32b",
-    WeightType = "lora",
-    StorageInfo = new DashScopeModelImportStorage("my-model-bucket", "models/qwen3-32b-lora/")
-});
-```
-
-- `ModelName` 是被导入模型所基于的基础模型，只有部分基础模型支持导入（Qwen3、Qwen3-VL、Qwen2.5 和 Qwen2.5-VL）。`WeightType` 为 `lora`：只能导入 LoRA 模型。`Source` 固定为 `oss`。
-- `StorageInfo.ObjectKey` 是模型文件所在的路径前缀，`adapter_model.safetensors`、`adapter_config.json` 和 `config.json` 直接放在该目录下，路径以斜杠结尾。
-- 轮询 `GetModelImportJobAsync` 直到 `Output.Status` 为 `SUCCESSED`（可用 `Output.ModelName` 部署）或 `FAILED`（原因在 `Output.ErrorCode`）。`WeightType` 只在创建任务时返回。
-
-```csharp
-var page = await client.ListModelImportJobsAsync(new ModelImportJobsQuery { Status = "SUCCESSED" });
-await client.DeleteModelImportJobAsync(job.Output.JobId); // 只有成功或失败的任务可以删除
-```
-
-真机验证结果（`qwen3-8b` 的一个无操作 LoRA 适配器，rank 16）：
-
-- 成功状态拼写为 `SUCCESSED`，列表的状态过滤按这个文本精确匹配：`SUCCEEDED` 和其它未知取值不会被拒绝，只是匹配不到任何任务。过滤器的 `ModelName` 只匹配系统生成的模型 id，不匹配显示名称。
-- 创建返回 `PENDING`；一秒内任务变为 `RUNNING`，约七分钟后 `SUCCESSED`。
-- 模型文件在创建之后才校验，不合格的目录同样会创建出任务，随后失败：没有权重的目录返回 `Import.NoWeightFound`，不存在的路径和 Bucket 根目录（`/`）返回 `Import.OssPathMissing`。适配器的张量键不是 PEFT 保存时的形式（`base_model.model.model.layers...lora_A.weight`）会返回 `Import.LoraValidFail`。
-- 不支持导入的基础模型（`qwen3.5-flash-2026-02-23`）、`oss` 以外的来源、未知的调优类型、不带结尾斜杠的路径，都在创建时被 400 `InvalidParameter` 拒绝。
-- 文档里有 `weight_type: full`，但真机返回 403 `AccessDenied`（`No import access for base model: qwen3-8b`）。
-- 服务端无法读取的 Bucket 在创建时被 500 `InternalError` 拒绝（`Failed to access source OSS`）。这些情况下任务都不会被创建。
-- 删除运行中的任务被 400 `OperationDenied` 拒绝（`Only jobs in SUCCESS or FAILED status can be deleted, current status: RUNNING`），任务 id 不存在返回 404 `NotFound`（`Job: <id> not found!`）。删除成功返回被删除任务的详情，失败的任务带着它的错误码。
-
-查看 [快照文件](./test/Cnblogs.DashScope.Tests.Shared/Utils/Snapshots.ModelImport.cs) 获得 API 调用参数示例。
 
 ## 临时 API Key
 
@@ -6677,55 +6873,3 @@ app.MapPost("/dashscope/task-callback", async (DashScopeAsyncTaskFinishEvent @ev
 - 无论任务成功还是失败，事件都带着任务的结果（`ContainResult` 为 true，`OutputResult` 里是任务查询的 `output` 和 `usage`，不含 `request_id`）。文档中也有不带结果的事件，读取 `OutputResult` 前请先判断 `ContainResult`。
 - `OutputResult` 要用 `DashScopeDefaults.SerializationOptions` 读取：各个 output 类型依赖它的 snake_case 命名策略，用默认选项读出来的成员都是空的。
 - `Time` 和 `AliyunPublishTime` 是 UTC 的 RFC 3339 时间戳，`Data.StartTime` 和 `Data.EndTime` 是不带时区的北京时间。
-
-## HappyOyster（世界模型）
-
-HappyOyster 是百炼的实时交互式世界模型：输入一段 Prompt 和一张首帧图，生成一个可以实时演绎、探索和互动的数字世界，输出为实时视频流。它有三种体验模式，各自独立部署但 Open API 相同：世界探索 `Adventure`（用方向 / 视角 / 动作指令探索）、实时导演 `Directing`（由 Prompt 或结构化剧本生成剧情，用文本指令驱动，支持暂停 / 回溯 / 恢复）和角色演绎 `Acting`（竖屏首帧，用文本指令驱动，支持暂停 / 恢复）。参见[百炼文档](https://docs.bailian.console.aliyun.com/zh/model-studio/happyoyster-overview)。
-
-Open API 是「服务端 + 客户端」分离架构中的服务端部分：你的后端管理 World 并下发凭证，实时体验本身由阿里提供的客户端 SDK（Android、iOS、Web）完成。本 SDK 封装的就是这部分服务端能力，每个 `HappyOyster*` 方法的第一个参数都是 `HappyOysterMode`：
-
-```csharp
-// 该 API 只在 workspace 域名提供，业务空间须与 API Key 同地域
-var client = new DashScopeClient("your-api-key", workspaceId: "your-workspace-id");
-
-// 1. 创建 World，World 在后台构建
-var world = await client.HappyOysterCreateWorldAsync(HappyOysterMode.Adventure, new HappyOysterCreateWorldInput
-{
-    Perspective = "third_person",
-    Prompt = "A rider on a black snowmobile heading for snowy mountains",
-    FirstFrameImage = new HappyOysterImage { Url = "https://example.com/first-frame.png" }
-});
-
-// 2. 每隔 3-5 秒轮询构建状态，直到 World 就绪
-var status = world.Data;
-while (status.Status == "generating")
-{
-    await Task.Delay(TimeSpan.FromSeconds(3));
-    status = (await client.HappyOysterGetWorldBuildStatusAsync(HappyOysterMode.Adventure, status.EncryptedWorldId)).Data;
-}
-
-// 3. 用就绪的 World 换取一次性 ticket（30 分钟有效），连同临时 API Key 一起下发给客户端，
-//    客户端 SDK 用它们开始 Travel
-var ticket = (await client.HappyOysterGetTravelCredentialAsync(HappyOysterMode.Adventure, status.EncryptedWorldId)).Data.Ticket;
-var temporaryApiKey = (await client.CreateTemporaryApiKeyAsync(1800)).Token;
-
-// 4. 跟踪该 World 的 Travel，Travel 结束后获取视频产物
-var travels = await client.HappyOysterListTravelsAsync(HappyOysterMode.Adventure, encryptedWorldId: status.EncryptedWorldId);
-var travel = await client.HappyOysterGetTravelStatusAsync(HappyOysterMode.Adventure, travels.Data.Items[0].EncryptedTravelId);
-var artifacts = await client.HappyOysterGetTravelArtifactsAsync(HappyOysterMode.Adventure, travels.Data.Items[0].EncryptedTravelId);
-// artifacts.Data.ComposeStatus 不是 ready 时继续轮询
-var deliveryUrl = artifacts.Data.Video.WithInstructionAndWatermark.Url;
-
-// 5. 清理
-await client.HappyOysterDeleteWorldAsync(HappyOysterMode.Adventure, status.EncryptedWorldId);
-```
-
-此外还可以分页列出 World 并按构建状态筛选（`HappyOysterListWorldsAsync`）、查询 World 的完整定义（`HappyOysterGetWorldDetailAsync`），以及在服务端结束 Travel（`HappyOysterEndTravelAsync`）。`HappyOysterCreateWorldInput` 承载三种模式的创建参数，哪些必选取决于模式（见 XML 注释）。客户端 SDK 用 ticket 和临时 Key 发起的调用——进房、发送指令、暂停 / 恢复 / 回溯、更新剧本——没有封装。
-
-真机测试时服务端的实际表现：
-
-- 该 API 只在 workspace 域名提供，创建客户端时需要配置 `WorkspaceId`（参见[工作空间与地域](#工作空间与地域)），共享域名返回 `400 UnsupportedDomain`。`Adventure` 在 cn-beijing、ap-southeast-1 和 us-east-1 提供，`Directing` 和 `Acting` 只在 ap-southeast-1 和 us-east-1 提供，cn-beijing 的网关对它们返回 `403 AccessDenied`。
-- 每个调用的响应都包在标准信封里（`request_id` + `output`），文档只展示了里面的业务信封。业务失败同样返回 HTTP 200：参数无效（`400000`）、World 不存在或已删除（`403001`）、Travel 尚未结束（`404000`）等都会抛出 `DashScopeException`，业务码在 `Error.Code` 里。
-- 无法解密的加密 ID（格式错误或被篡改）返回 `400000 invalid encryptedWorldId` / `invalid encryptedTravelId`；已删除 World 的详情返回 `403001`。
-- 文档允许查询 World 构建状态和查询 Travel 状态使用临时 API Key，但实测临时 Key 一律被网关以 `401 InvalidApiToken` 拒绝。`HappyOyster*` 调用请使用主 API Key，临时 Key 留给客户端 SDK。
-- 抓包时，进房后始终没人播放的 Travel 在约 17 秒后自行结束（`completed`，计费 13 秒），对已结束的 Travel 再次调用结束接口会原样返回它的最终状态。响应里有一些文档未记载的字段：Travel 列表项和视频上的 `billingDurationSec`，World 构建状态 / World 列表项 / Travel 状态 / 产物上的 `resolution`，图片上的 `mediaId`。
