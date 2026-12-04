@@ -26,6 +26,14 @@ WebSocket 接口使用 `wss://` 协议，地址如下：
   </Tab>
 </Tabs>
 
+## 可用的 SDK
+
+- [Python SDK](/zh/model-studio/cosyvoice-websocket-sdk-python#model-cosyvoice)
+- [Java SDK](/zh/model-studio/cosyvoice-websocket-sdk-java#model-cosyvoice)
+- [Android SDK](/zh/model-studio/cosyvoice-websocket-sdk-android#model-cosyvoice)
+- [iOS SDK](/zh/model-studio/cosyvoice-websocket-sdk-ios#model-cosyvoice)
+- [HarmonyOS SDK](/zh/model-studio/cosyvoice-websocket-sdk-harmonyos#model-cosyvoice)
+
 <Tip>
   阿里云百炼为华北2（北京）、新加坡地域推出了业务空间专属域名，能够为推理请求提供卓越的性能和更高的稳定性，建议迁移至新域名：
 
@@ -191,7 +199,7 @@ WebSocket 接口使用 `wss://` 协议，地址如下：
 
 <Tabs>
   <Tab title="Java">
-    建议使用 Java DashScope SDK 进行开发，请参见[CosyVoice Java SDK](/zh/model-studio/cosyvoice-java-sdk)。
+    建议使用 Java DashScope SDK 进行开发，请参见[CosyVoice Java SDK](/zh/model-studio/cosyvoice-websocket-sdk-java)。
 
     以下是 Java WebSocket 直连示例，运行前请导入以下依赖：
 
@@ -378,7 +386,7 @@ WebSocket 接口使用 `wss://` 协议，地址如下：
   </Tab>
 
   <Tab title="Python">
-    建议使用 Python DashScope SDK 进行开发，请参见[CosyVoice Python SDK](/zh/model-studio/cosyvoice-python-sdk)。
+    建议使用 Python DashScope SDK 进行开发，请参见[CosyVoice Python SDK](/zh/model-studio/cosyvoice-websocket-sdk-python#model-cosyvoice)。
 
     以下是 Python WebSocket 直连示例，运行前请导入以下依赖：
 

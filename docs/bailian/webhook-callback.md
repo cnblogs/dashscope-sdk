@@ -150,7 +150,7 @@ Thread 事件额外携带 `session_thread_id`，`data.id` 为 Session 标识，`
 ## 验签示例 <span id="h-callback-example" />
 
 <CodeGroup>
-  ```python
+  ```python Python
   import base64
   import hashlib
   import hmac
@@ -178,7 +178,7 @@ Thread 事件额外携带 `session_thread_id`，`data.id` 为 Session 标识，`
           return False
   ```
 
-  ```javascript
+  ```javascript Node.js
   import crypto from "node:crypto"
   import express from "express"
 

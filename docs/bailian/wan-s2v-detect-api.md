@@ -12,15 +12,6 @@
   本文档仅适用于华北2（北京）地域，且必须使用该地域的[API Key](https://bailian.console.aliyun.com/model/settings/api-key)。
 </Tip>
 
-## 模型与价格 <span id="f1c3d9948b4tg" />
-
-<table style={{ display: "table", tableLayout: "fixed", width: "100%" }}><colgroup><col style={{ width: "17.752101%" }} /><col style={{ width: "15.546218%" }} /><col style={{ width: "20.063025%" }} /><col style={{ width: "18.592437%" }} /><col style={{ width: "28.046218%" }} /></colgroup><thead><tr><th rowSpan={2}><p><strong>模型名称</strong></p></th><th rowSpan={2}><p><strong>计费单价</strong></p></th><th colSpan={2}><p><strong>限流（主账号与RAM子账号共用）</strong></p></th><th rowSpan={2}><p><strong>免费额度</strong><a href="/zh/model-studio/new-free-quota">（查看）</a></p></th></tr><tr><th><p><strong>任务下发接口RPS限制</strong></p></th><th><p><strong>同时处理中任务数量</strong></p></th></tr></thead><tbody><tr><td><p>wan2.2-s2v-detect</p></td><td><p>0.004元/张</p></td><td><p>5</p></td><td><p>同步接口无限制</p></td><td><p>200张</p></td></tr></tbody></table>
-
-- <strong>计费项</strong>：无论检测是否通过，只要请求成功就计费；请求失败不计费。
-
-  > 当图像因不合规而导致检测不通过时，本次API调用仍会正常计费，因为模型已经执行了完整的检测流程。
-- <strong>抵扣顺序</strong>：优先消耗免费额度。额度用尽后，默认转为按量付费。您可开启“免费额度用完即停”功能，以避免免费额度耗尽后产生额外费用。详情请参见[免费额度](/zh/model-studio/new-free-quota)。
-
 ## HTTP调用接口 <span id="2f67df3cf92ii" />
 
 该模型用于检测输入的图片是否满足“wan2.2-s2v”所需的人物肖像图片规范。

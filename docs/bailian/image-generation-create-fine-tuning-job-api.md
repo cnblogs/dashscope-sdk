@@ -10,14 +10,27 @@
 
 ## 适用范围 <span id="img-prereq-title" /> <span id="img-prereq-section" />
 
-- <strong>适用地域</strong>：本文描述的功能<strong>仅在华北2（北京）地域</strong>可用，且必须使用该地域的[API Key](https://bailian.console.aliyun.com/model/settings/api-key)。
+- <strong>支持微调的地域</strong>：请使用所选地域的[API Key](https://bailian.console.aliyun.com/model/settings/api-key)。
+
+  - `qwen-image-2.0`、`qwen-image-2.0-pro`：华北2（北京）、新加坡。
+  - `qwen-image-2.1-turbo`、`qwen-image-2.1-pro`：华北2（北京）。
+  - `wan2.7-image`、`wan2.7-image-pro`：华北2（北京）。
+
+- 本文示例使用华北2（北京）地域的地址。在另一地域微调千问模型时，请改用对应地域的基础地址。
+
 - <strong>开通账号权限</strong>：若使用[阿里云子账号](/zh/model-studio/permission-management-overview)（[RAM用户](https://help.aliyun.com/zh/ram/user-guide/overview-of-ram-users)），需要为子账号授予模型调用、训练和部署[权限](/zh/model-studio/permission-management-overview)。
+
 - <strong>配置环境变量</strong>：已成功[获取 API Key](/zh/model-studio/get-api-key)，并[配置到环境变量](/zh/model-studio/get-api-key)。
+
 - <strong>准备工作</strong>：已阅读[图像生成模型调优](/zh/model-studio/wan-image-generation-finetune-guide)，了解支持微调的模型、微调步骤、数据格式以及计费说明。
 
 ## 创建微调任务 <span id="img-api-h2" /> <span id="img-api-section" />
 
 <Tabs>
+  <Tab title="新加坡">
+    `POST https://dashscope-intl.aliyuncs.com/api/v1/fine-tunes`
+  </Tab>
+
   <Tab title="华北2（北京）">
     `POST https://dashscope.aliyuncs.com/api/v1/fine-tunes`
   </Tab>
@@ -55,8 +68,7 @@
 
         - `wan2.7-image-pro`：推荐用于文生图/图生图微调。
         - `wan2.7-image`
-        - `qwen-image-2.0`：千问图像生成模型。支持的超参数与万相不同，请参见下方<strong>超参数属性（qwen-image-2.0、qwen-image-2.0-pro）</strong>。
-        - `qwen-image-2.0-pro`：千问图像生成模型。超参数与 qwen-image-2.0 完全一致，请参见下方<strong>超参数属性（qwen-image-2.0、qwen-image-2.0-pro）</strong>。
+        - `qwen-image-2.0`、`qwen-image-2.0-pro`、`qwen-image-2.1-turbo`、`qwen-image-2.1-pro`：千问图像生成模型。请参见下方<strong>超参数属性（千问图像生成模型）</strong>。
 
         <strong>training\_file\_ids</strong> `array[string]` <strong>（条件必选）</strong>
 
@@ -72,7 +84,7 @@
 
         <strong>hyper\_parameters</strong> `object` （可选）
 
-        <strong>超参数配置</strong>。初次训练时，推荐使用默认的超参数。若模型效果不佳或训练不收敛，可以尝试调整训练量（万相为 max\_steps，qwen-image-2.0、qwen-image-2.0-pro 为 n\_epochs）或 learning\_rate 等参数。不同基准模型支持的超参数不同，请参见下方对应的超参数属性。
+        <strong>超参数配置</strong>。初次训练时，推荐使用默认的超参数。若模型效果不佳或训练不收敛，可以尝试调整训练量（万相为 `max_steps`，千问为 `n_epochs`）或 `learning_rate` 等参数。不同基准模型支持的超参数不同，请参见下方对应的超参数属性。
 
         <Accordion title="超参数属性（wan2.7-image-pro、wan2.7-image）" defaultOpen>
           <strong>max\_steps</strong> `int` <strong>（必选）</strong>
@@ -147,8 +159,10 @@
           训练集划分比例。推荐值：0.9。取值范围为 (0, 1)。仅在未指定`validation_file_ids`或`validation_datasets`时生效。此参数用于从训练集中自动按比例拆分出验证集。例如，0.9表示90%训练集，10%验证集。
         </Accordion>
 
-        <Accordion title="超参数属性（qwen-image-2.0、qwen-image-2.0-pro）">
-          qwen-image-2.0、qwen-image-2.0-pro 按<strong>训练轮数</strong>（n\_epochs）控制训练过程，不支持 max\_steps、eval\_steps 和 max\_token\_length 参数。两者的超参数一致，仅推荐学习率不同：qwen-image-2.0 为 5e-5，qwen-image-2.0-pro 为 1e-4。
+        <span id="qwen-image-hyperparameters" />
+
+        <Accordion title="超参数属性（千问图像生成模型）">
+          上述千问模型按<strong>训练轮数</strong>（`n_epochs`）控制训练过程，不支持 `max_steps`、`eval_steps` 和 `max_token_length`。`qwen-image-2.1-turbo` 沿用 `qwen-image-2.0` 的训练参数和默认值，`qwen-image-2.1-pro` 沿用 `qwen-image-2.0-pro` 的训练参数和默认值。
 
           <strong>n\_epochs</strong> `int` <strong>（必选）</strong>
 
@@ -168,7 +182,7 @@
 
           <strong>learning\_rate</strong> `float` <strong>（必选）</strong>
 
-          学习率。推荐值：qwen-image-2.0 为 5e-5，qwen-image-2.0-pro 为 1e-4。控制模型权重更新的幅度。过高可能导致模型变差，过低则变化不明显。
+          学习率。推荐值：`qwen-image-2.0` 和 `qwen-image-2.1-turbo` 为 `5e-5`，`qwen-image-2.0-pro` 和 `qwen-image-2.1-pro` 为 `1e-4`。控制模型权重更新的幅度。过高可能导致模型变差，过低则变化不明显。
 
           <strong>generation\_type</strong> `string` <strong>（必选）</strong>
 

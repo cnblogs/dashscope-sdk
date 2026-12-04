@@ -8,6 +8,8 @@
 
 <meta property="og:title" content="WebSocket 接入指南" />
 
+使用 Python 调用模型时，请参见 [Qwen-TTS-Realtime Python SDK](/zh/model-studio/realtime-websocket-python-sdk-qwen-tts-realtime)。
+
 <strong>用户指南</strong>：关于模型介绍和选型建议请参见[实时语音合成](/zh/model-studio/realtime-tts-user-guide)
 
 Qwen-TTS Realtime API 基于 WebSocket 协议。Java 和 Python 推荐通过 DashScope SDK 调用，可免去处理 WebSocket 细节；其他语言可使用 WebSocket 库直接连接。
@@ -547,6 +549,12 @@ WebSocket URL 固定如下，通过查询参数 `model` 指定要调用的模型
        ```
      </Tab>
    </Tabs>
+
+## 可用的 SDK
+
+- [Python SDK](/zh/model-studio/realtime-websocket-python-sdk-qwen-tts-realtime)
+- [Java SDK](/zh/model-studio/qwen-tts-realtime-java-sdk)
+
 2. <strong>选择语音合成模式</strong>
 
    Realtime API支持以下两种模式：

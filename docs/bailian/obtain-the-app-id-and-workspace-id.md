@@ -11,11 +11,7 @@
 - 应用位于<strong>默认业务空间</strong>，仅需提供 APP ID。
 - 应用位于<strong>子业务空间</strong>，需同时提供 APP ID 和 Workspace ID。
 
-本文介绍如何在控制台中快速获取这些凭证。更多业务空间相关内容请参考：[业务空间权限管理](/zh/model-studio/permission-management-overview#dac6676deelh2)。
-
-<Note>
-  目前只能通过控制台手动获取APP ID和Workspace ID，不支持通过 API 或命令行工具（CLI）查询。
-</Note>
+本文介绍如何获取这些凭证：APP ID 通过控制台获取；Workspace ID 支持通过控制台、百炼 CLI 或 OpenAPI 查询。更多业务空间相关内容请参考：[业务空间权限管理](/zh/model-studio/permission-management-overview#dac6676deelh2)。
 
 ## 获取APP ID <span id="2612f896detsz" />
 
@@ -40,7 +36,9 @@
 
 ### 查询所有业务空间 ID <span id="4c1d1e89ff9lb" />
 
-适用于需要查询或管理主账号下全部业务空间的场景，只能由[超级管理员](/zh/model-studio/permission-management-overview#982297bd47p3i)操作。
+适用于需要查询或管理主账号下全部业务空间的场景，支持以下三种方式：
+
+#### 方式一：通过控制台查询
 
 1. 使用<strong>主账号</strong>或<strong>授权子账号</strong>登录阿里云百炼控制台；
 2. 单击右上角的<Image src="https://help-static-aliyun-doc.aliyuncs.com/assets/img/zh-CN/3646850671/p1005980.png" alt="image" className="inline" noZoom width={20} />图标，前往[业务空间管理](https://bailian.console.aliyun.com/?tab=globalset#/efm/business_management)界面；
@@ -49,6 +47,31 @@
 <Tip>
   此操作要求使用主账号，或已授予`AliyunBailianFullAccess`/`AliyunBailianControlFullAccess`权限的 RAM 子账号。若无相应权限，访问页面将提示权限不足。关于如何授权，请参考[管理权限](/zh/model-studio/member-management)。
 </Tip>
+
+#### 方式二：通过百炼 CLI 查询
+
+需先完成[百炼 CLI 安装与鉴权](/zh/model-studio/cli/installation)，再执行以下命令，列出当前账号下全部业务空间的名称、Workspace ID 及默认业务空间标识：
+
+```bash
+bl workspace list
+```
+
+输出示例：
+
+```text
+Name              Workspace ID          Default
+─────────────────────────────────────────────────
+默认业务空间       llm-xxxxxxxxxxxxxxxx  Yes
+marketing         ws-xxxxxxxxxxxxxxxx   -
+```
+
+命令参数说明请参考[百炼 CLI 配置与工具](/zh/model-studio/cli/config#bl-workspace-list)。
+
+#### 方式三：通过 OpenAPI 查询
+
+调用 ModelStudio 的 ListWorkspaces 接口，可查询账号下全部业务空间，返回业务空间 ID、名称、所属地域等信息。使用阿里云主账号或 RAM 用户的 AccessKey 发起调用，RAM 用户需具备`AliyunBailianFullAccess`系统策略，或包含`modelstudio:ListWorkspaces`权限的自定义策略（OpenAPI 的 RAM 权限与控制台业务空间管理所需的[超级管理员](/zh/model-studio/permission-management-overview#982297bd47p3i)角色相互独立）。
+
+接口详情与在线调试请参考[ListWorkspaces 接口文档](https://next.api.aliyun.com/api/ModelStudio/2026-02-10/ListWorkspaces)。
 
 ## 下一步 <span id="dde6ce4a1cgpf" />
 

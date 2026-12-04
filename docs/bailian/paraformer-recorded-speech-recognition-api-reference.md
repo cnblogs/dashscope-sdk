@@ -9,6 +9,8 @@
 - [HTTP API](/zh/model-studio/paraformer-recorded-speech-recognition-restful-api)
 - [Python SDK](/zh/model-studio/paraformer-recorded-speech-recognition-python-sdk)
 - [Java SDK](/zh/model-studio/paraformer-recorded-speech-recognition-java-sdk)
+- [C# SDK](/zh/model-studio/paraformer-recorded-speech-recognition-csharp-sdk)
+- [Ruby SDK](/zh/model-studio/paraformer-recorded-speech-recognition-ruby-sdk)
 - [Android SDK](/zh/model-studio/paraformer-recorded-speech-recognition-android-sdk)
 - [iOS SDK](/zh/model-studio/paraformer-recorded-speech-recognition-ios-sdk)
 - [HarmonyOS SDK](/zh/model-studio/paraformer-recorded-speech-recognition-harmonyos-sdk)

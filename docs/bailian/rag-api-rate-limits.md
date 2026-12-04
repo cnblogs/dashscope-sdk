@@ -4,11 +4,11 @@
 
 # 限流
 
-> RAG API 各接口的请求频率限制（QPS）与超限处理建议。
+> RAG API 各接口的请求频率限制与超限处理建议。
 
 <meta property="og:title" content="限流" />
 
-为保障服务稳定性，各接口设有请求频率限制（QPS，每秒请求数）。超出限制时返回 HTTP `429 Too Many Requests`。
+为保障服务稳定性，各接口设有请求频率限制。知识库管理和数据导入接口按 QPS（每秒请求数）限流；知识检索与问答接口按实例绑定的知识库并发能力限流。超出限制时返回 HTTP `429 Too Many Requests`。
 
 ## 知识库管理接口 <span id="h-ragapi-ratelimit-kb" />
 
@@ -41,14 +41,32 @@
 | [新增类目](/zh/model-studio/rag-api-add-category)       | `/addCategory`               | 5      |
 | [删除类目](/zh/model-studio/rag-api-delete-category)    | `/deleteCategory`            | 5      |
 | [查询文件列表](/zh/model-studio/rag-api-list-file)        | `/listFile`                  | 5      |
-| [查询连接器](/zh/model-studio/rag-api-get-connector)     | `/getConnector`              | 5      |
+| [查询数据集](/zh/model-studio/rag-api-get-connector)     | `/getConnector`              | 5      |
 | [批量更新标签](/zh/model-studio/rag-api-batch-update-tag) | `/batchUpdateFileTag`        | 5      |
-| [新增连接器](/zh/model-studio/rag-api-add-connector)     | `/addConnector`              | 2      |
+| [新增数据集](/zh/model-studio/rag-api-add-connector)     | `/addConnector`              | 2      |
 | [OSS 批量导入](/zh/model-studio/rag-api-oss-import)     | `/addFilesFromAuthorizedOss` | 5      |
 
 ## 知识检索与问答 <span id="h-ragapi-ratelimit-qa" />
 
-[知识检索](/zh/model-studio/knowledgesearch)（`/knowledge/search`）和[知识问答](/zh/model-studio/knowledgechat)（`/knowledge/chat`）的限流规则暂未公布，后续更新。
+知识检索与问答接口按实例绑定的知识库（pipeline）维度限流。实例绑定多个知识库时，取绑定知识库中最低的并发能力。触发限流时返回 HTTP 429，错误码 `THROTTLING.pipelineQPSLimit`，报错信息会指向触发限流的知识库 ID。
+
+| 接口                                       | 端点                  | 限流规则              |
+| ---------------------------------------- | ------------------- | ----------------- |
+| [知识检索](/zh/model-studio/knowledgesearch) | `/knowledge/search` | 按实例绑定知识库的最低并发能力限流 |
+| [知识问答](/zh/model-studio/knowledgechat)   | `/knowledge/chat`   | 按实例绑定知识库的最低并发能力限流 |
+
+知识库并发能力：
+
+| 知识库规格 | 并发能力           | 说明                         |
+| ----- | -------------- | -------------------------- |
+| 标准版   | 1 QPS（固定值）     | 接口表现为每 10 秒最多 10 次请求       |
+| 旗舰版   | 1 RCU = 50 QPS | 按知识库配置的 RCU 计算；RCU 越多，并发越高 |
+
+示例：
+
+- 实例仅绑定标准版知识库：每 10 秒最多 10 次请求。
+- 实例绑定标准版和旗舰版知识库：按标准版限流，即每 10 秒最多 10 次请求。
+- 实例绑定 1 RCU 和 2 RCU 的旗舰版知识库：按 1 RCU 限流，即 50 QPS。
 
 ## 超限处理 <span id="h-ragapi-ratelimit-handling" />
 

@@ -2,9 +2,9 @@
 > Fetch the complete documentation index at: https://docs.bailian.console.aliyun.com/llms.txt
 > Use this file to discover all available pages before exploring further.
 
-# MiniMax同步语音合成API参考
+# MiniMax HTTP API
 
-<meta property="og:title" content="MiniMax同步语音合成API参考" />
+<meta property="og:title" content="MiniMax HTTP API" />
 
 ## 支持的模型 <span id="b00a633ba3xh5" />
 

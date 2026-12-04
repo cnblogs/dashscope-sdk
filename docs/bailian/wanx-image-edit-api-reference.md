@@ -28,12 +28,6 @@
 
 <strong>相关指南</strong>：[图像编辑-万相2.1](/zh/model-studio/wanx-image-edit)
 
-## 模型概览 <span id="4a3e46b825d2k" />
-
-<table style={{ display: "table", tableLayout: "fixed", width: "100%" }}><colgroup><col style={{ width: "18.715393%" }} /><col style={{ width: "10.963455%" }} /><col style={{ width: "21.151717%" }} /><col style={{ width: "19.601329%" }} /><col style={{ width: "29.568106%" }} /></colgroup><thead><tr><th rowSpan={2}><p><strong>模型名称</strong></p></th><th rowSpan={2}><p><strong>计费单价</strong></p></th><th colSpan={2}><p><strong>限流（主账号与RAM子账号共用）</strong></p></th><th rowSpan={2}><p><strong>免费额度</strong><a href="/zh/model-studio/new-free-quota">（查看）</a><strong /></p></th></tr><tr><th><p><strong>任务下发接口RPS限制</strong></p></th><th><p><strong>同时处理中任务数量</strong></p></th></tr></thead><tbody><tr><td><p>wanx2.1-imageedit</p></td><td><p>0.14元/张</p></td><td><p>2</p></td><td><p>2</p></td><td><p>500张</p></td></tr></tbody></table>
-
-更多说明请参见[模型计费与限流](/zh/model-studio/image-faq#3436cf2280fnh)。
-
 ## 模型效果 <span id="2c8b6e330fjan" />
 
 <table style={{ display: "table", tableLayout: "fixed", width: "100%" }}><colgroup><col style={{ width: "11.82%" }} /><col style={{ width: "30.72%" }} /><col style={{ width: "26.74%" }} /><col style={{ width: "30.72%" }} /></colgroup><thead><tr><th><p><strong>模型功能</strong></p></th><th><p><strong>输入图像</strong></p></th><th><p><strong>输入提示词</strong></p></th><th><p><strong>输出图像</strong></p></th></tr></thead><tbody><tr><td style={{ verticalAlign: "top" }}><p><strong>全局风格化</strong></p></td><td style={{ verticalAlign: "top" }}><p><Image src="https://help-static-aliyun-doc.aliyuncs.com/assets/img/zh-CN/9206061571/p930138.png" alt="image" width={250} /></p></td><td style={{ verticalAlign: "top" }}><p>转换成法国绘本风格</p></td><td style={{ verticalAlign: "top" }}><p><Image src="https://help-static-aliyun-doc.aliyuncs.com/assets/img/zh-CN/9206061571/p930139.png" alt="image" width={250} /></p></td></tr><tr><td style={{ verticalAlign: "top" }}><p><strong>局部风格化</strong></p></td><td style={{ verticalAlign: "top" }}><p><Image src="https://help-static-aliyun-doc.aliyuncs.com/assets/img/zh-CN/9206061571/p930188.png" alt="image" width={250} /></p></td><td style={{ verticalAlign: "top" }}><p>把房子变成木板风格。</p></td><td style={{ verticalAlign: "top" }}><p><Image src="https://help-static-aliyun-doc.aliyuncs.com/assets/img/zh-CN/9206061571/p930413.png" alt="image" width={250} /></p></td></tr><tr><td style={{ verticalAlign: "top" }}><p><strong>指令编辑</strong></p></td><td style={{ verticalAlign: "top" }}><p><Image src="https://help-static-aliyun-doc.aliyuncs.com/assets/img/zh-CN/9206061571/p942602.png" alt="image" width={250} height={250} /></p></td><td style={{ verticalAlign: "top" }}><p>把她的头发修改为红色。</p></td><td style={{ verticalAlign: "top" }}><p><Image src="https://help-static-aliyun-doc.aliyuncs.com/assets/img/zh-CN/9206061571/p942603.png" alt="image" width={250} height={250} /></p></td></tr><tr><td style={{ verticalAlign: "top" }}><p><strong>局部重绘</strong></p></td><td style={{ verticalAlign: "top" }}><p>输入图像</p> <p><Image src="https://help-static-aliyun-doc.aliyuncs.com/assets/img/zh-CN/9206061571/p930416.png" alt="image" width={250} /></p> <p>输入涂抹区域图像（白色为涂抹区域）</p> <p><Image src="https://help-static-aliyun-doc.aliyuncs.com/assets/img/zh-CN/9206061571/p930417.png" alt="image" width={250} /></p></td><td style={{ verticalAlign: "top" }}><p>一只陶瓷兔子抱着一朵陶瓷花。</p></td><td style={{ verticalAlign: "top" }}><p>输出图像</p> <p><Image src="https://help-static-aliyun-doc.aliyuncs.com/assets/img/zh-CN/9206061571/p930415.png" alt="image" width={250} /></p></td></tr><tr><td style={{ verticalAlign: "top" }}><p><strong>去文字水印</strong></p></td><td style={{ verticalAlign: "top" }}><p><Image src="https://help-static-aliyun-doc.aliyuncs.com/assets/img/zh-CN/9206061571/p930146.png" alt="image" width={250} /></p></td><td style={{ verticalAlign: "top" }}><p>去除图像中的文字。</p></td><td style={{ verticalAlign: "top" }}><p><Image src="https://help-static-aliyun-doc.aliyuncs.com/assets/img/zh-CN/9206061571/p930418.png" alt="image" width={250} /></p></td></tr><tr><td style={{ verticalAlign: "top" }}><p><strong>扩图</strong></p></td><td style={{ verticalAlign: "top" }}><p><Image src="https://help-static-aliyun-doc.aliyuncs.com/assets/img/zh-CN/9206061571/p930580.jpg" alt="20250319105917" width={250} height={444} /></p></td><td style={{ verticalAlign: "top" }}><p>一位绿色仙子。</p></td><td style={{ verticalAlign: "top" }}><p><Image src="https://help-static-aliyun-doc.aliyuncs.com/assets/img/zh-CN/9206061571/p930750.png" alt="image" width={250} height={444} /></p></td></tr><tr><td style={{ verticalAlign: "top" }}><p><strong>图像超分</strong></p></td><td style={{ verticalAlign: "top" }}><p>模糊图像</p> <p><Image src="https://help-static-aliyun-doc.aliyuncs.com/assets/img/zh-CN/9206061571/p930151.png" alt="image" /></p></td><td style={{ verticalAlign: "top" }}><p>图像超分。</p></td><td style={{ verticalAlign: "top" }}><p>清晰图像</p> <p><Image src="https://help-static-aliyun-doc.aliyuncs.com/assets/img/zh-CN/9206061571/p930152.png" alt="image" /></p></td></tr><tr><td style={{ verticalAlign: "top" }}><p><strong>图像上色</strong></p></td><td style={{ verticalAlign: "top" }}><p><Image src="https://help-static-aliyun-doc.aliyuncs.com/assets/img/zh-CN/9206061571/p930149.png" alt="image" /></p></td><td style={{ verticalAlign: "top" }}><p>蓝色背景，黄色的叶子。</p></td><td style={{ verticalAlign: "top" }}><p><Image src="https://help-static-aliyun-doc.aliyuncs.com/assets/img/zh-CN/9206061571/p930150.png" alt="image" /></p></td></tr><tr><td style={{ verticalAlign: "top" }}><p><strong>线稿生图</strong></p></td><td style={{ verticalAlign: "top" }}><p>输入图像</p> <p><Image src="https://help-static-aliyun-doc.aliyuncs.com/assets/img/zh-CN/9206061571/p930155.png" alt="image" /></p></td><td style={{ verticalAlign: "top" }}><p>北欧极简风格的客厅。</p></td><td style={{ verticalAlign: "top" }}><p>提取原图的线稿并生成图像</p> <p><Image src="https://help-static-aliyun-doc.aliyuncs.com/assets/img/zh-CN/9206061571/p930156.png" alt="image" /></p></td></tr><tr><td style={{ verticalAlign: "top" }}><p><strong>参考卡通形象生图</strong></p></td><td style={{ verticalAlign: "top" }}><p>输入参考图（卡通形象）</p> <p><Image src="https://help-static-aliyun-doc.aliyuncs.com/assets/img/zh-CN/9206061571/p930153.png" alt="image" /></p></td><td style={{ verticalAlign: "top" }}><p>卡通形象小心翼翼地探出头，窥视着房间内一颗璀璨的蓝色宝石。</p></td><td style={{ verticalAlign: "top" }}><p>输出图像</p> <p><Image src="https://help-static-aliyun-doc.aliyuncs.com/assets/img/zh-CN/9206061571/p930154.png" alt="image" /></p></td></tr></tbody></table>
@@ -45,8 +39,6 @@
 在调用前，您需要[获取与配置 API Key](/zh/model-studio/get-api-key)，再[配置API Key到环境变量](/zh/model-studio/configure-api-key-through-environment-variables)。
 
 如需通过SDK进行调用，请[安装DashScope SDK](/zh/model-studio/install-sdk)。目前，该SDK已支持Python和Java。
-
-> 请将示例代码中的 `DASHSCOPE_API_HOST` 替换为获取的 API Host。
 
 ## HTTP调用 <span id="42703589880ts" />
 
@@ -885,7 +877,7 @@ SDK与HTTP接口的参数名基本一致，参数结构根据不同语言的SDK�
 ### Python SDK调用 <span id="a3ad9a3b6d9if" />
 
 <Tip>
-  <strong>本示例要求 dashscope Python SDK ≥ 1.23.8。</strong>低于该版本运行本示例时会报错 <strong>TypeError: got multiple values for keyword argument 'function'</strong>。请先执行 <strong>pip install -U "dashscope>=1.23.8"</strong> 升级 SDK 后再运行示例。
+  <strong>本示例要求 dashscope Python SDK ≥ 2.0.1。</strong>请先执行 <strong>pip install -U "dashscope>=2.0.1"</strong> 升级 SDK 后再运行示例。
 </Tip>
 
 使用Python SDK处理图像文件时，支持以下三种方式输入图像。请根据您的场景选择其中一种即可。
@@ -911,22 +903,24 @@ SDK与HTTP接口的参数名基本一致，参数结构根据不同语言的SDK�
     ```python expandable
     import base64
     import os
-    from http import HTTPStatus
-    from dashscope import ImageSynthesis
-    import dashscope
     import mimetypes
+    import dashscope
+    from dashscope import DashScopeError
 
     """
     环境要求：
-        dashscope python SDK >= 1.23.8
+        dashscope python SDK >= 2.0.1
     安装/升级SDK:
         pip install -U dashscope
     """
 
     # 若没有配置环境变量，请用百炼API Key将下行替换为：api_key="sk-xxx"
-    api_key = os.getenv("DASHSCOPE_API_KEY")
-    # 以下为华北2（北京）地域的配置，调用时请将{WorkspaceId}替换为真实的业务空间ID，各地域的配置不同。
-    dashscope.base_http_api_url = "https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1"
+    # 以下为华北2（北京）地域的配置，调用时请将{WorkspaceId}替换为真实的业务空间ID，各地域的region取值不同。
+    client = dashscope.Client(
+        api_key=os.getenv("DASHSCOPE_API_KEY"),
+        workspace="{WorkspaceId}",
+        region="cn-beijing",
+    )
 
     # --- 辅助函数：用于 Base64 编码 ---
     # 格式为 data:{MIME_type};base64,{base64_data}
@@ -966,23 +960,28 @@ SDK与HTTP接口的参数名基本一致，参数结构根据不同语言的SDK�
 
     def sample_sync_call_imageedit():
         print('please wait...')
-        rsp = ImageSynthesis.call(api_key=api_key,
-                                  model="wanx2.1-imageedit",
-                                  function="description_edit_with_mask",
-                                  prompt="陶瓷兔子拿着陶瓷小花",
-                                  mask_image_url=mask_image_url,
-                                  base_image_url=base_image_url,
-                                  n=1)
-        assert rsp.status_code == HTTPStatus.OK
-
-        print('response: %s' % rsp)
-        if rsp.status_code == HTTPStatus.OK:
-            for result in rsp.output.results:
+        try:
+            # generate 为“提交+等待”一步式调用，返回已完成的任务对象 job
+            job = client.images.generate(
+                model="wanx2.1-imageedit",
+                function="description_edit_with_mask",
+                prompt="陶瓷兔子拿着陶瓷小花",
+                # base_image_url/mask_image_url 为编辑专属入参，经 extra_input 透传到请求 input 段
+                extra_input={
+                    "mask_image_url": mask_image_url,
+                    "base_image_url": base_image_url,
+                },
+                n=1,
+            )
+            print('response: %s' % job)
+            for url in job.image_urls:
                 print("---------------------------")
-                print(result.url)
-        else:
-            print('sync_call Failed, status_code: %s, code: %s, message: %s' %
-                  (rsp.status_code, rsp.code, rsp.message))
+                print(url)
+        except DashScopeError as e:
+            print(f"HTTP返回码：{e.status_code}")
+            print(f"错误码：{e.code}")
+            print(f"错误信息：{e.message}")
+            print("请参考文档：https://help.aliyun.com/zh/model-studio/developer-reference/error-code")
 
     if __name__ == '__main__':
         sample_sync_call_imageedit()
@@ -994,26 +993,18 @@ SDK与HTTP接口的参数名基本一致，参数结构根据不同语言的SDK�
 
     ```json expandable
     {
-        "status_code": 200,
         "request_id": "dc41682c-4e4a-9010-bc6f-xxxxxx",
-        "code": null,
-        "message": "",
-        "output": {
-            "task_id": "6e319d88-a07a-420c-9493-xxxxxx",
-            "task_status": "SUCCEEDED",
-            "results": [
-                {
-                    "url": "https://dashscope-result-wlcb-acdr-1.oss-cn-wulanchabu-acdr-1.aliyuncs.com/xxx.png?xxxxxx"
-                }
-            ],
-            "submit_time": "2025-05-26 14:58:27.320",
-            "scheduled_time": "2025-05-26 14:58:27.339",
-            "end_time": "2025-05-26 14:58:39.170",
-            "task_metrics": {
-                "TOTAL": 1,
-                "SUCCEEDED": 1,
-                "FAILED": 0
+        "task_id": "6e319d88-a07a-420c-9493-xxxxxx",
+        "status": "SUCCEEDED",
+        "results": [
+            {
+                "url": "https://dashscope-result-wlcb-acdr-1.oss-cn-wulanchabu-acdr-1.aliyuncs.com/xxx.png?xxxxxx"
             }
+        ],
+        "task_metrics": {
+            "TOTAL": 1,
+            "SUCCEEDED": 1,
+            "FAILED": 0
         },
         "usage": {
             "image_count": 1
@@ -1029,61 +1020,60 @@ SDK与HTTP接口的参数名基本一致，参数结构根据不同语言的SDK�
 
     ```python expandable
     import os
-    from http import HTTPStatus
-    from dashscope import ImageSynthesis
     import dashscope
+    from dashscope import DashScopeError
 
     """
     环境要求：
-        dashscope python SDK >= 1.23.4
+        dashscope python SDK >= 2.0.1
     安装/升级SDK:
         pip install -U dashscope
     """
 
     # 若没有配置环境变量，请用百炼API Key将下行替换为：api_key="sk-xxx"
-    api_key = os.getenv("DASHSCOPE_API_KEY")
-    # 以下为华北2（北京）地域的配置，调用时请将{WorkspaceId}替换为真实的业务空间ID，各地域的配置不同。
-    dashscope.base_http_api_url = "https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1"
+    # 以下为华北2（北京）地域的配置，调用时请将{WorkspaceId}替换为真实的业务空间ID，各地域的region取值不同。
+    client = dashscope.Client(
+        api_key=os.getenv("DASHSCOPE_API_KEY"),
+        workspace="{WorkspaceId}",
+        region="cn-beijing",
+    )
 
     # 使用公网图片 URL
     mask_image_url = "http://wanx.alicdn.com/material/20250318/description_edit_with_mask_3_mask.png"
     base_image_url = "http://wanx.alicdn.com/material/20250318/description_edit_with_mask_3.jpeg"
 
     def sample_async_call_imageedit():
-        # 异步调用，返回一个task_id
-        rsp = ImageSynthesis.async_call(api_key=api_key,
-                                        model="wanx2.1-imageedit",
-                                        function="description_edit_with_mask",
-                                        prompt="陶瓷兔子拿着陶瓷小花",
-                                        mask_image_url=mask_image_url,
-                                        base_image_url=base_image_url,
-                                        n=1)
-        print(rsp)
-        if rsp.status_code == HTTPStatus.OK:
-            print("task_id: %s" % rsp.output.task_id)
-        else:
-            print('Failed, status_code: %s, code: %s, message: %s' %
-                  (rsp.status_code, rsp.code, rsp.message))
+        try:
+            # 异步调用（分步提交），返回一个job对象，含task_id
+            job = client.images.jobs.create(
+                model="wanx2.1-imageedit",
+                function="description_edit_with_mask",
+                prompt="陶瓷兔子拿着陶瓷小花",
+                # base_image_url/mask_image_url 为编辑专属入参，经 extra_input 透传到请求 input 段
+                extra_input={
+                    "mask_image_url": mask_image_url,
+                    "base_image_url": base_image_url,
+                },
+                n=1,
+            )
+            print(job)
+            print("task_id: %s" % job.task_id)
 
-        # 获取异步任务信息
-        status = ImageSynthesis.fetch(task=rsp, api_key=api_key)
-        if status.status_code == HTTPStatus.OK:
-            print(status.output.task_status)  # check the task status
-        else:
-            print('Failed, status_code: %s, code: %s, message: %s' %
-                  (status.status_code, status.code, status.message))
+            # 获取异步任务信息
+            snapshot = client.images.jobs.fetch(job.task_id)
+            print(snapshot.status)  # check the task status
 
-        # 等待异步任务结束
-        rsp = ImageSynthesis.wait(rsp)
-        print(rsp)
-        if rsp.status_code == HTTPStatus.OK:
-            print(rsp.output)
-            for result in rsp.output.results:
+            # 等待异步任务结束（指数退避轮询，默认总预算24小时，任务FAILED会抛出DashScopeError）
+            done = client.images.jobs.wait(job.task_id)
+            print(done)
+            for url in done.image_urls:
                 print("---------------------------")
-                print(result.url)
-        else:
-            print('Failed, status_code: %s, code: %s, message: %s' %
-                  (rsp.status_code, rsp.code, rsp.message))
+                print(url)
+        except DashScopeError as e:
+            print(f"HTTP返回码：{e.status_code}")
+            print(f"错误码：{e.code}")
+            print(f"错误信息：{e.message}")
+            print("请参考文档：https://help.aliyun.com/zh/model-studio/developer-reference/error-code")
 
     if __name__ == '__main__':
         sample_async_call_imageedit()
@@ -1095,16 +1085,9 @@ SDK与HTTP接口的参数名基本一致，参数结构根据不同语言的SDK�
 
     ```json
     {
-    	"status_code": 200,
-    	"request_id": "6dc3bf6c-be18-9268-9c27-xxxxxx",
-    	"code": "",
-    	"message": "",
-    	"output": {
-    		"task_id": "686391d9-7ecf-4290-a8e9-xxxxxx",
-    		"task_status": "PENDING",
-    		"video_url": ""
-    	},
-    	"usage": null
+        "request_id": "6dc3bf6c-be18-9268-9c27-xxxxxx",
+        "task_id": "686391d9-7ecf-4290-a8e9-xxxxxx",
+        "status": "PENDING"
     }
     ```
 
@@ -1114,26 +1097,18 @@ SDK与HTTP接口的参数名基本一致，参数结构根据不同语言的SDK�
 
     ```json expandable
     {
-        "status_code": 200,
         "request_id": "dc41682c-4e4a-9010-bc6f-xxxxxx",
-        "code": null,
-        "message": "",
-        "output": {
-            "task_id": "6e319d88-a07a-420c-9493-xxxxxx",
-            "task_status": "SUCCEEDED",
-            "results": [
-                {
-                    "url": "https://dashscope-result-wlcb-acdr-1.oss-cn-wulanchabu-acdr-1.aliyuncs.com/xxx.png?Expires=17xxxxxx"
-                }
-            ],
-            "submit_time": "2025-05-26 14:58:27.320",
-            "scheduled_time": "2025-05-26 14:58:27.339",
-            "end_time": "2025-05-26 14:58:39.170",
-            "task_metrics": {
-                "TOTAL": 1,
-                "SUCCEEDED": 1,
-                "FAILED": 0
+        "task_id": "6e319d88-a07a-420c-9493-xxxxxx",
+        "status": "SUCCEEDED",
+        "results": [
+            {
+                "url": "https://dashscope-result-wlcb-acdr-1.oss-cn-wulanchabu-acdr-1.aliyuncs.com/xxx.png?Expires=17xxxxxx"
             }
+        ],
+        "task_metrics": {
+            "TOTAL": 1,
+            "SUCCEEDED": 1,
+            "FAILED": 0
         },
         "usage": {
             "image_count": 1

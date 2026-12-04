@@ -28,7 +28,7 @@
 
 | 参数            | 必填 | 类型      | 说明                                                                                                                                                                                                                  |
 | ------------- | -- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `index_id`    | 是  | string  | 知识库 ID，对应创建知识库时返回的 `pipelineId`                                                                                                                                                                                     |
+| `index_id`    | 是  | string  | 知识库 ID，对应创建知识库时返回的 `data.pipelineId`                                                                                                                                                                                |
 | `job_id`      | 是  | string  | 导入任务 ID。[提交导入任务](/zh/model-studio/rag-api-submit-sync-job)接口的返回字段 `ingestionId`，也可在[文档列表](/zh/model-studio/rag-api-list-documents)的 `ingestion_id` 字段中找到。`index_id` 和 `job_id` 必须同时传入，仅传 `index_id` 会返回 SystemError |
 | `page_number` | 否  | integer | 页码，从 1 开始，默认 1。任务含较多文档时可分页查询                                                                                                                                                                                        |
 | `page_size`   | 否  | integer | 每页返回的文档数量，默认 10                                                                                                                                                                                                     |
@@ -127,7 +127,7 @@ curl -G "$BASE_URL/api/v1/indices/rag/index_job/status" \
 | `message`           | string  | 处理状态描述                             |
 | `size`              | integer | 文件大小（字节）                           |
 | `ingestion_id`      | string  | 所属导入任务 ID                          |
-| `connectorId`       | string  | 关联的连接器 ID，未使用连接器时为空字符串             |
+| `connectorId`       | string  | 关联的数据集 ID，未使用数据集时为空字符串             |
 | `categoryId`        | string  | 文件所属类目 ID                          |
 | `categoryName`      | string  | 文件所属类目名称                           |
 | `tags`              | string  | 文件标签，多个标签以逗号分隔                     |

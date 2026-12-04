@@ -10,7 +10,7 @@
 
 <table style={{ display: "table", tableLayout: "fixed", width: "100%" }}><colgroup><col style={{ width: "16.39%" }} /><col style={{ width: "9.22%" }} /><col style={{ width: "8.34%" }} /><col style={{ width: "14.03%" }} /><col style={{ width: "15.11%" }} /><col style={{ width: "36.91%" }} /></colgroup><thead><tr><th><p><strong>模型名称</strong></p></th><th><p><strong>数据类型</strong></p></th><th><p><strong>向量维度</strong></p></th><th><p><strong>单次请求文本最大行数</strong></p></th><th><p><strong>单行最大输入Token</strong></p></th><th><p><strong>支持语种</strong></p></th></tr></thead><tbody><tr><td><p>text-embedding-async-v2</p></td><td rowSpan={2}><p>float（32位）</p></td><td rowSpan={2}><p>1,536</p></td><td rowSpan={2}><p>100,000</p></td><td rowSpan={2}><p>2,048</p></td><td><p>中文、英语、西班牙语、法语、葡萄牙语、印尼语、日语、韩语、德语、俄罗斯语</p></td></tr><tr><td><p>text-embedding-async-v1</p></td><td><p>中文、英语、西班牙语、法语、葡萄牙语、印尼语</p></td></tr></tbody></table>
 
-<table style={{ display: "table", tableLayout: "fixed", width: "100%" }}><colgroup><col style={{ width: "16.39%" }} /><col style={{ width: "15.21%" }} /><col style={{ width: "17.17%" }} /><col style={{ width: "14.62%" }} /><col style={{ width: "36.61%" }} /></colgroup><thead><tr><th rowSpan={2}><p><strong>模型名称</strong></p></th><th rowSpan={2}><p><strong>单价</strong></p> <p><strong>（每千输入Token）</strong></p></th><th rowSpan={2}><p><strong>免费额度（</strong><a href="/zh/model-studio/new-free-quota#977b13081ab56"><strong>注</strong></a><strong>）</strong></p></th><th colSpan={2}><p><strong>限流条件（超出任一数值时触发限流）</strong></p></th></tr><tr><th><p><strong>任务下发接口RPS限制</strong></p></th><th><p><strong>同时处理中任务数量</strong></p></th></tr></thead><tbody><tr><td><p>text-embedding-async-v2</p></td><td rowSpan={2}><p>0.0007元</p></td><td rowSpan={2}><p>各2000万Token</p> <p>有效期：百炼开通后90天内</p></td><td rowSpan={2}><p>1</p></td><td rowSpan={2}><p>当前用户在系统通用文本向量异步作业排队中和运行中的作业数量不超过50个。</p> <p>另外，为了避免大量突发的作业占据太多资源，限制并发的作业数为3个，即任意时间，单个用户最多只有3个通用文本向量的异步作业在并发运行，其他的作业只能在队列中等待。</p></td></tr><tr><td><p>text-embedding-async-v1</p></td></tr></tbody></table>
+<table style={{ display: "table", tableLayout: "fixed", width: "100%" }}><colgroup><col style={{ width: "16.39%" }} /><col style={{ width: "15.21%" }} /><col style={{ width: "17.17%" }} /><col style={{ width: "14.62%" }} /><col style={{ width: "36.61%" }} /></colgroup><thead><tr><th rowSpan={2}><p><strong>模型名称</strong></p></th><th rowSpan={2}><p><strong>单价</strong></p> <p><strong>（每千输入Token）</strong></p></th><th rowSpan={2}><p><strong>免费额度（</strong><a href="/zh/model-studio/new-free-quota#977b13081ab56"><strong>注</strong></a><strong>）</strong></p></th><th colSpan={2}><p><strong>限流条件（超出任一数值时触发限流）</strong></p></th></tr><tr><th><p><strong>任务下发接口RPS限制</strong></p></th><th><p><strong>同时处理中任务数量</strong></p></th></tr></thead><tbody><tr><td><p>text-embedding-async-v2</p></td><td rowSpan={2}><p>0.0007元</p></td><td><p>2000万Token</p> <p>有效期：百炼开通后90天内</p></td><td rowSpan={2}><p>1</p></td><td rowSpan={2}><p>当前用户在系统通用文本向量异步作业排队中和运行中的作业数量不超过50个。</p> <p>另外，为了避免大量突发的作业占据太多资源，限制并发的作业数为3个，即任意时间，单个用户最多只有3个通用文本向量的异步作业在并发运行，其他的作业只能在队列中等待。</p></td></tr><tr><td><p>text-embedding-async-v1</p></td><td><p>无免费额度</p></td></tr></tbody></table>
 
 ## 前提条件 <span id="0e41425c577u4" />
 
@@ -429,15 +429,25 @@ SDK与HTTP接口的参数名基本一致，参数结构根据不同语言的SDK�
           <Tab title="同步调用">
             <CodeGroup dropdown>
               ```python Python
-              from dashscope import BatchTextEmbedding
+              import os
               import dashscope
-              # 以下为华北2（北京）地域的配置，调用时请将 {WorkspaceId} 替换为真实的业务空间ID，各地域的配置不同。
-              dashscope.base_http_api_url = "https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1"
+              # 以下为华北2（北京）地域的配置，调用时请将 {WorkspaceId} 替换为真实的业务空间ID，各地域的region取值不同。
+              client = dashscope.Client(
+                  # 若没有配置环境变量，请用阿里云百炼API Key将下行替换为：api_key="sk-xxx"
+                  # 各地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
+                  api_key=os.getenv("DASHSCOPE_API_KEY"),
+                  workspace="{WorkspaceId}",
+                  region="cn-beijing",
+              )
 
-              result = BatchTextEmbedding.call(BatchTextEmbedding.Models.text_embedding_async_v1,
-                                               url="https://help-static-aliyun-doc.aliyuncs.com/file-manage-files/zh-CN/20241016/nigwvr/text_embedding_file.txt",
-                                               text_type="document")
+              # 提交批处理任务并等待完成（任务失败或被取消时抛出 DashScopeError）
+              job = client.embeddings.jobs.create(
+                  model="text-embedding-async-v1",
+                  file_url="https://help-static-aliyun-doc.aliyuncs.com/file-manage-files/zh-CN/20241016/nigwvr/text_embedding_file.txt",
+                  text_type="document")
+              result = client.embeddings.jobs.wait(job)
               print(result)
+              print(result.result_url)
               ```
 
               ```java Java expandable
@@ -483,59 +493,52 @@ SDK与HTTP接口的参数名基本一致，参数结构根据不同语言的SDK�
           <Tab title="异步调用">
             <CodeGroup dropdown>
               ```python Python expandable
-              from dashscope import BatchTextEmbedding
+              import os
               import dashscope
-              from http import HTTPStatus
-              # 以下为华北2（北京）地域的配置，调用时请将 {WorkspaceId} 替换为真实的业务空间ID，各地域的配置不同。
-              dashscope.base_http_api_url = "https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1"
+              from dashscope import DashScopeError
+              # 以下为华北2（北京）地域的配置，调用时请将 {WorkspaceId} 替换为真实的业务空间ID，各地域的region取值不同。
+              client = dashscope.Client(
+                  # 若没有配置环境变量，请用阿里云百炼API Key将下行替换为：api_key="sk-xxx"
+                  # 各地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
+                  api_key=os.getenv("DASHSCOPE_API_KEY"),
+                  workspace="{WorkspaceId}",
+                  region="cn-beijing",
+              )
 
               # 创建异步任务
               def create_async_task():
-                  rsp = BatchTextEmbedding.async_call(model=BatchTextEmbedding.Models.text_embedding_async_v1,
-                                                      url="https://modelscope.oss-cn-beijing.aliyuncs.com/resource/text_embedding_file.txt",
-                                                      text_type="document")
-                  if rsp.status_code == HTTPStatus.OK:
-                      print(rsp.output)
-                      print(rsp.usage)
-                  else:
-                      print('Failed, status_code: %s, code: %s, message: %s' %
-                            (rsp.status_code, rsp.code, rsp.message))
-                  return rsp
+                  job = client.embeddings.jobs.create(
+                      model="text-embedding-async-v1",
+                      file_url="https://modelscope.oss-cn-beijing.aliyuncs.com/resource/text_embedding_file.txt",
+                      text_type="document")
+                  print(job.task_id, job.status)
+                  return job
 
               # 获取异步任务信息
-              def fetch_task_status(task):
-                  status = BatchTextEmbedding.fetch(task)
-                  print(status)
-                  if status.status_code == HTTPStatus.OK:
-                      print(status.output.task_status)
-                  else:
-                      print('Failed, status_code: %s, code: %s, message: %s' %
-                            (status.status_code, status.code, status.message))
+              def fetch_task_status(job):
+                  snapshot = client.embeddings.jobs.fetch(job.task_id)
+                  print(snapshot.status)
 
-              # 等待异步任务结束，内部封装轮询逻辑，会一直等待任务结束
-              def wait_task(task):
-                  rsp = BatchTextEmbedding.wait(task)
-                  print(rsp)
-                  if rsp.status_code == HTTPStatus.OK:
-                      print(rsp.output.task_status)
-                  else:
-                      print('Failed, status_code: %s, code: %s, message: %s' %
-                            (rsp.status_code, rsp.code, rsp.message))
+              # 等待异步任务结束，内部封装指数退避轮询，会一直等待任务结束；任务失败或被取消时抛出 DashScopeError
+              def wait_task(job):
+                  done = client.embeddings.jobs.wait(job)
+                  print(done.status, done.result_url)
 
               # 取消异步任务，只有处于PENDING状态的任务才可以取消
-              def cancel_task(task):
-                  rsp = BatchTextEmbedding.cancel(task)
-                  print(rsp)
-                  if rsp.status_code == HTTPStatus.OK:
-                      print(rsp.output.task_status)
-                  else:
-                      print('Failed, status_code: %s, code: %s, message: %s' %
-                            (rsp.status_code, rsp.code, rsp.message))
+              def cancel_task(job):
+                  snapshot = client.embeddings.jobs.cancel(job.task_id)
+                  print(snapshot.status)
 
               if __name__ == '__main__':
-                  task_info = create_async_task()
-                  fetch_task_status(task_info)
-                  wait_task(task_info)
+                  try:
+                      job = create_async_task()
+                      fetch_task_status(job)
+                      wait_task(job)
+                  except DashScopeError as e:
+                      print(f"HTTP返回码：{e.status_code}")
+                      print(f"错误码：{e.code}")
+                      print(f"错误信息：{e.message}")
+                      print("请参考文档：https://help.aliyun.com/zh/model-studio/developer-reference/error-code")
               ```
 
               ```java Java expandable
@@ -630,72 +633,42 @@ SDK与HTTP接口的参数名基本一致，参数结构根据不同语言的SDK�
       <td>
         #### 响应参数 <span id="e9c6861476m70" />
 
-        <strong>status\_code</strong> `string`
-
-        请求状态码，表示请求的执行结果（如 200 表示成功）。详情请参见[错误码](/zh/model-studio/error-code)。
+        > Python SDK 2.0 中，`client.embeddings.jobs.create` / `wait` / `fetch` 返回 Job 对象，以下为其字段口径。
 
         <strong>request\_id</strong> `string`
 
         请求唯一标识。可用于请求明细溯源和问题排查。
 
-        <strong>code</strong> `string`
+        <strong>task\_id</strong>`string`
 
-        请求失败时表示错误码，成功时返回参数中该参数为空。详情请参见[错误码](/zh/model-studio/error-code)。
+        任务唯一标识。可用于任务明细溯源和问题排查。
 
-        <strong>message</strong> `string`
+        <strong>status</strong>`string`
 
-        请求失败，表示失败详细信息，成功时返回参数中该参数为空。详情请参见[错误码](/zh/model-studio/error-code)。
+        任务状态
 
-        <strong>output</strong>`object`
+        - SUCCEEDED: 任务执行成功
+        - FAILED: 任务执行失败
+        - CANCELED： 任务被取消
+        - PENDING：任务排队中
+        - SUSPENDED：任务挂起
+        - RUNNING：任务处理中
 
-        任务输出信息。
+        <strong>result\_url</strong>`string`
 
-        <Accordion title="属性" defaultOpen>
-          <strong>task\_id</strong>`string`
+        包含Embedding结果的url，任务执行失败时返回参数中该参数为空。可通过 `job.result_url` 读取。
 
-          任务唯一标识。可用于任务明细溯源和问题排查。
+        <strong>code</strong>`string`
 
-          <strong>task\_status</strong>`string`
+        任务执行失败，表示失败原因（对应异常的 `e.code`），成功执行时响应中不会包含此参数。详情请参见[错误码](/zh/model-studio/error-code)。
 
-          任务状态
+        <strong>message</strong>`string`
 
-          - SUCCEEDED: 任务执行成功
-          - FAILED: 任务执行失败
-          - CANCELED： 任务被取消
-          - PENDING：任务排队中
-          - SUSPENDED：任务挂起
-          - RUNNING：任务处理中
+        任务执行失败，表示失败详细信息（对应异常的 `e.message`），成功执行时响应中不会包含此参数。
 
-          <strong>url</strong>`string`
+        <strong>调用失败</strong>
 
-          包含Embedding结果的url，任务执行失败时返回参数中该参数为空。
-
-          <strong>submit\_time</strong>`string`
-
-          任务提交时间
-
-          > Java SDK的返回结果中不包含此字段
-
-          <strong>scheduled\_time</strong>`string`
-
-          任务调度时间
-
-          > Java SDK的返回结果中不包含此字段
-
-          <strong>end\_time</strong>`string`
-
-          任务处理结束时间
-
-          > Java SDK的返回结果中不包含此字段
-
-          <strong>code</strong>`string`
-
-          任务执行失败，表示失败原因，成功执行时响应中不会包含此参数。
-
-          <strong>message</strong>`string`
-
-          任务执行失败，表示失败详细信息，成功执行时响应中不会包含此参数。
-        </Accordion>
+        请求失败或任务执行失败时，SDK 抛出 <strong>DashScopeError</strong>，可通过 `e.status_code`（HTTP返回码）、`e.code`（错误码）、`e.message`（错误信息）、`e.request_id`（请求唯一标识）获取失败详情。详情请参见[错误码](/zh/model-studio/error-code)。
 
         <strong>usage</strong>`object`
 
@@ -715,18 +688,10 @@ SDK与HTTP接口的参数名基本一致，参数结构根据不同语言的SDK�
               <Tab title="成功响应">
                 ```json
                 {
-                    "status_code": 200,
                     "request_id": "<Your Request ID>",
-                    "code": null,
-                    "message": "",
-                    "output": {
-                        "task_id": "<Your Task ID>",
-                        "task_status": "SUCCEEDED",
-                        "url": "<包含输出结果的url>",
-                        "submit_time": "2023-09-07 10:22:52.459",
-                        "scheduled_time": "2023-09-07 10:22:52.481",
-                        "end_time": "2023-09-07 10:22:53.419"
-                    },
+                    "task_id": "<Your Task ID>",
+                    "status": "SUCCEEDED",
+                    "result_url": "<包含输出结果的url>",
                     "usage": {
                         "total_tokens": 384
                     }
@@ -747,23 +712,15 @@ SDK与HTTP接口的参数名基本一致，参数结构根据不同语言的SDK�
 
                 <strong>任务执行失败</strong>
 
+                任务处于 FAILED 终态时，`jobs.wait` / `jobs.fetch` 将抛出 `DashScopeError`，以下为对应的任务快照内容：
+
                 ```json
                 {
-                    "status_code": 200,
                     "request_id": "<Your Request ID>",
-                    "code": null,
-                    "message": "",
-                    "output": {
-                        "task_id": "<Your Task ID>",
-                        "task_status": "FAILED",
-                        "url": "null",
-                        "submit_time": "2023-09-07 10:22:52.459",
-                        "scheduled_time": "2023-09-07 10:22:52.481",
-                        "end_time": "2023-09-07 10:22:53.419"
-                        "code": "InvalidFile.TypeNotTxt",
-                        "message": "File type should be txt"
-                    },
-                    "usage": null
+                    "task_id": "<Your Task ID>",
+                    "status": "FAILED",
+                    "code": "InvalidFile.TypeNotTxt",
+                    "message": "File type should be txt"
                 }
                 ```
               </Tab>
@@ -775,18 +732,10 @@ SDK与HTTP接口的参数名基本一致，参数结构根据不同语言的SDK�
               <Tab title="成功响应">
                 ```json
                 {
-                    "status_code": 200,
                     "request_id": "<Your Request ID>",
-                    "code": null,
-                    "message": "",
-                    "output": {
-                        "task_id": "<Your Task ID>",
-                        "task_status": "SUCCEEDED",
-                        "url": "<包含输出结果的url>",
-                        "submit_time": "2025-02-21 13:51:26.465",
-                        "scheduled_time": "2025-02-21 13:51:26.507",
-                        "end_time": "2025-02-21 13:51:27.273"
-                    },
+                    "task_id": "<Your Task ID>",
+                    "status": "SUCCEEDED",
+                    "result_url": "<包含输出结果的url>",
                     "usage": {
                         "total_tokens": 384
                     }
@@ -807,23 +756,15 @@ SDK与HTTP接口的参数名基本一致，参数结构根据不同语言的SDK�
 
                 <strong>任务执行失败</strong>
 
+                任务处于 FAILED 终态时，`jobs.wait` / `jobs.fetch` 将抛出 `DashScopeError`，以下为对应的任务快照内容：
+
                 ```json
                 {
-                    "status_code": 200,
                     "request_id": "<Your Request ID>",
-                    "code": null,
-                    "message": "",
-                    "output": {
-                        "task_id": "<Your Task ID>",
-                        "task_status": "FAILED",
-                        "url": "null",
-                        "submit_time": "2023-09-07 10:22:52.459",
-                        "scheduled_time": "2023-09-07 10:22:52.481",
-                        "end_time": "2023-09-07 10:22:53.419"
-                        "code": "InvalidFile.TypeNotTxt",
-                        "message": "File type should be txt"
-                    },
-                    "usage": null
+                    "task_id": "<Your Task ID>",
+                    "status": "FAILED",
+                    "code": "InvalidFile.TypeNotTxt",
+                    "message": "File type should be txt"
                 }
                 ```
               </Tab>

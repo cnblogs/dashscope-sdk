@@ -10,8 +10,12 @@
 
 ## 接口说明 <span id="api-detail-51" />
 
-- 不支持通过 API 删除数据表。如需删除数据表或表中特定的数据，请前往[应用数据](https://bailian.console.aliyun.com/?tab=app#/data-center)操作。
-- 本接口用于删除[应用数据](https://bailian.console.aliyun.com/?tab=app#/data-center)中的文件，不会影响已构建好的知识库。如需删除知识库中的文件，请调用 <strong>DeleteIndexDocument</strong> 接口。
+- 不支持通过 API 删除数据表。
+
+  1. 打开[<strong>数据集</strong>](https://bailian.console.aliyun.com/cn-beijing/rag/connector/list)，在目标表格数据集上单击<strong>详情</strong>。
+
+  2. 删除目标数据表或表中的指定数据。
+- 本接口用于删除[<strong>数据集</strong>](https://bailian.console.aliyun.com/cn-beijing/rag/connector/list)中的文件，不会影响已构建好的知识库。如需删除知识库中的文件，请调用 <strong>DeleteIndexDocument</strong> 接口。
 - RAM 用户（子账号）需要首先获取阿里云百炼的 [API 权限](/zh/model-studio/grant-data-access-permission-to-ram-user)（需要`AliyunBailianDataFullAccess`，已包括 sfm:DeleteFiles 权限点），并[加入一个业务空间](/zh/model-studio/grant-the-business-space-permission-to-ram-users)后，方可调用本接口。阿里云账号（主账号）可直接调用无须授权。建议您通过最新版[阿里云百炼 SDK](https://api.aliyun.com/api-tools/sdk/bailian?version=2023-12-29)来调用本接口。
 - 本接口仅能删除状态为解析失败（PARSE\_FAILED）或解析完成（PARSE\_SUCCESS）的文件。
 - 本接口具有幂等性。

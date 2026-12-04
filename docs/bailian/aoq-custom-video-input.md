@@ -8,6 +8,10 @@
 
 <meta property="og:title" content="自定义视频输入" />
 
+<Note>
+  AOQ SDK 提供通用视频接口。[Qwen-Audio-Realtime](/zh/model-studio/audio-realtime-aoq-access) 不支持视频输入或输出；其他模型可使用的媒体能力以对应接入文档为准。
+</Note>
+
 ## 功能介绍 <span id="custvid-h2-intro" />
 
 AOQ Client SDK 内部视频模块可满足应用中对基本视频功能的需求，但在特定场景中，SDK 内部的视频采集模块可能无法满足开发需求，需要实现自定义视频采集功能，例如：
@@ -21,9 +25,9 @@ AOQ Client SDK 支持两种自定义视频采集模式：
 - <strong>原始帧模式</strong>：自行采集原始视频帧（BGRA、I420、NV12、NV21 等格式），通过 `pushExternalVideoCapturedFrame` 推送给 SDK 进行编码和传输。SDK 内部完成编码、传输等完整流程。
 - <strong>编码帧模式</strong>：自行完成视频编码（目前支持 JPEG），通过 `pushExternalVideoEncodedFrame` 直推已编码数据给 SDK，跳过 SDK 内部编码器，直接打包发送。
 
-## 示例代码 <span id="custvid-h2-sample" />
+<span id="custvid-h2-sample" />
 
-暂无
+<span id="示例代码" />
 
 ## 前提条件 <span id="custvid-h2-prereq" />
 

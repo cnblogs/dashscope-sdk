@@ -8,5 +8,4 @@
 
 - [Qwen-Audio-TTS](/zh/model-studio/qwen-audio-tts-api)
 - [CosyVoice](/zh/model-studio/cosyvoice-large-model-for-speech-synthesis)
-- [Qwen-TTS-Realtime](/zh/model-studio/qwen-tts-realtime-api-reference)
-- [Sambert](/zh/model-studio/sambert-speech-synthesis)
+- [其他模型](/zh/model-studio/realtime-tts-other-models)

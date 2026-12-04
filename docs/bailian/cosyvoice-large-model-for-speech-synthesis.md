@@ -6,6 +6,8 @@
 
 <meta property="og:title" content="CosyVoice" />
 
-- [模型接入方式](/zh/model-studio/cosyvoice-model-access)
 - [客户端事件](/zh/model-studio/cosyvoice-client-events)
 - [服务端事件](/zh/model-studio/cosyvoice-server-events)
+- [WebSocket 接入](/zh/model-studio/cosyvoice-websocket-api)
+- [AOQ 接入](/zh/model-studio/cosyvoice-aoq-access)
+- [SDK 参考](/zh/model-studio/cosyvoice-websocket-sdk)

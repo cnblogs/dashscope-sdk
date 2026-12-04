@@ -10,7 +10,7 @@
 
 ## 前提 <span id="h-ragapi-delete-file-prereq" />
 
-已获取阿里云百炼 API Key（[控制台 API Key 页面](https://bailian.console.aliyun.com/?tab=model#/api-key)）并完成鉴权配置，详见 [RAG API 概览](/zh/model-studio/rag-api-overview)与[鉴权](/zh/model-studio/rag-api-authentication)。数据导入接口与其他 RAG API 使用相同的 Base URL 与鉴权方式，路径前缀为 `/api/v1/connector/dash/`。
+已获取阿里云百炼 API Key（[控制台 API Key 页面](https://bailian.console.aliyun.com/?tab=model#/api-key)）并完成鉴权配置，详见 [Knowledge（原RAG） API 概览](/zh/model-studio/rag-api-overview)与[鉴权](/zh/model-studio/rag-api-authentication)。数据导入接口与其他 Knowledge API（原RAG API） 使用相同的 Base URL 与鉴权方式，路径前缀为 `/api/v1/connector/dash/`。
 
 ## 接口 <span id="h-ragapi-delete-file-endpoint" />
 
@@ -19,7 +19,7 @@
 永久删除指定的文件。删除后文件数据将无法恢复。
 
 <Warning>
-  此操作不可逆。删除后文件数据将被永久移除，无法恢复。如果该文件已被知识库引用，删除后相关的文档索引也将失效。
+  此操作不可逆，删除后文件数据将被永久移除，无法恢复。本接口仅删除数据管理（数据集）中的文件，不会删除已导入知识库的文档及其切片索引；如需从知识库移除该文档，请另行调用[删除文档](/zh/model-studio/rag-api-delete-document)。
 </Warning>
 
 ## 请求体 <span id="h-ragapi-delete-file-req" />

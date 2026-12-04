@@ -26,6 +26,15 @@ WebSocket 接口使用 `wss://` 协议，地址如下：
   </Tab>
 </Tabs>
 
+## 可用的 SDK
+
+- [Python SDK](/zh/model-studio/qwen-audio-tts-websocket-sdk-python#model-qwen-audio-tts)
+- [Java SDK](/zh/model-studio/qwen-audio-tts-websocket-sdk-java#model-qwen-audio-tts)
+- [Node.js SDK](/zh/model-studio/qwen-audio-tts-nodejs-sdk)
+- [Android SDK](/zh/model-studio/qwen-audio-tts-websocket-sdk-android#model-qwen-audio-tts)
+- [iOS SDK](/zh/model-studio/qwen-audio-tts-websocket-sdk-ios#model-qwen-audio-tts)
+- [HarmonyOS SDK](/zh/model-studio/qwen-audio-tts-websocket-sdk-harmonyos#model-qwen-audio-tts)
+
 <Tip>
   阿里云百炼为华北2（北京）、新加坡地域推出了业务空间专属域名，能够为推理请求提供卓越的性能和更高的稳定性，建议迁移至新域名：
 
@@ -191,7 +200,7 @@ WebSocket 接口使用 `wss://` 协议，地址如下：
 
 <Tabs>
   <Tab title="Java">
-    建议使用 Java DashScope SDK 进行开发，请参见[Qwen-Audio-TTS Java SDK](/zh/model-studio/qwen-audio-tts-java-sdk)。
+    建议使用 Java DashScope SDK 进行开发，请参见[Qwen-Audio-TTS Java SDK](/zh/model-studio/qwen-audio-tts-websocket-sdk-java)。
 
     以下是 Java WebSocket 直连示例，运行前请导入以下依赖：
 
@@ -378,7 +387,7 @@ WebSocket 接口使用 `wss://` 协议，地址如下：
   </Tab>
 
   <Tab title="Python">
-    建议使用 Python DashScope SDK 进行开发，请参见[Qwen-Audio-TTS Python SDK](/zh/model-studio/qwen-audio-tts-python-sdk)。
+    建议使用 Python DashScope SDK 进行开发，请参见[Qwen-Audio-TTS Python SDK](/zh/model-studio/qwen-audio-tts-websocket-sdk-python#model-qwen-audio-tts)。
 
     以下是 Python WebSocket 直连示例，运行前请导入以下依赖：
 

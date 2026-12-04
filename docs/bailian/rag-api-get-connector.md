@@ -2,21 +2,21 @@
 > Fetch the complete documentation index at: https://docs.bailian.console.aliyun.com/llms.txt
 > Use this file to discover all available pages before exploring further.
 
-# 查询连接器
+# 查询数据集
 
-> 查询指定连接器的详细信息。可通过连接器 ID 或名称查询，至少传入其中一个参数。
+> 查询指定数据集的详细信息。可通过数据集 ID 或名称查询，至少传入其中一个参数。
 
-<meta property="og:title" content="查询连接器" />
+<meta property="og:title" content="查询数据集" />
 
 ## 前提 <span id="h-ragapi-get-connector-prereq" />
 
-已获取阿里云百炼 API Key（[控制台 API Key 页面](https://bailian.console.aliyun.com/?tab=model#/api-key)）并完成鉴权配置，详见 [RAG API 概览](/zh/model-studio/rag-api-overview)与[鉴权](/zh/model-studio/rag-api-authentication)。数据导入接口与其他 RAG API 使用相同的 Base URL 与鉴权方式，路径前缀为 `/api/v1/connector/dash/`。
+已获取阿里云百炼 API Key（[控制台 API Key 页面](https://bailian.console.aliyun.com/?tab=model#/api-key)）并完成鉴权配置，详见 [Knowledge（原RAG） API 概览](/zh/model-studio/rag-api-overview)与[鉴权](/zh/model-studio/rag-api-authentication)。数据导入接口与其他 Knowledge API（原RAG API） 使用相同的 Base URL 与鉴权方式，路径前缀为 `/api/v1/connector/dash/`。
 
 ## 接口 <span id="h-ragapi-get-connector-endpoint" />
 
 <strong>POST</strong> `/api/v1/connector/dash/getConnector`
 
-查询指定连接器的详细信息。可通过连接器 ID 或名称查询，至少传入其中一个参数。
+查询指定数据集的详细信息。可通过数据集 ID 或名称查询，至少传入其中一个参数。
 
 <Note>
   `connectorId` 和 `connectorName` 至少需要传入一个。两者都传入时，以 `connectorId` 为准。
@@ -26,8 +26,8 @@
 
 | 字段              | 必填 | 类型     | 说明                                    |
 | --------------- | -- | ------ | ------------------------------------- |
-| `connectorId`   | 否  | string | 连接器 ID，与 connectorName 至少传入一个。        |
-| `connectorName` | 否  | string | 连接器名称，与 connectorId 至少传入一个，最长 20 个字符。 |
+| `connectorId`   | 否  | string | 数据集 ID，与 connectorName 至少传入一个。        |
+| `connectorName` | 否  | string | 数据集名称，与 connectorId 至少传入一个，最长 20 个字符。 |
 
 ## 请求示例 <span id="h-ragapi-get-connector-eg" />
 
@@ -54,12 +54,13 @@ curl -X POST "$BASE_URL/api/v1/connector/dash/getConnector" \
   "requestId": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
   "data": {
     "connectorId": "conn_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx_xxxxxx",
-    "connectorName": "默认文件连接器",
+    "connectorName": "默认文件数据集",
     "connectorType": "FILE",
     "connectorSubType": "UNSTRUCTURED",
-    "description": "默认文件类型连接器",
+    "description": "默认文件类型数据集",
     "gmtCreate": "2026-03-16 16:13:26",
-    "gmtModified": "2026-03-16 16:13:26"
+    "gmtModified": "2026-03-16 16:13:26",
+    "aclEnabled": false
   },
   "status": 200
 }
@@ -67,13 +68,13 @@ curl -X POST "$BASE_URL/api/v1/connector/dash/getConnector" \
 
 ### 响应字段 <span id="h-ragapi-get-connector-dto" />
 
-| 字段          | 类型      | 说明                                                                                                                                                                                                                                                                                                    |
-| ----------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `code`      | string  | 响应码，成功时为 `Success`。                                                                                                                                                                                                                                                                                   |
-| `message`   | string  | 错误或提示信息，成功时为空字符串。                                                                                                                                                                                                                                                                                     |
-| `requestId` | string  | 请求唯一标识，排查问题时请提供此 ID。                                                                                                                                                                                                                                                                                  |
-| `data`      | object  | 连接器详情。子字段 `connectorId`（string，连接器 ID）、`connectorType`（string，连接器类型，当前仅支持 FILE）、`connectorName`（string，连接器名称）、`description`（string，连接器描述）、`connectorSubType`（string，连接器子类型，如 `UNSTRUCTURED`）、`gmtCreate`（string，创建时间，格式 `YYYY-MM-DD HH:mm:ss`）、`gmtModified`（string，最后修改时间，格式 `YYYY-MM-DD HH:mm:ss`）。 |
-| `status`    | integer | 业务状态码。成功为 `200`，参数错误等失败场景为 `400`。注意失败时 HTTP 状态码仍为 200，需根据本字段与 `code` 判断结果。                                                                                                                                                                                                                            |
+| 字段          | 类型      | 说明                                                                                                                                                                                                                                                                                                                                                                     |
+| ----------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `code`      | string  | 响应码，成功时为 `Success`。                                                                                                                                                                                                                                                                                                                                                    |
+| `message`   | string  | 错误或提示信息，成功时为空字符串。                                                                                                                                                                                                                                                                                                                                                      |
+| `requestId` | string  | 请求唯一标识，排查问题时请提供此 ID。                                                                                                                                                                                                                                                                                                                                                   |
+| `data`      | object  | 数据集详情。子字段 `connectorId`（string，数据集 ID）、`connectorType`（string，数据集类型，当前仅支持 FILE）、`connectorName`（string，数据集名称）、`description`（string，数据集描述）、`connectorSubType`（string，数据集子类型，如 `UNSTRUCTURED`）、`gmtCreate`（string，创建时间，格式 `YYYY-MM-DD HH:mm:ss`）、`gmtModified`（string，最后修改时间，格式 `YYYY-MM-DD HH:mm:ss`）、`aclEnabled`（boolean，文件数据集当前的 ACL 开关。`true` 表示已开启，`false` 表示已关闭）。 |
+| `status`    | integer | 业务状态码。成功为 `200`，参数错误等失败场景为 `400`。注意失败时 HTTP 状态码仍为 200，需根据本字段与 `code` 判断结果。                                                                                                                                                                                                                                                                                             |
 
 ## 错误码 <span id="h-ragapi-get-connector-err" />
 

@@ -16,4 +16,4 @@
 
 <strong>鉴权</strong>：所有请求须在请求头携带 `Authorization: Bearer <API-Key>`与使用业务空间ID拼接的Base URL。API Key 在控制台 [API Key 页面](https://bailian.console.aliyun.com/?tab=model#/api-key)获取，业务空间在控制台[业务空间管理](https://bailian.console.aliyun.com/cn-beijing?tab=globalset#/efm/business_management)获取。
 
-<strong>限流</strong>：默认用户维度 25 QPS。如遇限流，请稍后重试。
+<strong>限流</strong>：按实例绑定的知识库维度限流；绑定多个知识库时取最低并发。标准版知识库表现为每 10 秒最多 10 次请求，旗舰版按 RCU 配置（1 RCU = 50 QPS）。完整规则见[限流](/zh/model-studio/rag-api-rate-limits)。

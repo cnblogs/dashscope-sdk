@@ -41,7 +41,6 @@
 
 <Note>
   - 创建成功后，使用接口返回的 `task_id` 查询结果，task\_id 有效期为 24 小时。<strong>请勿重复创建任务</strong>，轮询获取即可。
-  - 新手指引请参见[Postman](/zh/model-studio/first-call-to-image-and-video-api)。
 </Note>
 
 <table bordertype="no-border" style={{ display: "table", tableLayout: "fixed", width: "100%" }}>
@@ -80,13 +79,14 @@
 
         可选值：
 
+        - pixverse/pixverse-v6-max-it2v
         - pixverse/pixverse-c1-it2v
         - pixverse/pixverse-v6-it2v
         - pixverse/pixverse-v5.6-it2v
 
         <Accordion title="模型选型" defaultOpen>
-          * 针对打斗、法术特效及高速运动等动态场景，推荐选用 <strong>c1</strong>。
-          * 通用场景推荐使用<strong>v6</strong>，<strong>v5.6</strong>建议直接升级至<strong>v6</strong>。
+          * 推荐使用 <strong>v6-max</strong>。
+          * 针对打斗、法术特效及高速运动等动态场景，可选 <strong>c1</strong>。
         </Accordion>
 
         <strong>input</strong> `object` <strong>（必选）</strong>
@@ -100,6 +100,7 @@
 
           支持中英文，每个汉字/字母占一个字符，字符编码为UTF-8，超过部分会自动截断。
 
+          - pixverse/pixverse-v6-max-it2v：不超过5000个字符。
           - pixverse/pixverse-c1-it2v：不超过5000个字符。
           - pixverse/pixverse-v6-it2v：不超过5000个字符。
           - pixverse/pixverse-v5.6-it2v：不超过2048个字符。
@@ -131,7 +132,7 @@
             图像限制：
 
             - 格式：JPG、PNG、WEBP。
-            - 分辨率：图像的宽度和高度均不超过10000像素。
+            - 分辨率：建议图片分辨率不要太小，单边不低于100像素；不支持单边超过10000像素的图片。
             - 文件大小：不超过20MB。
           </Accordion>
         </Accordion>
@@ -159,6 +160,7 @@
 
           生成视频的时长，单位为秒。
 
+          - pixverse/pixverse-v6-max-it2v：取值范围为\[1, 15]之间的整数。
           - pixverse/pixverse-c1-it2v：取值范围为\[1, 15]之间的整数。
           - pixverse/pixverse-v6-it2v：取值范围为\[1, 15]之间的整数。
           - pixverse/pixverse-v5.6-it2v：
@@ -211,7 +213,7 @@
       <td>
         <Tabs>
           <Tab title="图生视频">
-            支持模型：pixverse/pixverse-c1-it2v、pixverse/pixverse-v6-it2v、pixverse/pixverse-v5.6-it2v。
+            支持模型：pixverse/pixverse-v6-max-it2v、pixverse/pixverse-c1-it2v、pixverse/pixverse-v6-it2v、pixverse/pixverse-v5.6-it2v。
 
             ```bash
             # 调用时请将 {WorkspaceId} 替换为真实的业务空间ID。
@@ -220,7 +222,7 @@
                 -H "Authorization: Bearer $DASHSCOPE_API_KEY" \
                 -H 'Content-Type: application/json' \
                 -d '{
-                "model": "pixverse/pixverse-c1-it2v",
+                "model": "pixverse/pixverse-v6-max-it2v",
                 "input": {
                     "media": [
                         {
@@ -233,69 +235,17 @@
                 "parameters": {
                     "resolution": "720P",
                     "duration": 5,
-                    "audio": false,
+                    "audio": true,
                     "watermark": true
                 }
             }'
             ```
           </Tab>
 
-          <Tab title="Python SDK">
-            ```python expandable
-            from http import HTTPStatus
-            from dashscope import VideoSynthesis
-            import dashscope
-            import os
-
-            # 若没有配置环境变量，请用百炼API Key将下行替换为：api_key="sk-xxx"
-            # 获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
-            api_key = os.getenv("DASHSCOPE_API_KEY")
-
-            media = [{'type': 'image_url', 'url': 'https://help-static-aliyun-doc.aliyuncs.com/file-manage-files/zh-CN/20260121/zlpocv/wan-i2v-haigui.webp'}]
-
-            def sample_async_call():
-                # 异步提交视频生成任务
-                rsp = VideoSynthesis.async_call(api_key=api_key,
-                                            model='pixverse/pixverse-c1-it2v',
-                                            media=media,
-                                            prompt='镜头从海龟下方缓缓上移，海龟悠然游动，腹部细节清晰可见。',
-                                            resolution='720P',
-                                            duration=5,
-                                            audio=False,
-                                            watermark=True)
-                print(rsp)
-                if rsp.status_code == HTTPStatus.OK:
-                    print("task_id: %s" % rsp.output.task_id)
-                else:
-                    print('Failed, status_code: %s, code: %s, message: %s' %
-                          (rsp.status_code, rsp.code, rsp.message))
-
-                # 查询任务状态
-                status = VideoSynthesis.fetch(task=rsp, api_key=api_key)
-                if status.status_code == HTTPStatus.OK:
-                    print(status.output.task_status)
-                else:
-                    print('Failed, status_code: %s, code: %s, message: %s' %
-                          (status.status_code, status.code, status.message))
-
-                # 等待任务完成
-                rsp = VideoSynthesis.wait(task=rsp, api_key=api_key)
-                print(rsp)
-                if rsp.status_code == HTTPStatus.OK:
-                    print(rsp.output.video_url)
-                else:
-                    print('Failed, status_code: %s, code: %s, message: %s' %
-                          (rsp.status_code, rsp.code, rsp.message))
-
-            if __name__ == '__main__':
-                sample_async_call()
-            ```
-          </Tab>
-
           <Tab title="图生视频（多镜头）">
             <Tabs>
-              <Tab title="pixverse-c1">
-                支持模型：pixverse/pixverse-c1-it2v。
+              <Tab title="pixverse-v6-max、pixverse-c1">
+                支持模型：pixverse/pixverse-v6-max-it2v、pixverse/pixverse-c1-it2v。
 
                 在`prompt`中描述多镜头场景即可，不支持设置 `shot_type`参数。
 
@@ -306,7 +256,7 @@
                     -H "Authorization: Bearer $DASHSCOPE_API_KEY" \
                     -H 'Content-Type: application/json' \
                     -d '{
-                    "model": "pixverse/pixverse-c1-it2v",
+                    "model": "pixverse/pixverse-v6-max-it2v",
                     "input": {
                         "media": [
                             {
@@ -603,9 +553,13 @@
 
           生成视频的数量。固定为1。
 
+          使用pixverse/pixverse-v6-max-it2v时不返回该字段。
+
           <strong>shot\_type</strong>`string`
 
           生成视频的镜头类型。
+
+          使用pixverse/pixverse-v6-max-it2v时不返回该字段。
         </Accordion>
 
         <strong>request\_id</strong>`string`

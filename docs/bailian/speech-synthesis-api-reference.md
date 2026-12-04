@@ -6,7 +6,6 @@
 
 <meta property="og:title" content="语音合成" />
 
-- [实时语音合成](/zh/model-studio/realtime-tts-model-apis)
-- [非实时语音合成](/zh/model-studio/non-realtime-tts-model-apis)
-- [声音复刻](/zh/model-studio/sound-reengraving)
-- [声音设计](/zh/model-studio/voice-design-api-references)
+- [Qwen-Audio-TTS](/zh/model-studio/non-realtime-qwen-audio-tts-api)
+- [CosyVoice](/zh/model-studio/non-realtime-cosyvoice-api)
+- [其他模型](/zh/model-studio/non-realtime-tts-other-models)

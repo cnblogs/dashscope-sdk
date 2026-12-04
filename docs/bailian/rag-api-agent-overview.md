@@ -8,7 +8,7 @@
 
 <meta property="og:title" content="Agent 管理概述" />
 
-RAG Agent 是[知识检索](/zh/model-studio/rag-knowledge-retrieval)（[`knowledge/search`](/zh/model-studio/knowledgesearch)）和[知识问答](/zh/model-studio/rag-knowledge-qa)（[`knowledge/chat`](/zh/model-studio/knowledgechat)）服务的运行主体，`agent_config` 承载检索策略。Agent 管理 API 支持通过代码完成 Agent 的创建、配置、发布、查询和删除，无需前往控制台手动操作。
+Knowledge（原RAG） Agent 是[知识检索](/zh/model-studio/rag-knowledge-retrieval)（[`knowledge/search`](/zh/model-studio/knowledgesearch)）和[知识问答](/zh/model-studio/rag-knowledge-qa)（[`knowledge/chat`](/zh/model-studio/knowledgechat)）服务的运行主体，`agent_config` 承载检索策略。Agent 管理 API 支持通过代码完成 Agent 的创建、配置、发布、查询和删除，无需前往控制台手动操作。
 
 ## 和运行时 API 的关系 <span id="h-ragapi-overview-runtime" />
 

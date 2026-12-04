@@ -17,10 +17,6 @@
   本文档仅适用于华北2（北京）地域，且必须使用该地域的[API Key](https://bailian.console.aliyun.com/model/settings/api-key)。
 </Tip>
 
-## 模型与价格 <span id="f1c3d9948b4tg" />
-
-<table style={{ display: "table", tableLayout: "fixed", width: "100%" }}><colgroup><col style={{ width: "17.770768%" }} /><col style={{ width: "15.562566%" }} /><col style={{ width: "20.820189%" }} /><col style={{ width: "19.663512%" }} /><col style={{ width: "26.182965%" }} /></colgroup><thead><tr><th rowSpan={2}><p><strong>模型名称</strong></p></th><th rowSpan={2}><p><strong>计费单价</strong></p></th><th colSpan={2}><p><strong>限流（主账号与RAM子账号共用）</strong></p></th><th rowSpan={2}><p><strong>免费额度</strong><a href="/zh/model-studio/new-free-quota">（查看）</a></p></th></tr><tr><th><p><strong>任务下发接口RPS限制</strong></p></th><th><p><strong>同时处理中任务数量</strong></p></th></tr></thead><tbody><tr><td><p>wan2.2-s2v</p></td><td><p>480P：0.5元/秒</p> <p>720P：0.9元/秒</p></td><td><p>5</p></td><td><p>1</p></td><td><p>100秒</p></td></tr></tbody></table>
-
 ## HTTP调用接口 <span id="2f67df3cf92ii" />
 
 ### 前提条件 <span id="4325f8ce6amyc" />
@@ -326,45 +322,51 @@ POST https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/aigc/ima
 
   <Tab title="Python SDK">
     ```python expandable
-    from http import HTTPStatus
-    from dashscope import VideoSynthesis
     import dashscope
     import os
+    from dashscope import DashScopeError
 
     # 若没有配置环境变量，请用百炼API Key将下行替换为：api_key="sk-xxx"
     # 获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
-    api_key = os.getenv("DASHSCOPE_API_KEY")
+    client = dashscope.Client(api_key=os.getenv("DASHSCOPE_API_KEY"))
 
     def sample_async_call():
         # 异步提交视频生成任务
-        rsp = VideoSynthesis.async_call(api_key=api_key,
-                                    model='wan2.2-s2v',
-                                    img_url='https://img.alicdn.com/imgextra/i3/O1CN011FObkp1T7Ttowoq4F_!!6000000002335-0-tps-1440-1797.jpg',
-                                    audio_url='https://help-static-aliyun-doc.aliyuncs.com/file-manage-files/zh-CN/20250825/iaqpio/input_audio.MP3',
-                                    resolution='480P')
-        print(rsp)
-        if rsp.status_code == HTTPStatus.OK:
-            print("task_id: %s" % rsp.output.task_id)
-        else:
-            print('Failed, status_code: %s, code: %s, message: %s' %
-                  (rsp.status_code, rsp.code, rsp.message))
+        # audio_url 为 input 段字段，不在具名签名内，经 extra_input 透传
+        try:
+            job = client.videos.jobs.create(model='wan2.2-s2v',
+                                            image_url='https://img.alicdn.com/imgextra/i3/O1CN011FObkp1T7Ttowoq4F_!!6000000002335-0-tps-1440-1797.jpg',
+                                            extra_input={'audio_url': 'https://help-static-aliyun-doc.aliyuncs.com/file-manage-files/zh-CN/20250825/iaqpio/input_audio.MP3'},
+                                            resolution='480P')
+            print(job)
+            print("task_id: %s" % job.task_id)
+        except DashScopeError as e:
+            print(f"HTTP返回码：{e.status_code}")
+            print(f"错误码：{e.code}")
+            print(f"错误信息：{e.message}")
+            print("请参考文档：https://help.aliyun.com/zh/model-studio/developer-reference/error-code")
+            return
 
         # 查询任务状态
-        status = VideoSynthesis.fetch(task=rsp, api_key=api_key)
-        if status.status_code == HTTPStatus.OK:
-            print(status.output.task_status)
-        else:
-            print('Failed, status_code: %s, code: %s, message: %s' %
-                  (status.status_code, status.code, status.message))
+        try:
+            snapshot = client.videos.jobs.fetch(job.task_id)
+            print(snapshot.status)
+        except DashScopeError as e:
+            print(f"HTTP返回码：{e.status_code}")
+            print(f"错误码：{e.code}")
+            print(f"错误信息：{e.message}")
+            print("请参考文档：https://help.aliyun.com/zh/model-studio/developer-reference/error-code")
 
-        # 等待任务完成
-        rsp = VideoSynthesis.wait(task=rsp, api_key=api_key)
-        print(rsp)
-        if rsp.status_code == HTTPStatus.OK:
-            print(rsp.output.video_url)
-        else:
-            print('Failed, status_code: %s, code: %s, message: %s' %
-                  (rsp.status_code, rsp.code, rsp.message))
+        # 等待任务完成（指数退避轮询，默认总预算24小时）
+        try:
+            done = client.videos.jobs.wait(job)
+            print(done)
+            print(done.video_url)
+        except DashScopeError as e:
+            print(f"HTTP返回码：{e.status_code}")
+            print(f"错误码：{e.code}")
+            print(f"错误信息：{e.message}")
+            print("请参考文档：https://help.aliyun.com/zh/model-studio/developer-reference/error-code")
 
     if __name__ == '__main__':
         sample_async_call()

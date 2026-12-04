@@ -18,9 +18,9 @@ AOQ Client SDK 内部音频模块默认会将接收到的远端音频数据通�
 
 AOQ Client SDK 支持灵活的自定义播放功能，通过音频帧回调机制，将解码后的 PCM 数据回调给应用层，由开发者自行实现音频渲染播放。
 
-## 示例代码 <span id="custplay-h2-sample" />
+<span id="custplay-h2-sample" />
 
-暂无
+<span id="示例代码" />
 
 ## 前提条件 <span id="custplay-h2-prereqs" />
 

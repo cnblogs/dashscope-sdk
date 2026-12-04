@@ -2,11 +2,11 @@
 > Fetch the complete documentation index at: https://docs.bailian.console.aliyun.com/llms.txt
 > Use this file to discover all available pages before exploring further.
 
-# Retrieve
+# Retrieve - 检索知识库
 
 > 在指定的知识库中检索信息。
 
-<meta property="og:title" content="Retrieve" />
+<meta property="og:title" content="Retrieve - 检索知识库" />
 
 ## 接口说明 <span id="api-detail-51" />
 

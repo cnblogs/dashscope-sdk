@@ -6,6 +6,6 @@
 
 <meta property="og:title" content="CosyVoice" />
 
-- [HTTP API参考](/zh/model-studio/cosyvoice-tts-http-api)
-- [Java SDK参考](/zh/model-studio/cosyvoice-tts-java-sdk)
-- [Python SDK参考](/zh/model-studio/cosyvoice-tts-python-sdk)
+- [HTTP API](/zh/model-studio/cosyvoice-tts-http-api)
+- [Java SDK](/zh/model-studio/cosyvoice-tts-java-sdk)
+- [Python SDK](/zh/model-studio/cosyvoice-tts-python-sdk)

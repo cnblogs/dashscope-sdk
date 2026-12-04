@@ -10,7 +10,7 @@
 
 ## 前提 <span id="h-ragapi-add-category-prereq" />
 
-已获取阿里云百炼 API Key（[控制台 API Key 页面](https://bailian.console.aliyun.com/?tab=model#/api-key)）并完成鉴权配置，详见 [RAG API 概览](/zh/model-studio/rag-api-overview)与[鉴权](/zh/model-studio/rag-api-authentication)。数据导入接口与其他 RAG API 使用相同的 Base URL 与鉴权方式，路径前缀为 `/api/v1/connector/dash/`。
+已获取阿里云百炼 API Key（[控制台 API Key 页面](https://bailian.console.aliyun.com/?tab=model#/api-key)）并完成鉴权配置，详见 [Knowledge（原RAG） API 概览](/zh/model-studio/rag-api-overview)与[鉴权](/zh/model-studio/rag-api-authentication)。数据导入接口与其他 Knowledge API（原RAG API） 使用相同的 Base URL 与鉴权方式，路径前缀为 `/api/v1/connector/dash/`。
 
 ## 接口 <span id="h-ragapi-add-category-endpoint" />
 
@@ -25,7 +25,7 @@
 | `categoryName`     | 是  | string | 类目名称，长度 1\~20 个字符。       |
 | `categoryType`     | 是  | string | 类目类型，仅支持 `UNSTRUCTURED`。 |
 | `parentCategoryId` | 否  | string | 父类目 ID，创建子类目时传入。         |
-| `connectorId`      | 否  | string | 连接器 ID，将类目关联到指定连接器。      |
+| `connectorId`      | 否  | string | 数据集 ID，将类目关联到指定数据集。      |
 
 ## 请求示例 <span id="h-ragapi-add-category-eg" />
 

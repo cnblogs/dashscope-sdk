@@ -34,7 +34,6 @@
 
 <Note>
   - 创建成功后，使用接口返回的 `task_id` 查询结果，task\_id 有效期为 24 小时。<strong>请勿重复创建任务</strong>，轮询获取即可。
-  - 新手指引请参见[Postman](/zh/model-studio/first-call-to-image-and-video-api)。
 </Note>
 
 <table bordertype="no-border" style={{ display: "table", tableLayout: "fixed", width: "100%" }}>
@@ -73,6 +72,7 @@
 
         模型名称。可选值为：
 
+        - `vidu/viduq4-preview_reference2video`
         - `vidu/viduq3-ad_reference2video`
         - `vidu/viduq3-drama_reference2video`
         - `vidu/viduq3-mix_reference2video`
@@ -82,10 +82,9 @@
         - `vidu/viduq2_reference2video`
 
         <Accordion title="模型选型" defaultOpen>
+          * <strong>新一代高分辨率</strong>：推荐 <strong>viduq4-preview</strong>，支持 2K、4K 分辨率输出，参考图最多 15 张。
           * <strong>广告视频</strong>：推荐 <strong>viduq3-ad</strong>，面向广告行业，支持营销级智能切镜、运镜和音效直出，上传商品图即可生成广告视频。
           * <strong>精品剧 / AI 漫剧</strong>：推荐 <strong>viduq3-drama</strong>，角色一致性强、动效细腻、情绪表达真实，适合剧情向内容生产。
-          * <strong>通用场景</strong>：推荐 <strong>viduq3-mix</strong>，画面质感与动态效果均衡，适合大多数参考生视频需求。
-          * <strong>追求速度与性价比</strong>：推荐 <strong>viduq3-turbo</strong>，生成速度最快。
         </Accordion>
 
         <strong>input</strong> `object` <strong>（必选）</strong>
@@ -97,7 +96,7 @@
 
           文本提示词。用来描述生成视频中期望包含的元素和视觉特点。
 
-          支持中英文，不超过 5000 个字符，超过部分会自动截断。
+          支持中英文，不超过 5000 个字符，超过部分会自动截断。vidu/viduq4-preview\_reference2video 不超过 20000 个字符。
 
           示例值：男人坐在靠窗的椅子上，手持吉他，在咖啡厅旁演奏一首舒缓的美国乡村民谣。
 
@@ -113,6 +112,19 @@
             <strong>type</strong> `string` <strong>（必选）</strong>
 
             媒体素材类型。可选值与模型有关：
+
+            <Accordion title="仅传入参考图像（ViduQ4 Preview）" defaultOpen>
+              支持模型：vidu/viduq4-preview\_reference2video
+
+              固定为：
+
+              - `image`：参考图像。
+
+              素材限制：
+
+              - 图像数量为 1～15 张。
+              - 图片大小总和不超过 50MB。
+            </Accordion>
 
             <Accordion title="仅传入参考图像" defaultOpen>
               支持模型：vidu/viduq3-ad\_reference2video、vidu/viduq3-drama\_reference2video、vidu/viduq3-mix\_reference2video、vidu/viduq3\_reference2video、vidu/viduq3-turbo\_reference2video、vidu/viduq2\_reference2video
@@ -188,9 +200,10 @@
 
           生成视频的分辨率。可选值与模型有关：
 
+          - vidu/viduq4-preview\_reference2video：可选540P、720P、1080P、2K、4K。默认值为720P。
           - vidu/viduq3-ad\_reference2video：可选720P、1080P。默认值为720P。
           - vidu/viduq3-drama\_reference2video：可选720P、1080P。默认值为1080P。
-          - vidu/viduq3-mix\_reference2video：可选720P、1080P。默认值为720P。
+          - vidu/viduq3-mix\_reference2video：可选540P、720P、1080P。默认值为720P。
           - vidu/viduq3\_reference2video：可选540P、720P、1080P。默认值为720P。
           - vidu/viduq3-turbo\_reference2video：可选540P、720P、1080P。默认值为720P。
           - vidu/viduq2-pro\_reference2video：可选540P、720P、1080P。默认值为720P。
@@ -211,7 +224,11 @@
           - vidu/viduq3-drama\_reference2video：仅支持 16:9 和 9:16。
           - 其他模型：支持 16:9、4:3、1:1、3:4、9:16。
 
-          <table style={{ display: "table", tableLayout: "fixed", width: "100%" }}><colgroup><col style={{ width: "28.57%" }} /><col style={{ width: "28.57%" }} /><col style={{ width: "42.86%" }} /></colgroup><tbody><tr><td><p>分辨率档位</p></td><td><p>宽高比</p></td><td><p><strong>size 取值（宽\*高）</strong></p></td></tr><tr><td rowSpan={5}><p>540P</p></td><td><p>16:9</p></td><td><p>1024\*576</p></td></tr><tr><td><p>4:3</p></td><td><p>1024\*768</p></td></tr><tr><td><p>1:1</p></td><td><p>1024\*1024</p></td></tr><tr><td><p>3:4</p></td><td><p>768\*1024</p></td></tr><tr><td><p>9:16</p></td><td><p>576\*1024</p></td></tr><tr><td rowSpan={5}><p>720P</p></td><td><p>16:9</p></td><td><p>1280\*720</p></td></tr><tr><td><p>4:3</p></td><td><p>1280\*960</p></td></tr><tr><td><p>1:1</p></td><td><p>1280\*1280</p></td></tr><tr><td><p>3:4</p></td><td><p>960\*1280</p></td></tr><tr><td><p>9:16</p></td><td><p>720\*1280</p></td></tr><tr><td rowSpan={5}><p>1080P</p></td><td><p>16:9</p></td><td><p>1920\*1080</p></td></tr><tr><td><p>4:3</p></td><td><p>1920\*1440</p></td></tr><tr><td><p>1:1</p></td><td><p>1808\*1808</p></td></tr><tr><td><p>3:4</p></td><td><p>1440\*1920</p></td></tr><tr><td><p>9:16</p></td><td><p>1080\*1920</p></td></tr></tbody></table>
+          vidu/viduq4-preview\_reference2video 额外支持 2K、4K 分辨率档位，其 size 取值须与 resolution 对应，未识别的尺寸将回退到默认比例。
+
+          <table style={{ display: "table", tableLayout: "fixed", width: "100%" }}><colgroup><col style={{ width: "28.57%" }} /><col style={{ width: "28.57%" }} /><col style={{ width: "42.86%" }} /></colgroup><tbody><tr><td><p>分辨率档位</p></td><td><p>宽高比</p></td><td><p><strong>size 取值（宽\*高）</strong></p></td></tr><tr><td rowSpan={5}><p>540P</p></td><td><p>16:9</p></td><td><p>1024\*576</p></td></tr><tr><td><p>4:3</p></td><td><p>1024\*768</p></td></tr><tr><td><p>1:1</p></td><td><p>1024\*1024</p></td></tr><tr><td><p>3:4</p></td><td><p>768\*1024</p></td></tr><tr><td><p>9:16</p></td><td><p>576\*1024</p></td></tr><tr><td rowSpan={5}><p>720P</p></td><td><p>16:9</p></td><td><p>1280\*720</p></td></tr><tr><td><p>4:3</p></td><td><p>1280\*960</p></td></tr><tr><td><p>1:1</p></td><td><p>1280\*1280</p></td></tr><tr><td><p>3:4</p></td><td><p>960\*1280</p></td></tr><tr><td><p>9:16</p></td><td><p>720\*1280</p></td></tr><tr><td rowSpan={5}><p>1080P</p></td><td><p>16:9</p></td><td><p>1920\*1080</p></td></tr><tr><td><p>4:3</p></td><td><p>1920\*1440</p></td></tr><tr><td><p>1:1</p></td><td><p>1808\*1808</p></td></tr><tr><td><p>3:4</p></td><td><p>1440\*1920</p></td></tr><tr><td><p>9:16</p></td><td><p>1080\*1920</p></td></tr><tr><td rowSpan={5}><p>2K</p></td><td><p>16:9</p></td><td><p>2560\*1440</p></td></tr><tr><td><p>4:3</p></td><td><p>1920\*1440</p></td></tr><tr><td><p>1:1</p></td><td><p>1440\*1440</p></td></tr><tr><td><p>3:4</p></td><td><p>1440\*1920</p></td></tr><tr><td><p>9:16</p></td><td><p>1440\*2560</p></td></tr><tr><td rowSpan={5}><p>4K</p></td><td><p>16:9</p></td><td><p>3840\*2160</p></td></tr><tr><td><p>4:3</p></td><td><p>2880\*2160</p></td></tr><tr><td><p>1:1</p></td><td><p>2160\*2160</p></td></tr><tr><td><p>3:4</p></td><td><p>2160\*2880</p></td></tr><tr><td><p>9:16</p></td><td><p>2160\*3840</p></td></tr></tbody></table>
+
+          2K、4K 档位仅 vidu/viduq4-preview\_reference2video 支持。
 
           <strong>duration</strong> `integer` <strong>（必选）</strong>
 
@@ -221,6 +238,7 @@
 
           生成视频的时长，单位为秒。
 
+          - vidu/viduq4-preview\_reference2video：取值为\[3, 16]之间的整数。默认值为`5`。
           - vidu/viduq3-ad\_reference2video：取值为\[3, 15]之间的整数。默认值为`5`。
           - vidu/viduq3-drama\_reference2video：取值为\[2, 15]之间的整数。默认值为`5`。
 
@@ -274,7 +292,7 @@
           <Tab title="参考生视频-广告（仅参考图像）">
             支持模型：vidu/viduq3-ad\_reference2video。
 
-            ```bash expandable
+            ```bash
             curl --location 'https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/aigc/video-generation/video-synthesis' \
                 -H 'X-DashScope-Async: enable' \
                 -H "Authorization: Bearer $DASHSCOPE_API_KEY" \
@@ -309,51 +327,56 @@
           </Tab>
 
           <Tab title="Python SDK">
-            ```python expandable
-            from http import HTTPStatus
-            from dashscope import VideoSynthesis
+            ```python
             import dashscope
             import os
+            from dashscope import DashScopeError
 
             # 若没有配置环境变量，请用百炼API Key将下行替换为：api_key="sk-xxx"
             # 获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
-            api_key = os.getenv("DASHSCOPE_API_KEY")
+            client = dashscope.Client(api_key=os.getenv("DASHSCOPE_API_KEY"))
 
             media = [{'type': 'image', 'url': 'https://help-static-aliyun-doc.aliyuncs.com/file-manage-files/zh-CN/20260713/dtnctw/ad-1.png'}, {'type': 'image', 'url': 'https://help-static-aliyun-doc.aliyuncs.com/file-manage-files/zh-CN/20260713/bspdpd/ad-2.png'}, {'type': 'image', 'url': 'https://help-static-aliyun-doc.aliyuncs.com/file-manage-files/zh-CN/20260713/mhsjyy/ad-3.png'}]
 
             def sample_async_call():
                 # 异步提交视频生成任务
-                rsp = VideoSynthesis.async_call(api_key=api_key,
-                                            model='vidu/viduq3-ad_reference2video',
-                                            prompt='一个瑜伽裤的广告。商品是一条左右各有一个口袋的黑色高腰瑜伽裤。亚洲模特开心地说"我现在再也不穿没有口袋的瑜伽裤了"。画面保持清晰、稳定、容易理解。',
-                                            media=media,
-                                            size='1080*1920',
-                                            resolution='1080P',
-                                            duration=8,
-                                            watermark=True)
-                print(rsp)
-                if rsp.status_code == HTTPStatus.OK:
-                    print("task_id: %s" % rsp.output.task_id)
-                else:
-                    print('Failed, status_code: %s, code: %s, message: %s' %
-                          (rsp.status_code, rsp.code, rsp.message))
+                try:
+                    job = client.videos.jobs.create(model='vidu/viduq3-ad_reference2video',
+                                                    prompt='一个瑜伽裤的广告。商品是一条左右各有一个口袋的黑色高腰瑜伽裤。亚洲模特开心地说"我现在再也不穿没有口袋的瑜伽裤了"。画面保持清晰、稳定、容易理解。',
+                                                    media=media,
+                                                    size='1080*1920',
+                                                    resolution='1080P',
+                                                    duration=8,
+                                                    watermark=True)
+                    print(job)
+                    print("task_id: %s" % job.task_id)
+                except DashScopeError as e:
+                    print(f"HTTP返回码：{e.status_code}")
+                    print(f"错误码：{e.code}")
+                    print(f"错误信息：{e.message}")
+                    print("请参考文档：https://help.aliyun.com/zh/model-studio/developer-reference/error-code")
+                    return
 
                 # 查询任务状态
-                status = VideoSynthesis.fetch(task=rsp, api_key=api_key)
-                if status.status_code == HTTPStatus.OK:
-                    print(status.output.task_status)
-                else:
-                    print('Failed, status_code: %s, code: %s, message: %s' %
-                          (status.status_code, status.code, status.message))
+                try:
+                    snapshot = client.videos.jobs.fetch(job.task_id)
+                    print(snapshot.status)
+                except DashScopeError as e:
+                    print(f"HTTP返回码：{e.status_code}")
+                    print(f"错误码：{e.code}")
+                    print(f"错误信息：{e.message}")
+                    print("请参考文档：https://help.aliyun.com/zh/model-studio/developer-reference/error-code")
 
                 # 等待任务完成
-                rsp = VideoSynthesis.wait(task=rsp, api_key=api_key)
-                print(rsp)
-                if rsp.status_code == HTTPStatus.OK:
-                    print(rsp.output.video_url)
-                else:
-                    print('Failed, status_code: %s, code: %s, message: %s' %
-                          (rsp.status_code, rsp.code, rsp.message))
+                try:
+                    done = client.videos.jobs.wait(job)
+                    print(done)
+                    print(done.video_url)
+                except DashScopeError as e:
+                    print(f"HTTP返回码：{e.status_code}")
+                    print(f"错误码：{e.code}")
+                    print(f"错误信息：{e.message}")
+                    print("请参考文档：https://help.aliyun.com/zh/model-studio/developer-reference/error-code")
 
             if __name__ == '__main__':
                 sample_async_call()
@@ -363,7 +386,7 @@
           <Tab title="参考生视频-短剧（仅参考图像）">
             支持模型：vidu/viduq3-drama\_reference2video。
 
-            ```bash expandable
+            ```bash
             curl --location 'https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/aigc/video-generation/video-synthesis' \
                 -H 'X-DashScope-Async: enable' \
                 -H "Authorization: Bearer $DASHSCOPE_API_KEY" \
@@ -402,13 +425,15 @@
           </Tab>
 
           <Tab title="参考生视频（仅参考图像）">
-            ```bash expandable
+            支持模型：vidu/viduq4-preview\_reference2video、vidu/viduq3-mix\_reference2video、vidu/viduq3\_reference2video、vidu/viduq3-turbo\_reference2video、vidu/viduq2\_reference2video。
+
+            ```bash
             curl --location 'https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/aigc/video-generation/video-synthesis' \
                 -H 'X-DashScope-Async: enable' \
                -H "Authorization: Bearer $DASHSCOPE_API_KEY" \
                 -H 'Content-Type: application/json' \
                 -d '{
-                "model": "vidu/viduq3-mix_reference2video",
+                "model": "vidu/viduq4-preview_reference2video",
                    "input": {
                     "media": [
                         {
@@ -439,7 +464,7 @@
           <Tab title="参考生视频（参考图像+视频）">
             支持模型：vidu/viduq2-pro\_reference2video。
 
-            ```bash expandable
+            ```bash
             curl --location 'https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/aigc/video-generation/video-synthesis' \
                 -H 'X-DashScope-Async: enable' \
                -H "Authorization: Bearer $DASHSCOPE_API_KEY" \

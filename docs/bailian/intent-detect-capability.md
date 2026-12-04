@@ -25,7 +25,7 @@
 
 ### 前提条件 <span id="78be117a7bjxg" />
 
-您需要已[获取与配置 API Key](/zh/model-studio/get-api-key)并[配置API Key到环境变量](/zh/model-studio/configure-api-key-through-environment-variables)。如果通过OpenAI SDK或DashScope SDK进行调用，还需要[安装SDK](/zh/model-studio/install-sdk)。请将示例代码中的 `DASHSCOPE_API_HOST` 替换为获取的 API Host。
+您需要已[获取与配置 API Key](/zh/model-studio/get-api-key)并[配置API Key到环境变量](/zh/model-studio/configure-api-key-through-environment-variables)。如果通过OpenAI SDK或DashScope SDK进行调用，还需要[安装SDK](/zh/model-studio/install-sdk)。
 
 ### 同时输出意图与函数调用信息 <span id="b1da224bc8g6r" />
 
@@ -174,9 +174,15 @@ Response in INTENT_MODE.
   ```python DashScope expandable
   import os
   import json
-  from dashscope import Generation
-  # 以下为华北2（北京）地域的配置，调用时请将WorkspaceId替换为真实的业务空间ID，各地域的配置不同。
-  dashscope.base_http_api_url = "https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1"
+  import dashscope
+
+  # 以下为华北2（北京）地域的配置，调用时请将WorkspaceId替换为真实的业务空间ID，各地域的region取值不同。
+  client = dashscope.Client(
+      # 若没有配置环境变量，请用阿里云百炼API Key将下行替换为：api_key = "sk-xxx",
+      api_key=os.getenv("DASHSCOPE_API_KEY"),
+      workspace="{WorkspaceId}",
+      region="cn-beijing",
+  )
 
   # 定义工具
   tools = [
@@ -211,15 +217,12 @@ Response in INTENT_MODE.
       {'role': 'system', 'content': system_prompt},
       {'role': 'user', 'content': "杭州天气"}
       ]
-  response = Generation.call(
-      # 若没有配置环境变量，请用阿里云百炼API Key将下行替换为：api_key = "sk-xxx",
-      api_key=os.getenv("DASHSCOPE_API_KEY"),
+  response = client.chat.completions.create(
       model="tongyi-intent-detect-v3",
       messages=messages,
-      result_format="message"
   )
 
-  print(response.output.choices[0].message.content)
+  print(response.choices[0].message.content)
   ```
 </CodeGroup>
 
@@ -373,9 +376,15 @@ You are Qwen, created by Alibaba Cloud. You are a helpful assistant. \nYou shoul
   ```python DashScope expandable
   import os
   import json
-  from dashscope import Generation
-  # 以下为华北2（北京）地域的配置，调用时请将WorkspaceId替换为真实的业务空间ID，各地域的配置不同。
-  dashscope.base_http_api_url = "https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1"
+  import dashscope
+
+  # 以下为华北2（北京）地域的配置，调用时请将WorkspaceId替换为真实的业务空间ID，各地域的region取值不同。
+  client = dashscope.Client(
+      # 若没有配置环境变量，请用阿里云百炼API Key将下行替换为：api_key = "sk-xxx",
+      api_key=os.getenv("DASHSCOPE_API_KEY"),
+      workspace="{WorkspaceId}",
+      region="cn-beijing",
+  )
 
   intent_dict = {
       "play_game": "玩游戏",
@@ -407,15 +416,12 @@ You are Qwen, created by Alibaba Cloud. You are a helpful assistant. \nYou shoul
       {'role': 'system', 'content': system_prompt},
       {'role': 'user', 'content': "周五早上九点叫醒我"}
       ]
-  response = Generation.call(
-      # 若没有配置环境变量，请用阿里云百炼API Key将下行替换为：api_key = "sk-xxx",
-      api_key=os.getenv("DASHSCOPE_API_KEY"),
+  response = client.chat.completions.create(
       model="tongyi-intent-detect-v3",
       messages=messages,
-      result_format="message"
   )
 
-  print(response.output.choices[0].message.content)
+  print(response.choices[0].message.content)
   ```
 </CodeGroup>
 
@@ -479,9 +485,15 @@ alarm_set
   ```python DashScope expandable
   import os
   import json
-  from dashscope import Generation
-  # 以下为华北2（北京）地域的配置，调用时请将WorkspaceId替换为真实的业务空间ID，各地域的配置不同。
-  dashscope.base_http_api_url = "https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1"
+  import dashscope
+
+  # 以下为华北2（北京）地域的配置，调用时请将WorkspaceId替换为真实的业务空间ID，各地域的region取值不同。
+  client = dashscope.Client(
+      # 若没有配置环境变量，请用阿里云百炼API Key将下行替换为：api_key = "sk-xxx",
+      api_key=os.getenv("DASHSCOPE_API_KEY"),
+      workspace="{WorkspaceId}",
+      region="cn-beijing",
+  )
 
   intent_dict = {
       "A": "玩游戏",
@@ -513,15 +525,12 @@ alarm_set
       {"role": "system", "content": system_prompt},
       {"role": "user", "content": "从北京去杭州最早的飞机是？"},
   ]
-  response = Generation.call(
-      # 若没有配置环境变量，请用阿里云百炼API Key将下行替换为：api_key = "sk-xxx",
-      api_key=os.getenv("DASHSCOPE_API_KEY"),
+  response = client.chat.completions.create(
       model="tongyi-intent-detect-v3",
       messages=messages,
-      result_format="message",
   )
 
-  print(response.output.choices[0].message.content)
+  print(response.choices[0].message.content)
   ```
 </CodeGroup>
 
@@ -596,9 +605,15 @@ You are Qwen, created by Alibaba Cloud. You are a helpful assistant. You may cal
   ```python DashScope expandable
   import os
   import json
-  from dashscope import Generation
-  # 以下为华北2（北京）地域的配置，调用时请将WorkspaceId替换为真实的业务空间ID，各地域的配置不同。
-  dashscope.base_http_api_url = "https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1"
+  import dashscope
+
+  # 以下为华北2（北京）地域的配置，调用时请将WorkspaceId替换为真实的业务空间ID，各地域的region取值不同。
+  client = dashscope.Client(
+      # 若没有配置环境变量，请用阿里云百炼API Key将下行替换为：api_key = "sk-xxx",
+      api_key=os.getenv("DASHSCOPE_API_KEY"),
+      workspace="{WorkspaceId}",
+      region="cn-beijing",
+  )
 
   # 定义工具
   tools = [
@@ -633,15 +648,12 @@ You are Qwen, created by Alibaba Cloud. You are a helpful assistant. You may cal
       {'role': 'system', 'content': system_prompt},
       {'role': 'user', 'content': "杭州天气"}
       ]
-  response = Generation.call(
-      # 若没有配置环境变量，请用阿里云百炼API Key将下行替换为：api_key = "sk-xxx",
-      api_key=os.getenv("DASHSCOPE_API_KEY"),
+  response = client.chat.completions.create(
       model="tongyi-intent-detect-v3",
       messages=messages,
-      result_format="message"
   )
 
-  print(response.output.choices[0].message.content)
+  print(response.choices[0].message.content)
   ```
 </CodeGroup>
 
@@ -750,9 +762,15 @@ print(parse_text(response))
       ```python DashScope expandable
       import os
       import json
-      from dashscope import Generation
-      # 以下为华北2（北京）地域的配置，调用时请将WorkspaceId替换为真实的业务空间ID，各地域的配置不同。
-      dashscope.base_http_api_url = "https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1"
+      import dashscope
+
+      # 以下为华北2（北京）地域的配置，调用时请将WorkspaceId替换为真实的业务空间ID，各地域的region取值不同。
+      client = dashscope.Client(
+          # 若没有配置环境变量，请用阿里云百炼API Key将下行替换为：api_key = "sk-xxx",
+          api_key=os.getenv("DASHSCOPE_API_KEY"),
+          workspace="{WorkspaceId}",
+          region="cn-beijing",
+      )
 
       # 定义工具
       tools = [
@@ -788,33 +806,27 @@ print(parse_text(response))
           # 第一轮对话提出的问题
           {"role": "user", "content": "我想查天气"},
       ]
-      response = Generation.call(
-          # 若没有配置环境变量，请用阿里云百炼API Key将下行替换为：api_key = "sk-xxx",
-          api_key=os.getenv("DASHSCOPE_API_KEY"),
+      response = client.chat.completions.create(
           model="tongyi-intent-detect-v3",
           messages=messages,
-          result_format="message",
       )
       print("查询问题：我想查天气")
       print("第一轮输出：\n")
-      print(response.output.choices[0].message.content)
+      print(response.choices[0].message.content)
 
       messages.append(
-          {"role": "assistant", "content": response.output.choices[0].message.content}
+          {"role": "assistant", "content": response.choices[0].message.content}
       )
       # 第二轮对话提出的问题
       messages.append({"role": "user", "content": "杭州"})
 
-      response = Generation.call(
-          # 若没有配置环境变量，请用阿里云百炼API Key将下行替换为：api_key = "sk-xxx",
-          api_key=os.getenv("DASHSCOPE_API_KEY"),
+      response = client.chat.completions.create(
           model="tongyi-intent-detect-v3",
           messages=messages,
-          result_format="message",
       )
       print("\n查询问题：杭州")
       print("第二轮输出：\n")
-      print(response.output.choices[0].message.content)
+      print(response.choices[0].message.content)
       ```
     </CodeGroup>
 
@@ -910,9 +922,15 @@ print(parse_text(response))
       ```python DashScope expandable
       import os
       import json
-      from dashscope import Generation
-      # 以下为华北2（北京）地域的配置，调用时请将WorkspaceId替换为真实的业务空间ID，各地域的配置不同。
-      dashscope.base_http_api_url = "https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1"
+      import dashscope
+
+      # 以下为华北2（北京）地域的配置，调用时请将WorkspaceId替换为真实的业务空间ID，各地域的region取值不同。
+      client = dashscope.Client(
+          # 若没有配置环境变量，请用阿里云百炼API Key将下行替换为：api_key = "sk-xxx",
+          api_key=os.getenv("DASHSCOPE_API_KEY"),
+          workspace="{WorkspaceId}",
+          region="cn-beijing",
+      )
 
       # 定义工具
       tools = [
@@ -947,30 +965,24 @@ print(parse_text(response))
           {"role": "system", "content": system_prompt},
           {"role": "user", "content": "我想查天气"},
       ]
-      response = Generation.call(
-          # 若没有配置环境变量，请用阿里云百炼API Key将下行替换为：api_key = "sk-xxx",
-          api_key=os.getenv("DASHSCOPE_API_KEY"),
+      response = client.chat.completions.create(
           model="tongyi-intent-detect-v3",
           messages=messages,
-          result_format="message",
       )
       print("查询问题：我想查天气")
       print("第一轮输出：\n")
-      print(response.output.choices[0].message.content)
+      print(response.choices[0].message.content)
       messages.append(
-          {"role": "assistant", "content": response.output.choices[0].message.content}
+          {"role": "assistant", "content": response.choices[0].message.content}
       )
       messages.append({"role": "user", "content": "杭州"})
-      response = Generation.call(
-          # 若没有配置环境变量，请用阿里云百炼API Key将下行替换为：api_key = "sk-xxx",
-          api_key=os.getenv("DASHSCOPE_API_KEY"),
+      response = client.chat.completions.create(
           model="tongyi-intent-detect-v3",
           messages=messages,
-          result_format="message",
       )
       print("\n查询问题：杭州")
       print("第二轮输出：\n")
-      print(response.output.choices[0].message.content)
+      print(response.choices[0].message.content)
       ```
     </CodeGroup>
 

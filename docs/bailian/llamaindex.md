@@ -60,11 +60,15 @@ pip install -r requirements.txt
 
 ## 读取本地文件并构建云端知识库 <span id="b56612b374ehp" /> <span id="7639ba201fhtk" />
 
-进入`create_cloud_index.py`所在路径，运行如下命令：`python create_cloud_index.py`，即可将`docs/`中的业务文件上传到阿里云百炼[应用数据](https://bailian.console.aliyun.com/?tab=app#/data-center)，并构建云端知识库。
+在 <code>create\_cloud\_index.py</code> 所在目录运行以下命令，将 <code>docs/</code> 中的业务文件上传到百炼[<strong>数据集</strong>](https://bailian.console.aliyun.com/cn-beijing/rag/connector/list)并构建云端知识库。
+
+<code>python create\_cloud\_index.py</code>
 
 > 请确保本地可以访问公网。文件上传需要一定时间，请耐心等待执行完成。
 
-代码执行完毕后，您可以在应用数据的[文件](https://bailian.console.aliyun.com/?tab=app#/data-center?dataType=0)页面，查看已上传到云端的文件集合。
+1. 打开[<strong>数据集</strong>](https://bailian.console.aliyun.com/cn-beijing/rag/connector/list)，在目标文件数据集上单击<strong>详情</strong>。
+
+2. 在文件列表中查看已上传的文件。
 
 <Image src="https://help-static-aliyun-doc.aliyuncs.com/assets/img/zh-CN/2286424671/p935553.png" alt="image" width={800} />
 
@@ -156,7 +160,7 @@ pip install -r requirements.txt
           similarity_top_k=similarity_top_k,
           node_postprocessors=[  # 默认检索结果可能不满足需求，本例中通过加入node_postprocessors对检索结果进行后处理。
               SimilarityPostprocessor(similarity_cutoff=similarity_cutoff),  # 过滤不满足最低相似度阈值的检索结果。
-              DashScopeRerank(top_n=top_n, model="gte-rerank")  # 对检索结果进行重排，返回语义上相关度最高的结果。
+              DashScopeRerank(top_n=top_n, model="gte-rerank-v2")  # 对检索结果进行重排，返回语义上相关度最高的结果。
           ],
           response_mode="tree_summarize"
       )

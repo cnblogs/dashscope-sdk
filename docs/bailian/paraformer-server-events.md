@@ -128,6 +128,10 @@
 
               若为 true，可跳过该结果（心跳包）。
 
+              <strong>sentence\_begin</strong>`boolean`
+
+              是否为句首事件。
+
               <strong>sentence\_end</strong>`boolean`
 
               是否句子结束（true=最终结果，false=中间结果）。

@@ -84,7 +84,7 @@
         模型名称，支持范围如下。
 
         <Accordion title="支持的模型列表">
-          <strong>千问Max</strong>：qwen3.8-max、qwen3.8-max-0902、qwen3.7-max、qwen3.7-max-2026-05-20、qwen3.7-max-2026-06-08
+          <strong>千问Max</strong>：qwen4-max、qwen3.8-max、qwen3.8-max-0902、qwen3.7-max、qwen3.7-max-2026-05-20、qwen3.7-max-2026-06-08
 
           <strong>千问Plus</strong>：qwen3.7-plus、qwen3.7-plus-2026-05-26、qwen3.6-plus、qwen3.6-plus-2026-04-02、qwen3.5-plus、qwen3.5-plus-2026-04-20、qwen3.5-plus-2026-02-15、qwen-plus、qwen-plus-latest
 
@@ -94,16 +94,18 @@
 
           <strong>千问VL</strong>：qwen3-vl-plus
 
-          <strong>千问开源模型</strong>：qwen3.6-27b、qwen3.5-397b-a17b、qwen3.5-122b-a10b、qwen3.5-27b、qwen3.5-35b-a3b、qwen3.8-2.4t-a95b、qwen3.8-27b
+          <strong>千问开源模型</strong>：qwen4-35b-a3b、qwen3.6-27b、qwen3.5-397b-a17b、qwen3.5-122b-a10b、qwen3.5-27b、qwen3.5-35b-a3b、qwen3.8-2.4t-a95b、qwen3.8-27b
 
           <strong>第三方模型</strong>
 
-          deepseek-v4.1-flash、deepseek-v4-pro、deepseek-v4-pro-0813、deepseek-v4-flash-0731、kimi-k3、kimi-k2.7-code、kimi-k2.6、kimi-k2.5、glm-5.3、glm-5.2、glm-5.1、glm-5、MiniMax-M2.5、deepseek-v4.1-flash-1017
+          deepseek-v4.1-flash、deepseek-v4-pro、deepseek-v4-pro-0813、deepseek-v4-flash-0731、kimi-k3.1-pro、kimi-k3、kimi-k2.7-code、kimi-k2.6、kimi-k2.5、glm-5.3、glm-5.2、glm-5.1、glm-5、MiniMax-M2.5、deepseek-v4.1-flash-1017
         </Accordion>
 
         <strong>max\_tokens</strong> `integer` <strong>（必选）</strong>
 
-        - deepseek-v4.1-flash、deepseek-v4-pro、deepseek-v4-pro-0813、deepseek-v4-flash-0731、qwen3.8-max、qwen3.8-flash：模型回复内容和思维链内容之和的最大Token数，模型输出超过此值时生成将提前停止，`stop_reason` 为 `max_tokens`。
+        生成输出的最大 Token 数，计数范围因模型而异。
+
+        - qwen4-max、deepseek-v4.1-flash、deepseek-v4-pro、deepseek-v4-pro-0813、deepseek-v4-flash-0731、qwen3.8-max、qwen3.8-flash：模型回复内容和思维链内容之和的最大Token数，模型输出超过此值时生成将提前停止，`stop_reason` 为 `max_tokens`。
 
           > `max_tokens` 限制模型回复内容+思考过程的长度。开启深度思考时，`max_tokens` > `thinking.budget_tokens`
         - glm-5.3：`max_tokens` 为模型回复内容和思维链内容之和的最大Token数，模型输出超过此值时生成将提前停止，`stop_reason` 为 `max_tokens`。glm-5.3 会忽略 `thinking.budget_tokens` 参数。
@@ -129,7 +131,19 @@
 
           <strong>cache\_control</strong> `object` （可选）
 
-          在该内容块上标记显式缓存断点（参见右侧"显式缓存"示例），命中后第二次及之后的请求按缓存读取计费。仅包含字段 `type`，取值固定为 `ephemeral`。
+          在该内容块上标记显式缓存断点（参见右侧"显式缓存"示例），命中后第二次及之后的请求按缓存读取计费。`type` 为必选字段，取值固定为 `ephemeral`。
+
+          <Accordion title="缓存断点属性">
+            <strong>type</strong> `string` (必选)
+
+            `ephemeral`
+
+            <strong>ttl</strong> `string` (可选)
+
+            缓存有效期，支持 `5m` 和 `1h`，默认为 `5m`。
+
+            支持设置 `ttl` 的模型：`qwen4-max`、`qwen4-35b-a3b`、`kimi-k3.1-pro`、`kimi-k3`。详见[显式缓存](/zh/model-studio/explicit-cache-qwen4)。
+          </Accordion>
         </Accordion>
 
         <strong>messages</strong> `array` <strong>（必选）</strong>
@@ -144,6 +158,18 @@
           消息内容。可以是纯文本字符串，也可以是结构化内容数组。`content` 为字符串时，等价于单个 `type="text"` 的内容块。
 
           <Accordion title="content 数组元素类型">
+            <Accordion title="thinking (qwen4-max)">
+              <strong>type</strong> `string`
+
+              `thinking`
+
+              <strong>thinking</strong> `string`
+
+              <strong>signature</strong> `string`
+
+              思考摘要与签名密文。将完整思考块原样回传到后续请求。
+            </Accordion>
+
             <strong>文本信息</strong>
 
             <Accordion title="属性">
@@ -157,7 +183,19 @@
 
               <strong>cache\_control</strong> `object` （可选）
 
-              在该文本块上标记显式缓存断点（参见右侧"显式缓存"示例）。仅包含字段 `type`，取值固定为 `ephemeral`。
+              在该文本块上标记显式缓存断点（参见右侧"显式缓存"示例）。`type` 为必选字段，取值固定为 `ephemeral`。
+
+              <Accordion title="缓存断点属性">
+                <strong>type</strong> `string` (必选)
+
+                `ephemeral`
+
+                <strong>ttl</strong> `string` (可选)
+
+                缓存有效期，支持 `5m` 和 `1h`，默认为 `5m`。
+
+                支持设置 `ttl` 的模型：`qwen4-max`、`qwen4-35b-a3b`、`kimi-k3.1-pro`、`kimi-k3`。详见[显式缓存](/zh/model-studio/explicit-cache-qwen4)。
+              </Accordion>
             </Accordion>
 
             <strong>图片信息</strong>（需使用视觉模型）
@@ -220,6 +258,25 @@
               </Accordion>
             </Accordion>
 
+            <strong>PDF 文档信息</strong>
+
+            <Accordion title="属性">
+              <strong>type</strong> `string` <strong>（必选）</strong>
+
+              固定为 `document`。
+
+              <strong>source</strong> `object` <strong>（必选）</strong>
+
+              PDF 文档的数据来源，包含以下字段：
+
+              - `type` (`string`): 必填，取值为 `url` 或 `base64`。
+              - `url` (`string`): 当 `source.type` 为 `url` 时必填，指定 PDF 文件 URL。
+              - `media_type` (`string`): 当 `source.type` 为 `base64` 时必填，设置为 `application/pdf`。
+              - `data` (`string`): 当 `source.type` 为 `base64` 时必填，传入不含 Data URI 前缀的 Base64 编码 PDF 数据。
+            </Accordion>
+
+            PDF 理解的使用说明见 [PDF理解](/zh/model-studio/pdf-understanding)。
+
             <strong>工具调用信息</strong>（assistant 角色，模型返回的工具调用指令）
 
             <Accordion title="属性">
@@ -241,7 +298,19 @@
 
               <strong>cache\_control</strong> `object` （可选）
 
-              在该块上标记显式缓存断点（参见右侧"显式缓存"示例）。仅包含字段 `type`，取值固定为 `ephemeral`。工具调用内容本身会参与缓存前缀。
+              在该块上标记显式缓存断点（参见右侧"显式缓存"示例）。`type` 为必选字段，取值固定为 `ephemeral`。工具调用内容本身会参与缓存前缀。
+
+              <Accordion title="缓存断点属性">
+                <strong>type</strong> `string` (必选)
+
+                `ephemeral`
+
+                <strong>ttl</strong> `string` (可选)
+
+                缓存有效期，支持 `5m` 和 `1h`，默认为 `5m`。
+
+                支持设置 `ttl` 的模型：`qwen4-max`、`qwen4-35b-a3b`、`kimi-k3.1-pro`、`kimi-k3`。详见[显式缓存](/zh/model-studio/explicit-cache-qwen4)。
+              </Accordion>
             </Accordion>
 
             <strong>工具结果信息</strong>（user 角色，工具执行结果回传给模型）
@@ -261,10 +330,38 @@
 
               <strong>cache\_control</strong> `object` （可选）
 
-              在该工具结果块上标记显式缓存断点（参见右侧"显式缓存"示例）。仅包含字段 `type`，取值固定为 `ephemeral`。
+              在该工具结果块上标记显式缓存断点（参见右侧"显式缓存"示例）。`type` 为必选字段，取值固定为 `ephemeral`。
+
+              <Accordion title="缓存断点属性">
+                <strong>type</strong> `string` (必选)
+
+                `ephemeral`
+
+                <strong>ttl</strong> `string` (可选)
+
+                缓存有效期，支持 `5m` 和 `1h`，默认为 `5m`。
+
+                支持设置 `ttl` 的模型：`qwen4-max`、`qwen4-35b-a3b`、`kimi-k3.1-pro`、`kimi-k3`。详见[显式缓存](/zh/model-studio/explicit-cache-qwen4)。
+              </Accordion>
             </Accordion>
           </Accordion>
         </Accordion>
+
+        <strong>cache\_control</strong> `object` (可选)
+
+        在请求顶层开启自动缓存，也可在内容块上设置手动断点。`type` 固定为 `ephemeral`。Python SDK 通过 `extra_body` 传入顶层非标准参数；Node.js SDK 和 curl 直接传入。
+
+        <Accordion title="属性">
+          <strong>type</strong> `string` (必选)
+
+          `ephemeral`
+
+          <strong>ttl</strong> `string` (可选)
+
+          缓存有效期，支持 `5m` 和 `1h`，默认为 `5m`。
+        </Accordion>
+
+        支持顶层 `cache_control` 的模型：`qwen4-max`、`qwen4-35b-a3b`、`kimi-k3.1-pro`、`kimi-k3`。详见[显式缓存](/zh/model-studio/explicit-cache-qwen4)。
 
         <strong>stream</strong> `boolean` （可选）
 
@@ -300,7 +397,7 @@
 
         深度思考配置。开启后，模型会在生成回复前先进行推理，以提升回答准确度。开启后，响应会包含 `thinking` 类型的内容块。
 
-        未传入该参数时，是否进行思考由模型默认行为决定：qwen3.8-max、qwen3.8-flash、deepseek-v4 系列、glm 系列默认开启思考；kimi-k2.6、kimi-k2.5 默认关闭思考；kimi-k2.7-code、MiniMax-M2.5 仅支持思考模式（无法关闭）。各模型对思考模式的支持情况与默认开关，请参见[深度思考](/zh/model-studio/deep-thinking)。
+        未传入该参数时，是否进行思考由模型默认行为决定：qwen4-max、qwen3.8-max、qwen3.8-flash、deepseek-v4 系列、glm 系列、kimi-k3.1-pro 默认开启思考；kimi-k2.6、kimi-k2.5 默认关闭思考；kimi-k2.7-code、MiniMax-M2.5 仅支持思考模式（无法关闭）。各模型对思考模式的支持情况与默认开关，请参见[深度思考](/zh/model-studio/deep-thinking)。
 
         <Accordion title="属性">
           <strong>type</strong> `string` <strong>（必选）</strong>
@@ -311,7 +408,13 @@
 
           > 该参数即将废弃，并将在后续模型中逐步停止支持，新接入建议使用 `effort`控制模型的思考强度。
 
-          思考过程可使用的最大 Token 数，与 `max_tokens` 互不重叠：本参数限制思考，`max_tokens` 限制最终回复。预算越大，在复杂问题上的分析越充分。当 `type` 为 `enabled` 时生效。
+          思考过程可使用的最大 Token 数，与 `max_tokens` 的关系因模型而异，详见 `max_tokens` 参数说明。预算越大，在复杂问题上的分析越充分。当 `type` 为 `enabled` 时生效。
+
+          <strong>display</strong> `string` （可选）
+
+          思维链的返回形式。默认返回完整明文；开启摘要后，返回用于展示的摘要和用于恢复历史思考的完整密文。
+
+          `qwen4-max`：设为 `"summarized"` 开启摘要。 [思维链摘要与加密](/zh/model-studio/cot-summary#anthropic)
         </Accordion>
 
         <strong>tools</strong> `array` （可选）
@@ -350,9 +453,29 @@
 
         > 使用 Anthropic SDK 或 HTTP 直接调用时，<strong>必须</strong>在 `system` 中传入客户端标识 `x-anthropic-billing-header: cc_entrypoint=cli;`，否则联网搜索不生效。面向 Claude Code 等 Anthropic 官方客户端时无需额外配置。详见 [联网搜索](/zh/model-studio/web-search)。
 
-        > 支持以下模型：Qwen3.8 Max、Flash 与开源系列（不含 Omni）；Qwen3.7 Max、Plus、Flash 系列；Qwen3.6-Plus、Qwen3.6-Flash 系列；Qwen3.5-Plus、Qwen3.5-Flash 系列；deepseek-v4-pro、deepseek-v4-pro-0813、deepseek-v4-flash-0731、deepseek-v4.1-flash-1017；glm-5.2；kimi-k3。联网搜索的计费与 agent 策略相同，参见 [计费说明](/zh/model-studio/web-search#92ce83df3a599)。
+        > 支持以下模型：`qwen4-max`、`qwen4-35b-a3b`; Qwen3.8 Max、Flash 与开源系列（不含 Omni）；Qwen3.7 Max、Plus、Flash 系列；Qwen3.6-Plus、Qwen3.6-Flash 系列；Qwen3.5-Plus、Qwen3.5-Flash 系列；deepseek-v4-pro、deepseek-v4-pro-0813、deepseek-v4-flash-0731、deepseek-v4.1-flash-1017；glm-5.2；kimi-k3；kimi-k3.1-pro。联网搜索的计费与 agent 策略相同，参见 [计费说明](/zh/model-studio/web-search#92ce83df3a599)。
+
+        `kimi-k3.1-pro`（阿里云百炼部署）在北京、新加坡、美国（弗吉尼亚）、德国（法兰克福）、日本（东京）和中国香港均支持 `web_search` 和 `web_fetch`。
 
         `deepseek-v4.1-flash-1017` 还支持网页抓取工具 `web_fetch`。Anthropic 兼容的请求要求及示例请参见[网页抓取](./web-extractor)。
+
+        `qwen4-max`、`qwen4-35b-a3b`: `web_search`, `web_fetch`.
+
+        在 `tools` 参数中添加 Anthropic 服务端的网页抓取工具（`name` 为 `web_fetch`）即可启用网页抓取，并且必须同时添加联网搜索工具（`name` 为 `web_search`）。请求地址为 `https://{WorkspaceId}.{region}.maas.aliyuncs.com/apps/anthropic`。
+
+        <Accordion title="web_fetch">
+          <strong>type</strong> `string` <strong>（必选）</strong>
+
+          工具类型，取值为 `web_fetch_20250910` 等带日期后缀的形式。日期后缀无需固定，与客户端发送的值保持一致即可。
+
+          <strong>name</strong> `string` <strong>（必选）</strong>
+
+          固定为 `web_fetch`。
+
+          <strong>max\_uses</strong> `integer`
+
+          单次请求最多抓取次数。
+        </Accordion>
 
         <strong>tool\_choice</strong> `object` （可选）
 
@@ -371,6 +494,14 @@
           <strong>effort</strong> `string` （可选）
 
           控制模型的推理力度。
+
+          **`qwen4-max`**
+
+          可选值：`low`、`high`（默认）、`xhigh`。
+
+          `medium` 映射为 `high`，`max` 映射为 `xhigh`。
+
+          kimi-k3.1-pro（阿里云百炼部署）默认值为 `max`，支持 `max`（深度推理）、`high`（增强推理）、`medium`（中度推理）和 `low`（轻度推理）。
 
           - glm-5.3（默认值为 `max`）：
 
@@ -403,9 +534,7 @@
 
           结构化输出配置。开启后，模型将输出 JSON 字符串。不同模型的支持力度不同：
 
-          `deepseek-v4.1-flash-1017` 仅支持 JSON Object，不支持 JSON Schema。
-
-          - <strong>严格结构化输出</strong>：适用于 qwen3.8 系列、qwen3.7 系列、deepseek 系列（不含 `deepseek-v4.1-flash-1017`）、glm 系列模型。模型严格按照传入的 JSON Schema 进行强约束输出，确保字段类型与层级完全一致。
+          - <strong>严格结构化输出</strong>：适用于 qwen3.8 系列、qwen3.7 系列、deepseek 系列（不含 `deepseek-v4-flash-0731`、`deepseek-v4-pro-0813`）、glm 系列模型。模型严格按照传入的 JSON Schema 进行强约束输出，确保字段类型与层级完全一致。
           - <strong>普通结构化输出</strong>：适用于上述以外的其他模型。Schema 的具体字段约束默认不生效，API 会自动将其转换为普通 JSON 模式（仅保证输出为合法的 JSON 字符串）。触发普通 JSON 模式时，请求必须同时满足以下两点约束：1、显式传入 `output_config` 参数；2、`system` 或 `messages` 的内容中必须包含不区分大小写的 "JSON" 关键词。若提示词中未包含 "JSON" 关键词，API将抛出异常：`'messages' must contain the word 'json' in some form`。
 
           <Accordion title="属性">
@@ -416,6 +545,64 @@
             <strong>schema</strong> `object` <strong>（必选）</strong>
 
             JSON Schema 对象，遵循标准 JSON Schema 规范。需包含 `type`（数据类型）、`properties`（字段定义）、`required`（必填字段名数组）、`additionalProperties`（必须设为 `false`）等字段。
+          </Accordion>
+        </Accordion>
+
+        <Accordion title="属性（Qwen4）">
+          详见[显式缓存](/zh/model-studio/explicit-cache-qwen4)。
+
+          <strong>input\_tokens</strong> `integer`
+
+          仅统计未读取也未创建缓存的输入 Token 数；全部输入为本字段与缓存读取、创建 Token 数之和。
+
+          <strong>output\_tokens</strong> `integer`
+
+          输出 Token 数量。
+
+          <strong>cache\_creation\_input\_tokens</strong> `integer`
+
+          缓存创建消耗的输入 Token 数量。
+
+          <strong>cache\_read\_input\_tokens</strong> `integer`
+
+          缓存读取消耗的输入 Token 数量。
+
+          <strong>server\_tool\_use</strong> `object` （可选）
+
+          服务端工具用量统计。仅在请求中使用了服务端工具（如联网搜索）时返回。
+
+          <Accordion title="属性">
+            <strong>web\_search\_requests</strong> `integer`
+
+            联网搜索的检索次数。
+
+            <strong>web\_fetch\_requests</strong> `integer`
+
+            网页抓取次数。
+          </Accordion>
+
+          <strong>cache\_creation</strong> `object`
+
+          按 TTL 统计的缓存创建详情。两种 TTL 的 Token 数之和等于本次创建缓存的 Token 数。
+
+          <Accordion title="属性">
+            <strong>ephemeral\_5m\_input\_tokens</strong> `integer`
+
+            5 分钟缓存创建的 Token 数。
+
+            <strong>ephemeral\_1h\_input\_tokens</strong> `integer`
+
+            1 小时缓存创建的 Token 数。
+          </Accordion>
+
+          <strong>prompt\_tokens\_details</strong> `object`
+
+          缓存读取详情。`cached_tokens` 与 `cache_read_input_tokens` 相同，统计时不要重复相加。
+
+          <Accordion title="属性">
+            <strong>cached\_tokens</strong> `integer`
+
+            缓存读取的输入 Token 数。
           </Accordion>
         </Accordion>
       </td>
@@ -435,7 +622,7 @@
                 )
 
                 message = client.messages.create(
-                    model="qwen3.8-max",
+                    model="qwen4-max",
                     max_tokens=1024,
                     system="You are a helpful assistant",
                     messages=[
@@ -460,7 +647,7 @@
 
                 async function main() {
                   const message = await anthropic.messages.create({
-                    model: "qwen3.8-max",
+                    model: "qwen4-max",
                     max_tokens: 1024,
                     system: "You are a helpful assistant",
                     messages: [{
@@ -481,7 +668,7 @@
                   -H "Content-Type: application/json" \
                   -H "x-api-key: $DASHSCOPE_API_KEY" \
                   -d '{
-                    "model": "qwen3.8-max",
+                    "model": "qwen4-max",
                     "max_tokens": 1024,
                     "system": "You are a helpful assistant",
                     "messages": [
@@ -508,7 +695,7 @@
                 )
 
                 stream = client.messages.create(
-                    model="qwen3.8-max",
+                    model="qwen4-max",
                     max_tokens=1024,
                     stream=True,
                     messages=[
@@ -536,7 +723,7 @@
                   });
 
                   const stream = await anthropic.messages.create({
-                    model: "qwen3.8-max",
+                    model: "qwen4-max",
                     max_tokens: 1024,
                     stream: true,
                     messages: [{
@@ -562,7 +749,7 @@
                   -H "x-api-key: $DASHSCOPE_API_KEY" \
                   --no-buffer \
                   -d '{
-                    "model": "qwen3.8-max",
+                    "model": "qwen4-max",
                     "max_tokens": 1024,
                     "stream": true,
                     "messages": [
@@ -589,7 +776,7 @@
                 )
 
                 stream = client.messages.create(
-                    model="qwen3.8-max",
+                    model="qwen4-max",
                     max_tokens=2048,
                     stream=True,
                     thinking={
@@ -622,7 +809,7 @@
                   });
 
                   const stream = await anthropic.messages.create({
-                    model: "qwen3.8-max",
+                    model: "qwen4-max",
                     max_tokens: 2048,
                     stream: true,
                     thinking: { type: "enabled", budget_tokens: 1024 },
@@ -651,7 +838,7 @@
                   -H "Content-Type: application/json" \
                   -H "x-api-key: $DASHSCOPE_API_KEY" \
                   -d '{
-                    "model": "qwen3.8-max",
+                    "model": "qwen4-max",
                     "max_tokens": 2048,
                     "stream": true,
                     "thinking": {
@@ -681,7 +868,7 @@
                 )
 
                 stream = client.messages.create(
-                    model="qwen3.8-max",
+                    model="qwen4-max",
                     max_tokens=1024,
                     stream=True,
                     messages=[
@@ -721,7 +908,7 @@
                   });
 
                   const stream = await anthropic.messages.create({
-                    model: "qwen3.8-max",
+                    model: "qwen4-max",
                     max_tokens: 1024,
                     stream: true,
                     messages: [{
@@ -755,7 +942,7 @@
                   -H "Content-Type: application/json" \
                   -H "x-api-key: $DASHSCOPE_API_KEY" \
                   -d '{
-                    "model": "qwen3.8-max",
+                    "model": "qwen4-max",
                     "max_tokens": 1024,
                     "stream": true,
                     "messages": [
@@ -794,7 +981,7 @@
                 )
 
                 stream = client.messages.create(
-                    model="qwen3.8-max",
+                    model="qwen4-max",
                     max_tokens=1024,
                     stream=True,
                     messages=[
@@ -834,7 +1021,7 @@
                   });
 
                   const stream = await anthropic.messages.create({
-                    model: "qwen3.8-max",
+                    model: "qwen4-max",
                     max_tokens: 1024,
                     stream: true,
                     messages: [{
@@ -868,7 +1055,7 @@
                   -H "Content-Type: application/json" \
                   -H "x-api-key: $DASHSCOPE_API_KEY" \
                   -d '{
-                    "model": "qwen3.8-max",
+                    "model": "qwen4-max",
                     "max_tokens": 1024,
                     "stream": true,
                     "messages": [
@@ -924,7 +1111,7 @@
                 ]
 
                 message = client.messages.create(
-                    model="qwen3.8-max",
+                    model="qwen4-max",
                     max_tokens=1024,
                     tools=tools,
                     messages=[
@@ -948,7 +1135,7 @@
                   });
 
                   const message = await anthropic.messages.create({
-                    model: "qwen3.8-max",
+                    model: "qwen4-max",
                     max_tokens: 1024,
                     tools: [
                       {
@@ -980,7 +1167,7 @@
                   -H "Content-Type: application/json" \
                   -H "x-api-key: $DASHSCOPE_API_KEY" \
                   -d '{
-                    "model": "qwen3.8-max",
+                    "model": "qwen4-max",
                     "max_tokens": 1024,
                     "tools": [
                         {
@@ -1021,7 +1208,7 @@
                 )
 
                 message = client.messages.create(
-                    model="qwen3.8-max",
+                    model="qwen4-max",
                     max_tokens=2048,
                     # 传入客户端标识，否则联网搜索不生效
                     system=[{"type": "text", "text": "x-anthropic-billing-header: cc_entrypoint=cli;"}],
@@ -1059,7 +1246,7 @@
                   });
 
                   const message = await anthropic.messages.create({
-                    model: "qwen3.8-max",
+                    model: "qwen4-max",
                     max_tokens: 2048,
                     // 传入客户端标识，否则联网搜索不生效
                     system: [{ type: "text", text: "x-anthropic-billing-header: cc_entrypoint=cli;" }],
@@ -1098,7 +1285,7 @@
                   -H "Content-Type: application/json" \
                   -H "x-api-key: $DASHSCOPE_API_KEY" \
                   -d '{
-                    "model": "qwen3.8-max",
+                    "model": "qwen4-max",
                     "max_tokens": 2048,
                     "system": [{"type": "text", "text": "x-anthropic-billing-header: cc_entrypoint=cli;"}],
                     "messages": [{"role": "user", "content": "杭州明天天气如何"}],
@@ -1126,7 +1313,7 @@
                 def get_completion(user_input):
                     response = client.messages.create(
                         # 选择支持显式缓存的模型
-                        model="qwen3.8-max",
+                        model="qwen4-max",
                         max_tokens=1024,
                         system=[
                             {
@@ -1167,7 +1354,7 @@
                 async function getCompletion(userInput) {
                   return client.messages.create({
                     // 选择支持显式缓存的模型
-                    model: "qwen3.8-max",
+                    model: "qwen4-max",
                     max_tokens: 1024,
                     system: [
                       {
@@ -1197,7 +1384,7 @@
                   -H "Content-Type: application/json" \
                   -H "x-api-key: $DASHSCOPE_API_KEY" \
                   -d '{
-                    "model": "qwen3.8-max",
+                    "model": "qwen4-max",
                     "max_tokens": 1024,
                     "system": [
                       {
@@ -1414,7 +1601,9 @@
 
             <strong>signature</strong> `string`
 
-            当前固定为空字符串。
+            思维链密文，用于恢复历史思考。
+
+            `qwen4-max` 在 `thinking.display="summarized"` 时返回；未产生思考或加密失败时可能为空字符串。其他模式下固定为空字符串。
           </Accordion>
 
           <strong>工具调用信息</strong>（Function Call 场景）
@@ -1502,6 +1691,28 @@
 
             调用方信息，`type` 为 `direct` 表示由模型直接发起调用。
           </Accordion>
+
+          <strong>网页抓取结果</strong>（`web_fetch_tool_result`）
+
+          <Accordion title="网页抓取结果">
+| 字段                                  | 类型       | 说明                       |
+| ----------------------------------- | -------- | ------------------------ |
+| `type`                              | `string` | `web_fetch_tool_result`  |
+| `tool_use_id`                       | `string` | 对应 `server_tool_use.id`。 |
+| `content`                           | `object` | 抓取结果。                    |
+| `content.type`                      | `string` | `web_fetch_result`       |
+| `content.url`                       | `string` | 网页地址。                    |
+| `content.retrieved_at`              | `string` | 抓取时间。                    |
+| `content.content`                   | `object` | 网页文档。                    |
+| `content.content.type`              | `string` | `document`               |
+| `content.content.title`             | `string` | 网页标题。                    |
+| `content.content.source`            | `object` | 文档内容。                    |
+| `content.content.source.type`       | `string` | `text`                   |
+| `content.content.source.media_type` | `string` | `text/plain`             |
+| `content.content.source.data`       | `string` | 文档内容。                    |
+| `caller`                            | `object` | 调用方信息。                   |
+| `caller.type`                       | `string` | `direct`                 |
+          </Accordion>
         </Accordion>
 
         <strong>stop\_reason</strong> `string`
@@ -1545,6 +1756,10 @@
             <strong>web\_search\_requests</strong> `integer`
 
             联网搜索的检索次数。
+
+            <strong>web\_fetch\_requests</strong> `integer`
+
+            网页抓取次数。
           </Accordion>
         </Accordion>
       </td>
@@ -1553,6 +1768,8 @@
         <div id="anthropic-messages-response-example">
           <Tabs>
             <Tab title="基础响应">
+              以下为 `qwen3.8-max` 的返回示例，用于说明响应字段。
+
               ```json
               {
                 "id": "msg_e2898f19-fc0e-4cb3-bd9b-5b7dc4ea3bc9",
@@ -1583,6 +1800,8 @@
             </Tab>
 
             <Tab title="联网搜索响应">
+              以下为 `qwen3.8-max` 的返回示例，用于说明响应字段。
+
               ```json
               {
                 "id": "msg_2db0950e-956e-9528-b75f-0b047ef86c03",
@@ -1692,7 +1911,7 @@
 
           <strong>content\_block</strong> `object`
 
-          内容块的初始对象。`type` 取值为 `text`、`thinking`、`tool_use`、`server_tool_use` 或 `web_search_tool_result`。`tool_use` 类型在此事件中 `input` 为空对象，完整入参由后续 `content_block_delta` 增量拼接。`web_search_tool_result` 在此事件中携带完整 `content` 数组，非增量拼接。
+          内容块的初始对象。`type` 取值为 `text`、`thinking`、`tool_use`、`server_tool_use` 或 `web_search_tool_result` / `web_fetch_tool_result`。`tool_use` 类型在此事件中 `input` 为空对象，完整入参由后续 `content_block_delta` 增量拼接。`web_search_tool_result` 在此事件中携带完整 `content` 数组，非增量拼接。
         </Accordion>
 
         <strong>content\_block\_delta</strong>
@@ -1714,7 +1933,7 @@
 
           - `text_delta`：文本增量，含 `text` 字段。
           - `thinking_delta`：思考增量，含 `thinking` 字段。
-          - `signature_delta`：签名增量，含 `signature` 字段（当前固定为空字符串）。
+          - `signature_delta` (`signature`): `qwen4-max`, `thinking.display="summarized"`: Anthropic Messages 的 thinking block 包含 `thinking` 摘要和 `signature` 密文。流式先返回 `thinking_delta`，再返回完整 `signature_delta`，关闭 thinking block 后返回正文或工具调用；未产生思考或加密失败时 signature 可能为空字符串。 `thinking.display != "summarized"`: `signature=""`.
           - `input_json_delta`：工具调用入参增量，含 `partial_json` 字段。
         </Accordion>
 
@@ -1766,6 +1985,8 @@
       <td style={{ verticalAlign: "top" }}>
         <div id="anthropic-messages-stream-example">
           <strong>流式响应示例</strong>
+
+          以下为 `qwen3.8-max` 的返回示例，用于说明响应字段。
 
           ```json
           {"type":"message_start","message":{"id":"msg_xxx","type":"message","role":"assistant","model":"qwen3.8-max","content":[],"usage":{"input_tokens":15,"output_tokens":0}}}

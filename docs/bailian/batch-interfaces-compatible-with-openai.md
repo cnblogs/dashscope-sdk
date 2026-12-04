@@ -33,27 +33,36 @@
 
     - <strong>文本生成模型</strong>
 
-      - 千问 Max：qwen3.8-max、qwen3.7-max
+      - 千问 Max：qwen4-max、qwen3.8-max、qwen3.7-max
       - 千问 Plus：qwen3.7-plus、qwen3.6-plus、qwen3.5-plus、qwen-plus、qwen-plus-latest
       - 千问 Flash：qwen3.8-flash、qwen3.7-flash、qwen3.6-flash、qwen3.5-flash、qwen-flash
       - 千问 Long：qwen-long
+      - 千问开源：qwen4-35b-a3b
     - <strong>多模态模型</strong>
 
-      - [图像与视频理解](/zh/model-studio/vision)：qwen3.8-max、qwen3.8-flash、qwen3.7-plus、qwen3.6-plus、qwen3.7-flash、qwen3.6-flash、qwen3.5-plus、qwen3.5-flash、qwen3-vl-plus
+      - [图像与视频理解](/zh/model-studio/vision)：qwen4-max、qwen4-35b-a3b、qwen3.8-max、qwen3.8-flash、qwen3.7-plus、qwen3.6-plus、qwen3.7-flash、qwen3.6-flash、qwen3.5-plus、qwen3.5-flash、qwen3-vl-plus
       - [文字提取](/zh/model-studio/qwen-vl-ocr)：qwen-vl-ocr
       - [全模态](/zh/model-studio/qwen-omni)：qwen3.5-omni-plus
     - [<strong>向量模型</strong>](https://help.aliyun.com/zh/model-studio/user-guide/embedding)<strong>：</strong>text-embedding-v1、text-embedding-v2、text-embedding-v3、text-embedding-v4、qwen3.7-text-embedding、qwen3.7-text-embedding-flash
   </Tab>
 
   <Tab title="新加坡">
-    <strong>支持的模型</strong>：qwen3.7-plus、qwen-max、qwen-plus。
+    <strong>支持的模型</strong>：
+
+    - <strong>文本生成模型</strong>
+
+      - 千问 Max：qwen3.8-max、qwen-max
+      - 千问 Plus：qwen3.7-plus、qwen-plus
+    - <strong>多模态模型</strong>
+
+      - [图像与视频理解](/zh/model-studio/vision)：qwen3.8-max、qwen3.7-plus
   </Tab>
 </Tabs>
 
 <Tip>
-  - 在Batch 场景下，`qwen3.8-max`、`qwen3.8-flash`、`qwen3.7-max`、`qwen3.7-plus`、`qwen3.6-plus`、`qwen3.7-flash`、`qwen3.6-flash`、`qwen3.5-plus`、`qwen3.5-flash`和`qwen3.5-omni-plus`单次请求的上下文 Token 数最大支持 256K，`qwen3.5-omni-plus`不支持语音输出。
+  - 在Batch 场景下，`qwen4-max`、`qwen4-35b-a3b`（目前仅北京支持）、`qwen3.8-max`、`qwen3.8-flash`、`qwen3.7-max`、`qwen3.7-plus`、`qwen3.6-plus`、`qwen3.7-flash`、`qwen3.6-flash`、`qwen3.5-plus`、`qwen3.5-flash`和`qwen3.5-omni-plus`单次请求的上下文 Token 数最大支持 256K，`qwen3.5-omni-plus`不支持语音输出。
   - 部分模型支持思考模式，开启后会产生思考`tokens`导致成本增加。
-  - `qwen3.8`、`qwen3.7`、`qwen3.6`和`qwen3.5` 系列模型默认开启思考模式。建议使用混合思考模型时，显式设置`enable_thinking`参数（`true`开启/`false`关闭）。
+  - `qwen4`、`qwen3.8`、`qwen3.7`、`qwen3.6`和`qwen3.5` 系列模型默认开启思考模式。建议使用混合思考模型时，显式设置`enable_thinking`参数（`true`开启/`false`关闭）。
   - 在 JSONL 请求体中，`enable_thinking` 为 `body` 的顶层参数，须与 `model` 同级传入，不能放在 `extra_body` 中。
 </Tip>
 

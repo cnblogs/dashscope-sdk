@@ -8,6 +8,8 @@
 
 <meta property="og:title" content="获取输入项列表" />
 
+<style>/\* The native site keeps its existing table adaptation. \*/ .markdown-body:has(.text-api-table) \{   overflow: clip; }  .markdown-body table.text-api-table .text-api-example \{   position: static;   min-width: 0;   max-width: 100%; }  @media (min-width: 1024px) and (min-height: 501px) \{   .markdown-body table.text-api-table \{     overflow: visible;   }    .markdown-body table.text-api-table .text-api-example \{     position: sticky;     top: calc(var(--default-head-height, 122px) + 6px);     max-height: calc(100vh - var(--default-head-height, 122px) - 30px);     max-height: calc(100dvh - var(--default-head-height, 122px) - 30px);     overflow: auto;     overscroll-behavior: contain;     scrollbar-gutter: stable;   } }  @media print \{   .markdown-body table.text-api-table .text-api-example \{     position: static;     max-height: none;     overflow: visible;   } }</style>
+
 调用时请将`{WorkspaceId}`替换为真实的[业务空间ID](/zh/model-studio/regions#h2_migrate_domain)。
 
 <Tabs>
@@ -18,7 +20,7 @@
   </Tab>
 </Tabs>
 
-<table bordertype="no-border" style={{ display: "table", tableLayout: "fixed", width: "100%" }}>
+<table className="text-api-table" bordertype="no-border" style={{ display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere" }}>
   <colgroup>
     <col style={{ width: "50%" }} />
 
@@ -27,7 +29,7 @@
 
   <tbody>
     <tr>
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         ## 路径参数 <span id="list-req-path-h2" />
 
         <strong>response\_id</strong>`string`（必选）
@@ -49,106 +51,108 @@
         排序方式，支持 `asc`（升序）和 `desc`（降序），默认值为 `desc`。
       </td>
 
-      <td>
-        <Tabs>
-          <Tab title="默认查询">
-            <CodeGroup dropdown>
-              ```python Python
-              import os
-              from openai import OpenAI
+      <td style={{ verticalAlign: "top" }}>
+        <div className="text-api-example stick-top">
+          <Tabs>
+            <Tab title="默认查询">
+              <CodeGroup dropdown>
+                ```python Python
+                import os
+                from openai import OpenAI
 
-              client = OpenAI(
-                  # 若没有配置环境变量，请用百炼API Key将下行替换为：api_key="sk-xxx"
-                  api_key=os.getenv("DASHSCOPE_API_KEY"),
-                  base_url="https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
-              )
+                client = OpenAI(
+                    # 若没有配置环境变量，请用百炼API Key将下行替换为：api_key="sk-xxx"
+                    api_key=os.getenv("DASHSCOPE_API_KEY"),
+                    base_url="https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+                )
 
-              response = client.responses.input_items.list("resp_xxx")
-              print(response.data)
-              ```
+                response = client.responses.input_items.list("resp_xxx")
+                print(response.data)
+                ```
 
-              ```javascript Node.js
-              import OpenAI from "openai";
+                ```javascript Node.js
+                import OpenAI from "openai";
 
-              const openai = new OpenAI({
-                  // 若没有配置环境变量，请用百炼API Key将下行替换为：apiKey: "sk-xxx"
-                  apiKey: process.env.DASHSCOPE_API_KEY,
-                  baseURL: "https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/compatible-mode/v1"
-              });
+                const openai = new OpenAI({
+                    // 若没有配置环境变量，请用百炼API Key将下行替换为：apiKey: "sk-xxx"
+                    apiKey: process.env.DASHSCOPE_API_KEY,
+                    baseURL: "https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/compatible-mode/v1"
+                });
 
-              async function main() {
-                  const response = await openai.responses.inputItems.list("resp_xxx");
-                  console.log(response.data);
-              }
+                async function main() {
+                    const response = await openai.responses.inputItems.list("resp_xxx");
+                    console.log(response.data);
+                }
 
-              main();
-              ```
+                main();
+                ```
 
-              ```bash curl
-              curl https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/responses/resp_xxx/input_items \
-                -H "Authorization: Bearer $DASHSCOPE_API_KEY"
-              ```
-            </CodeGroup>
-          </Tab>
+                ```bash curl
+                curl https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/responses/resp_xxx/input_items \
+                  -H "Authorization: Bearer $DASHSCOPE_API_KEY"
+                ```
+              </CodeGroup>
+            </Tab>
 
-          <Tab title="按条件查询">
-            <CodeGroup dropdown>
-              ```python Python
-              import os
-              from openai import OpenAI
+            <Tab title="按条件查询">
+              <CodeGroup dropdown>
+                ```python Python
+                import os
+                from openai import OpenAI
 
-              client = OpenAI(
-                  # 若没有配置环境变量，请用百炼API Key将下行替换为：api_key="sk-xxx"
-                  api_key=os.getenv("DASHSCOPE_API_KEY"),
-                  base_url="https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
-              )
+                client = OpenAI(
+                    # 若没有配置环境变量，请用百炼API Key将下行替换为：api_key="sk-xxx"
+                    api_key=os.getenv("DASHSCOPE_API_KEY"),
+                    base_url="https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+                )
 
-              response = client.responses.input_items.list(
-                  "resp_xxx",
-                  # after 取 item ID（msg_xxx）：可来自创建响应返回的 output[].id，或本接口返回的 data[].id / first_id / last_id
-                  after="msg_xxx",
-                  limit=10,
-                  order="asc",
-              )
-              print(response.data)
-              ```
+                response = client.responses.input_items.list(
+                    "resp_xxx",
+                    # after 取 item ID（msg_xxx）：可来自创建响应返回的 output[].id，或本接口返回的 data[].id / first_id / last_id
+                    after="msg_xxx",
+                    limit=10,
+                    order="asc",
+                )
+                print(response.data)
+                ```
 
-              ```javascript Node.js
-              import OpenAI from "openai";
+                ```javascript Node.js
+                import OpenAI from "openai";
 
-              const openai = new OpenAI({
-                  // 若没有配置环境变量，请用百炼API Key将下行替换为：apiKey: "sk-xxx"
-                  apiKey: process.env.DASHSCOPE_API_KEY,
-                  baseURL: "https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/compatible-mode/v1"
-              });
+                const openai = new OpenAI({
+                    // 若没有配置环境变量，请用百炼API Key将下行替换为：apiKey: "sk-xxx"
+                    apiKey: process.env.DASHSCOPE_API_KEY,
+                    baseURL: "https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/compatible-mode/v1"
+                });
 
-              async function main() {
-                  const response = await openai.responses.inputItems.list("resp_xxx", {
-                      // after 取 item ID（msg_xxx）：可来自创建响应返回的 output[].id，或本接口返回的 data[].id / first_id / last_id
-                      after: "msg_xxx",
-                      limit: 10,
-                      order: "asc",
-                  });
-                  console.log(response.data);
-              }
+                async function main() {
+                    const response = await openai.responses.inputItems.list("resp_xxx", {
+                        // after 取 item ID（msg_xxx）：可来自创建响应返回的 output[].id，或本接口返回的 data[].id / first_id / last_id
+                        after: "msg_xxx",
+                        limit: 10,
+                        order: "asc",
+                    });
+                    console.log(response.data);
+                }
 
-              main();
-              ```
+                main();
+                ```
 
-              ```bash curl
-              # after 取 item ID（msg_xxx）：可来自创建响应返回的 output[].id，或本接口返回的 data[].id / first_id / last_id
-              curl "https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/responses/resp_xxx/input_items?after=msg_xxx&limit=10&order=asc" \
-                -H "Authorization: Bearer $DASHSCOPE_API_KEY"
-              ```
-            </CodeGroup>
-          </Tab>
-        </Tabs>
+                ```bash curl
+                # after 取 item ID（msg_xxx）：可来自创建响应返回的 output[].id，或本接口返回的 data[].id / first_id / last_id
+                curl "https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/responses/resp_xxx/input_items?after=msg_xxx&limit=10&order=asc" \
+                  -H "Authorization: Bearer $DASHSCOPE_API_KEY"
+                ```
+              </CodeGroup>
+            </Tab>
+          </Tabs>
+        </div>
       </td>
     </tr>
   </tbody>
 </table>
 
-<table bordertype="no-border" style={{ display: "table", tableLayout: "fixed", width: "100%" }}>
+<table className="text-api-table" bordertype="no-border" style={{ display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere" }}>
   <colgroup>
     <col style={{ width: "50%" }} />
 
@@ -157,7 +161,7 @@
 
   <tbody>
     <tr>
-      <td>
+      <td style={{ verticalAlign: "top" }}>
         ## 返回结果 <span id="list-resp-h2" />
 
         <strong>data</strong> `array`
@@ -193,31 +197,33 @@
         多轮对话（使用 `previous_response_id` 串联）时返回，值为上一轮的 Response ID。
       </td>
 
-      <td>
-        ```json
-        {
-            "created_at": 1778674066000,
-            "data": [
-                {
-                    "content": [
-                        {
-                            "text": "你好",
-                            "type": "input_text"
-                        }
-                    ],
-                    "id": "msg_8dac4972-fdba-42b5-bed9-280441ced8ea",
-                    "role": "user",
-                    "status": "completed",
-                    "type": "message"
-                }
-            ],
-            "first_id": "msg_8dac4972-fdba-42b5-bed9-280441ced8ea",
-            "has_more": false,
-            "id": "resp_4ca7fa5e-6ff5-9787-bc18-af6ca5eff36c",
-            "last_id": "msg_8dac4972-fdba-42b5-bed9-280441ced8ea",
-            "model": "qwen3.8-max"
-        }
-        ```
+      <td style={{ verticalAlign: "top" }}>
+        <div className="text-api-example stick-top">
+          ```json
+          {
+              "created_at": 1778674066000,
+              "data": [
+                  {
+                      "content": [
+                          {
+                              "text": "你好",
+                              "type": "input_text"
+                          }
+                      ],
+                      "id": "msg_8dac4972-fdba-42b5-bed9-280441ced8ea",
+                      "role": "user",
+                      "status": "completed",
+                      "type": "message"
+                  }
+              ],
+              "first_id": "msg_8dac4972-fdba-42b5-bed9-280441ced8ea",
+              "has_more": false,
+              "id": "resp_4ca7fa5e-6ff5-9787-bc18-af6ca5eff36c",
+              "last_id": "msg_8dac4972-fdba-42b5-bed9-280441ced8ea",
+              "model": "qwen3.8-max"
+          }
+          ```
+        </div>
       </td>
     </tr>
   </tbody>

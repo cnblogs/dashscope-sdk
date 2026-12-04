@@ -42,7 +42,6 @@
 
 <Note>
   - 创建成功后，使用接口返回的 `task_id` 查询结果，task\_id 有效期为 24 小时。<strong>请勿重复创建任务</strong>，轮询获取即可。
-  - 新手指引请参见[Postman](/zh/model-studio/first-call-to-image-and-video-api)。
 </Note>
 
 <table bordertype="no-border" style={{ display: "table", tableLayout: "fixed", width: "100%" }}>
@@ -83,13 +82,14 @@
 
         可选值：
 
+        - pixverse/pixverse-v6-max-t2v
         - pixverse/pixverse-c1-t2v
         - pixverse/pixverse-v6-t2v
         - pixverse/pixverse-v5.6-t2v
 
         <Accordion title="模型选型" defaultOpen>
-          * 针对打斗、法术特效及高速运动等动态场景，推荐选用 <strong>c1</strong>。
-          * 通用场景推荐使用<strong>v6</strong>，<strong>v5.6</strong>建议直接升级至<strong>v6</strong>。
+          * 推荐使用 <strong>v6-max</strong>。
+          * 针对打斗、法术特效及高速运动等动态场景，可选 <strong>c1</strong>。
         </Accordion>
 
         <strong>input</strong> `object` <strong>（必选）</strong>
@@ -103,6 +103,7 @@
 
           支持中英文，每个汉字/字母占一个字符，字符编码为UTF-8，超过部分会自动截断。
 
+          - pixverse/pixverse-v6-max-t2v：不超过5000个字符。
           - pixverse/pixverse-c1-t2v：不超过5000个字符。
           - pixverse/pixverse-v6-t2v：不超过5000个字符。
           - pixverse/pixverse-v5.6-t2v：不超过2048个字符。
@@ -113,13 +114,49 @@
         视频生成参数。如设置视频分辨率、时长、是否生成音频等。
 
         <Accordion title="属性" defaultOpen>
-          <strong>size</strong> `string` <strong>（必选）</strong>
+          <strong>resolution</strong> `string` <strong>（条件必选）</strong>
+
+          使用pixverse/pixverse-v6-max-t2v时必选。
+
+          <Tip>
+            resolution直接影响费用，请在调用前确认[模型价格](/zh/model-studio/model-pricing#pxt002a0h3001)。
+          </Tip>
+
+          生成视频的分辨率档位。
+
+          可选值：
+
+          - `360P`
+          - `540P`
+          - `720P`
+          - `1080P`
+
+          视频分辨率由resolution和aspect\_ratio确定，无需设置size。
+
+          <strong>aspect\_ratio</strong> `string` （可选）
+
+          生成视频的宽高比。
+
+          可选值：
+
+          - `16:9`：默认值
+          - `4:3`
+          - `1:1`
+          - `3:4`
+          - `9:16`
+          - `3:2`
+          - `2:3`
+          - `21:9`
+
+          <strong>size</strong> `string` <strong>（条件必选）</strong>
+
+          使用pixverse/pixverse-c1-t2v、pixverse/pixverse-v6-t2v、pixverse/pixverse-v5.6-t2v时必选。
 
           生成视频的分辨率，格式为`宽*高`的像素值。
 
           <Tip>
             - size直接影响费用，请在调用前确认[模型价格](/zh/model-studio/model-pricing#pxt002a0h3001)。
-            - 使用pixverse/pixverse-v5.6-t2v模型，若设置size为1808*1808，且duration为8时，实际输出的视频分辨率为1440*1440。
+            - 使用pixverse/pixverse-v5.6-t2v模型，若设置`size=1808*1808`，且duration为8时，实际输出的视频分辨率为`1440*1440`。
           </Tip>
 
           不同分辨率档位和宽高比对应的可选值见下方表格。
@@ -140,6 +177,7 @@
 
           生成视频的时长，单位为秒。
 
+          - pixverse/pixverse-v6-max-t2v：取值范围为\[1, 15]之间的整数。
           - pixverse/pixverse-c1-t2v：取值范围为\[1, 15]之间的整数。
           - pixverse/pixverse-v6-t2v：取值范围为\[1, 15]之间的整数。
           - pixverse/pixverse-v5.6-t2v：
@@ -191,6 +229,31 @@
 
       <td>
         <Tabs>
+          <Tab title="文生视频（v6-max）">
+            支持模型：pixverse/pixverse-v6-max-t2v。
+
+            ```bash
+            # 调用时请将 {WorkspaceId} 替换为真实的业务空间ID。
+            curl --location 'https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/aigc/video-generation/video-synthesis' \
+                -H 'X-DashScope-Async: enable' \
+                -H "Authorization: Bearer $DASHSCOPE_API_KEY" \
+                -H 'Content-Type: application/json' \
+                -d '{
+                "model": "pixverse/pixverse-v6-max-t2v",
+                "input": {
+                    "prompt": "下着雨，赛博城市里，一只浣熊在栏杆上行走。突然他眼睛发出蓝光，变身成一架高科技无人机，快速飞离画面。"
+                },
+                "parameters": {
+                    "resolution": "720P",
+                    "aspect_ratio": "16:9",
+                    "duration": 5,
+                    "audio": true,
+                    "watermark": true
+                }
+            }'
+            ```
+          </Tab>
+
           <Tab title="文生视频">
             支持模型：pixverse/pixverse-c1-t2v、pixverse/pixverse-v6-t2v、pixverse/pixverse-v5.6-t2v。
 
@@ -513,9 +576,13 @@
 
           生成视频的数量。固定为1。
 
+          使用pixverse/pixverse-v6-max-t2v时不返回该字段。
+
           <strong>shot\_type</strong>`string`
 
           生成视频的镜头类型。
+
+          使用pixverse/pixverse-v6-max-t2v时不返回该字段。
         </Accordion>
 
         <strong>request\_id</strong>`string`
@@ -597,48 +664,49 @@ SDK 的参数命名与[HTTP接口](/zh/model-studio/pixverse-text-to-video-api-r
 ### Python SDK调用 <span id="pv607a0h3pyth" />
 
 <Tip>
-  请确保 DashScope Python SDK 版本<strong>不低于</strong>`1.25.8`，再运行以下代码。
-
-  若版本过低，可能会触发 "url error, please check url!" 等错误。请参考[安装SDK](/zh/model-studio/install-sdk)进行更新。
+  请确保 DashScope Python SDK 版本<strong>不低于</strong>2.0.1，再运行以下代码。
 </Tip>
 
-<strong>北京地域</strong>：`dashscope.base_http_api_url = 'https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1'`
+<strong>北京地域</strong>：`region="cn-beijing"`
 
-调用时请将`{WorkspaceId}`替换为真实的[业务空间ID](/zh/model-studio/regions#h2_migrate_domain)。
+调用时请将`{WorkspaceId}`替换为真实的[业务空间ID](/zh/model-studio/regions#h2_migrate_domain)，各地域的region取值不同。
 
 <Tabs>
   <Tab title="同步调用">
     ##### 请求示例 <span id="pv626a0h5syn1" />
 
-    ```python expandable
-    from http import HTTPStatus
-    from dashscope import VideoSynthesis
-    import dashscope
+    ```python
     import os
+    import dashscope
+    from dashscope import DashScopeError
 
-    # 以下为北京地域URL
-    dashscope.base_http_api_url = 'https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1'
-
+    # 以下为华北2（北京）地域的配置。请将 {WorkspaceId} 替换为您的百炼业务空间ID，各地域的region取值不同。
     # 若没有配置环境变量，请用百炼API Key将下行替换为：api_key="sk-xxx"
     # 获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
-    api_key = os.getenv("DASHSCOPE_API_KEY")
+    client = dashscope.Client(
+        api_key=os.getenv("DASHSCOPE_API_KEY"),
+        workspace="{WorkspaceId}",
+        region="cn-beijing",
+    )
 
     def sample_sync_call_t2v():
         # call sync api, will return the result
         print('please wait...')
-        rsp = VideoSynthesis.call(api_key=api_key,
-                                  model='pixverse/pixverse-c1-t2v',
-                                  prompt='下着雨，赛博城市里，一只浣熊在栏杆上行走。突然他眼睛发出蓝光，变身成一架高科技无人机，快速飞离画面。',
-                                  size='1280*720',
-                                  duration=5,
-                                  audio=False,
-                                  watermark=False)
-        print(rsp)
-        if rsp.status_code == HTTPStatus.OK:
-            print(rsp.output.video_url)
-        else:
-            print('Failed, status_code: %s, code: %s, message: %s' %
-                  (rsp.status_code, rsp.code, rsp.message))
+        # generate 为一步式调用（提交任务并等待完成），返回已完成的 Job
+        try:
+            job = client.videos.generate(model='pixverse/pixverse-v6-max-t2v',
+                                         prompt='下着雨，赛博城市里，一只浣熊在栏杆上行走。突然他眼睛发出蓝光，变身成一架高科技无人机，快速飞离画面。',
+                                         resolution='720P',
+                                         duration=5,
+                                         watermark=False,
+                                         parameters={'aspect_ratio': '16:9', 'audio': False})
+            print(job)
+            print(job.video_url)
+        except DashScopeError as e:
+            print(f"HTTP返回码：{e.status_code}")
+            print(f"错误码：{e.code}")
+            print(f"错误信息：{e.message}")
+            print("请参考文档：https://help.aliyun.com/zh/model-studio/developer-reference/error-code")
 
     if __name__ == '__main__':
         sample_sync_call_t2v()
@@ -650,18 +718,18 @@ SDK 的参数命名与[HTTP接口](/zh/model-studio/pixverse-text-to-video-api-r
 
     ```json
     {
-        "status_code": 200,
         "request_id": "2b68d32e-86c8-4383-8a18-xxxxxx",
-        "code": null,
-        "message": "",
-        "output": {
-            "task_id": "ec40bb42-02d4-44d8-bf35-xxxxxx",
-            "task_status": "SUCCEEDED",
-            "video_url": "https://media.pixverseai.cn/xxx.mp4",
-            "submit_time": "2026-03-20 10:59:01.993",
-            "scheduled_time": "2026-03-20 10:59:02.028",
-            "end_time": "2026-03-20 11:00:06.322",
-            "orig_prompt": "下着雨，赛博城市里，一只浣熊在栏杆上行走。突然他眼睛发出蓝光，变身成一架高科技无人机，快速飞离画面。"
+        "task_id": "ec40bb42-02d4-44d8-bf35-xxxxxx",
+        "status": "SUCCEEDED",
+        "results": [
+            {
+                "video_url": "https://media.pixverseai.cn/xxx.mp4"
+            }
+        ],
+        "task_metrics": {
+            "TOTAL": 1,
+            "SUCCEEDED": 1,
+            "FAILED": 0
         },
         "usage": {
             "video_count": 1,
@@ -680,52 +748,59 @@ SDK 的参数命名与[HTTP接口](/zh/model-studio/pixverse-text-to-video-api-r
   <Tab title="异步调用">
     ##### 请求示例 <span id="pv636a0h5asy1" />
 
-    ```python expandable
-    from http import HTTPStatus
-    from dashscope import VideoSynthesis
-    import dashscope
+    ```python
     import os
+    import dashscope
+    from dashscope import DashScopeError
 
-    # 以下为北京地域URL
-    dashscope.base_http_api_url = 'https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1'
-
+    # 以下为华北2（北京）地域的配置。请将 {WorkspaceId} 替换为您的百炼业务空间ID，各地域的region取值不同。
     # 若没有配置环境变量，请用百炼API Key将下行替换为：api_key="sk-xxx"
     # 获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
-    api_key = os.getenv("DASHSCOPE_API_KEY")
+    client = dashscope.Client(
+        api_key=os.getenv("DASHSCOPE_API_KEY"),
+        workspace="{WorkspaceId}",
+        region="cn-beijing",
+    )
 
     def sample_async_call_t2v():
         # call async api, will return the task information
         # you can get task status with the returned task id.
-        rsp = VideoSynthesis.async_call(api_key=api_key,
-                                        model='pixverse/pixverse-c1-t2v',
-                                        prompt='下着雨，赛博城市里，一只浣熊在栏杆上行走。突然他眼睛发出蓝光，变身成一架高科技无人机，快速飞离画面。',
-                                        size='1280*720',
-                                        duration=5,
-                                        audio=False,
-                                        watermark=True)
-        print(rsp)
-        if rsp.status_code == HTTPStatus.OK:
-            print("task_id: %s" % rsp.output.task_id)
-        else:
-            print('Failed, status_code: %s, code: %s, message: %s' %
-                  (rsp.status_code, rsp.code, rsp.message))
+        try:
+            job = client.videos.jobs.create(model='pixverse/pixverse-v6-max-t2v',
+                                            prompt='下着雨，赛博城市里，一只浣熊在栏杆上行走。突然他眼睛发出蓝光，变身成一架高科技无人机，快速飞离画面。',
+                                            resolution='720P',
+                                            duration=5,
+                                            watermark=True,
+                                            parameters={'aspect_ratio': '16:9', 'audio': False})
+            print(job)
+            print("task_id: %s" % job.task_id)
+        except DashScopeError as e:
+            print(f"HTTP返回码：{e.status_code}")
+            print(f"错误码：{e.code}")
+            print(f"错误信息：{e.message}")
+            print("请参考文档：https://help.aliyun.com/zh/model-studio/developer-reference/error-code")
+            return
 
         # get the task information include the task status.
-        status = VideoSynthesis.fetch(task=rsp, api_key=api_key)
-        if status.status_code == HTTPStatus.OK:
-            print(status.output.task_status)  # check the task status
-        else:
-            print('Failed, status_code: %s, code: %s, message: %s' %
-                  (status.status_code, status.code, status.message))
+        try:
+            snapshot = client.videos.jobs.fetch(job.task_id)
+            print(snapshot.status)  # check the task status
+        except DashScopeError as e:
+            print(f"HTTP返回码：{e.status_code}")
+            print(f"错误码：{e.code}")
+            print(f"错误信息：{e.message}")
+            print("请参考文档：https://help.aliyun.com/zh/model-studio/developer-reference/error-code")
 
         # wait the task complete, will call fetch interval, and check it's in finished status.
-        rsp = VideoSynthesis.wait(task=rsp, api_key=api_key)
-        print(rsp)
-        if rsp.status_code == HTTPStatus.OK:
-            print(rsp.output.video_url)
-        else:
-            print('Failed, status_code: %s, code: %s, message: %s' %
-                  (rsp.status_code, rsp.code, rsp.message))
+        try:
+            done = client.videos.jobs.wait(job)
+            print(done)
+            print(done.video_url)
+        except DashScopeError as e:
+            print(f"HTTP返回码：{e.status_code}")
+            print(f"错误码：{e.code}")
+            print(f"错误信息：{e.message}")
+            print("请参考文档：https://help.aliyun.com/zh/model-studio/developer-reference/error-code")
 
     if __name__ == '__main__':
         sample_async_call_t2v()
@@ -737,16 +812,9 @@ SDK 的参数命名与[HTTP接口](/zh/model-studio/pixverse-text-to-video-api-r
 
     ```json
     {
-    	"status_code": 200,
     	"request_id": "c86ff7ba-8377-917a-90ed-xxxxxx",
-    	"code": "",
-    	"message": "",
-    	"output": {
-    		"task_id": "721164c6-8619-4a35-a6d9-xxxxxx",
-    		"task_status": "PENDING",
-    		"video_url": ""
-    	},
-    	"usage": null
+    	"task_id": "721164c6-8619-4a35-a6d9-xxxxxx",
+    	"status": "PENDING"
     }
     ```
 
@@ -756,18 +824,18 @@ SDK 的参数命名与[HTTP接口](/zh/model-studio/pixverse-text-to-video-api-r
 
     ```json
     {
-        "status_code": 200,
         "request_id": "2b68d32e-86c8-4383-8a18-xxxxxx",
-        "code": null,
-        "message": "",
-        "output": {
-            "task_id": "ec40bb42-02d4-44d8-bf35-xxxxxx",
-            "task_status": "SUCCEEDED",
-            "video_url": "https://media.pixverseai.cn/xxx.mp4",
-            "submit_time": "2026-03-20 10:59:01.993",
-            "scheduled_time": "2026-03-20 10:59:02.028",
-            "end_time": "2026-03-20 11:00:06.322",
-            "orig_prompt": "下着雨，赛博城市里，一只浣熊在栏杆上行走。突然他眼睛发出蓝光，变身成一架高科技无人机，快速飞离画面。"
+        "task_id": "ec40bb42-02d4-44d8-bf35-xxxxxx",
+        "status": "SUCCEEDED",
+        "results": [
+            {
+                "video_url": "https://media.pixverseai.cn/xxx.mp4"
+            }
+        ],
+        "task_metrics": {
+            "TOTAL": 1,
+            "SUCCEEDED": 1,
+            "FAILED": 0
         },
         "usage": {
             "video_count": 1,
@@ -788,8 +856,6 @@ SDK 的参数命名与[HTTP接口](/zh/model-studio/pixverse-text-to-video-api-r
 
 <Tip>
   请确保 DashScope Java SDK 版本<strong>不低于</strong>`2.22.6`，再运行以下代码。
-
-  若版本过低，可能会触发 “url error, please check url!” 等错误。请参考[安装SDK](/zh/model-studio/install-sdk)进行更新。
 </Tip>
 
 <strong>北京地域</strong>：`Constants.baseHttpApiUrl = "https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1";`
@@ -800,7 +866,7 @@ SDK 的参数命名与[HTTP接口](/zh/model-studio/pixverse-text-to-video-api-r
   <Tab title="同步调用">
     ##### 请求示例 <span id="3e3609efb9rhl" />
 
-    ```java expandable
+    ```java
     // 调用时请将 {WorkspaceId} 替换为真实的业务空间ID。
     // Copyright (c) Alibaba, Inc. and its affiliates.
 
@@ -812,6 +878,9 @@ SDK 的参数命名与[HTTP接口](/zh/model-studio/pixverse-text-to-video-api-r
     import com.alibaba.dashscope.exception.NoApiKeyException;
     import com.alibaba.dashscope.utils.JsonUtils;
     import com.alibaba.dashscope.utils.Constants;
+
+    import java.util.HashMap;
+    import java.util.Map;
 
     public class Text2Video {
 
@@ -829,16 +898,20 @@ SDK 的参数命名与[HTTP接口](/zh/model-studio/pixverse-text-to-video-api-r
          */
         public static void text2Video() throws ApiException, NoApiKeyException, InputRequiredException {
             VideoSynthesis vs = new VideoSynthesis();
+            Map<String, Object> parameters = new HashMap<>();
+            parameters.put("aspect_ratio", "16:9");
+
             VideoSynthesisParam param =
                     VideoSynthesisParam.builder()
                             .apiKey(apiKey)
-                            .model("pixverse/pixverse-c1-t2v")
+                            .model("pixverse/pixverse-v6-max-t2v")
                             .prompt("下着雨，赛博城市里，一只浣熊在栏杆上行走。突然他眼睛发出蓝光，变身成一架高科技无人机，快速飞离画面。")
-                            .size("1280*720")
+                            .resolution("720P")
                             .duration(5)
                             .audio(true)
                             .watermark(true)
                             .seed(12345)
+                            .parameters(parameters)
                             .build();
             System.out.println("please wait...");
             VideoSynthesisResult result = vs.call(param);
@@ -890,7 +963,7 @@ SDK 的参数命名与[HTTP接口](/zh/model-studio/pixverse-text-to-video-api-r
   <Tab title="异步调用">
     ##### 请求示例 <span id="2fc30f223b9py" />
 
-    ```java expandable
+    ```java
     // 调用时请将 {WorkspaceId} 替换为真实的业务空间ID。
     // Copyright (c) Alibaba, Inc. and its affiliates.
 
@@ -904,6 +977,9 @@ SDK 的参数命名与[HTTP接口](/zh/model-studio/pixverse-text-to-video-api-r
     import com.alibaba.dashscope.task.AsyncTaskListParam;
     import com.alibaba.dashscope.utils.JsonUtils;
     import com.alibaba.dashscope.utils.Constants;
+
+    import java.util.HashMap;
+    import java.util.Map;
 
     public class Text2Video {
 
@@ -922,16 +998,20 @@ SDK 的参数命名与[HTTP接口](/zh/model-studio/pixverse-text-to-video-api-r
         public static void text2Video() throws ApiException, NoApiKeyException, InputRequiredException {
             VideoSynthesis vs = new VideoSynthesis();
 
+            Map<String, Object> parameters = new HashMap<>();
+            parameters.put("aspect_ratio", "16:9");
+
             VideoSynthesisParam param =
                     VideoSynthesisParam.builder()
                             .apiKey(apiKey)
-                            .model("pixverse/pixverse-c1-t2v")
+                            .model("pixverse/pixverse-v6-max-t2v")
                             .prompt("下着雨，赛博城市里，一只浣熊在栏杆上行走。突然他眼睛发出蓝光，变身成一架高科技无人机，快速飞离画面。")
-                            .size("1280*720")
+                            .resolution("720P")
                             .duration(5)
                             .audio(true)
                             .watermark(true)
                             .seed(12345)
+                            .parameters(parameters)
                             .build();
 
             // 异步调用

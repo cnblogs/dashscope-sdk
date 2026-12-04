@@ -12,3 +12,6 @@
 - [子业务空间的模型调用](/zh/model-studio/model-calling-in-sub-workspace)
 - [上传文件获取临时URL](/zh/model-studio/get-temporary-file-url)
 - [DashScope SDK连接复用配置](/zh/model-studio/connection-multiplexing-configuration)
+- [AOQ SDK](/zh/model-studio/realtime-api-aoq-api)
+- [C# 语音 SDK](/zh/model-studio/csharp-speech-sdk)
+- [移动端语音 SDK 选型与下载](/zh/model-studio/sdk-selection-and-download)

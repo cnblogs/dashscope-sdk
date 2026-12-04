@@ -291,7 +291,7 @@
 
               <strong>id</strong>`integer`
 
-              搜索的轮数\*，\*取值范围 \[1-15]。
+              搜索的轮数*，*取值范围 \[1-15]。
 
               <strong>learningMap</strong>`object`
 

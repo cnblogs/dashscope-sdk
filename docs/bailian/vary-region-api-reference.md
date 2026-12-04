@@ -113,8 +113,6 @@
 
 如需通过SDK进行调用，请[安装DashScope SDK](/zh/model-studio/install-sdk)。目前，该SDK已支持Python和Java。
 
-> 请将示例代码中的 `DASHSCOPE_API_HOST` 替换为获取的 API Host。
-
 ## HTTP调用 <span id="65796f7146azl" />
 
 图像模型处理时间较长，为了避免请求超时，HTTP调用仅支持异步获取模型结果。您需要发起两个请求：
@@ -604,64 +602,62 @@ SDK与HTTP接口的参数名基本一致，参数结构根据不同语言的SDK�
     ##### 请求示例 <span id="3cd4969b00193" />
 
     ```python expandable
-    from http import HTTPStatus
     from urllib.parse import urlparse, unquote
     from pathlib import PurePosixPath
     import requests
-    from dashscope import ImageSynthesis
+    import os
+    import dashscope
+    from dashscope import DashScopeError
 
-    # 以下为华北2（北京）地域的配置，调用时请将WorkspaceId替换为真实的业务空间ID，各地域的配置不同。
-    dashscope.base_http_api_url = "https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1"
+    # 以下为华北2（北京）地域的配置，调用时请将{WorkspaceId}替换为真实的业务空间ID，各地域的region取值不同。
+    client = dashscope.Client(
+        api_key=os.getenv("DASHSCOPE_API_KEY"),
+        workspace="{WorkspaceId}",
+        region="cn-beijing",
+    )
 
     prompt = "一只狗戴着红色眼镜"
     model = "wanx-x-painting"
-    task = "image2image"
     extra_input = {
         "base_image_url": "http://synthesis-source.oss-accelerate.aliyuncs.com/lingji/validation/mask2img/demo/source3.jpg",
         "mask_image_url": "http://synthesis-source.oss-accelerate.aliyuncs.com/lingji/validation/mask2img/demo/glasses.png"
     }
 
     print('----sync call, please wait a moment----')
-    rsp = ImageSynthesis.call(model=model,
-                              prompt=prompt,
-                              n=1,
-                              size='1024*1024',
-                              task=task,
-                              extra_input=extra_input)
-    if rsp.status_code == HTTPStatus.OK:
-        print(rsp)
+    try:
+        job = client.images.generate(
+            model=model,
+            prompt=prompt,
+            n=1,
+            size='1024*1024',
+            extra_input=extra_input)
+        print(job)
         # save file to current directory
-        for result in rsp.output.results:
-            file_name = PurePosixPath(unquote(urlparse(result.url).path)).parts[-1]
+        for url in job.image_urls:
+            file_name = PurePosixPath(unquote(urlparse(url).path)).parts[-1]
             with open('./%s' % file_name, 'wb+') as f:
-                f.write(requests.get(result.url).content)
-    else:
-        print('sync_call Failed, status_code: %s, code: %s, message: %s' %
-              (rsp.status_code, rsp.code, rsp.message))
+                f.write(requests.get(url).content)
+    except DashScopeError as e:
+        print(f"HTTP返回码：{e.status_code}")
+        print(f"错误码：{e.code}")
+        print(f"错误信息：{e.message}")
+        print("请参考文档：https://help.aliyun.com/zh/model-studio/developer-reference/error-code")
     ```
 
     ##### 响应示例 <span id="0c0533477emwb" />
 
     ```json
     {
-    	"status_code": 200,
     	"request_id": "4126d9dd-e037-9f32-8d56-6d29ab3f9a06",
-    	"code": null,
-    	"message": "",
-    	"output": {
-    		"task_id": "b476bc4e-35c1-4c4e-a4d9-xxxxxxx",
-    		"task_status": "SUCCEEDED",
-    		"results": [{
-    			"url": "https://dashscope-result-sh.oss-cn-shanghai.aliyuncs.com/xxxx.png"
-    		}],
-    		"submit_time": "2024-11-01 09:50:56.081",
-    		"scheduled_time": "2024-11-01 09:50:56.104",
-    		"end_time": "2024-11-01 09:51:22.740",
-    		"task_metrics": {
-    			"TOTAL": 1,
-    			"SUCCEEDED": 1,
-    			"FAILED": 0
-    		}
+    	"task_id": "b476bc4e-35c1-4c4e-a4d9-xxxxxxx",
+    	"status": "SUCCEEDED",
+    	"results": [{
+    		"url": "https://dashscope-result-sh.oss-cn-shanghai.aliyuncs.com/xxxx.png"
+    	}],
+    	"task_metrics": {
+    		"TOTAL": 1,
+    		"SUCCEEDED": 1,
+    		"FAILED": 0
     	},
     	"usage": {
     		"image_count": 1
@@ -674,18 +670,22 @@ SDK与HTTP接口的参数名基本一致，参数结构根据不同语言的SDK�
     ##### 请求示例 <span id="b994ca9918t7e" />
 
     ```python expandable
-    from http import HTTPStatus
     from urllib.parse import urlparse, unquote
     from pathlib import PurePosixPath
     import requests
-    from dashscope import ImageSynthesis
+    import os
+    import dashscope
+    from dashscope import DashScopeError
 
-    # 以下为华北2（北京）地域的配置，调用时请将WorkspaceId替换为真实的业务空间ID，各地域的配置不同。
-    dashscope.base_http_api_url = "https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1"
+    # 以下为华北2（北京）地域的配置，调用时请将{WorkspaceId}替换为真实的业务空间ID，各地域的region取值不同。
+    client = dashscope.Client(
+        api_key=os.getenv("DASHSCOPE_API_KEY"),
+        workspace="{WorkspaceId}",
+        region="cn-beijing",
+    )
 
     prompt = "一只狗戴着红色眼镜"
     model = "wanx-x-painting"
-    task = "image2image"
     extra_input = {
         "base_image_url": "http://synthesis-source.oss-accelerate.aliyuncs.com/lingji/validation/mask2img/demo/source3.jpg",
         "mask_image_url": "http://synthesis-source.oss-accelerate.aliyuncs.com/lingji/validation/mask2img/demo/glasses.png"
@@ -699,37 +699,35 @@ SDK与HTTP接口的参数名基本一致，参数结构根据不同语言的SDK�
 
     # 创建异步任务
     def create_async_task():
-        rsp = ImageSynthesis.async_call(model=model,
-                                        prompt=prompt,
-                                        n=1,
-                                        size='1024*1024',
-                                        task=task,
-                                        extra_input=extra_input)
-        print(rsp)
-        if rsp.status_code == HTTPStatus.OK:
-            print(rsp.output)
-        else:
-            print('create_async_task Failed, status_code: %s, code: %s, message: %s' %
-                  (rsp.status_code, rsp.code, rsp.message))
-        return rsp
+        job = client.images.jobs.create(
+            model=model,
+            prompt=prompt,
+            n=1,
+            size='1024*1024',
+            extra_input=extra_input)
+        print(job)
+        print(job.task_id, job.status)
+        return job
 
     # 等待异步任务结束
-    def wait_async_task(task):
-        rsp = ImageSynthesis.wait(task)
-        print(rsp)
-        if rsp.status_code == HTTPStatus.OK:
-            print(rsp.output.task_status)
-            # save file to current directory
-            for result in rsp.output.results:
-                file_name = PurePosixPath(unquote(urlparse(result.url).path)).parts[-1]
-                with open('./%s' % file_name, 'wb+') as f:
-                    f.write(requests.get(result.url).content)
-        else:
-            print('Failed, status_code: %s, code: %s, message: %s' %
-                  (rsp.status_code, rsp.code, rsp.message))
+    def wait_async_task(job):
+        done = client.images.jobs.wait(job)
+        print(done)
+        print(done.status)
+        # save file to current directory
+        for url in done.image_urls:
+            file_name = PurePosixPath(unquote(urlparse(url).path)).parts[-1]
+            with open('./%s' % file_name, 'wb+') as f:
+                f.write(requests.get(url).content)
 
     if __name__ == '__main__':
-        async_call()
+        try:
+            async_call()
+        except DashScopeError as e:
+            print(f"HTTP返回码：{e.status_code}")
+            print(f"错误码：{e.code}")
+            print(f"错误信息：{e.message}")
+            print("请参考文档：https://help.aliyun.com/zh/model-studio/developer-reference/error-code")
     ```
 
     ##### 响应示例 <span id="ae28dc8f72g6i" />
@@ -738,16 +736,9 @@ SDK与HTTP接口的参数名基本一致，参数结构根据不同语言的SDK�
 
     ```json
     {
-    	"status_code": 200,
     	"request_id": "31b04171-011c-96bd-ac00-f0383b669cc7",
-    	"code": "",
-    	"message": "",
-    	"output": {
-    		"task_id": "4f90cf14-a34e-4eae-xxxxxxxx",
-    		"task_status": "PENDING",
-    		"results": []
-    	},
-    	"usage": null
+    	"task_id": "4f90cf14-a34e-4eae-xxxxxxxx",
+    	"status": "PENDING"
     }
     ```
 
@@ -755,24 +746,16 @@ SDK与HTTP接口的参数名基本一致，参数结构根据不同语言的SDK�
 
     ```json
     {
-    	"status_code": 200,
     	"request_id": "d861d3ba-4b29-9491-abad-266ef4fb2f08",
-    	"code": null,
-    	"message": "",
-    	"output": {
-    		"task_id": "4f90cf14-a34e-4eae-xxxxxxxx",
-    		"task_status": "SUCCEEDED",
-    		"results": [{
-    			"url": "https://dashscope-result-hz.oss-cn-hangzhou.aliyuncs.com/xxxx.png"
-    		}],
-    		"submit_time": "2024-10-31 20:40:35.631",
-    		"scheduled_time": "2024-10-31 20:40:35.684",
-    		"end_time": "2024-10-31 20:41:02.700",
-    		"task_metrics": {
-    			"TOTAL": 1,
-    			"SUCCEEDED": 1,
-    			"FAILED": 0
-    		}
+    	"task_id": "4f90cf14-a34e-4eae-xxxxxxxx",
+    	"status": "SUCCEEDED",
+    	"results": [{
+    		"url": "https://dashscope-result-hz.oss-cn-hangzhou.aliyuncs.com/xxxx.png"
+    	}],
+    	"task_metrics": {
+    		"TOTAL": 1,
+    		"SUCCEEDED": 1,
+    		"FAILED": 0
     	},
     	"usage": {
     		"image_count": 1

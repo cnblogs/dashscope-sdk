@@ -10,7 +10,7 @@
 
 ## 适用范围 <span id="scope-6612755-h2" />
 
-- <strong>适用地域</strong>：本文描述的功能仅在华北2（北京）地域可用，且必须使用该地域的[API Key](https://bailian.console.aliyun.com/model/settings/api-key)。
+- <strong>适用地域</strong>：本文描述的功能在华北2（北京）与新加坡地域可用，且必须使用对应地域的[API Key](https://bailian.console.aliyun.com/model/settings/api-key)。华北2（北京）地域使用 `dashscope.aliyuncs.com`，新加坡地域使用 `dashscope-intl.aliyuncs.com`，各地域完整域名信息请参见[各地域接入信息](/zh/model-studio/regions)。
 - 已成功[获取 API Key](/zh/model-studio/get-api-key)并[配置到环境变量](/zh/model-studio/configure-api-key-through-environment-variables)。
 - 已通过[创建调优任务](/zh/model-studio/create-fine-tuning-job-api)接口创建了调优任务。
 

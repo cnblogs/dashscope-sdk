@@ -6,4 +6,4 @@
 
 <meta property="og:title" content="3D模型生成" />
 
-- [Tripo-3D模型生成](/zh/model-studio/tripo-3d-generation-api-reference)
+- [Tripo](/zh/model-studio/tripo-api-reference)

@@ -708,7 +708,7 @@
 
 ## 补充说明 <span id="ho-dir-cw-notes-title" />
 
-- <strong>字数计算</strong>：文档中的「最长 N 字」按字符数（Unicode 字符）统计，不区分中英文——中文汉字、英文字母、数字、空格和标点符号均各算 1 个字符。
+- <strong>字数计算</strong>：文档中的“最长 N 字”按字符数（Unicode 字符）统计，不区分中英文——中文汉字、英文字母、数字、空格和标点符号均各算 1 个字符。
 - <strong>ScriptList 提交要求</strong>：创建 World 时 `acts` 最多 45 条，不要求恰好 45 条；Travel 中调用 [update-script](/zh/model-studio/happyoyster-directing-update-script-api-reference) 时才要求完整提交 45 条。
 - <strong>Travel 控制接口</strong>：`creationModel` 中列出的接口名是 World 创建后、在 Travel 阶段可调用的服务端接口，不是本接口的入参枚举值。含义如下：
 

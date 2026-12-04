@@ -10,7 +10,7 @@
 
 ## 前提 <span id="h-ragapi-add-file-prereq" />
 
-已获取阿里云百炼 API Key（[控制台 API Key 页面](https://bailian.console.aliyun.com/?tab=model#/api-key)）并完成鉴权配置，详见 [RAG API 概览](/zh/model-studio/rag-api-overview)与[鉴权](/zh/model-studio/rag-api-authentication)。数据导入接口与其他 RAG API 使用相同的 Base URL 与鉴权方式，路径前缀为 `/api/v1/connector/dash/`。
+已获取阿里云百炼 API Key（[控制台 API Key 页面](https://bailian.console.aliyun.com/?tab=model#/api-key)）并完成鉴权配置，详见 [Knowledge（原RAG） API 概览](/zh/model-studio/rag-api-overview)与[鉴权](/zh/model-studio/rag-api-authentication)。数据导入接口与其他 Knowledge API（原RAG API） 使用相同的 Base URL 与鉴权方式，路径前缀为 `/api/v1/connector/dash/`。
 
 ## 接口 <span id="h-ragapi-add-file-endpoint" />
 
@@ -26,11 +26,12 @@
 
 | 字段                | 必填 | 类型             | 说明                                                                                                                                                                                                                                                                          |
 | ----------------- | -- | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `leaseId`         | 是  | string         | 上传租约 ID，即 `applyFileUploadLease` 接口返回的 `fileUploadLeaseId`。                                                                                                                                                                                                                 |
+| `leaseId`         | 是  | string         | 上传租约 ID，即 `applyFileUploadLease` 接口返回的 `leaseId`。                                                                                                                                                                                                                           |
 | `category`        | 是  | string         | 类目 ID（注意：此字段名为 category，不是 categoryId），通过 `listCategory` 获取。可传入 `default` 使用系统默认类目；categoryType 为 `SESSION_FILE` 时传入 `default` 即可。                                                                                                                                          |
 | `categoryType`    | 否  | string         | 类目类型，默认 `UNSTRUCTURED`。`UNSTRUCTURED`：类目，用于构建知识库；`SESSION_FILE`：用于智能体应用会话交互的文件。使用 `SESSION_FILE` 时，applyFileUploadLease 的 categoryType 也须传 `SESSION_FILE`；此类文件仅当前会话有效，关闭会话后过期（最长 7 天），不支持长期保存。                                                                              |
 | `parser`          | 是  | string         | 解析器类型。`AUTO_SELECT` 自动选择解析器；`DOCMIND` 智能文档解析；`DOCMIND_DIGITAL` 电子文档解析；`DOCMIND_LLM_VERSION` 大模型文档解析；`DASH_QWEN_VL_PARSER` Qwen VL 解析（需同时传 parserConfig）；`DOCMIND_LLM_VERSION_MEDIA` 音视频解析。categoryType 为 `UNSTRUCTURED` 时按类目数据解析设置解析文件；为 `SESSION_FILE` 时系统使用默认方式解析（不支持更改）。 |
-| `tags`            | 否  | array\<string> | 文件关联的标签列表，默认为空（不设置标签）。最多传入 100 个标签，所有标签字符长度总和不超过 700，单个标签最多 32 个字符。                                                                                                                                                                                                         |
+| `tags`            | 否  | array\<string> | 文件关联的标签列表，默认为空（不设置标签）。最多传入 100 个标签，所有标签字符长度总和不超过 700，单个标签最多 64 个字符。                                                                                                                                                                                                         |
+| `aclScope`        | 否  | array\<string> | 本次上传文件的初始读取范围。ACL 已开启时，省略或传 `[]` 都保存为空标签；ACL 已关闭时请省略，传 `[]` 也会校验失败。标签格式见[批量更新文件 ACL](/zh/model-studio/rag-api-batch-update-file-acl)。                                                                                                                                       |
 | `originalFileUrl` | 否  | string         | 为文件关联一个 URL。构建文档搜索类知识库时系统记录该链接，与智能体应用对话时随该文件召回结果返回（通过 `docUrl` 字段）。智能体应用须开启知识库并启用“展示回答来源”，否则此参数不生效。                                                                                                                                                                         |
 | `parserConfig`    | 否  | object         | 解析配置，仅 parser 为 `DASH_QWEN_VL_PARSER` 时必填，其他解析方式无需传入。子字段 `modelName`（string，视觉解析模型，枚举 `qwen3-vl-plus`）、`modelPrompt`（string，解析提示词，长度 1\~1500 字符）。                                                                                                                           |
 
