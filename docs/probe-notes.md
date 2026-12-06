@@ -54,6 +54,10 @@ PDF 是唯一能被多模态端点内联读取的文档；后者的字节放在�
 
 任务查询响应还有一个顶层 `model` 字段：2026 年以来的抓包里普遍存在（pixverse-t2v 是 `pixverse/pixverse-c1-t2v`、kling-t2v 是 `kling/kling-v3-video-generation`、MiniMax 是 `MiniMax/MiniMax-H3`、Tripo 是 `Tripo/Tripo-P1.0` 这类厂商前缀名），2024 年的旧抓包（image-synthesis、image-generation、running、unknown、batch-text-embedding、background-generation）没有。#481 之前它没有被建模，反序列化时被 STJ 静默忽略；同日补了 `DashScopeTask<,>` 的 `Model` 构造参数（可选，旧响应读出 null），52 个带该字段的类型化快照按夹具真实值同步。
 
+## 文本向量的单次条数上限
+
+2026-12-06 探测（#461）：同步文本向量接口会校验 `input.texts` 的条数，与百炼文档一致。`text-embedding-v4` 传 11 条返回 `400`，`code` 是 `InvalidParameter`，`message` 是 `<400> InternalError.Algo.InvalidParameter: Value error, batch size is invalid, it should not be larger than 10.: input.contents`；传 10 条正常。`qwen3.7-text-embedding` 传 11 条正常（文档写的是 20 条）。同一条文本单独请求和在批量请求里得到的向量一致（抽样 4 条，覆盖跨批次边界和最后一个不满的批次，余弦相似度均为 1.000000），`usage.total_tokens` 也与分批方式无关（25 条文本分 3 个请求合计 330，逐条请求合计也是 330）。`AsEmbeddingGenerator` 据此默认按 10 条分批，模型允许更多条数时用 `maxBatchSize` 调大。
+
 ## 语音合成
 
 用例：`speech-synthesizer`、`speech-synthesizer-invalid-voice`、`qwen-audio-tts`、`sambert`（抓包）；`TextToSpeechClientTests`（`ITextToSpeechClient` 的映射，跑在 fake socket 上）。下面的结论来自 2026-12-02 对 `wss://dashscope.aliyuncs.com/api-ws/v1/inference/` 的直接探测，模型为 cosyvoice-v2、cosyvoice-v3-flash 和 qwen-audio-3.1-tts-flash。
