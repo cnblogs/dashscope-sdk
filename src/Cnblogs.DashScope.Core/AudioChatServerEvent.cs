@@ -23,7 +23,9 @@ namespace Cnblogs.DashScope.Core;
 /// response.audio.delta, response.audio.done, response.content_part.done,
 /// response.output_item.done, response.function_call_arguments.delta,
 /// response.function_call_arguments.done, response.done, voiceprint_audio_list.in_progress,
-/// voiceprint_audio_list.completed or voiceprint_audio_list.failed.</param>
+/// voiceprint_audio_list.completed or voiceprint_audio_list.failed. The answer of the gateway to
+/// the event of a model it does not serve carries no type: the session delivers it as an error
+/// event, see <see cref="Code"/>.</param>
 /// <param name="Session">The session configuration. session.created / session.updated events.</param>
 /// <param name="Error">The error detail. error and
 /// conversation.item.input_audio_transcription.failed events.</param>
@@ -65,6 +67,12 @@ namespace Cnblogs.DashScope.Core;
 /// response.function_call_arguments.done events.</param>
 /// <param name="Obfuscation">An undocumented per-event token, observed on
 /// conversation.item.input_audio_transcription.delta events.</param>
+/// <param name="Code">The error code of the answer the gateway gives to the event of a model it
+/// does not serve, e.g. InvalidParameter. The session delivers that answer as an error event; see
+/// <see cref="OmniRealtimeServerEvent.Code"/> for the details.</param>
+/// <param name="Message">The error message of that answer, e.g. Model not exist. See
+/// <paramref name="Code"/>.</param>
+/// <param name="RequestId">The request id of that answer. See <paramref name="Code"/>.</param>
 public record AudioChatServerEvent(
     string? EventId = null,
     string? Type = null,
@@ -88,4 +96,7 @@ public record AudioChatServerEvent(
     string? CallId = null,
     string? Name = null,
     string? Arguments = null,
-    string? Obfuscation = null);
+    string? Obfuscation = null,
+    string? Code = null,
+    string? Message = null,
+    string? RequestId = null) : IDashScopeWebSocketEvent;

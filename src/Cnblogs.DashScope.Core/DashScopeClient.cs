@@ -16,10 +16,13 @@ public class DashScopeClient : DashScopeClientCore
     /// download links of the file details, the generated images) and posts the temporary uploads.
     /// Unlike the cached clients it carries no api key, so one serves every client of the process.
     /// </summary>
-    private static readonly HttpClient FileStorageClient = new(new SocketsHttpHandler
-    {
-        PooledConnectionLifetime = TimeSpan.FromMinutes(2)
-    });
+    /// <remarks>
+    ///     The handler recycles its connections. It does not exist in a browser (WebAssembly), where
+    ///     <see cref="HttpClient"/> runs on the fetch api and the default handler is used instead.
+    /// </remarks>
+    private static readonly HttpClient FileStorageClient = OperatingSystem.IsBrowser()
+        ? new HttpClient()
+        : new HttpClient(new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(2) });
 
     /// <summary>
     /// Creates a DashScopeClient for further api call.

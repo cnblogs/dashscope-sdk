@@ -1,0 +1,152 @@
+<p class="max-w-3xl text-sm text-slate-500 dark:text-slate-400">
+  {{ i18n.t('example.tts.description') }}
+  {{ i18n.t('tts.intro') }}
+</p>
+
+<div class="mt-4 grid gap-6 xl:grid-cols-2">
+  <!-- form -->
+  <section class="space-y-4">
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <label class="block">
+        <span class="mb-1 block text-sm font-medium">{{ i18n.t('examplePage.model') }}</span>
+        <select
+          [ngModel]="model()"
+          (ngModelChange)="selectModel($event)"
+          class="w-full rounded-lg border border-slate-300 bg-transparent px-3 py-2 text-sm outline-none focus:border-indigo-500 dark:border-slate-700"
+        >
+          @for (option of models; track option) {
+            <option [value]="option">{{ option }}</option>
+          }
+        </select>
+      </label>
+      <label class="block">
+        <span class="mb-1 block text-sm font-medium">{{ i18n.t('tts.voice') }}</span>
+        <select
+          [(ngModel)]="voice"
+          class="w-full rounded-lg border border-slate-300 bg-transparent px-3 py-2 text-sm outline-none focus:border-indigo-500 dark:border-slate-700"
+        >
+          @for (option of voices(); track option) {
+            <option [value]="option">{{ option }}</option>
+          }
+        </select>
+      </label>
+      <label class="block">
+        <span class="mb-1 block text-sm font-medium">{{ i18n.t('tts.format') }}</span>
+        <select
+          [(ngModel)]="format"
+          class="w-full rounded-lg border border-slate-300 bg-transparent px-3 py-2 text-sm outline-none focus:border-indigo-500 dark:border-slate-700"
+        >
+          @for (option of formats; track option) {
+            <option [value]="option">{{ option }}</option>
+          }
+        </select>
+      </label>
+    </div>
+
+    <label class="block">
+      <span class="mb-1 block text-sm font-medium">{{ i18n.t('tts.text') }}</span>
+      <textarea
+        [(ngModel)]="text"
+        rows="5"
+        [placeholder]="i18n.t('tts.textPlaceholder')"
+        class="w-full resize-y rounded-lg border border-slate-300 bg-transparent px-3 py-2 text-sm outline-none focus:border-indigo-500 dark:border-slate-700"
+      ></textarea>
+    </label>
+    <p class="text-xs text-slate-400 dark:text-slate-500">
+      {{ i18n.t('tts.voiceHint') }}
+      {{ i18n.t('tts.workspaceHint') }}
+    </p>
+
+    @if (apiKeyStore.hasKey() === false) {
+      <p
+        class="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-700 dark:bg-amber-950/40 dark:text-amber-300"
+      >
+        {{ i18n.t('examplePage.apiKeyRequired') }}
+      </p>
+    }
+
+    <div class="flex items-center gap-2">
+      <button
+        type="button"
+        (click)="run()"
+        [disabled]="isRunning()"
+        class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-60 shrink-0"
+      >
+        @if (isRunning()) {
+          {{ i18n.t('examplePage.running') }}
+        } @else {
+          {{ i18n.t('examplePage.run') }}
+        }
+      </button>
+      @if (isRunning()) {
+        <button
+          type="button"
+          (click)="cancel()"
+          class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
+        >
+          {{ i18n.t('examplePage.cancel') }}
+        </button>
+      }
+    </div>
+  </section>
+
+  <!-- output -->
+  <section class="space-y-3">
+    @if (hasAudio()) {
+      <div>
+        <p class="mb-1 text-xs font-semibold tracking-wide text-slate-400 uppercase">
+          {{ i18n.t('tts.result') }}
+          <span class="ml-1 font-normal normal-case">{{ mimeType() }}</span>
+        </p>
+        <audio controls [src]="audioUrl()" class="w-full"></audio>
+        <a
+          [href]="audioUrl()"
+          [download]="fileName()"
+          class="mt-2 inline-block text-sm text-indigo-600 hover:underline dark:text-indigo-400"
+        >
+          {{ i18n.t('tts.download') }} ({{ fileName() }})
+        </a>
+        @if (usage(); as usageValue) {
+          <p class="mt-2 text-xs text-slate-400 dark:text-slate-500">
+            {{ i18n.t('examplePage.usage') }}:
+            {{
+              i18n.t('tts.usageDetail', {
+                characters: usageValue.characters ?? 0,
+                in: usageValue.inputTokens ?? 0,
+                out: usageValue.outputTokens ?? 0,
+                total: usageValue.totalTokens ?? 0,
+              })
+            }}
+          </p>
+        }
+      </div>
+    } @else {
+      <div
+        class="flex min-h-32 items-center justify-center rounded-xl border border-dashed border-slate-300 text-sm text-slate-400 dark:border-slate-700 dark:text-slate-500"
+      >
+        {{ i18n.t('example.tts.title') }}
+      </div>
+    }
+
+    @if (status() === 'error') {
+      <p
+        class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600 dark:bg-red-950/50 dark:text-red-400"
+      >
+        {{ i18n.t('examplePage.error') }}: {{ errorMessage() }}
+      </p>
+    }
+    @if (status() === 'cancelled') {
+      <p
+        class="rounded-lg bg-slate-100 px-3 py-2 text-sm text-slate-500 dark:bg-slate-900 dark:text-slate-400"
+      >
+        {{ i18n.t('examplePage.cancelled') }}
+      </p>
+    }
+  </section>
+</div>
+
+<!-- code -->
+<section class="mt-8">
+  <h2 class="mb-2 text-sm font-semibold">{{ i18n.t('examplePage.code') }}</h2>
+  <app-code-block [code]="snippet" language="csharp" />
+</section>

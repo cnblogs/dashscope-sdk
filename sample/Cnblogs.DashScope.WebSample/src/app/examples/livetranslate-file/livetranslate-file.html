@@ -1,0 +1,196 @@
+<p class="max-w-3xl text-sm text-slate-500 dark:text-slate-400">
+  {{ i18n.t('example.livetranslate-file.description') }}
+</p>
+
+<div class="mt-4 grid gap-6 xl:grid-cols-2">
+  <!-- form -->
+  <section class="space-y-4">
+    <label class="block">
+      <span class="mb-1 block text-sm font-medium">{{
+        i18n.t('livetranslate-file.mediaType')
+      }}</span>
+      <div
+        class="inline-flex rounded-lg border border-slate-300 p-0.5 text-sm dark:border-slate-700"
+      >
+        @for (type of mediaTypes; track type) {
+          <button
+            type="button"
+            (click)="setMediaType(type)"
+            [class]="
+              mediaType() === type
+                ? 'rounded-md bg-indigo-600 px-3 py-1.5 font-medium text-white'
+                : 'rounded-md px-3 py-1.5 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800'
+            "
+          >
+            {{ i18n.t('livetranslate-file.mediaType.' + type) }}
+          </button>
+        }
+      </div>
+    </label>
+
+    <label class="block">
+      <span class="mb-1 block text-sm font-medium">{{
+        i18n.t('livetranslate-file.mediaUrl')
+      }}</span>
+      <input
+        type="text"
+        [(ngModel)]="mediaUrl"
+        [placeholder]="i18n.t('livetranslate-file.mediaUrlPlaceholder')"
+        class="w-full rounded-lg border border-slate-300 bg-transparent px-3 py-2 text-sm outline-none focus:border-indigo-500 dark:border-slate-700"
+      />
+    </label>
+
+    <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      @if (mediaType() === 'audio') {
+        <label class="block">
+          <span class="mb-1 block text-sm font-medium">{{
+            i18n.t('livetranslate-file.audioFormat')
+          }}</span>
+          <select
+            [(ngModel)]="audioFormat"
+            class="w-full rounded-lg border border-slate-300 bg-transparent px-3 py-2 text-sm outline-none focus:border-indigo-500 dark:border-slate-700"
+          >
+            @for (option of audioFormats; track option) {
+              <option [value]="option">{{ option }}</option>
+            }
+          </select>
+        </label>
+      }
+      <label class="block">
+        <span class="mb-1 block text-sm font-medium">{{
+          i18n.t('livetranslate-file.sourceLang')
+        }}</span>
+        <select
+          [(ngModel)]="sourceLang"
+          class="w-full rounded-lg border border-slate-300 bg-transparent px-3 py-2 text-sm outline-none focus:border-indigo-500 dark:border-slate-700"
+        >
+          @for (option of languages; track option) {
+            <option [value]="option">
+              {{ option === '' ? i18n.t('livetranslate-file.sourceLang.auto') : option }}
+            </option>
+          }
+        </select>
+      </label>
+      <label class="block">
+        <span class="mb-1 block text-sm font-medium">{{
+          i18n.t('livetranslate-file.targetLang')
+        }}</span>
+        <select
+          [(ngModel)]="targetLang"
+          class="w-full rounded-lg border border-slate-300 bg-transparent px-3 py-2 text-sm outline-none focus:border-indigo-500 dark:border-slate-700"
+        >
+          @for (option of languages; track option) {
+            @if (option !== '') {
+              <option [value]="option">{{ option }}</option>
+            }
+          }
+        </select>
+      </label>
+    </div>
+
+    @if (mediaType() === 'audio') {
+      <label class="flex items-center gap-2 text-sm">
+        <input type="checkbox" [(ngModel)]="audioOutput" class="size-4 rounded accent-indigo-600" />
+        {{ i18n.t('livetranslate-file.audioOutput') }}
+      </label>
+    }
+
+    @if (apiKeyStore.hasKey() === false) {
+      <p
+        class="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-700 dark:bg-amber-950/40 dark:text-amber-300"
+      >
+        {{ i18n.t('examplePage.apiKeyRequired') }}
+      </p>
+    }
+
+    <div class="flex items-center gap-2">
+      <button
+        type="button"
+        (click)="run()"
+        [disabled]="isRunning()"
+        class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-60 shrink-0"
+      >
+        @if (isRunning()) {
+          {{ i18n.t('examplePage.running') }}
+        } @else {
+          {{ i18n.t('examplePage.run') }}
+        }
+      </button>
+      @if (isRunning()) {
+        <button
+          type="button"
+          (click)="cancel()"
+          class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
+        >
+          {{ i18n.t('examplePage.cancel') }}
+        </button>
+      }
+      <span class="text-xs text-slate-400 dark:text-slate-500">{{
+        i18n.t('livetranslate-file.runHint')
+      }}</span>
+    </div>
+  </section>
+
+  <!-- output -->
+  <section class="space-y-3">
+    @if (hasOutput() || isRunning()) {
+      <div>
+        <p class="mb-1 text-xs font-semibold tracking-wide text-slate-400 uppercase">
+          {{ i18n.t('livetranslate-file.translated') }}
+        </p>
+        <div
+          class="min-h-32 max-h-[28rem] overflow-y-auto rounded-xl border border-slate-200 bg-white p-4 text-sm whitespace-pre-wrap dark:border-slate-800 dark:bg-slate-900"
+        >
+          {{ content() }}
+          @if (isRunning()) {
+            <span
+              class="ml-0.5 inline-block h-4 w-0.5 animate-pulse bg-indigo-500 align-text-bottom"
+            ></span>
+          }
+        </div>
+        @if (audioObjectUrl().length > 0) {
+          <div class="mt-3">
+            <p class="mb-1 text-xs font-semibold tracking-wide text-slate-400 uppercase">
+              {{ i18n.t('livetranslate-file.translatedAudio') }}
+            </p>
+            <audio controls [src]="audioObjectUrl()" class="w-full"></audio>
+          </div>
+        }
+        @if (usage(); as usageValue) {
+          <p class="mt-2 text-xs text-slate-400 dark:text-slate-500">
+            {{ i18n.t('examplePage.usage') }}: in({{ usageValue.inputTokens ?? 0 }}) / out({{
+              usageValue.outputTokens ?? 0
+            }}) / total({{ usageValue.totalTokens ?? 0 }})
+          </p>
+        }
+      </div>
+    } @else {
+      <div
+        class="flex min-h-32 items-center justify-center rounded-xl border border-dashed border-slate-300 text-sm text-slate-400 dark:border-slate-700 dark:text-slate-500"
+      >
+        {{ i18n.t('example.livetranslate-file.title') }}
+      </div>
+    }
+
+    @if (status() === 'error') {
+      <p
+        class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600 dark:bg-red-950/50 dark:text-red-400"
+      >
+        {{ i18n.t('examplePage.error') }}: {{ errorMessage() }}
+      </p>
+    }
+    @if (status() === 'cancelled') {
+      <p
+        class="rounded-lg bg-slate-100 px-3 py-2 text-sm text-slate-500 dark:bg-slate-900 dark:text-slate-400"
+      >
+        {{ i18n.t('examplePage.cancelled') }}
+      </p>
+    }
+  </section>
+</div>
+
+<!-- code -->
+<section class="mt-8">
+  <h2 class="mb-2 text-sm font-semibold">{{ i18n.t('examplePage.code') }}</h2>
+  <app-code-block [code]="snippet" language="csharp" />
+</section>

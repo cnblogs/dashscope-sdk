@@ -171,6 +171,31 @@ public partial class RealtimeClientTests
     }
 
     [Fact]
+    public async Task CreateSessionAsync_WithRetiredModel_ThrowsTheAnswerOfTheGatewayAsync()
+    {
+        // Arrange
+        var (dashScopeClient, _, server) = await GetDashScopeClientAsync(Snapshots.OmniRealtimeRetiredModel.SessionCreated);
+        server.Playlist.Enqueue(
+            async s =>
+            {
+                await s.WriteServerMessageAsync(Snapshots.OmniRealtimeRetiredModel.GatewayError.GetMessageJson());
+                // the gateway closes the connection right behind its answer
+                await s.WriteServerCloseAsync();
+            });
+        var client = dashScopeClient.AsRealtimeClient(ModelId);
+
+        // Act
+        var create = () => client.CreateSessionAsync(new RealtimeSessionOptions { Voice = "Serena" });
+
+        // Assert
+        var exception = await Assert.ThrowsAsync<DashScopeException>(create);
+        Assert.Equal("InvalidParameter", exception.Error!.Code);
+        Assert.Equal("Model not exist.", exception.Error.Message);
+        Assert.Equal(Snapshots.OmniRealtimeRetiredModel.GatewayError.Message.RequestId, exception.Error.RequestId);
+        Assert.True(server.DisposeCalled);
+    }
+
+    [Fact]
     public async Task CreateSessionAsync_WithTranscriptionSession_ThrowsNotSupportedExceptionAsync()
     {
         // Arrange

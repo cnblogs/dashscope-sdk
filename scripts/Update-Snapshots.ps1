@@ -612,6 +612,46 @@ function Trim-AudioDeltas {
     return ($kept -join "`n")
 }
 
+function Set-RealtimeHandshake {
+    # Mirrors the handshake of the realtime sessions of the SDK: lowercase "bearer", and the
+    # X-DashScope-WorkSpace header next to the workspace domain. The service validates the header,
+    # so it only goes out where the SDK sends it: on a workspace domain.
+    param($Ws)
+
+    $Ws.Options.SetRequestHeader('Authorization', "bearer $ApiKey")
+    if ($WorkspaceId -and $SocketUri.Contains('.maas.aliyuncs.com')) {
+        $Ws.Options.SetRequestHeader('X-DashScope-WorkSpace', $WorkspaceId)
+    }
+}
+
+function Get-RealtimeEventType {
+    # The event type of a server message of the realtime API. The gateway answers an event it
+    # rejects itself (e.g. the first one of a session whose model it does not serve, or every
+    # event of one whose model it retired) with the error body of the HTTP api, which carries no
+    # type: such an answer is captured as gateway-error.
+    param($Message)
+
+    if ($Message.type) { return $Message.type }
+    if ($Message.code -or $Message.message) { return 'gateway-error' }
+    throw "A server message without an event type: $($Message | ConvertTo-Json -Compress)"
+}
+
+function Close-SocketGracefully {
+    # Closes the connection of a finished capture. The gateway drops it without a close
+    # handshake after a gateway-error, which is fine once the answer was received.
+    param($Ws)
+
+    if ($Ws.State -ne [System.Net.WebSockets.WebSocketState]::Open) { return }
+    try {
+        $null = $Ws.CloseAsync(
+            [System.Net.WebSockets.WebSocketCloseStatus]::NormalClosure,
+            'Closing',
+            [System.Threading.CancellationToken]::None).GetAwaiter().GetResult()
+    }
+    catch [System.Net.WebSockets.WebSocketException] {
+    }
+}
+
 function Invoke-RefreshSocketGroup {
     param([string]$Group)
 
@@ -677,12 +717,7 @@ function Invoke-RefreshSocketGroup {
                 break
             }
         }
-        if ($ws.State -eq [System.Net.WebSockets.WebSocketState]::Open) {
-            $null = $ws.CloseAsync(
-                [System.Net.WebSockets.WebSocketCloseStatus]::NormalClosure,
-                'Closing',
-                [System.Threading.CancellationToken]::None).GetAwaiter().GetResult()
-        }
+        Close-SocketGracefully -Ws $ws
 
         Write-GroupEvents -Group $Group -Events $events
         if ($audio.Length -gt 0) {
@@ -800,8 +835,7 @@ function Invoke-RefreshRealtimeTtsGroup {
     $uri = "$($SocketUri.TrimEnd('/'))?model=$([uri]::EscapeDataString($Model))"
 
     $ws = [System.Net.WebSockets.ClientWebSocket]::new()
-    # mirror TtsRealtimeSocketSession: lowercase "bearer"
-    $ws.Options.SetRequestHeader('Authorization', "bearer $ApiKey")
+    Set-RealtimeHandshake -Ws $ws
     $cts = [System.Threading.CancellationTokenSource]::new([TimeSpan]::FromMinutes(3))
     $audio = [System.IO.MemoryStream]::new()
     $failed = $false
@@ -819,7 +853,7 @@ function Invoke-RefreshRealtimeTtsGroup {
             if ($msg.Type -eq 'binary') { continue }
 
             $obj = $msg.Text | ConvertFrom-Json
-            $type = $obj.type
+            $type = Get-RealtimeEventType -Message $obj
             Write-Host "    <- $type"
             if (-not $events.Contains($type)) {
                 $events[$type] = [System.Collections.Generic.List[string]]::new()
@@ -856,16 +890,15 @@ function Invoke-RefreshRealtimeTtsGroup {
                     $err = $obj.error
                     Write-Host ("    {0}: {1}" -f $err.code, $err.message) -ForegroundColor Red
                 }
+                'gateway-error' {
+                    $failed = $true
+                    Write-Host ("    {0}: {1}" -f $obj.code, $obj.message) -ForegroundColor Red
+                }
             }
 
             if ($failed) { break }
         }
-        if ($ws.State -eq [System.Net.WebSockets.WebSocketState].Open) {
-            $null = $ws.CloseAsync(
-                [System.Net.WebSockets.WebSocketCloseStatus]::NormalClosure,
-                'Closing',
-                [System.Threading.CancellationToken]::None).GetAwaiter().GetResult()
-        }
+        Close-SocketGracefully -Ws $ws
 
         Write-GroupEvents -Group $Group -Events $events
         if ($audio.Length -gt 0) {
@@ -914,8 +947,7 @@ function Invoke-RefreshRealtimeAsrGroup {
     $uri = "$($SocketUri.TrimEnd('/'))?model=$([uri]::EscapeDataString($Model))"
 
     $ws = [System.Net.WebSockets.ClientWebSocket]::new()
-    # mirror AsrRealtimeSocketSession: lowercase "bearer"
-    $ws.Options.SetRequestHeader('Authorization', "bearer $ApiKey")
+    Set-RealtimeHandshake -Ws $ws
     $cts = [System.Threading.CancellationTokenSource]::new([TimeSpan]::FromMinutes(3))
     $failed = $false
 
@@ -932,7 +964,7 @@ function Invoke-RefreshRealtimeAsrGroup {
             if ($msg.Type -eq 'binary') { continue }
 
             $obj = $msg.Text | ConvertFrom-Json
-            $type = $obj.type
+            $type = Get-RealtimeEventType -Message $obj
             Write-Host "    <- $type"
             if (-not $events.Contains($type)) {
                 $events[$type] = [System.Collections.Generic.List[string]]::new()
@@ -999,16 +1031,15 @@ function Invoke-RefreshRealtimeAsrGroup {
                     $err = $obj.error
                     Write-Host ("    {0}: {1}" -f $err.code, $err.message) -ForegroundColor Red
                 }
+                'gateway-error' {
+                    $failed = $true
+                    Write-Host ("    {0}: {1}" -f $obj.code, $obj.message) -ForegroundColor Red
+                }
             }
 
             if ($failed) { break }
         }
-        if ($ws.State -eq [System.Net.WebSockets.WebSocketState].Open) {
-            $null = $ws.CloseAsync(
-                [System.Net.WebSockets.WebSocketCloseStatus].NormalClosure,
-                'Closing',
-                [System.Threading.CancellationToken]::None).GetAwaiter().GetResult()
-        }
+        Close-SocketGracefully -Ws $ws
 
         # audio chat / live translation sessions fire hundreds of delta events; keep the
         # first and last occurrence of each delta stream to cover both ends of the flow
@@ -1089,8 +1120,7 @@ function Invoke-RefreshRealtimeOmniGroup {
 
     $utf8NoBom = [System.Text.UTF8Encoding]::new($false)
     $ws = [System.Net.WebSockets.ClientWebSocket]::new()
-    # mirror OmniRealtimeSocketSession: lowercase "bearer"
-    $ws.Options.SetRequestHeader('Authorization', "bearer $ApiKey")
+    Set-RealtimeHandshake -Ws $ws
     $cts = [System.Threading.CancellationTokenSource]::new([TimeSpan]::FromMinutes(3))
     $failed = $false
 
@@ -1132,7 +1162,7 @@ function Invoke-RefreshRealtimeOmniGroup {
             if ($msg.Type -eq 'binary') { continue }
 
             $obj = $msg.Text | ConvertFrom-Json
-            $type = $obj.type
+            $type = Get-RealtimeEventType -Message $obj
             Write-Host "    <- $type"
             if (-not $events.Contains($type)) {
                 $events[$type] = [System.Collections.Generic.List[string]]::new()
@@ -1254,16 +1284,17 @@ function Invoke-RefreshRealtimeOmniGroup {
                     $err = $obj.error
                     Write-Host ("    {0}: {1}" -f $err.code, $err.message) -ForegroundColor Red
                 }
+                'gateway-error' {
+                    # a model the gateway does not serve (anymore): this answers every event of
+                    # the session, the connection closes right behind it
+                    $failed = $true
+                    Write-Host ("    {0}: {1}" -f $obj.code, $obj.message) -ForegroundColor Red
+                }
             }
 
             if ($failed) { break }
         }
-        if ($ws.State -eq [System.Net.WebSockets.WebSocketState]::Open) {
-            $null = $ws.CloseAsync(
-                [System.Net.WebSockets.WebSocketCloseStatus]::NormalClosure,
-                'Closing',
-                [System.Threading.CancellationToken]::None).GetAwaiter().GetResult()
-        }
+        Close-SocketGracefully -Ws $ws
 
         # the responses fire hundreds of delta events; keep the first and last occurrence of
         # each delta stream to cover both ends of the flow

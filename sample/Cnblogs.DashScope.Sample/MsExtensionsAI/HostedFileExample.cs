@@ -19,10 +19,11 @@ public class HostedFileExample : MsExtensionsAiSample
         var hostedFile = await fileClient.UploadAsync(file.OpenRead(), "text/plain", file.Name);
         Console.WriteLine($"Uploaded {hostedFile.Name} ({hostedFile.SizeInBytes} bytes, purpose: {hostedFile.Purpose}) as {hostedFile.FileId}");
 
-        // Only qwen-long and qwen-doc-turbo read a hosted file. The chat client sends the file ids
+        // Only qwen-long (retires on 2027-03-01) and qwen-doc-turbo read a hosted file, qwen-doc-turbo
+        // takes one file per request. The chat client sends the file ids
         // as a system message right before the message that carries them. A leading system message
         // keeps the model from taking the file for its instructions.
-        var chatClient = client.AsChatClient("qwen-long");
+        var chatClient = client.AsChatClient("qwen-doc-turbo");
         var response = await chatClient.GetResponseAsync(
             new ChatMessage(ChatRole.User, [new HostedFileContent(hostedFile.FileId), new TextContent("这篇文章讲了什么？")]),
             new ChatOptions { Instructions = "You are a helpful assistant." });

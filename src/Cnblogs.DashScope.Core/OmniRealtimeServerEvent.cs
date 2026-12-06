@@ -24,7 +24,9 @@ namespace Cnblogs.DashScope.Core;
 /// mcp_list_tools.completed, mcp_list_tools.failed, response.mcp_call_arguments.delta,
 /// response.mcp_call_arguments.done, response.mcp_call.in_progress,
 /// response.mcp_call.completed or response.mcp_call.failed. The mcp_* events and the tool
-/// events of the remote MCP servers belong to qwen3.8-omni-flash-realtime.</param>
+/// events of the remote MCP servers belong to qwen3.8-omni-flash-realtime. The answer of the
+/// gateway to the event of a model it does not serve carries no type: the session delivers it as
+/// an error event, see <see cref="Code"/>.</param>
 /// <param name="Session">The session configuration. session.created / session.updated events.</param>
 /// <param name="Error">The error detail. error and
 /// conversation.item.input_audio_transcription.failed events.</param>
@@ -73,6 +75,14 @@ namespace Cnblogs.DashScope.Core;
 /// milliseconds. input_audio_buffer.speech_stopped events.</param>
 /// <param name="Obfuscation">An undocumented per-event token, observed on
 /// conversation.item.input_audio_transcription.delta and function / MCP arguments delta events.</param>
+/// <param name="Code">The error code of the answer the gateway gives to the event of a model it
+/// does not serve (an unknown or a retired name), e.g. InvalidParameter. The answer carries no
+/// event type: the session delivers it as an error event, with the code and the message in
+/// <see cref="Error"/> as well.</param>
+/// <param name="Message">The error message of that answer, e.g. Model not exist. See
+/// <paramref name="Code"/>.</param>
+/// <param name="RequestId">The request id of that answer, e.g. for a support request. See
+/// <paramref name="Code"/>.</param>
 public record OmniRealtimeServerEvent(
     string? EventId = null,
     string? Type = null,
@@ -97,4 +107,7 @@ public record OmniRealtimeServerEvent(
     string? Emotion = null,
     int? AudioStartMs = null,
     int? AudioEndMs = null,
-    string? Obfuscation = null);
+    string? Obfuscation = null,
+    string? Code = null,
+    string? Message = null,
+    string? RequestId = null) : IDashScopeWebSocketEvent;

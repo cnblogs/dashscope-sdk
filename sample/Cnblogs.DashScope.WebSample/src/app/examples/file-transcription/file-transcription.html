@@ -1,0 +1,204 @@
+<p class="max-w-3xl text-sm text-slate-500 dark:text-slate-400">
+  {{ i18n.t('example.file-transcription.description') }}
+  {{ i18n.t('file-transcription.intro') }}
+</p>
+
+<div class="mt-4 grid gap-6 xl:grid-cols-2">
+  <!-- form -->
+  <section class="space-y-4">
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <label class="block">
+        <span class="mb-1 block text-sm font-medium">{{ i18n.t('examplePage.model') }}</span>
+        <select
+          [(ngModel)]="model"
+          class="w-full rounded-lg border border-slate-300 bg-transparent px-3 py-2 text-sm outline-none focus:border-indigo-500 dark:border-slate-700"
+        >
+          @for (option of models; track option) {
+            <option [value]="option">{{ option }}</option>
+          }
+        </select>
+      </label>
+      <div>
+        <span class="mb-1 block text-sm font-medium">{{
+          i18n.t('file-transcription.source')
+        }}</span>
+        <div class="flex gap-2">
+          @for (option of sources; track option) {
+            <button
+              type="button"
+              (click)="selectSource(option)"
+              [class]="
+                source() === option
+                  ? 'rounded-lg bg-indigo-600 px-3 py-2 text-sm font-medium text-white'
+                  : 'rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800'
+              "
+            >
+              {{ i18n.t('file-transcription.' + option) }}
+            </button>
+          }
+        </div>
+      </div>
+    </div>
+
+    @if (source() === 'url') {
+      <label class="block">
+        <span class="mb-1 block text-sm font-medium">{{
+          i18n.t('file-transcription.urlLabel')
+        }}</span>
+        <input
+          type="text"
+          [(ngModel)]="fileUrl"
+          [placeholder]="i18n.t('file-transcription.urlPlaceholder')"
+          class="w-full rounded-lg border border-slate-300 bg-transparent px-3 py-2 text-sm outline-none focus:border-indigo-500 dark:border-slate-700"
+        />
+      </label>
+    } @else {
+      <div>
+        <label
+          class="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
+        >
+          <input type="file" accept="audio/*" class="hidden" (change)="onFile($event)" />
+          {{ i18n.t('file-transcription.pickFile') }}
+        </label>
+        @if (fileName().length > 0) {
+          <p class="mt-1 text-xs text-slate-400 dark:text-slate-500">
+            {{ i18n.t('file-transcription.fileSelected', { name: fileName() }) }}
+          </p>
+        }
+      </div>
+    }
+    <p class="text-xs text-slate-400 dark:text-slate-500">
+      {{ i18n.t('file-transcription.uploadHint') }}
+    </p>
+
+    @if (apiKeyStore.hasKey() === false) {
+      <p
+        class="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-700 dark:bg-amber-950/40 dark:text-amber-300"
+      >
+        {{ i18n.t('examplePage.apiKeyRequired') }}
+      </p>
+    }
+
+    <div class="flex items-center gap-2">
+      <button
+        type="button"
+        (click)="run()"
+        [disabled]="isRunning()"
+        class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-60 shrink-0"
+      >
+        @if (isRunning()) {
+          {{ i18n.t('examplePage.running') }}
+        } @else {
+          {{ i18n.t('examplePage.run') }}
+        }
+      </button>
+      @if (isRunning()) {
+        <button
+          type="button"
+          (click)="cancel()"
+          class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
+        >
+          {{ i18n.t('examplePage.cancel') }}
+        </button>
+      }
+    </div>
+  </section>
+
+  <!-- output -->
+  <section class="space-y-3">
+    @if (isRunning() || hasTranscript()) {
+      <div class="flex flex-wrap items-center gap-2">
+        @if (runStatus() === 'creating') {
+          <span
+            class="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+          >
+            {{ i18n.t('file-transcription.creating') }}
+          </span>
+        }
+        @if (taskStatus().length > 0) {
+          <span
+            [class]="'rounded-full px-2.5 py-0.5 text-xs font-medium ' + badgeClass(taskStatus())"
+          >
+            {{ statusLabel(taskStatus()) }}
+          </span>
+        }
+        @if (isRunning()) {
+          <span class="text-xs tabular-nums text-slate-400 dark:text-slate-500">
+            {{ i18n.t('file-transcription.elapsed', { seconds: elapsedSeconds() }) }}
+          </span>
+        }
+      </div>
+      @if (taskId().length > 0) {
+        <p class="text-xs text-slate-400 dark:text-slate-500">
+          {{ i18n.t('file-transcription.taskId') }}:
+          <span class="font-mono break-all">{{ taskId() }}</span>
+        </p>
+      }
+    }
+
+    @if (hasTranscript()) {
+      <div>
+        <p class="mb-1 text-xs font-semibold tracking-wide text-slate-400 uppercase">
+          {{ i18n.t('file-transcription.transcript') }}
+        </p>
+        <div
+          class="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm whitespace-pre-wrap dark:border-slate-800 dark:bg-slate-900"
+        >
+          {{ transcript() }}
+        </div>
+        <div class="mt-2 flex flex-wrap gap-2 text-xs text-slate-500 dark:text-slate-400">
+          @for (language of languages(); track language) {
+            <span class="rounded-full bg-slate-100 px-2 py-0.5 dark:bg-slate-800">
+              {{ i18n.t('file-transcription.languages') }}: {{ language }}
+            </span>
+          }
+          @for (channel of channels(); track channel) {
+            <span class="rounded-full bg-slate-100 px-2 py-0.5 dark:bg-slate-800">
+              {{ i18n.t('file-transcription.channels') }}: {{ channel }}
+            </span>
+          }
+          @if (durationSeconds(); as duration) {
+            <span class="rounded-full bg-slate-100 px-2 py-0.5 dark:bg-slate-800">
+              {{ i18n.t('file-transcription.duration', { seconds: duration }) }}
+            </span>
+          }
+        </div>
+        @if (requestId().length > 0) {
+          <p class="mt-2 text-xs text-slate-400 dark:text-slate-500">
+            {{ i18n.t('examplePage.requestId') }}:
+            <span class="font-mono">{{ requestId() }}</span>
+          </p>
+        }
+      </div>
+    }
+
+    @if (runStatus() === 'idle') {
+      <div
+        class="flex min-h-32 items-center justify-center rounded-xl border border-dashed border-slate-300 text-sm text-slate-400 dark:border-slate-700 dark:text-slate-500"
+      >
+        {{ i18n.t('example.file-transcription.title') }}
+      </div>
+    }
+
+    @if (runStatus() === 'error') {
+      <p
+        class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600 dark:bg-red-950/50 dark:text-red-400"
+      >
+        {{ i18n.t('examplePage.error') }}: {{ errorMessage() }}
+      </p>
+    }
+    @if (runStatus() === 'cancelled') {
+      <p
+        class="rounded-lg bg-slate-100 px-3 py-2 text-sm text-slate-500 dark:bg-slate-900 dark:text-slate-400"
+      >
+        {{ i18n.t('examplePage.cancelled') }}
+      </p>
+    }
+  </section>
+</div>
+
+<!-- code -->
+<section class="mt-8">
+  <h2 class="mb-2 text-sm font-semibold">{{ i18n.t('examplePage.code') }}</h2>
+  <app-code-block [code]="snippet" language="csharp" />
+</section>

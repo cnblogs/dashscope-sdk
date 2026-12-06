@@ -13,7 +13,7 @@ public class OcrSample : MultimodalSample
     {
         // upload file
         await using var tilted = File.OpenRead("tilted.png");
-        var ossLink = await client.UploadTemporaryFileAsync("qwen-vl-ocr-latest", tilted, "tilted.jpg");
+        var ossLink = await client.UploadTemporaryFileAsync("qwen3.5-ocr", tilted, "tilted.jpg");
         Console.WriteLine($"File uploaded: {ossLink}");
         var messages = new List<MultimodalMessage>();
         messages.Add(
@@ -24,7 +24,7 @@ public class OcrSample : MultimodalSample
         var completion = client.GetMultimodalGenerationStreamAsync(
             new ModelRequest<MultimodalInput, IMultimodalParameters>()
             {
-                Model = "qwen-vl-ocr-latest",
+                Model = "qwen3.5-ocr",
                 Input = new MultimodalInput() { Messages = messages },
                 Parameters = new MultimodalParameters()
                 {

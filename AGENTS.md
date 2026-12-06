@@ -45,6 +45,32 @@ dotnet test Cnblogs.DashScope.Sdk.sln --no-build --nologo     # Sdk.UnitTests ×
 
 - 百炼文档的 markdown 快照在 `docs/bailian/`，用 `git diff` 看官方变更；`scripts/Update-BailianDocs.ps1` 可刷新。
 - 文档没写的细节（参数格式校验、模型/音色支持范围）以**真机探测**为准。
+- **下线计划**：脚本会用 `-ExtraPage`（默认 `model-depreciation`）一并抓取「模型下线机制说明」（`docs/bailian/model-depreciation.md`）。机制页只讲流程（T 日公告 → T+30 天停止售卖 → T+3 个月下线），**下线清单在阿里云公告里**（[118434](https://www.aliyun.com/notice/118434)：2026-10-10 已下线；[118917](https://www.aliyun.com/notice/118917)：2027-03-01 下线、2026-12-30 停售，含推荐替代模型），公告正文由 JS 渲染，要读表格用无头浏览器。
+- **按下线计划排优先级**（示例、README、API 同步都适用）：
+  1. 已下线的模型：示例和 README 不再出现；只被它们使用的参数、类型、方法和文档章节，在下线后的下一次 API 同步里删除。
+  2. 已公布下线日期的模型：示例和 README 改用公告里的推荐替代模型；没有替代的保留并注明下线日期。只被它们使用的成员是**删除候选**，到期即删（当前候选见下表）。
+  3. 现行模型优先。换模型前先在下线清单和价目表里确认模型仍在服务，并真机确认端点——端点和模型版本没有对应规律（`qwen3.7-max` 只在文本生成端点，`qwen3.7-plus` / `qwen3.8` / `qwen4` 只再多模态端点，调错返回 `400 url error`），探测结论见 `docs/probe-notes.md`「模型下线计划与现行模型」。
+
+当前删除候选（2026-12-06 盘点，到期后连同示例、README 章节一起删）：
+
+| 候选项 | 只被谁使用 | 下线日期 |
+|---|---|---|
+| 分词接口（`/api/v1/tokenizer`，示例站「文本分词」页） | qwen-plus / qwen-max / qwen-turbo | 2027-03-01 |
+| `CreateAsrRealtimeSocketSessionAsync` 及其会话、事件类型 | qwen3-asr-flash-realtime | 2027-03-01 |
+| `CreateTtsRealtimeSocketSessionAsync` 及其会话、事件类型 | qwen3-tts-flash-realtime | 2027-03-01 |
+| `SpeechSynthesizerSocketSession.SynthesizeAsync` 的一次性调用模式、`PhonemeTimestampEnabled` | sambert-*-v1 | 2027-03-01 |
+| `MultimodalParameters.AsrOptions`（录音文件识别的旧输入形状）、`MultimodalTokenUsage.Seconds` | qwen3-asr-flash | 2027-03-01 |
+| `SpeechTranscriptionInput.FileUrl`、`SpeechTranscriptionOutput.Result` 的单文件分支 | qwen3-asr-flash-filetrans | 2027-03-01 |
+| `qwen3-livetranslate-flash` 的文件翻译调用（OpenAI 兼容端点 + `OpenAiCompatibleTranslationOptions`） | qwen3-livetranslate-flash（`OpenAiCompatibleTranslationOptions` 是否 3.8 也读取需到期前确认） | 2027-03-01 |
+| 多模态端点上 qwen3-tts 的调用方式（`MultimodalInput.Text` / `Voice` / `LanguageType`、`MultimodalOutput.Audio`；MiniMax 语音合成也用 `MultimodalInput`，类型本身不删） | qwen3-tts-flash | 2027-03-01 |
+| `CreateImageSynthesisTaskAsync` / `ImageSynthesisInput` / `ImageSynthesisParameters`（旧 wanx 协议） | wanx2.0 / wan2.1 / wan2.2 / wan2.5 文生图 | 2027-03-01 |
+| `Image2ImageSynthesisInput` 的线稿参数、wan2.5-i2i-preview、`ImageGenerationInput.ImageUrl` + `StyleIndex` | wanx-sketch-to-image-lite、wan2.5-i2i-preview、wanx 风格重绘 | 2027-03-01 |
+| `VideoSynthesisInput.ImgUrl` / `ReferenceUrls`、`ShotType`、wanx2.1-vace 的 `Function`、`CreateImage2VideoSynthesisTaskAsync` 一族（kf2v / animate / s2v / videoretalk） | wan2.1-2.6、wanx2.1-vace、wan2.2 系列 | 2027-03-01 |
+| `FaceDetectAsync` / `FaceDetectInput`（`wan2.2-s2v-detect`）、`DetectFacesAsync`（`facechain-facedetect`） | 数字人与 FaceChain 的人脸检测 | 2027-03-01 |
+| `MultimodalEmbeddingUsage.ImageCount` / `Duration`（multimodal-embedding-v1） | multimodal-embedding-v1、qwen2.5-vl-embedding | 2027-03-01 |
+| `DashScopeChatClient` 多模态白名单里的 `qwen3-vl`、`qwen3-omni`、`qwen-vl`、`qwen-audio-turbo`、`kimi-k2.5` 前缀（`qwen3.5` 仍是 qwen3.5-ocr 等现行模型的前缀，只能收窄） | 对应模型 | 2027-03-01（qwen3.5-plus 为 2027-01-19） |
+| 应用调用夹具里的 `model_id: qwen-plus` | `application-*` 夹具 | 2027-03-01（到期前用 `qwen3.7-plus` 重抓） |
+| `decision-model-preview` 的兼容说明 | decision-model-preview | 2026-12-14 |
 
 ### 4. Core 改动规则
 
@@ -72,7 +98,7 @@ dotnet test Cnblogs.DashScope.Sdk.sln --no-build --nologo     # Sdk.UnitTests ×
 
 **需要子业务空间 Key 的用例**（`update-model-limits-*`、`*-model-permissions-*`）：模型管理接口的业务空间由 API Key 决定，workspace 域名和 `X-DashScope-WorkSpace` 请求头都不切换业务空间。默认业务空间不能更新限流，模型授权连查询都被拒绝。除「默认业务空间被拒绝」的用例外，都要用子业务空间的 Key（`-ApiKey`）并按固定顺序回放（用默认 Key 重跑会拿拒绝响应覆盖成功抓包；模型授权的流程中途停在一键授权关闭的状态）；顺序、限流和原因见 CONTRIBUTING「刷新 RawHttpData 快照」。
 
-**应用调用用例**（`application-*`）：每次重放都真实调用模型。智能体应用 `010aa085…` 配置的模型已下线，不传 `model_id` 会报 `Model not exist`（`file_list` 里放了非法 URL 也是同一个报错），新用例一律带 `model_id: qwen-plus`（`qwen-turbo` 被限流）。工作流应用 `debbb624…` 每次调用模型 4 次，重放后要同步 `ResponseModel`，并运行 `pwsh scripts/Update-ApplicationWorkflowMessages.ps1` 回填 `Snapshots.Application.cs` 里的两个 workflow message 列表。`workflow_message` 只在流式响应里返回，所以它的用例只有 sse 变体。探测细节见 `docs/probe-notes.md`。
+**应用调用用例**（`application-*`）：每次重放都真实调用模型。智能体应用 `010aa085…` 配置的模型已下线，不传 `model_id` 会报 `Model not exist`（`file_list` 里放了非法 URL 也是同一个报错），新用例一律带 `model_id: qwen3.7-plus`（`qwen3.8-flash` 也可；旧夹具里的 `qwen-plus` 2027-03-01 下线，届时要重抓）。工作流应用 `debbb624…` 每次调用模型 4 次，重放后要同步 `ResponseModel`，并运行 `pwsh scripts/Update-ApplicationWorkflowMessages.ps1` 回填 `Snapshots.Application.cs` 里的两个 workflow message 列表。`workflow_message` 只在流式响应里返回，所以它的用例只有 sse 变体。探测细节见 `docs/probe-notes.md`。
 
 **WebSocket 用例**（`socket-{group}.{message}.json`）：
 1. 手写 `run-task` / `continue-task` / `finish-task` 三个请求消息。

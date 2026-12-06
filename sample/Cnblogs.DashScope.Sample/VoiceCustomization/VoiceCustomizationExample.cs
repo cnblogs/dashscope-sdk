@@ -42,7 +42,7 @@ public class VoiceCustomizationExample : VoiceCustomizationSample
                     Input = new VoiceCustomizationInput
                     {
                         Action = "create_voice",
-                        TargetModel = "qwen-audio-3.0-tts-flash",
+                        TargetModel = "qwen-audio-3.1-tts-flash",
                         Prefix = "sdksample",
                         Audio = "https://dashscope.oss-cn-beijing.aliyuncs.com/samples/audio/cosyvoice/cosyvoice-zeroshot-sample.wav",
                         LanguageHints = new List<string> { "zh" }

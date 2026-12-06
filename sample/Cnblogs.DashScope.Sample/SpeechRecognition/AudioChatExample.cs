@@ -6,13 +6,13 @@ public class AudioChatExample : SpeechRecognitionSample
 {
     /// <inheritdoc />
     public override string Description
-        => "Real-time voice conversation with qwen-audio-3.0-realtime-flash (VAD mode, streamed reply)";
+        => "Real-time voice conversation with qwen-audio-3.1-realtime-flash (VAD mode, streamed reply)";
 
     /// <inheritdoc />
     public override async Task RunAsync(IDashScopeClient client)
     {
         Console.WriteLine("Chatting...");
-        using var session = await client.CreateAudioChatSocketSessionAsync("qwen-audio-3.0-realtime-flash");
+        using var session = await client.CreateAudioChatSocketSessionAsync("qwen-audio-3.1-realtime-flash");
         await session.UpdateSessionAsync(
             new AudioChatSession
             {

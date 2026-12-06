@@ -1,11 +1,11 @@
-﻿using Cnblogs.DashScope.Core;
+using Cnblogs.DashScope.Core;
 
 namespace Cnblogs.DashScope.Sample.ImageSynthesis;
 
 public class Text2ImageAsyncExample : ImageSynthesisSample
 {
     /// <inheritdoc />
-    public override string Description => "Text to image using Task pattern";
+    public override string Description => "Text to image using Task pattern (qwen-image-3.0, submit and poll)";
 
     /// <inheritdoc />
     public override async Task RunAsync(IDashScopeClient client)
@@ -19,18 +19,20 @@ public class Text2ImageAsyncExample : ImageSynthesisSample
             Console.WriteLine($"Using the default input: {input}");
         }
 
-        var response = await client.CreateImageSynthesisTaskAsync(
-            new ModelRequest<ImageSynthesisInput, IImageSynthesisParameters>()
+        // The unified generation-and-editing models (qwen-image-3.0 ...) and the wan2.7 image
+        // models take the messages of the synchronous call as an asynchronous task as well.
+        var response = await client.CreateImageGenerationTaskAsync(
+            new ModelRequest<ImageGenerationInput, IMultimodalParameters>()
             {
-                Model = "qwen-image-plus",
-                Input = new ImageSynthesisInput() { Prompt = input },
-                Parameters = new ImageSynthesisParameters()
+                Model = "qwen-image-3.0",
+                Input = new ImageGenerationInput()
                 {
-                    Size = "1664*928",
-                    N = 1,
-                    PromptExtend = true,
-                    Watermark = false
-                }
+                    Messages =
+                    [
+                        MultimodalMessage.User([MultimodalMessageContent.TextContent(input)])
+                    ]
+                },
+                Parameters = new MultimodalParameters() { N = 1, PromptExtend = true, Watermark = false }
             });
 
         var taskId = response.Output.TaskId;
@@ -39,10 +41,10 @@ public class Text2ImageAsyncExample : ImageSynthesisSample
         var timeout = 300;
         do
         {
-            var task = await client.GetImageSynthesisTaskAsync(taskId);
+            var task = await client.GetImageGenerationTaskAsync(taskId);
             if (task.Output.TaskStatus == DashScopeTaskStatus.Succeeded)
             {
-                Console.WriteLine($"Task finished, image URL: {task.Output.Results?.FirstOrDefault()?.Url}");
+                Console.WriteLine($"Task finished, image URL: {task.Output.Choices?[0].Message.Content[0].Image}");
                 break;
             }
 

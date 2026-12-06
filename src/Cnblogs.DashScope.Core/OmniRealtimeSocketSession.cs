@@ -49,7 +49,7 @@ public sealed class OmniRealtimeSocketSession : IDisposable
     // replacing it, both get the cancelled response
     private bool _responseDoneWaitPending;
     private OmniRealtimeItemCreatedWait? _itemCreatedWait;
-    private TaskCompletionSource<OmniRealtimeError> _errorSignal = NewSignal<OmniRealtimeError>();
+    private TaskCompletionSource<DashScopeError> _errorSignal = NewSignal<DashScopeError>();
 
     internal OmniRealtimeSocketSession(IClientWebSocket socket)
     {
@@ -360,13 +360,12 @@ public sealed class OmniRealtimeSocketSession : IDisposable
         if (errorTask.IsCompleted)
         {
             var error = await errorTask;
-            _errorSignal = NewSignal<OmniRealtimeError>();
-            // not every error carries a code, e.g. committing an empty buffer only names its type
+            _errorSignal = NewSignal<DashScopeError>();
             throw new DashScopeException(
                 null,
                 400,
-                new DashScopeError { Code = error.Code ?? error.Type ?? string.Empty, Message = error.Message ?? string.Empty },
-                error.Message ?? "The realtime session received an error event.");
+                error,
+                error.Message.Length > 0 ? error.Message : "The realtime session received an error event.");
         }
 
         return await signal.Task;
@@ -422,6 +421,17 @@ public sealed class OmniRealtimeSocketSession : IDisposable
                     continue;
                 }
 
+                // the gateway answers the event of a model it does not serve with the error body
+                // of the HTTP api instead of an event: it becomes an error event like any other
+                if (serverEvent.IsGatewayError())
+                {
+                    serverEvent = serverEvent with
+                    {
+                        Type = "error",
+                        Error = new OmniRealtimeError { Code = serverEvent.Code, Message = serverEvent.Message }
+                    };
+                }
+
                 await _eventOutput.Writer.WriteAsync(serverEvent, cancellationToken);
                 HandleEvent(serverEvent);
             }
@@ -471,10 +481,20 @@ public sealed class OmniRealtimeSocketSession : IDisposable
                 WriteAudio(serverEvent.Delta);
                 break;
             case "error":
-                _errorSignal.TrySetResult(serverEvent.Error ?? new OmniRealtimeError());
+                _errorSignal.TrySetResult(ToError(serverEvent));
                 break;
         }
     }
+
+    private static DashScopeError ToError(OmniRealtimeServerEvent errorEvent)
+        => new()
+        {
+            // not every error carries a code, e.g. committing an empty buffer only names its type
+            Code = errorEvent.Error?.Code ?? errorEvent.Error?.Type ?? string.Empty,
+            Message = errorEvent.Error?.Message ?? string.Empty,
+            // only the answer of the gateway names the request
+            RequestId = errorEvent.RequestId ?? string.Empty
+        };
 
     private void WriteAudio(string? delta)
     {

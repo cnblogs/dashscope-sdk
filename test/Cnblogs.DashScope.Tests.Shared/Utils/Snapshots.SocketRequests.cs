@@ -208,6 +208,7 @@ public partial class Snapshots
         /// sentence-end event for every sentence that repeats all the words spoken so far, so
         /// those events outgrow the 4096 bytes the socket reads at once.
         /// </summary>
+        /// <param name="wordCount">How much word should be generated.</param>
         public static string GetLongResultGeneratedJson(int wordCount = 130)
         {
             const string word =

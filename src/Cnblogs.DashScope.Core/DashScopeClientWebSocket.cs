@@ -27,6 +27,8 @@ public sealed class DashScopeClientWebSocket : IDisposable
         };
 
     private readonly IClientWebSocket _socket;
+    // stays at hand for the handshake in a browser, which authenticates in ConnectAsync with the uri
+    private readonly string? _apiKey;
     // ReSharper disable once NotAccessedField.Local
     private Task? _receiveTask;
     private TaskCompletionSource<bool> _taskStartedSignal = new();
@@ -95,20 +97,19 @@ public sealed class DashScopeClientWebSocket : IDisposable
     /// <param name="apiKey">The api key to use.</param>
     /// <param name="workspaceId">Optional workspace id.</param>
     /// <param name="enableDataInspection">Whether to enable data compliance inspection, do not enable unless necessary. Defaults to <c>false</c>.</param>
+    /// <remarks>
+    ///     In a browser (WebAssembly) the websocket api sends no custom header with the handshake:
+    ///     the api key goes into the query string of the uri passed to <see cref="ConnectAsync"/>
+    ///     instead, and data compliance inspection is not available there.
+    /// </remarks>
+    /// <exception cref="PlatformNotSupportedException">
+    ///     <paramref name="enableDataInspection"/> was set in a browser, see the remarks.
+    /// </exception>
     public DashScopeClientWebSocket(string apiKey, string? workspaceId = null, bool enableDataInspection = false)
     {
-        _socket = new ClientWebSocketWrapper(new ClientWebSocket());
+        _apiKey = apiKey;
+        _socket = WebSocketHandshake.CreateSocket(apiKey, workspaceId, enableDataInspection);
         IsDataInspectionEnabled = enableDataInspection;
-        if (enableDataInspection)
-        {
-            _socket.Options.SetRequestHeader("X-DashScope-DataInspection", "enable");
-        }
-
-        _socket.Options.SetRequestHeader("Authorization", $"bearer {apiKey}");
-        if (string.IsNullOrEmpty(workspaceId) == false)
-        {
-            _socket.Options.SetRequestHeader("X-DashScope-WorkspaceId", workspaceId);
-        }
     }
 
     /// <summary>
@@ -128,10 +129,15 @@ public sealed class DashScopeClientWebSocket : IDisposable
     /// <param name="uri">Websocket API uri.</param>
     /// <param name="cancellationToken">The cancellation token to use.</param>
     /// <returns></returns>
+    /// <remarks>
+    ///     In a browser (WebAssembly) the api key is appended to <paramref name="uri"/> as its
+    ///     <c>api_key</c> query parameter: the websocket handshake there can not carry the
+    ///     Authorization header.
+    /// </remarks>
     /// <exception cref="OperationCanceledException">When <paramref name="cancellationToken"/> was request.</exception>
     public async Task ConnectAsync(Uri uri, CancellationToken cancellationToken = default)
     {
-        await _socket.ConnectAsync(uri, cancellationToken);
+        await _socket.ConnectAsync(WebSocketHandshake.WithBrowserAuth(uri, _apiKey), cancellationToken);
         _receiveTask = ReceiveMessagesAsync(cancellationToken);
         State = DashScopeWebSocketState.Ready;
     }

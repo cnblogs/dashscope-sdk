@@ -1,0 +1,233 @@
+<p class="max-w-3xl text-sm text-slate-500 dark:text-slate-400">
+  {{ i18n.t('example.text-to-image.description') }}
+</p>
+
+<div class="mt-4 grid gap-6 xl:grid-cols-2">
+  <!-- form -->
+  <section class="space-y-4">
+    <div class="grid gap-3 sm:grid-cols-3">
+      <label class="block">
+        <span class="mb-1 block text-sm font-medium">{{ i18n.t('examplePage.model') }}</span>
+        <select
+          [ngModel]="modelId()"
+          (ngModelChange)="onModelChange($event)"
+          class="w-full rounded-lg border border-slate-300 bg-transparent px-3 py-2 text-sm outline-none focus:border-indigo-500 dark:border-slate-700"
+        >
+          @for (model of models; track model.id) {
+            <option [value]="model.id">{{ model.id }}</option>
+          }
+        </select>
+      </label>
+      <label class="block">
+        <span class="mb-1 block text-sm font-medium">{{ i18n.t('text-to-image.size') }}</span>
+        <select
+          [(ngModel)]="size"
+          class="w-full rounded-lg border border-slate-300 bg-transparent px-3 py-2 text-sm outline-none focus:border-indigo-500 dark:border-slate-700"
+        >
+          @for (option of profile().sizes; track option) {
+            <option [value]="option">{{ option }}</option>
+          }
+        </select>
+      </label>
+      <label class="block">
+        <span class="mb-1 block text-sm font-medium">{{ i18n.t('text-to-image.count') }}</span>
+        <select
+          [(ngModel)]="count"
+          class="w-full rounded-lg border border-slate-300 bg-transparent px-3 py-2 text-sm outline-none focus:border-indigo-500 dark:border-slate-700"
+        >
+          @for (option of profile().counts; track option) {
+            <option [ngValue]="option">{{ option }}</option>
+          }
+        </select>
+      </label>
+    </div>
+
+    <label class="block">
+      <span class="mb-1 block text-sm font-medium">{{ i18n.t('text-to-image.prompt') }}</span>
+      <textarea
+        [(ngModel)]="prompt"
+        rows="4"
+        [placeholder]="i18n.t('text-to-image.promptPlaceholder')"
+        class="w-full resize-y rounded-lg border border-slate-300 bg-transparent px-3 py-2 text-sm outline-none focus:border-indigo-500 dark:border-slate-700"
+      ></textarea>
+    </label>
+
+    @if (profile().negativePrompt) {
+      <label class="block">
+        <span class="mb-1 block text-sm font-medium">
+          {{ i18n.t('text-to-image.negativePrompt') }}
+        </span>
+        <input
+          type="text"
+          [(ngModel)]="negativePrompt"
+          [placeholder]="i18n.t('text-to-image.negativePromptPlaceholder')"
+          class="w-full rounded-lg border border-slate-300 bg-transparent px-3 py-2 text-sm outline-none focus:border-indigo-500 dark:border-slate-700"
+        />
+      </label>
+    }
+
+    <div class="grid gap-3 sm:grid-cols-3">
+      @if (profile().seed) {
+        <label class="block">
+          <span class="mb-1 block text-sm font-medium">{{ i18n.t('text-to-image.seed') }}</span>
+          <input
+            type="text"
+            [(ngModel)]="seed"
+            [placeholder]="i18n.t('text-to-image.seedPlaceholder')"
+            class="w-full rounded-lg border border-slate-300 bg-transparent px-3 py-2 text-sm outline-none focus:border-indigo-500 dark:border-slate-700"
+          />
+        </label>
+      }
+      @if (profile().promptExtend) {
+        <label class="flex items-center gap-2 pt-6 text-sm font-medium">
+          <input type="checkbox" [(ngModel)]="promptExtend" class="h-4 w-4 accent-indigo-600" />
+          {{ i18n.t('text-to-image.promptExtend') }}
+        </label>
+      }
+      @if (profile().watermark) {
+        <label class="flex items-center gap-2 pt-6 text-sm font-medium">
+          <input type="checkbox" [(ngModel)]="watermark" class="h-4 w-4 accent-indigo-600" />
+          {{ i18n.t('text-to-image.watermark') }}
+        </label>
+      }
+      @if (profile().thinkingMode) {
+        <label class="flex items-center gap-2 pt-6 text-sm font-medium">
+          <input type="checkbox" [(ngModel)]="thinkingMode" class="h-4 w-4 accent-indigo-600" />
+          {{ i18n.t('text-to-image.thinkingMode') }}
+        </label>
+      }
+    </div>
+
+    @if (apiKeyStore.hasKey() === false) {
+      <p
+        class="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-700 dark:bg-amber-950/40 dark:text-amber-300"
+      >
+        {{ i18n.t('examplePage.apiKeyRequired') }}
+      </p>
+    }
+
+    <div class="flex items-center gap-2">
+      <button
+        type="button"
+        (click)="run()"
+        [disabled]="isRunning()"
+        class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-60 shrink-0"
+      >
+        @if (isRunning()) {
+          {{ i18n.t('examplePage.running') }}
+        } @else {
+          {{ i18n.t('examplePage.run') }}
+        }
+      </button>
+      @if (isRunning()) {
+        <button
+          type="button"
+          (click)="cancel()"
+          class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
+        >
+          {{ i18n.t('examplePage.cancel') }}
+        </button>
+      }
+      <span class="text-xs text-slate-400 dark:text-slate-500">
+        {{ i18n.t('text-to-image.runHint') }}
+      </span>
+    </div>
+  </section>
+
+  <!-- output -->
+  <section class="space-y-3">
+    @if (isRunning()) {
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-xs tabular-nums text-slate-400 dark:text-slate-500">
+          {{ i18n.t('text-to-image.elapsed', { seconds: elapsedSeconds() }) }}
+        </span>
+      </div>
+    }
+
+    @if (isRunning()) {
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        @for (placeholder of placeholders(); track placeholder) {
+          <div
+            class="flex aspect-square items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50 dark:border-slate-700 dark:bg-slate-900"
+          >
+            <span
+              class="h-6 w-6 animate-spin rounded-full border-2 border-indigo-500 border-t-transparent"
+            ></span>
+          </div>
+        }
+      </div>
+    }
+
+    @if (hasImages()) {
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        @for (image of images(); track image.url; let i = $index) {
+          <div
+            class="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"
+          >
+            @if (image.failed) {
+              <div
+                class="flex aspect-square items-center justify-center text-sm text-slate-400 dark:text-slate-500"
+              >
+                {{ i18n.t('text-to-image.imageFailed') }}
+              </div>
+            } @else {
+              <img
+                [src]="image.url"
+                alt=""
+                loading="lazy"
+                data-result-image
+                (error)="onImageError(i)"
+                class="w-full object-cover"
+              />
+            }
+            <a
+              [href]="image.url"
+              target="_blank"
+              rel="noopener"
+              class="block px-3 py-2 text-xs text-indigo-600 hover:underline dark:text-indigo-400"
+            >
+              {{ i18n.t('text-to-image.openFull') }}
+            </a>
+          </div>
+        }
+      </div>
+      @if (usageLabel().length > 0) {
+        <p class="text-xs text-slate-500 dark:text-slate-400">
+          {{ i18n.t('examplePage.usage') }}: {{ usageLabel() }}
+        </p>
+      }
+      @if (requestId().length > 0) {
+        <p class="text-xs text-slate-400 dark:text-slate-500">
+          {{ i18n.t('examplePage.requestId') }}:
+          <span class="font-mono break-all">{{ requestId() }}</span>
+        </p>
+      }
+    }
+
+    @if (runStatus() === 'idle') {
+      <div
+        class="flex min-h-32 items-center justify-center rounded-xl border border-dashed border-slate-300 text-sm text-slate-400 dark:border-slate-700 dark:text-slate-500"
+      >
+        {{ i18n.t('example.text-to-image.title') }}
+      </div>
+    }
+
+    @if (notice().length > 0) {
+      <p class="text-sm text-slate-500 dark:text-slate-400">{{ notice() }}</p>
+    }
+
+    @if (runStatus() === 'error') {
+      <p
+        class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600 dark:bg-red-950/50 dark:text-red-400"
+      >
+        {{ i18n.t('examplePage.error') }}: {{ errorMessage() }}
+      </p>
+    }
+  </section>
+</div>
+
+<!-- code -->
+<section class="mt-8">
+  <h2 class="mb-2 text-sm font-semibold">{{ i18n.t('examplePage.code') }}</h2>
+  <app-code-block [code]="snippet" language="csharp" />
+</section>

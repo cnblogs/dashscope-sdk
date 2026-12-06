@@ -7,9 +7,9 @@
 /// <param name="Text">Text content.</param>
 /// <param name="Audio">Audio url.</param>
 /// <param name="Video">Video urls.</param>
-/// <param name="MinPixels">For qwen-vl-ocr only. Minimal pixels for ocr task.</param>
-/// <param name="MaxPixels">For qwen-vl-ocr only. Maximum pixels for ocr task.</param>
-/// <param name="EnableRotate">For qwen-vl-ocr only. Rotate before ocr.</param>
+/// <param name="MinPixels">For the OCR models only (qwen3.5-ocr). Minimal pixels for ocr task.</param>
+/// <param name="MaxPixels">For the OCR models only (qwen3.5-ocr). Maximum pixels for ocr task.</param>
+/// <param name="EnableRotate">For the OCR models only (qwen3.5-ocr). Rotate before ocr.</param>
 /// <param name="Fps">For video content, model will read the video by 1/fps seconds; for frame sequence, indicate that the frame is captured by 1/fps seconds.</param>
 /// <param name="TotalPixels">For video content or frame sequence, the maximum total pixels of all frames (pixels per frame * frame count). Frames are scaled down when the limit is exceeded, but the pixels of a single frame always stay within [min_pixels, max_pixels]. Defaults to 134217728 for qwen3-vl-plus series models.</param>
 /// <param name="MaxFrames">For video content or frame sequence, the maximum number of frames to extract. When the frame count calculated by <c>fps</c> exceeds this limit, frames are evenly sampled within it. Defaults to 2000 for qwen3-vl-plus series models.</param>
@@ -54,8 +54,8 @@ public record MultimodalMessageContent(
     /// Represents an image content.
     /// </summary>
     /// <param name="url">Image url.</param>
-    /// <param name="minPixels">For qwen-vl-ocr only. Minimal pixels for ocr task.</param>
-    /// <param name="maxPixels">For qwen-vl-ocr only. Maximum pixels for ocr task.</param>
+    /// <param name="minPixels">For the OCR models only (qwen3.5-ocr). Minimal pixels for ocr task.</param>
+    /// <param name="maxPixels">For the OCR models only (qwen3.5-ocr). Maximum pixels for ocr task.</param>
     /// <param name="enableRotate">For OCR models only. Auto rotate images before OCR.</param>
     /// <returns></returns>
     public static MultimodalMessageContent ImageContent(
@@ -72,8 +72,8 @@ public record MultimodalMessageContent(
     /// </summary>
     /// <param name="bytes">Image binary to sent using base64 data uri.</param>
     /// <param name="mediaType">Image media type.</param>
-    /// <param name="minPixels">For qwen-vl-ocr only. Minimal pixels for ocr task.</param>
-    /// <param name="maxPixels">For qwen-vl-ocr only. Maximum pixels for ocr task.</param>
+    /// <param name="minPixels">For the OCR models only (qwen3.5-ocr). Minimal pixels for ocr task.</param>
+    /// <param name="maxPixels">For the OCR models only (qwen3.5-ocr). Maximum pixels for ocr task.</param>
     /// <param name="enableRotate">For OCR models only. Auto rotate images before OCR.</param>
     /// <returns></returns>
     public static MultimodalMessageContent ImageContent(

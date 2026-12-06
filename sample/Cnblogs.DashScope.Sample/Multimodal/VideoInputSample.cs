@@ -13,7 +13,7 @@ public class VideoInputSample : MultimodalSample
     {
         // upload file
         await using var video = File.OpenRead("sample.mp4");
-        var ossLink = await client.UploadTemporaryFileAsync("qwen3-vl-plus", video, "sample.mp4");
+        var ossLink = await client.UploadTemporaryFileAsync("qwen3.7-plus", video, "sample.mp4");
         Console.WriteLine($"File uploaded: {ossLink}");
         var messages = new List<MultimodalMessage>();
         messages.Add(
@@ -25,7 +25,7 @@ public class VideoInputSample : MultimodalSample
         var completion = client.GetMultimodalGenerationStreamAsync(
             new ModelRequest<MultimodalInput, IMultimodalParameters>()
             {
-                Model = "qwen3-vl-plus",
+                Model = "qwen3.7-plus",
                 Input = new MultimodalInput() { Messages = messages },
                 Parameters = new MultimodalParameters()
                 {

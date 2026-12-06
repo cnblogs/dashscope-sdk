@@ -1,0 +1,226 @@
+<p class="max-w-3xl text-sm text-slate-500 dark:text-slate-400">
+  {{ i18n.t('example.image-editing.description') }}
+</p>
+
+<div class="mt-4 grid gap-6 xl:grid-cols-2">
+  <!-- form -->
+  <section class="space-y-4">
+    <div class="grid gap-3 sm:grid-cols-2">
+      <label class="block">
+        <span class="mb-1 block text-sm font-medium">{{ i18n.t('examplePage.model') }}</span>
+        <select
+          [ngModel]="modelId()"
+          (ngModelChange)="onModelChange($event)"
+          class="w-full rounded-lg border border-slate-300 bg-transparent px-3 py-2 text-sm outline-none focus:border-indigo-500 dark:border-slate-700"
+        >
+          @for (model of models; track model) {
+            <option [value]="model">{{ model }}</option>
+          }
+        </select>
+      </label>
+      <label class="block">
+        <span class="mb-1 block text-sm font-medium">{{ i18n.t('image-editing.size') }}</span>
+        <select
+          [(ngModel)]="size"
+          class="w-full rounded-lg border border-slate-300 bg-transparent px-3 py-2 text-sm outline-none focus:border-indigo-500 dark:border-slate-700"
+        >
+          @for (option of sizes(); track option) {
+            <option [value]="option">{{ option }}</option>
+          }
+        </select>
+      </label>
+    </div>
+
+    <div class="space-y-2">
+      <span class="block text-sm font-medium">
+        {{ i18n.t('image-editing.inputImages', { max: maxInputImages }) }}
+      </span>
+      <div class="flex flex-wrap gap-2">
+        @for (image of inputImages(); track $index; let i = $index) {
+          <div class="relative">
+            <img
+              [src]="image.preview"
+              alt=""
+              class="h-20 w-20 rounded-lg border border-slate-200 object-cover dark:border-slate-700"
+            />
+            <button
+              type="button"
+              (click)="removeInputImage(i)"
+              [attr.aria-label]="i18n.t('image-editing.removeImage')"
+              class="absolute -top-2 -right-2 flex h-5 w-5 items-center justify-center rounded-full bg-slate-600 text-xs leading-none text-white hover:bg-slate-500"
+            >
+              ×
+            </button>
+          </div>
+        }
+        @if (inputImages().length < maxInputImages) {
+          <label
+            class="flex h-20 w-20 cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed border-slate-300 text-xs text-slate-400 hover:border-indigo-400 hover:text-indigo-500 dark:border-slate-700"
+          >
+            <input
+              type="file"
+              accept="image/*"
+              multiple
+              class="hidden"
+              (change)="onFiles($event)"
+            />
+            {{ i18n.t('image-editing.pickFile') }}
+          </label>
+        }
+      </div>
+      <div class="flex gap-2">
+        <input
+          type="text"
+          [(ngModel)]="urlDraft"
+          [placeholder]="i18n.t('image-editing.urlPlaceholder')"
+          class="w-full rounded-lg border border-slate-300 bg-transparent px-3 py-2 text-sm outline-none focus:border-indigo-500 dark:border-slate-700"
+        />
+        <button
+          type="button"
+          (click)="addUrl()"
+          class="shrink-0 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
+        >
+          {{ i18n.t('image-editing.addUrl') }}
+        </button>
+      </div>
+    </div>
+
+    <label class="block">
+      <span class="mb-1 block text-sm font-medium">{{ i18n.t('image-editing.instruction') }}</span>
+      <textarea
+        [(ngModel)]="instruction"
+        rows="3"
+        [placeholder]="i18n.t('image-editing.instructionPlaceholder')"
+        class="w-full resize-y rounded-lg border border-slate-300 bg-transparent px-3 py-2 text-sm outline-none focus:border-indigo-500 dark:border-slate-700"
+      ></textarea>
+    </label>
+
+    @if (apiKeyStore.hasKey() === false) {
+      <p
+        class="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-700 dark:bg-amber-950/40 dark:text-amber-300"
+      >
+        {{ i18n.t('examplePage.apiKeyRequired') }}
+      </p>
+    }
+
+    <div class="flex items-center gap-2">
+      <button
+        type="button"
+        (click)="run()"
+        [disabled]="isRunning()"
+        class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-60 shrink-0"
+      >
+        @if (isRunning()) {
+          {{ i18n.t('examplePage.running') }}
+        } @else {
+          {{ i18n.t('examplePage.run') }}
+        }
+      </button>
+      @if (isRunning()) {
+        <button
+          type="button"
+          (click)="cancel()"
+          class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
+        >
+          {{ i18n.t('examplePage.cancel') }}
+        </button>
+      }
+      <span class="text-xs text-slate-400 dark:text-slate-500">
+        {{ i18n.t('image-editing.runHint') }}
+      </span>
+    </div>
+  </section>
+
+  <!-- output -->
+  <section class="space-y-3">
+    @if (isRunning()) {
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-xs tabular-nums text-slate-400 dark:text-slate-500">
+          {{ i18n.t('image-editing.elapsed', { seconds: elapsedSeconds() }) }}
+        </span>
+      </div>
+    }
+
+    @if (isRunning()) {
+      <div
+        class="flex aspect-square items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50 dark:border-slate-700 dark:bg-slate-900"
+      >
+        <span
+          class="h-6 w-6 animate-spin rounded-full border-2 border-indigo-500 border-t-transparent"
+        ></span>
+      </div>
+    }
+
+    @if (hasImages()) {
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        @for (image of images(); track image.url; let i = $index) {
+          <div
+            class="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"
+          >
+            @if (image.failed) {
+              <div
+                class="flex aspect-square items-center justify-center text-sm text-slate-400 dark:text-slate-500"
+              >
+                {{ i18n.t('image-editing.imageFailed') }}
+              </div>
+            } @else {
+              <img
+                [src]="image.url"
+                alt=""
+                loading="lazy"
+                data-result-image
+                (error)="onImageError(i)"
+                class="w-full object-cover"
+              />
+            }
+            <a
+              [href]="image.url"
+              target="_blank"
+              rel="noopener"
+              class="block px-3 py-2 text-xs text-indigo-600 hover:underline dark:text-indigo-400"
+            >
+              {{ i18n.t('image-editing.openFull') }}
+            </a>
+          </div>
+        }
+      </div>
+      @if (usageLabel().length > 0) {
+        <p class="text-xs text-slate-500 dark:text-slate-400">
+          {{ i18n.t('examplePage.usage') }}: {{ usageLabel() }}
+        </p>
+      }
+      @if (requestId().length > 0) {
+        <p class="text-xs text-slate-400 dark:text-slate-500">
+          {{ i18n.t('examplePage.requestId') }}:
+          <span class="font-mono break-all">{{ requestId() }}</span>
+        </p>
+      }
+    }
+
+    @if (runStatus() === 'idle') {
+      <div
+        class="flex min-h-32 items-center justify-center rounded-xl border border-dashed border-slate-300 text-sm text-slate-400 dark:border-slate-700 dark:text-slate-500"
+      >
+        {{ i18n.t('example.image-editing.title') }}
+      </div>
+    }
+
+    @if (notice().length > 0) {
+      <p class="text-sm text-slate-500 dark:text-slate-400">{{ notice() }}</p>
+    }
+
+    @if (runStatus() === 'error') {
+      <p
+        class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600 dark:bg-red-950/50 dark:text-red-400"
+      >
+        {{ i18n.t('examplePage.error') }}: {{ errorMessage() }}
+      </p>
+    }
+  </section>
+</div>
+
+<!-- code -->
+<section class="mt-8">
+  <h2 class="mb-2 text-sm font-semibold">{{ i18n.t('examplePage.code') }}</h2>
+  <app-code-block [code]="snippet" language="csharp" />
+</section>

@@ -26,7 +26,7 @@ public class ChatSample : TextSample
             var completion = await client.GetTextCompletionAsync(
                 new ModelRequest<TextGenerationInput, ITextGenerationParameters>()
                 {
-                    Model = "qwen-turbo",
+                    Model = "qwen3.7-max",
                     Input = new TextGenerationInput() { Messages = messages },
                     Parameters = new TextGenerationParameters() { ResultFormat = "message" }
                 });

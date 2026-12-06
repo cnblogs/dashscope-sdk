@@ -1,0 +1,5 @@
+{
+  "event_id": "event_HUkiNF9eLJdsF8RMU1VyR",
+  "type": "session.created",
+  "session": {"turn_detection":{"silence_duration_ms":800,"threshold":0.5,"prefix_padding_ms":300,"create_response":true,"type":"server_vad","interrupt_response":true},"voice":"Cherry","modalities":["text","audio"],"id":"sess_SRpgn1BLby8e3qlYcIXV4","input_audio_transcription":{"model":"gummy-realtime-v1"},"output_audio_format":"pcm24","model":"qwen3-omni-flash-realtime","input_audio_format":"pcm16"}
+}

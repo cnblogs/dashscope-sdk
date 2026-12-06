@@ -897,3 +897,6 @@
 - [Assistant API 流式输出参数说明（下线中）](event-streaming.md)
 - [Assistant API 调用示例（下线中）](call-example.md)
 
+## 产品动态
+- [模型下线机制说明](model-depreciation.md)
+

@@ -1,0 +1,83 @@
+<p class="max-w-3xl text-sm text-slate-500 dark:text-slate-400">
+  {{ i18n.t('asr-realtime.intro') }}
+</p>
+
+<div class="mt-6 max-w-3xl space-y-4">
+  @if (apiKeyStore.hasKey() === false) {
+    <p
+      class="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-700 dark:bg-amber-950/40 dark:text-amber-300"
+    >
+      {{ i18n.t('examplePage.apiKeyRequired') }}
+    </p>
+  }
+
+  <label class="block max-w-xs">
+    <span class="mb-1 block text-sm font-medium">{{ i18n.t('examplePage.model') }}</span>
+    <select
+      [value]="model()"
+      (change)="selectModel($event)"
+      [disabled]="isRunning()"
+      class="w-full rounded-lg border border-slate-300 bg-transparent px-3 py-2 text-sm outline-none focus:border-indigo-500 disabled:opacity-60 dark:border-slate-700"
+    >
+      @for (option of models; track option) {
+        <option [value]="option">{{ option }}</option>
+      }
+    </select>
+  </label>
+
+  <div class="flex items-center gap-2">
+    @if (isRunning() === false) {
+      <button
+        type="button"
+        (click)="start()"
+        class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500 shrink-0"
+      >
+        {{ i18n.t('asr-realtime.start') }}
+      </button>
+    } @else {
+      <button
+        type="button"
+        (click)="stop()"
+        class="flex items-center gap-2 rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
+      >
+        <span class="inline-block size-3 animate-pulse rounded-full bg-red-500"></span>
+        {{ i18n.t('asr-realtime.stop') }}
+      </button>
+      <span class="text-sm text-slate-400 dark:text-slate-500">
+        {{ i18n.t('asr-realtime.listening') }}
+        {{ i18n.t('asr-realtime.duration', { seconds: elapsedSeconds() }) }}
+      </span>
+    }
+  </div>
+
+  @if (status() === 'error') {
+    <p
+      class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600 dark:bg-red-950/50 dark:text-red-400"
+    >
+      {{ i18n.t('examplePage.error') }}: {{ errorMessage() }}
+    </p>
+  }
+
+  @if (committed().length > 0 || interim().length > 0) {
+    <div>
+      <p class="mb-1 text-xs font-semibold tracking-wide text-slate-400 uppercase">
+        {{ i18n.t('asr-realtime.final') }}
+      </p>
+      <div
+        class="max-h-80 min-h-24 overflow-y-auto rounded-xl border border-slate-200 bg-white p-4 text-sm leading-relaxed dark:border-slate-800 dark:bg-slate-900"
+      >
+        {{ committed() }}<span class="text-slate-400 dark:text-slate-500">{{ interim() }}</span>
+        @if (interim().length > 0) {
+          <span
+            class="ml-0.5 inline-block h-4 w-0.5 animate-pulse bg-indigo-500 align-text-bottom"
+          ></span>
+        }
+      </div>
+    </div>
+  }
+</div>
+
+<section class="mt-8 max-w-3xl">
+  <h2 class="mb-2 text-sm font-semibold">{{ i18n.t('examplePage.code') }}</h2>
+  <app-code-block [code]="snippet" language="csharp" />
+</section>

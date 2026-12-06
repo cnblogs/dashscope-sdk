@@ -228,3 +228,10 @@ sample/**/tts.mp3
 sample/**/tts-*.wav
 sample/**/tts-*.mp3
 sample/**/voice-preview.wav
+
+# angular web sample
+.angular/
+dist/
+
+# staged .NET WebAssembly runtime files
+sample/Cnblogs.DashScope.WebSample/public/_framework/

@@ -2,10 +2,11 @@ using Cnblogs.DashScope.Core;
 
 namespace Cnblogs.DashScope.Sample.SpeechRecognition;
 
-public class Qwen3AsrFiletransExample : SpeechRecognitionSample
+public class QwenAudioFiletransExample : SpeechRecognitionSample
 {
     /// <inheritdoc />
-    public override string Description => "Asynchronous transcription of a long audio file with qwen3-asr-flash-filetrans (submit and poll)";
+    public override string Description
+        => "Asynchronous transcription of a long audio file with qwen-audio-3.1-asr-flash-filetrans (submit and poll)";
 
     /// <inheritdoc />
     public override async Task RunAsync(IDashScopeClient client)
@@ -14,16 +15,22 @@ public class Qwen3AsrFiletransExample : SpeechRecognitionSample
         var task = await client.CreateSpeechTranscriptionTaskAsync(
             new ModelRequest<SpeechTranscriptionInput, SpeechTranscriptionParameters>()
             {
-                Model = "qwen3-asr-flash-filetrans",
+                Model = "qwen-audio-3.1-asr-flash-filetrans",
                 Input = new SpeechTranscriptionInput()
                 {
-                    FileUrl = "https://help-static-aliyun-doc.aliyuncs.com/file-manage-files/zh-CN/20250923/hbiayh/%E4%BB%8E%E5%86%9B%E8%A1%8C.mp3"
+                    // the qwen-audio file transcription models take a list of file urls
+                    // (qwen3-asr-flash-filetrans took the single FileUrl member)
+                    FileUrls =
+                    [
+                        "https://g-adoc.alcasset.com/media/maas_docs/sfm-cn/zh/audios/6a4b3c2d1e0f9093.wav"
+                    ]
                 },
                 Parameters = new SpeechTranscriptionParameters()
                 {
-                    Language = "zh",
-                    // word level timestamps instead of sentence level ones
-                    EnableWords = true
+                    LanguageHints = ["zh", "en"],
+                    // who spoke when, single channel audio only; SpeakerCount is an optional reference count
+                    DiarizationEnabled = true,
+                    SpeakerCount = 2
                 }
             });
 
@@ -43,7 +50,13 @@ public class Qwen3AsrFiletransExample : SpeechRecognitionSample
             }
         }
 
+        Console.WriteLine($"Task ended: {result.Output.TaskStatus}, code {result.Output.Code}, message {result.Output.Message}");
         Console.WriteLine($"Duration: {result.Usage?.Seconds}s");
-        Console.WriteLine($"Transcription url (valid for 24 hours): {result.Output.Result?.TranscriptionUrl}");
+        // the transcript is a json document on a signed url, valid for 24 hours; the qwen-audio
+        // models report one entry per file of the request
+        foreach (var file in result.Output.Results ?? [])
+        {
+            Console.WriteLine($"{file.FileUrl}: {file.TranscriptionUrl} ({file.SubTaskStatus})");
+        }
     }
 }

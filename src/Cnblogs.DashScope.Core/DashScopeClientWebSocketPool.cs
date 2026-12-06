@@ -1,5 +1,4 @@
 ﻿using System.Collections.Concurrent;
-using System.Net.WebSockets;
 using Cnblogs.DashScope.Core.Internals;
 
 namespace Cnblogs.DashScope.Core;
@@ -80,6 +79,10 @@ public sealed class DashScopeClientWebSocketPool : IDisposable
     /// null to follow the client level configuration. See <see cref="DataInspectionOptions"/> for available values.</param>
     /// <param name="cancellationToken"></param>
     /// <returns></returns>
+    /// <exception cref="PlatformNotSupportedException">
+    /// Data compliance inspection was requested for the connection in a browser (WebAssembly),
+    /// whose websocket handshake sends no header for it.
+    /// </exception>
     public async Task<DashScopeClientWebSocketWrapper> RentSocketAsync(
         DataInspectionOptions? dataInspection = null,
         CancellationToken cancellationToken = default)
@@ -136,6 +139,10 @@ public sealed class DashScopeClientWebSocketPool : IDisposable
     /// null to follow the client level configuration. See <see cref="DataInspectionOptions"/> for available values.</param>
     /// <param name="cancellationToken">A cancellation token to cancel the operation.</param>
     /// <returns>The connected websocket.</returns>
+    /// <exception cref="PlatformNotSupportedException">
+    /// Data compliance inspection was requested for the connection in a browser (WebAssembly),
+    /// whose websocket handshake sends no header for it.
+    /// </exception>
     internal async Task<IClientWebSocket> CreateRealtimeSocketAsync(
         string modelId,
         DataInspectionOptions? dataInspection = null,
@@ -145,30 +152,11 @@ public sealed class DashScopeClientWebSocketPool : IDisposable
             ? IsPoolInspectionEnabled
             : dataInspection.ToHeaderValue() is not null;
         var socket = _realtimeSocketFactory?.Invoke(_options.ApiKey, _options.WorkspaceId, requestInspectionEnabled)
-            ?? CreateRealtimeSocket(_options.ApiKey, _options.WorkspaceId, requestInspectionEnabled);
-        var uri = new Uri(
-            $"{_options.SelectBaseWssAddress().TrimEnd('/')}/api-ws/v1/realtime?model={Uri.EscapeDataString(modelId)}");
+            ?? WebSocketHandshake.CreateSocket(_options.ApiKey, _options.WorkspaceId, requestInspectionEnabled);
+        var uri = WebSocketHandshake.WithBrowserAuth(
+            new Uri($"{_options.SelectBaseWssAddress().TrimEnd('/')}/api-ws/v1/realtime?model={Uri.EscapeDataString(modelId)}"),
+            _options.ApiKey);
         await socket.ConnectAsync(uri, cancellationToken);
-        return socket;
-    }
-
-    private static IClientWebSocket CreateRealtimeSocket(
-        string apiKey,
-        string? workspaceId,
-        bool enableDataInspection)
-    {
-        var socket = new ClientWebSocketWrapper(new ClientWebSocket());
-        if (enableDataInspection)
-        {
-            socket.Options.SetRequestHeader("X-DashScope-DataInspection", "enable");
-        }
-
-        socket.Options.SetRequestHeader("Authorization", $"bearer {apiKey}");
-        if (string.IsNullOrEmpty(workspaceId) == false)
-        {
-            socket.Options.SetRequestHeader("X-DashScope-WorkspaceId", workspaceId);
-        }
-
         return socket;
     }
 

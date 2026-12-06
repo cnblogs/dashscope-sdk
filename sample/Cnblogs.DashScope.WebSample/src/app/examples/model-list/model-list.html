@@ -1,0 +1,159 @@
+<p class="max-w-3xl text-sm text-slate-500 dark:text-slate-400">
+  {{ i18n.t('example.model-list.description') }}
+</p>
+<p class="mt-2 max-w-3xl text-xs text-slate-400 dark:text-slate-500">
+  {{ i18n.t('model-list.workspaceNote') }}
+</p>
+
+<div class="mt-4 space-y-4">
+  <!-- form -->
+  <section class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+    <label class="block">
+      <span class="mb-1 block text-sm font-medium">{{ i18n.t('model-list.search') }}</span>
+      <input
+        type="text"
+        [(ngModel)]="name"
+        [placeholder]="i18n.t('model-list.searchPlaceholder')"
+        class="w-full rounded-lg border border-slate-300 bg-transparent px-3 py-2 text-sm outline-none focus:border-indigo-500 dark:border-slate-700"
+      />
+    </label>
+    <label class="block">
+      <span class="mb-1 block text-sm font-medium">{{ i18n.t('model-list.capability') }}</span>
+      <select
+        [(ngModel)]="capability"
+        class="w-full rounded-lg border border-slate-300 bg-transparent px-3 py-2 text-sm outline-none focus:border-indigo-500 dark:border-slate-700"
+      >
+        @for (option of capabilities; track option) {
+          <option [value]="option">
+            {{ option.length === 0 ? i18n.t('model-list.capabilityAll') : option }}
+          </option>
+        }
+      </select>
+    </label>
+    <label class="block">
+      <span class="mb-1 block text-sm font-medium">{{ i18n.t('model-list.pageSize') }}</span>
+      <select
+        [(ngModel)]="pageSize"
+        class="w-full rounded-lg border border-slate-300 bg-transparent px-3 py-2 text-sm outline-none focus:border-indigo-500 dark:border-slate-700"
+      >
+        @for (size of pageSizes; track size) {
+          <option [value]="size">{{ size }}</option>
+        }
+      </select>
+    </label>
+    <div class="flex items-end gap-2">
+      <button
+        type="button"
+        (click)="pageNo.set(1); run()"
+        [disabled]="isRunning()"
+        class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-60 shrink-0"
+      >
+        @if (isRunning()) {
+          {{ i18n.t('examplePage.running') }}
+        } @else {
+          {{ i18n.t('examplePage.run') }}
+        }
+      </button>
+    </div>
+  </section>
+
+  <!-- result -->
+  <section class="space-y-3">
+    @if (models().length > 0) {
+      <div class="flex items-center justify-between text-xs text-slate-400 dark:text-slate-500">
+        <span>
+          {{
+            i18n.t('model-list.totalCount', { total: total(), page: pageNo(), pages: totalPages() })
+          }}
+          @if (requestId().length > 0) {
+            · {{ i18n.t('examplePage.requestId') }}: {{ requestId() }}
+          }
+        </span>
+        <span class="flex items-center gap-2">
+          <button
+            type="button"
+            (click)="turnPage(-1)"
+            [disabled]="isRunning() || pageNo() <= 1"
+            class="rounded-lg border border-slate-300 px-2 py-1 font-medium hover:bg-slate-100 disabled:opacity-40 dark:border-slate-700 dark:hover:bg-slate-800"
+          >
+            ←
+          </button>
+          <button
+            type="button"
+            (click)="turnPage(1)"
+            [disabled]="isRunning() || pageNo() >= totalPages()"
+            class="rounded-lg border border-slate-300 px-2 py-1 font-medium hover:bg-slate-100 disabled:opacity-40 dark:border-slate-700 dark:hover:bg-slate-800"
+          >
+            →
+          </button>
+        </span>
+      </div>
+
+      <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+        <table class="w-full min-w-[42rem] text-sm">
+          <thead>
+            <tr class="bg-slate-50 text-left text-xs text-slate-400 dark:bg-slate-900">
+              <th class="px-3 py-2 font-medium">{{ i18n.t('model-list.colModel') }}</th>
+              <th class="px-3 py-2 font-medium">{{ i18n.t('model-list.colName') }}</th>
+              <th class="px-3 py-2 font-medium">{{ i18n.t('model-list.colCapabilities') }}</th>
+              <th class="px-3 py-2 text-right font-medium">
+                {{ i18n.t('model-list.colContextWindow') }}
+              </th>
+              <th class="px-3 py-2 text-right font-medium">
+                {{ i18n.t('model-list.colMaxInput') }}
+              </th>
+              <th class="px-3 py-2 text-right font-medium">
+                {{ i18n.t('model-list.colMaxOutput') }}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (model of models(); track model.model) {
+              <tr class="border-t border-slate-100 dark:border-slate-800">
+                <td class="px-3 py-2 font-mono text-xs">{{ model.model }}</td>
+                <td class="px-3 py-2">{{ model.name }}</td>
+                <td class="px-3 py-2">
+                  @for (capability of model.capabilities; track capability) {
+                    <span
+                      class="mr-1 inline-block rounded bg-indigo-50 px-1.5 py-0.5 text-xs text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300"
+                      >{{ capability }}</span
+                    >
+                  }
+                </td>
+                <td class="px-3 py-2 text-right tabular-nums">
+                  {{ model.contextWindow ?? i18n.t('model-list.notReported') }}
+                </td>
+                <td class="px-3 py-2 text-right tabular-nums">
+                  {{ model.maxInputTokens ?? i18n.t('model-list.notReported') }}
+                </td>
+                <td class="px-3 py-2 text-right tabular-nums">
+                  {{ model.maxOutputTokens ?? i18n.t('model-list.notReported') }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else if (isRunning() === false) {
+      <div
+        class="flex min-h-32 items-center justify-center rounded-xl border border-dashed border-slate-300 text-sm text-slate-400 dark:border-slate-700 dark:text-slate-500"
+      >
+        {{ i18n.t('example.model-list.title') }}
+      </div>
+    }
+
+    @if (status() === 'error') {
+      <p
+        class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600 dark:bg-red-950/50 dark:text-red-400"
+      >
+        {{ i18n.t('examplePage.error') }}: {{ errorMessage() }}
+      </p>
+    }
+  </section>
+</div>
+
+<!-- code -->
+<section class="mt-8">
+  <h2 class="mb-2 text-sm font-semibold">{{ i18n.t('examplePage.code') }}</h2>
+  <app-code-block [code]="snippet" language="csharp" />
+</section>

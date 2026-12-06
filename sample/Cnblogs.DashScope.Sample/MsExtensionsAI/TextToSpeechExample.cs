@@ -14,7 +14,7 @@ public class TextToSpeechExample : MsExtensionsAiSample
     /// <inheritdoc />
     public override async Task RunAsync(IDashScopeClient client)
     {
-        var ttsClient = client.AsTextToSpeechClient("cosyvoice-v2");
+        var ttsClient = client.AsTextToSpeechClient("cosyvoice-v3-flash");
 
         // Streaming: the audio arrives in chunks of DataContent, the last update carries the usage.
         // Every call runs a synthesis of its own, so the client can be shared.
@@ -23,7 +23,7 @@ public class TextToSpeechExample : MsExtensionsAiSample
         {
             await foreach (var update in ttsClient.GetStreamingAudioAsync(
                                "博客园成立于2004年，代码改变世界。",
-                               new TextToSpeechOptions { VoiceId = "longxiaochun_v2", AudioFormat = "mp3", Speed = 1.1f }))
+                               new TextToSpeechOptions { VoiceId = "longanhuan_v3", AudioFormat = "mp3", Speed = 1.1f }))
             {
                 foreach (var content in update.Contents)
                 {
@@ -46,7 +46,7 @@ public class TextToSpeechExample : MsExtensionsAiSample
         // Not streaming: the whole audio in one DataContent.
         var response = await ttsClient.GetAudioAsync(
             "欢迎来到博客园。",
-            new TextToSpeechOptions { VoiceId = "longxiaochun_v2", AudioFormat = "wav", Pitch = 1.1f });
+            new TextToSpeechOptions { VoiceId = "longanhuan_v3", AudioFormat = "wav", Pitch = 1.1f });
         var audio = (DataContent)response.Contents[0];
         var characters = response.Usage!.AdditionalCounts!["Characters"];
         Console.WriteLine($"{audio.MediaType}: {audio.Data.Length} bytes, {characters} characters, task {response.ResponseId}");

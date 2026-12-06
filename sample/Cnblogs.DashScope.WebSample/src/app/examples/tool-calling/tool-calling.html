@@ -1,0 +1,194 @@
+<p class="max-w-3xl text-sm text-slate-500 dark:text-slate-400">
+  {{ i18n.t('example.tool-calling.description') }}
+</p>
+
+<div class="mt-4 grid gap-6 xl:grid-cols-2">
+  <!-- form -->
+  <section class="space-y-4">
+    <div>
+      <span class="mb-1 block text-sm font-medium">{{ i18n.t('tool-calling.tools') }}</span>
+      <div class="grid gap-2">
+        @for (tool of toolOptions; track tool.id) {
+          <label
+            class="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-800"
+          >
+            <input
+              type="checkbox"
+              [checked]="selectedTools().has(tool.id)"
+              (change)="toggleTool(tool.id, $any($event.target).checked)"
+              class="size-4 rounded accent-indigo-600"
+            />
+            <span class="font-medium">{{ i18n.t(tool.labelKey) }}</span>
+            <code class="text-xs text-slate-400 dark:text-slate-500">{{
+              i18n.t(tool.signatureKey)
+            }}</code>
+          </label>
+        }
+      </div>
+    </div>
+
+    <label class="block">
+      <span class="mb-1 block text-sm font-medium">{{ i18n.t('examplePage.model') }}</span>
+      <select
+        [(ngModel)]="model"
+        class="w-full rounded-lg border border-slate-300 bg-transparent px-3 py-2 text-sm outline-none focus:border-indigo-500 dark:border-slate-700"
+      >
+        @for (option of models; track option) {
+          <option [value]="option">{{ option }}</option>
+        }
+      </select>
+    </label>
+
+    <label class="block">
+      <span class="mb-1 block text-sm font-medium">{{ i18n.t('tool-calling.question') }}</span>
+      <textarea
+        [(ngModel)]="question"
+        rows="3"
+        [placeholder]="i18n.t('tool-calling.questionPlaceholder')"
+        class="w-full resize-y rounded-lg border border-slate-300 bg-transparent px-3 py-2 text-sm outline-none focus:border-indigo-500 dark:border-slate-700"
+      ></textarea>
+    </label>
+
+    @if (apiKeyStore.hasKey() === false) {
+      <p
+        class="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-700 dark:bg-amber-950/40 dark:text-amber-300"
+      >
+        {{ i18n.t('examplePage.apiKeyRequired') }}
+      </p>
+    }
+
+    <div class="flex items-center gap-2">
+      <button
+        type="button"
+        (click)="run()"
+        [disabled]="isRunning()"
+        class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-60 shrink-0"
+      >
+        @if (isRunning()) {
+          {{ i18n.t('examplePage.running') }}
+        } @else {
+          {{ i18n.t('examplePage.run') }}
+        }
+      </button>
+      @if (isRunning()) {
+        <button
+          type="button"
+          (click)="cancel()"
+          class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
+        >
+          {{ i18n.t('examplePage.cancel') }}
+        </button>
+      }
+    </div>
+  </section>
+
+  <!-- output -->
+  <section class="space-y-3">
+    @if (hasOutput()) {
+      @if (reasoning().length > 0) {
+        <div>
+          <p class="mb-1 text-xs font-semibold tracking-wide text-slate-400 uppercase">
+            {{ i18n.t('tool-calling.thinking') }}
+          </p>
+          <div
+            class="max-h-40 overflow-y-auto rounded-xl border border-slate-200 bg-slate-100 p-3 text-sm whitespace-pre-wrap text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400"
+          >
+            {{ reasoning() }}
+          </div>
+        </div>
+      }
+      @if (trace().length > 0) {
+        <div>
+          <p class="mb-1 text-xs font-semibold tracking-wide text-slate-400 uppercase">
+            {{ i18n.t('tool-calling.trace') }}
+          </p>
+          <div class="space-y-2">
+            @for (step of trace(); track $index) {
+              @if (step.kind === 'tool_call') {
+                <div
+                  class="rounded-xl border border-indigo-200 bg-indigo-50/60 p-3 text-sm dark:border-indigo-900/60 dark:bg-indigo-950/40"
+                >
+                  <p class="font-medium text-indigo-700 dark:text-indigo-300">
+                    {{ i18n.t('tool-calling.call') }}:
+                    <code>{{ step.name }}</code>
+                  </p>
+                  <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                    {{ i18n.t('tool-calling.arguments') }}:
+                    <code class="break-all">{{ step.arguments }}</code>
+                  </p>
+                </div>
+              } @else {
+                <div
+                  class="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3 text-sm dark:border-emerald-900/60 dark:bg-emerald-950/40"
+                >
+                  <p class="font-medium text-emerald-700 dark:text-emerald-300">
+                    {{ i18n.t('tool-calling.result') }}
+                    <code>{{ step.name }}</code>
+                  </p>
+                  <p class="mt-1 text-slate-600 dark:text-slate-300">{{ step.result }}</p>
+                </div>
+              }
+            }
+          </div>
+        </div>
+      }
+      <div>
+        <p class="mb-1 text-xs font-semibold tracking-wide text-slate-400 uppercase">
+          {{ i18n.t('tool-calling.answer') }}
+        </p>
+        <div
+          class="min-h-20 max-h-96 overflow-y-auto rounded-xl border border-slate-200 bg-white p-4 text-sm whitespace-pre-wrap dark:border-slate-800 dark:bg-slate-900"
+        >
+          {{ content() }}
+          @if (isRunning()) {
+            <span
+              class="ml-0.5 inline-block h-4 w-0.5 animate-pulse bg-indigo-500 align-text-bottom"
+            ></span>
+          }
+        </div>
+        @if (usage(); as usageValue) {
+          <p class="mt-2 text-xs text-slate-400 dark:text-slate-500">
+            {{ i18n.t('examplePage.usage') }}:
+            {{
+              i18n.t('tool-calling.usageDetail', {
+                in: usageValue.inputTokens ?? 0,
+                out: usageValue.outputTokens ?? 0,
+                total: usageValue.totalTokens ?? 0,
+              })
+            }}
+            @if (requestId().length > 0) {
+              · {{ i18n.t('examplePage.requestId') }}: {{ requestId() }}
+            }
+          </p>
+        }
+      </div>
+    } @else if (isRunning() === false) {
+      <div
+        class="flex min-h-32 items-center justify-center rounded-xl border border-dashed border-slate-300 text-sm text-slate-400 dark:border-slate-700 dark:text-slate-500"
+      >
+        {{ i18n.t('example.tool-calling.title') }}
+      </div>
+    }
+
+    @if (status() === 'error') {
+      <p
+        class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600 dark:bg-red-950/50 dark:text-red-400"
+      >
+        {{ i18n.t('examplePage.error') }}: {{ errorMessage() }}
+      </p>
+    }
+    @if (status() === 'cancelled') {
+      <p
+        class="rounded-lg bg-slate-100 px-3 py-2 text-sm text-slate-500 dark:bg-slate-900 dark:text-slate-400"
+      >
+        {{ i18n.t('examplePage.cancelled') }}
+      </p>
+    }
+  </section>
+</div>
+
+<!-- code -->
+<section class="mt-8">
+  <h2 class="mb-2 text-sm font-semibold">{{ i18n.t('examplePage.code') }}</h2>
+  <app-code-block [code]="snippet" language="csharp" />
+</section>

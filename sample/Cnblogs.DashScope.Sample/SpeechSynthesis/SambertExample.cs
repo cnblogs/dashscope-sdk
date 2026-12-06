@@ -11,6 +11,7 @@ public class SambertExample : SpeechSynthesisSample
     public override async Task RunAsync(IDashScopeClient client)
     {
         Console.WriteLine("Synthesizing...");
+        // sambert-* retires on 2027-03-01, qwen-audio-3.1-tts-flash takes over (QwenAudioTtsHttpExample)
         using var session = await client.CreateSpeechSynthesizerSocketSessionAsync("sambert-zhichu-v1");
         // Sambert sends the whole text in run-task (streaming: out), no continue/finish-task.
         await session.SynthesizeAsync(

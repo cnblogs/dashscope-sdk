@@ -1,0 +1,36 @@
+/** Example-local UI strings of the structured output page. */
+export const strings = {
+  zh: {
+    'structured-output.preset': '任务',
+    'structured-output.presetExtract': '信息抽取',
+    'structured-output.presetSentiment': '情感分类',
+    'structured-output.presetCustom': '自定义 Schema',
+    'structured-output.instruction': '指令（system）',
+    'structured-output.input': '输入文本',
+    'structured-output.schema': 'JSON Schema（可选）',
+    'structured-output.schemaHint': '开启后会拼进指令一起发送，响应格式仍为 json_object。',
+    'structured-output.responseFormat': '发送的 response_format',
+    'structured-output.pretty': '格式化输出',
+    'structured-output.raw': '原始输出',
+    'structured-output.parseOk': 'JSON 解析成功',
+    'structured-output.parseFail': 'JSON 解析失败',
+    'structured-output.usageDetail': '输入 {in} / 输出 {out} / 共 {total} tokens',
+  },
+  en: {
+    'structured-output.preset': 'Task',
+    'structured-output.presetExtract': 'Field extraction',
+    'structured-output.presetSentiment': 'Sentiment classification',
+    'structured-output.presetCustom': 'Custom schema',
+    'structured-output.instruction': 'Instruction (system)',
+    'structured-output.input': 'Input text',
+    'structured-output.schema': 'JSON schema (optional)',
+    'structured-output.schemaHint':
+      'The schema travels inside the instruction, the response format stays json_object.',
+    'structured-output.responseFormat': 'response_format sent',
+    'structured-output.pretty': 'Pretty output',
+    'structured-output.raw': 'Raw output',
+    'structured-output.parseOk': 'JSON parsed',
+    'structured-output.parseFail': 'JSON failed to parse',
+    'structured-output.usageDetail': 'in {in} / out {out} / total {total} tokens',
+  },
+} as const;

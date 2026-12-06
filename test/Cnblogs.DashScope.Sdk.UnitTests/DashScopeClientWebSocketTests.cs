@@ -43,7 +43,9 @@ public class DashScopeClientWebSocketTests
         // Assert
         Assert.Equal($"bearer {apiKey}", headers.GetValues("Authorization")?.First());
         Assert.Null(headers.GetValues("X-DashScope-DataInspection"));
-        Assert.Equal(workspaceId, headers.GetValues("X-DashScope-WorkspaceId")?.First());
+        Assert.Equal(workspaceId, headers.GetValues("X-DashScope-WorkSpace")?.First());
+        // the service ignores the misspelled one, it used to be sent here
+        Assert.Null(headers.GetValues("X-DashScope-WorkspaceId"));
     }
 
     [Fact]
@@ -59,7 +61,7 @@ public class DashScopeClientWebSocketTests
         // Assert
         Assert.Equal($"bearer {apiKey}", headers.GetValues("Authorization")?.First());
         Assert.Null(headers.GetValues("X-DashScope-DataInspection"));
-        Assert.Null(headers.GetValues("X-DashScope-WorkspaceId"));
+        Assert.Null(headers.GetValues("X-DashScope-WorkSpace"));
     }
 
     [Fact]

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh">
+  <head>
+    <meta charset="utf-8" />
+    <title>DashScope SDK 交互示例</title>
+    <base href="/" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Run Cnblogs.DashScope.Sdk in your browser — interactive samples for the Bailian (DashScope) .NET SDK."
+    />
+    <link rel="icon" type="image/x-icon" href="favicon.ico" />
+    <script>
+      // Apply the persisted theme/locale before Angular boots to avoid flashes.
+      (function () {
+        try {
+          var theme = localStorage.getItem('dashscope-web-sample.theme');
+          if (
+            theme === 'dark' ||
+            (theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)
+          ) {
+            document.documentElement.classList.add('dark');
+          }
+          var locale =
+            localStorage.getItem('dashscope-web-sample.locale') ||
+            ((navigator.language || '').toLowerCase().indexOf('zh') === 0 ? 'zh' : 'en');
+          document.documentElement.lang = locale;
+        } catch (e) {
+          /* storage unavailable, keep defaults */
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <app-root></app-root>
+  </body>
+</html>

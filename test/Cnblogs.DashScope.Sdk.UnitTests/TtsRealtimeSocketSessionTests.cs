@@ -8,6 +8,30 @@ namespace Cnblogs.DashScope.Sdk.UnitTests;
 public class TtsRealtimeSocketSessionTests
 {
     [Fact]
+    public async Task Start_GatewayRejectsModel_ThrowModelErrorAsync()
+    {
+        // Arrange
+        var server = new FakeClientWebSocket();
+        var gatewayError = Snapshots.TtsRealtime.GatewayError;
+        // a model the gateway does not serve: its answer comes instead of session.created,
+        // the connection closes right behind it
+        await server.WriteServerMessageAsync(gatewayError.GetMessageJson());
+        server.Playlist.Enqueue(async s => await s.WriteServerCloseAsync());
+        using var session = new TtsRealtimeSocketSession(server);
+
+        // Act
+        var call = session.StartAsync();
+
+        // Assert
+        // the wait gives up instead of staying pending forever, with the detail of the gateway
+        Assert.Same(call, await Task.WhenAny(call, Task.Delay(5000)));
+        var ex = await Assert.ThrowsAsync<DashScopeException>(() => call);
+        Assert.Equal("InvalidParameter", ex.Error?.Code);
+        Assert.Equal("Model not exist.", ex.Error?.Message);
+        Assert.Equal(gatewayError.Message.RequestId, ex.Error?.RequestId);
+    }
+
+    [Fact]
     public async Task Connect_WaitSessionCreated_SuccessAsync()
     {
         // Arrange

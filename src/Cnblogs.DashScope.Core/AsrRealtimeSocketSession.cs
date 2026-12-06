@@ -33,7 +33,7 @@ public sealed class AsrRealtimeSocketSession : IDisposable
     private TaskCompletionSource<AsrRealtimeSession> _sessionUpdatedSignal = NewSignal<AsrRealtimeSession>();
     private TaskCompletionSource<string> _committedSignal = NewSignal<string>();
     private TaskCompletionSource<bool> _finishedSignal = NewSignal<bool>();
-    private TaskCompletionSource<AsrRealtimeError> _errorSignal = NewSignal<AsrRealtimeError>();
+    private TaskCompletionSource<DashScopeError> _errorSignal = NewSignal<DashScopeError>();
 
     internal AsrRealtimeSocketSession(IClientWebSocket socket)
     {
@@ -174,12 +174,12 @@ public sealed class AsrRealtimeSocketSession : IDisposable
         if (completed == _errorSignal.Task)
         {
             var error = await _errorSignal.Task;
-            _errorSignal = NewSignal<AsrRealtimeError>();
+            _errorSignal = NewSignal<DashScopeError>();
             throw new DashScopeException(
                 null,
                 400,
-                new DashScopeError { Code = error.Code ?? string.Empty, Message = error.Message ?? string.Empty },
-                error.Message ?? "The realtime session received an error event.");
+                error,
+                error.Message.Length > 0 ? error.Message : "The realtime session received an error event.");
         }
 
         return await signal.Task;
@@ -219,6 +219,17 @@ public sealed class AsrRealtimeSocketSession : IDisposable
                     continue;
                 }
 
+                // the gateway answers the event of a model it does not serve with the error body
+                // of the HTTP api instead of an event: it becomes an error event like any other
+                if (serverEvent.IsGatewayError())
+                {
+                    serverEvent = serverEvent with
+                    {
+                        Type = "error",
+                        Error = new AsrRealtimeError { Code = serverEvent.Code, Message = serverEvent.Message }
+                    };
+                }
+
                 await _eventOutput.Writer.WriteAsync(serverEvent, cancellationToken);
                 HandleEvent(serverEvent);
             }
@@ -250,10 +261,19 @@ public sealed class AsrRealtimeSocketSession : IDisposable
                 CompleteOutputs();
                 break;
             case "error":
-                _errorSignal.TrySetResult(serverEvent.Error ?? new AsrRealtimeError());
+                _errorSignal.TrySetResult(ToError(serverEvent));
                 break;
         }
     }
+
+    private static DashScopeError ToError(AsrRealtimeServerEvent errorEvent)
+        => new()
+        {
+            Code = errorEvent.Error?.Code ?? string.Empty,
+            Message = errorEvent.Error?.Message ?? string.Empty,
+            // only the answer of the gateway names the request
+            RequestId = errorEvent.RequestId ?? string.Empty
+        };
 
     private void CompleteOutputs()
     {

@@ -1,0 +1,129 @@
+<p class="max-w-3xl text-sm text-slate-500 dark:text-slate-400">
+  {{ i18n.t('example.tokenizer.description') }}
+</p>
+<p class="mt-2 max-w-3xl text-xs text-slate-400 dark:text-slate-500">
+  {{ i18n.t('tokenizer.workspaceNote') }}
+</p>
+
+<div class="mt-4 grid gap-6 xl:grid-cols-2">
+  <!-- form -->
+  <section class="space-y-4">
+    <label class="block">
+      <span class="mb-1 block text-sm font-medium">{{ i18n.t('examplePage.model') }}</span>
+      <select
+        [(ngModel)]="model"
+        class="w-full rounded-lg border border-slate-300 bg-transparent px-3 py-2 text-sm outline-none focus:border-indigo-500 dark:border-slate-700"
+      >
+        @for (option of models; track option) {
+          <option [value]="option">{{ option }}</option>
+        }
+      </select>
+    </label>
+
+    <label class="block">
+      <span class="mb-1 block text-sm font-medium">{{ i18n.t('tokenizer.text') }}</span>
+      <textarea
+        [(ngModel)]="text"
+        rows="5"
+        [placeholder]="i18n.t('tokenizer.textPlaceholder')"
+        class="w-full resize-y rounded-lg border border-slate-300 bg-transparent px-3 py-2 text-sm outline-none focus:border-indigo-500 dark:border-slate-700"
+      ></textarea>
+    </label>
+
+    @if (apiKeyStore.hasKey() === false) {
+      <p
+        class="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-700 dark:bg-amber-950/40 dark:text-amber-300"
+      >
+        {{ i18n.t('examplePage.apiKeyRequired') }}
+      </p>
+    }
+
+    <div class="flex items-center gap-2">
+      <button
+        type="button"
+        (click)="run()"
+        [disabled]="isRunning()"
+        class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-60 shrink-0"
+      >
+        @if (isRunning()) {
+          {{ i18n.t('examplePage.running') }}
+        } @else {
+          {{ i18n.t('examplePage.run') }}
+        }
+      </button>
+      @if (isRunning()) {
+        <button
+          type="button"
+          (click)="cancel()"
+          class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
+        >
+          {{ i18n.t('examplePage.cancel') }}
+        </button>
+      }
+    </div>
+  </section>
+
+  <!-- output -->
+  <section class="space-y-3">
+    @if (tokenRows().length > 0) {
+      <div
+        class="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"
+      >
+        <p class="text-xs font-semibold tracking-wide text-slate-400 uppercase">
+          {{ i18n.t('tokenizer.tokenCount') }}
+        </p>
+        <p class="mt-1 text-3xl font-semibold tabular-nums text-indigo-600 dark:text-indigo-400">
+          {{ tokenCount() }}
+        </p>
+        @if (requestId().length > 0) {
+          <p class="mt-1 text-xs text-slate-400 dark:text-slate-500">
+            {{ i18n.t('examplePage.requestId') }}: {{ requestId() }}
+          </p>
+        }
+      </div>
+
+      <div
+        class="max-h-80 overflow-y-auto rounded-xl border border-slate-200 dark:border-slate-800"
+      >
+        <table class="w-full text-sm">
+          <thead>
+            <tr class="bg-slate-50 text-left text-xs text-slate-400 dark:bg-slate-900">
+              <th class="px-3 py-2 font-medium">#</th>
+              <th class="px-3 py-2 font-medium">{{ i18n.t('tokenizer.token') }}</th>
+              <th class="px-3 py-2 text-right font-medium">{{ i18n.t('tokenizer.tokenId') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of tokenRows(); track $index) {
+              <tr class="border-t border-slate-100 dark:border-slate-800">
+                <td class="px-3 py-1.5 text-slate-400 tabular-nums">{{ $index + 1 }}</td>
+                <td class="px-3 py-1.5 font-mono text-xs break-all">{{ row.token }}</td>
+                <td class="px-3 py-1.5 text-right tabular-nums">{{ row.id }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else if (isRunning() === false) {
+      <div
+        class="flex min-h-32 items-center justify-center rounded-xl border border-dashed border-slate-300 text-sm text-slate-400 dark:border-slate-700 dark:text-slate-500"
+      >
+        {{ i18n.t('example.tokenizer.title') }}
+      </div>
+    }
+
+    @if (status() === 'error') {
+      <p
+        class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600 dark:bg-red-950/50 dark:text-red-400"
+      >
+        {{ i18n.t('examplePage.error') }}: {{ errorMessage() }}
+      </p>
+    }
+  </section>
+</div>
+
+<!-- code -->
+<section class="mt-8">
+  <h2 class="mb-2 text-sm font-semibold">{{ i18n.t('examplePage.code') }}</h2>
+  <app-code-block [code]="snippet" language="csharp" />
+</section>

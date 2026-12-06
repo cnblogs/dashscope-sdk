@@ -287,6 +287,35 @@ public partial class RealtimeClientTests
     }
 
     [Fact]
+    public async Task GetStreamingResponseAsync_WithGatewayError_MapsTheErrorAsync()
+    {
+        // Arrange
+        var (dashScopeClient, _, server) = await GetDashScopeClientAsync(Snapshots.OmniRealtimeRetiredModel.SessionCreated);
+        await using var session = await dashScopeClient.AsRealtimeClient(ModelId).CreateSessionAsync();
+        var gatewayError = Snapshots.OmniRealtimeRetiredModel.GatewayError.Message;
+
+        // Act
+        // the answer of the gateway to the event of a retired model carries no event type
+        var messages = await ReadServerEventsAsync(session, server, Snapshots.OmniRealtimeRetiredModel.GatewayError);
+
+        // Assert
+        // it reaches the stream as an error event, like a rejection of the protocol
+        var error = Assert.IsType<ErrorRealtimeServerMessage>(messages[1]);
+        Assert.Equivalent(
+            new ErrorRealtimeServerMessage
+            {
+                Error = new ErrorContent("Model not exist.") { ErrorCode = "InvalidParameter" },
+                RawRepresentation = gatewayError with
+                {
+                    Type = "error",
+                    Error = new OmniRealtimeError { Code = gatewayError.Code, Message = gatewayError.Message }
+                }
+            },
+            error);
+        Assert.Null(error.OriginatingMessageId);
+    }
+
+    [Fact]
     public async Task GetStreamingResponseAsync_WithCancelledResponse_MapsTheStatusAsync()
     {
         // Arrange

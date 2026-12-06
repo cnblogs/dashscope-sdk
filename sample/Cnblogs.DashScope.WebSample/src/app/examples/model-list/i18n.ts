@@ -1,0 +1,36 @@
+export const strings = {
+  zh: {
+    'model-list.workspaceNote':
+      '该接口只能从业务空间专属域名跨源调用（共享域名会拒绝 CORS 预检），请配置业务空间 ID 和在其中创建的 API Key。',
+    'model-list.search': '按名称搜索',
+    'model-list.searchPlaceholder': '模糊匹配，如 qwen、deepseek',
+    'model-list.capability': '能力筛选',
+    'model-list.capabilityAll': '全部能力',
+    'model-list.pageSize': '每页数量',
+    'model-list.totalCount': '共 {total} 个模型 · 第 {page} / {pages} 页',
+    'model-list.colModel': '模型 ID',
+    'model-list.colName': '名称',
+    'model-list.colCapabilities': '能力',
+    'model-list.colContextWindow': '上下文窗口',
+    'model-list.colMaxInput': '最大输入',
+    'model-list.colMaxOutput': '最大输出',
+    'model-list.notReported': '-',
+  },
+  en: {
+    'model-list.workspaceNote':
+      'This api only answers cross origin requests on the workspace domain (the shared domain rejects the CORS preflight), configure a workspace id and an api key created inside it.',
+    'model-list.search': 'Search by name',
+    'model-list.searchPlaceholder': 'fuzzy match, e.g. qwen, deepseek',
+    'model-list.capability': 'Capability filter',
+    'model-list.capabilityAll': 'all capabilities',
+    'model-list.pageSize': 'Page size',
+    'model-list.totalCount': '{total} models · page {page} / {pages}',
+    'model-list.colModel': 'Model id',
+    'model-list.colName': 'Name',
+    'model-list.colCapabilities': 'Capabilities',
+    'model-list.colContextWindow': 'Context window',
+    'model-list.colMaxInput': 'Max input',
+    'model-list.colMaxOutput': 'Max output',
+    'model-list.notReported': '-',
+  },
+} as const;

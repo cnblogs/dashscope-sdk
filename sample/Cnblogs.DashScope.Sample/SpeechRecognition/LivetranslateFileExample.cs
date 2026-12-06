@@ -19,6 +19,8 @@ public class LivetranslateFileExample : SpeechRecognitionSample
         // the qwen3-livetranslate-flash models are only served on the OpenAI compatible
         // endpoint and only in the streaming mode; prefer the DashScope methods for the
         // models that support both styles
+        // qwen3-livetranslate-flash retires on 2027-03-01, no model has been announced to take over
+        // the audio file translation
         var chunks = client.OpenAiCompatibleGetChatCompletionStreamAsync(
             new OpenAiCompatibleChatRequest
             {

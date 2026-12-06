@@ -1,0 +1,321 @@
+<p class="max-w-3xl text-sm text-slate-500 dark:text-slate-400">
+  {{ i18n.t('example.uni-translation.description') }}
+</p>
+
+<div class="mt-4 grid gap-6 xl:grid-cols-2">
+  <!-- form -->
+  <section class="space-y-4">
+    <div class="inline-flex rounded-lg border border-slate-300 p-0.5 text-sm dark:border-slate-700">
+      <button
+        type="button"
+        (click)="setMode('texts')"
+        [class]="
+          mode() === 'texts'
+            ? 'rounded-md bg-indigo-600 px-3 py-1.5 font-medium text-white'
+            : 'rounded-md px-3 py-1.5 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800'
+        "
+      >
+        {{ i18n.t('uni-translation.mode.texts') }}
+      </button>
+      <button
+        type="button"
+        (click)="setMode('file')"
+        [class]="
+          mode() === 'file'
+            ? 'rounded-md bg-indigo-600 px-3 py-1.5 font-medium text-white'
+            : 'rounded-md px-3 py-1.5 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800'
+        "
+      >
+        {{ i18n.t('uni-translation.mode.file') }}
+      </button>
+    </div>
+
+    @if (mode() === 'texts') {
+      <label class="block">
+        <span class="mb-1 block text-sm font-medium">{{
+          i18n.t('uni-translation.sourceTexts')
+        }}</span>
+        <textarea
+          [(ngModel)]="sourceTexts"
+          rows="4"
+          [placeholder]="i18n.t('uni-translation.sourceTextsPlaceholder')"
+          class="w-full resize-y rounded-lg border border-slate-300 bg-transparent px-3 py-2 text-sm outline-none focus:border-indigo-500 dark:border-slate-700"
+        ></textarea>
+      </label>
+    } @else {
+      <div class="space-y-2">
+        <label class="block">
+          <span class="mb-1 block text-sm font-medium">{{
+            i18n.t('uni-translation.fileUrl')
+          }}</span>
+          <input
+            type="text"
+            [(ngModel)]="fileUrl"
+            [placeholder]="i18n.t('uni-translation.fileUrlPlaceholder')"
+            class="w-full rounded-lg border border-slate-300 bg-transparent px-3 py-2 text-sm outline-none focus:border-indigo-500 dark:border-slate-700"
+          />
+        </label>
+        <p class="text-xs text-slate-400 dark:text-slate-500">
+          {{ i18n.t('uni-translation.fileHint') }}
+        </p>
+      </div>
+    }
+
+    <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <label class="block">
+        <span class="mb-1 block text-sm font-medium">{{
+          i18n.t('uni-translation.sourceLang')
+        }}</span>
+        <select
+          [(ngModel)]="sourceLang"
+          class="w-full rounded-lg border border-slate-300 bg-transparent px-3 py-2 text-sm outline-none focus:border-indigo-500 dark:border-slate-700"
+        >
+          @for (option of languages; track option) {
+            <option [value]="option">{{ option }}</option>
+          }
+        </select>
+      </label>
+      <label class="block">
+        <span class="mb-1 block text-sm font-medium">{{
+          i18n.t('uni-translation.targetLang')
+        }}</span>
+        <select
+          [(ngModel)]="targetLang"
+          class="w-full rounded-lg border border-slate-300 bg-transparent px-3 py-2 text-sm outline-none focus:border-indigo-500 dark:border-slate-700"
+        >
+          @for (option of languages; track option) {
+            @if (option !== 'auto') {
+              <option [value]="option">{{ option }}</option>
+            }
+          }
+        </select>
+      </label>
+      @if (mode() === 'file') {
+        <label class="block">
+          <span class="mb-1 block text-sm font-medium">{{
+            i18n.t('uni-translation.formatHint')
+          }}</span>
+          <select
+            [(ngModel)]="formatHint"
+            class="w-full rounded-lg border border-slate-300 bg-transparent px-3 py-2 text-sm outline-none focus:border-indigo-500 dark:border-slate-700"
+          >
+            @for (option of formatHints; track option) {
+              <option [value]="option">
+                {{ option === '' ? i18n.t('uni-translation.formatHint.auto') : option }}
+              </option>
+            }
+          </select>
+        </label>
+      }
+    </div>
+
+    <label class="block">
+      <span class="mb-1 block text-sm font-medium">{{ i18n.t('uni-translation.domainHint') }}</span>
+      <input
+        type="text"
+        [(ngModel)]="domainHint"
+        [placeholder]="i18n.t('uni-translation.domainHintPlaceholder')"
+        class="w-full rounded-lg border border-slate-300 bg-transparent px-3 py-2 text-sm outline-none focus:border-indigo-500 dark:border-slate-700"
+      />
+    </label>
+
+    <div class="space-y-2">
+      <span class="block text-sm font-medium">{{ i18n.t('uni-translation.glossary') }}</span>
+      @for (term of glossary(); track $index) {
+        <div class="flex items-center gap-2">
+          <input
+            type="text"
+            [(ngModel)]="term.source"
+            [placeholder]="i18n.t('uni-translation.termSource')"
+            class="w-full rounded-lg border border-slate-300 bg-transparent px-3 py-2 text-sm outline-none focus:border-indigo-500 dark:border-slate-700"
+          />
+          <input
+            type="text"
+            [(ngModel)]="term.target"
+            [placeholder]="i18n.t('uni-translation.termTarget')"
+            class="w-full rounded-lg border border-slate-300 bg-transparent px-3 py-2 text-sm outline-none focus:border-indigo-500 dark:border-slate-700"
+          />
+          <button
+            type="button"
+            (click)="removeTerm($index)"
+            class="shrink-0 rounded-lg border border-slate-300 px-2.5 py-2 text-sm hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
+          >
+            {{ i18n.t('uni-translation.removeTerm') }}
+          </button>
+        </div>
+      }
+      <button
+        type="button"
+        (click)="addTerm()"
+        class="rounded-lg border border-dashed border-slate-300 px-3 py-1.5 text-sm text-slate-500 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-400 dark:hover:bg-slate-800"
+      >
+        {{ i18n.t('uni-translation.addTerm') }}
+      </button>
+    </div>
+
+    @if (mode() === 'file') {
+      <label class="flex items-center gap-2 text-sm">
+        <input
+          type="checkbox"
+          [(ngModel)]="imageSegment"
+          class="size-4 rounded accent-indigo-600"
+        />
+        {{ i18n.t('uni-translation.imageSegment') }}
+      </label>
+    }
+
+    @if (apiKeyStore.hasKey() === false) {
+      <p
+        class="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-700 dark:bg-amber-950/40 dark:text-amber-300"
+      >
+        {{ i18n.t('examplePage.apiKeyRequired') }}
+      </p>
+    }
+
+    <div class="flex items-center gap-2">
+      <button
+        type="button"
+        (click)="run()"
+        [disabled]="isRunning()"
+        class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-60 shrink-0"
+      >
+        @if (isRunning()) {
+          {{ i18n.t('examplePage.running') }}
+        } @else {
+          {{ i18n.t('examplePage.run') }}
+        }
+      </button>
+      @if (isRunning()) {
+        <button
+          type="button"
+          (click)="cancel()"
+          class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
+        >
+          {{ i18n.t('examplePage.cancel') }}
+        </button>
+      }
+      <span class="text-xs text-slate-400 dark:text-slate-500">{{
+        i18n.t('uni-translation.runHint')
+      }}</span>
+    </div>
+  </section>
+
+  <!-- output -->
+  <section class="space-y-3">
+    @if (isRunning() || hasTextResults() || hasFileResult()) {
+      @if (mode() === 'file' || taskId().length > 0) {
+        <div class="flex flex-wrap items-center gap-2">
+          @if (runStatus() === 'creating') {
+            <span
+              class="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+            >
+              {{ i18n.t('uni-translation.creating') }}
+            </span>
+          }
+          @if (taskStatus().length > 0) {
+            <span
+              [class]="'rounded-full px-2.5 py-0.5 text-xs font-medium ' + badgeClass(taskStatus())"
+            >
+              {{ statusLabel(taskStatus()) }}
+            </span>
+          }
+          @if (isRunning()) {
+            <span class="text-xs tabular-nums text-slate-400 dark:text-slate-500">
+              {{ i18n.t('uni-translation.elapsed', { seconds: elapsedSeconds() }) }}
+            </span>
+          }
+        </div>
+        @if (taskId().length > 0) {
+          <p class="text-xs text-slate-400 dark:text-slate-500">
+            {{ i18n.t('uni-translation.taskId') }}:
+            <span class="font-mono break-all">{{ taskId() }}</span>
+          </p>
+        }
+      }
+
+      @if (hasTextResults()) {
+        <div>
+          <p class="mb-1 text-xs font-semibold tracking-wide text-slate-400 uppercase">
+            {{ i18n.t('uni-translation.translatedTexts') }}
+          </p>
+          <ol
+            class="list-inside list-decimal space-y-1 rounded-xl border border-slate-200 bg-white p-4 text-sm dark:border-slate-800 dark:bg-slate-900"
+          >
+            @for (text of translatedTexts(); track $index) {
+              <li class="whitespace-pre-wrap">{{ text }}</li>
+            }
+          </ol>
+        </div>
+      }
+
+      @if (hasFileResult()) {
+        <div>
+          <p class="mb-1 text-xs font-semibold tracking-wide text-slate-400 uppercase">
+            {{ i18n.t('uni-translation.translatedFile') }}
+          </p>
+          <div
+            class="rounded-xl border border-slate-200 bg-white p-4 text-sm dark:border-slate-800 dark:bg-slate-900"
+          >
+            @if (fileType().length > 0) {
+              <p class="mb-1">
+                {{ i18n.t('uni-translation.fileType') }}:
+                <span
+                  class="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs dark:bg-slate-800"
+                  >{{ fileType() }}</span
+                >
+              </p>
+            }
+            <a
+              [href]="translatedFileUrl()"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="text-indigo-600 break-all hover:underline dark:text-indigo-400"
+              >{{ translatedFileUrl() }}</a
+            >
+            <p class="mt-1 text-xs text-slate-400 dark:text-slate-500">
+              {{ i18n.t('uni-translation.fileUrlNote') }}
+            </p>
+          </div>
+        </div>
+      }
+
+      @if (usage(); as usageValue) {
+        <p class="text-xs text-slate-400 dark:text-slate-500">
+          {{ i18n.t('examplePage.usage') }}: in({{ usageValue.inputTokens ?? 0 }}) / out({{
+            usageValue.outputTokens ?? 0
+          }}) / total({{ usageValue.totalTokens ?? 0 }})
+          @if (requestId().length > 0) {
+            · {{ i18n.t('examplePage.requestId') }}: {{ requestId() }}
+          }
+        </p>
+      }
+    } @else if (runStatus() === 'idle') {
+      <div
+        class="flex min-h-32 items-center justify-center rounded-xl border border-dashed border-slate-300 text-sm text-slate-400 dark:border-slate-700 dark:text-slate-500"
+      >
+        {{ i18n.t('example.uni-translation.title') }}
+      </div>
+    }
+
+    @if (runStatus() === 'error') {
+      <p
+        class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600 dark:bg-red-950/50 dark:text-red-400"
+      >
+        {{ i18n.t('examplePage.error') }}: {{ errorMessage() }}
+      </p>
+    }
+    @if (runStatus() === 'cancelled') {
+      <p
+        class="rounded-lg bg-slate-100 px-3 py-2 text-sm text-slate-500 dark:bg-slate-900 dark:text-slate-400"
+      >
+        {{ i18n.t('examplePage.cancelled') }}
+      </p>
+    }
+  </section>
+</div>
+
+<!-- code -->
+<section class="mt-8">
+  <h2 class="mb-2 text-sm font-semibold">{{ i18n.t('examplePage.code') }}</h2>
+  <app-code-block [code]="snippet" language="csharp" />
+</section>

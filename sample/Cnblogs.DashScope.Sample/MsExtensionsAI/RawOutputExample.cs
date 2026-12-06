@@ -13,7 +13,7 @@ public class RawOutputExample : MsExtensionsAiSample
     public override async Task RunAsync(IDashScopeClient client)
     {
         var response = client
-            .AsChatClient("qwen3-vl-plus")
+            .AsChatClient("qwen3.7-plus")
             .GetStreamingResponseAsync(
                 new List<ChatMessage>()
                 {

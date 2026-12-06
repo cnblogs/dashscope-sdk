@@ -1,0 +1,48 @@
+export const strings = {
+  zh: {
+    'ocr.source': '图片来源',
+    'ocr.byUrl': '图片 URL',
+    'ocr.byUpload': '上传图片',
+    'ocr.urlHint': 'URL 需公网可访问，模型从服务端拉取。',
+    'ocr.uploadHint':
+      '图片以 base64 内联发送，超过 1.5 MB 会先在浏览器里缩小（最长边 1536px）再上传。',
+    'ocr.pickFile': '选择图片文件',
+    'ocr.fileSelected': '已选择：{name}',
+    'ocr.task': '识别任务',
+    'ocr.task.text_recognition': '通用文本识别',
+    'ocr.task.advanced_recognition': '高精识别（含坐标）',
+    'ocr.task.table_parsing': '表格解析（HTML）',
+    'ocr.task.formula_recognition': '公式识别（LaTeX）',
+    'ocr.task.document_parsing': '文档解析（LaTeX）',
+    'ocr.task.key_information_extraction': '信息抽取（JSON）',
+    'ocr.taskHint':
+      '内置任务的结果以 markdown 代码块返回；流式输出只包含文字内容本身，不包含坐标等结构化附加信息。',
+    'ocr.enableRotate': '矫正倾斜图片（enableRotate）',
+    'ocr.result': '识别结果',
+    'ocr.usageDetail': '输入 {in} / 输出 {out} / 图像 {image} / 共 {total} tokens',
+    'ocr.needImage': '请先填写图片 URL 或选择要上传的图片。',
+  },
+  en: {
+    'ocr.source': 'Image source',
+    'ocr.byUrl': 'Image URL',
+    'ocr.byUpload': 'Upload image',
+    'ocr.urlHint': 'The URL must be publicly reachable, the service fetches it.',
+    'ocr.uploadHint':
+      'The image is sent inline as base64; above 1.5 MB it is shrunk in the browser first (long edge 1536px).',
+    'ocr.pickFile': 'Pick an image file',
+    'ocr.fileSelected': 'Selected: {name}',
+    'ocr.task': 'Task',
+    'ocr.task.text_recognition': 'Plain text',
+    'ocr.task.advanced_recognition': 'Advanced (with coordinates)',
+    'ocr.task.table_parsing': 'Table parsing (HTML)',
+    'ocr.task.formula_recognition': 'Formula (LaTeX)',
+    'ocr.task.document_parsing': 'Document parsing (LaTeX)',
+    'ocr.task.key_information_extraction': 'Key information extraction (JSON)',
+    'ocr.taskHint':
+      'Built-in tasks return their result as a markdown code block; the streamed output is the text only, structured extras such as word coordinates are not included.',
+    'ocr.enableRotate': 'Rotate skewed images (enableRotate)',
+    'ocr.result': 'Result',
+    'ocr.usageDetail': 'in {in} / out {out} / image {image} / {total} tokens',
+    'ocr.needImage': 'Fill in an image url or pick an image file first.',
+  },
+} as const;

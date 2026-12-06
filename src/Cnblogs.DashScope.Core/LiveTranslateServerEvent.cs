@@ -19,7 +19,9 @@ namespace Cnblogs.DashScope.Core;
 /// conversation.item.input_audio_transcription.delta,
 /// conversation.item.input_audio_transcription.text,
 /// conversation.item.input_audio_transcription.completed or
-/// conversation.item.input_audio_transcription.failed.</param>
+/// conversation.item.input_audio_transcription.failed. The answer of the gateway to the event of
+/// a model it does not serve carries no type: the session delivers it as an error event, see
+/// <see cref="Code"/>.</param>
 /// <param name="Session">The session configuration. session.created / session.updated events.</param>
 /// <param name="Error">The error detail. error and
 /// conversation.item.input_audio_transcription.failed events.</param>
@@ -54,6 +56,12 @@ namespace Cnblogs.DashScope.Core;
 /// input_audio_buffer.speech_started events.</param>
 /// <param name="AudioEndMs">The end timestamp of the detected speech, in milliseconds.
 /// input_audio_buffer.speech_stopped events.</param>
+/// <param name="Code">The error code of the answer the gateway gives to the event of a model it
+/// does not serve, e.g. InvalidParameter. The session delivers that answer as an error event; see
+/// <see cref="OmniRealtimeServerEvent.Code"/> for the details.</param>
+/// <param name="Message">The error message of that answer, e.g. Model not exist. See
+/// <paramref name="Code"/>.</param>
+/// <param name="RequestId">The request id of that answer. See <paramref name="Code"/>.</param>
 public record LiveTranslateServerEvent(
     string? EventId = null,
     string? Type = null,
@@ -74,4 +82,8 @@ public record LiveTranslateServerEvent(
     string? Language = null,
     string? Emotion = null,
     int? AudioStartMs = null,
-    int? AudioEndMs = null);
+    int? AudioEndMs = null,
+    string? Code = null,
+    string? Message = null,
+    string? RequestId = null)
+    : IDashScopeWebSocketEvent;
