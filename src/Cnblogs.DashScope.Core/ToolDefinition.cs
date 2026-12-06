@@ -5,4 +5,4 @@
 /// </summary>
 /// <param name="Type">The type of this tool. Use <see cref="ToolTypes"/> to get all available options.</param>
 /// <param name="Function">Not null when <paramref name="Type"/> is tool.</param>
-public record ToolDefinition(string Type, IFunctionDefinition? Function);
+public record ToolDefinition(string Type, FunctionDefinition? Function);

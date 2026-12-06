@@ -1,7 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Cnblogs.DashScope.Core;
-using Cnblogs.DashScope.Sdk;
 
 namespace Cnblogs.DashScope.Tests.Shared.Utils;
 
