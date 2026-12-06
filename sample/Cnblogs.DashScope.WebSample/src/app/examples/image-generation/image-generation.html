@@ -1,0 +1,176 @@
+<p class="max-w-3xl text-sm text-slate-500 dark:text-slate-400">
+  {{ i18n.t('example.image-generation.description') }}
+</p>
+
+<div class="mt-4 grid gap-6 xl:grid-cols-2">
+  <!-- form -->
+  <section class="space-y-4">
+    <div class="grid gap-3 sm:grid-cols-3">
+      <label class="block">
+        <span class="mb-1 block text-sm font-medium">{{ i18n.t('examplePage.model') }}</span>
+        <select
+          [ngModel]="model()"
+          (ngModelChange)="onModelChange($event)"
+          class="w-full rounded-lg border border-slate-300 bg-transparent px-3 py-2 text-sm outline-none focus:border-indigo-500 dark:border-slate-700"
+        >
+          @for (option of models; track option) {
+            <option [value]="option">{{ option }}</option>
+          }
+        </select>
+      </label>
+      <label class="block">
+        <span class="mb-1 block text-sm font-medium">{{ i18n.t('image-generation.size') }}</span>
+        <select
+          [(ngModel)]="size"
+          class="w-full rounded-lg border border-slate-300 bg-transparent px-3 py-2 text-sm outline-none focus:border-indigo-500 dark:border-slate-700"
+        >
+          @for (option of sizes(); track option) {
+            <option [value]="option">{{ option }}</option>
+          }
+        </select>
+      </label>
+      <label class="block">
+        <span class="mb-1 block text-sm font-medium">{{ i18n.t('image-generation.count') }}</span>
+        <select
+          [(ngModel)]="count"
+          class="w-full rounded-lg border border-slate-300 bg-transparent px-3 py-2 text-sm outline-none focus:border-indigo-500 dark:border-slate-700"
+        >
+          @for (option of counts(); track option) {
+            <option [ngValue]="option">{{ option }}</option>
+          }
+        </select>
+      </label>
+    </div>
+
+    <label class="block">
+      <span class="mb-1 block text-sm font-medium">{{ i18n.t('image-generation.prompt') }}</span>
+      <textarea
+        [(ngModel)]="prompt"
+        rows="4"
+        [placeholder]="i18n.t('image-generation.promptPlaceholder')"
+        class="w-full resize-y rounded-lg border border-slate-300 bg-transparent px-3 py-2 text-sm outline-none focus:border-indigo-500 dark:border-slate-700"
+      ></textarea>
+    </label>
+
+    @if (apiKeyStore.hasKey() === false) {
+      <p
+        class="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-700 dark:bg-amber-950/40 dark:text-amber-300"
+      >
+        {{ i18n.t('examplePage.apiKeyRequired') }}
+      </p>
+    }
+
+    <div class="flex items-center gap-2">
+      <button
+        type="button"
+        (click)="run()"
+        [disabled]="isRunning()"
+        class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-60 shrink-0"
+      >
+        @if (isRunning()) {
+          {{ i18n.t('examplePage.running') }}
+        } @else {
+          {{ i18n.t('examplePage.run') }}
+        }
+      </button>
+      <span class="text-xs text-slate-400 dark:text-slate-500">{{
+        i18n.t('image-generation.runHint')
+      }}</span>
+    </div>
+  </section>
+
+  <!-- output -->
+  <section class="space-y-3">
+    @if (isRunning() || hasImages()) {
+      <div class="flex flex-wrap items-center gap-2">
+        @if (runStatus() === 'creating') {
+          <span
+            class="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+          >
+            {{ i18n.t('image-generation.creating') }}
+          </span>
+        }
+        @if (taskStatus().length > 0) {
+          <span
+            [class]="'rounded-full px-2.5 py-0.5 text-xs font-medium ' + badgeClass(taskStatus())"
+          >
+            {{ statusLabel(taskStatus()) }}
+          </span>
+        }
+        @if (isRunning()) {
+          <span class="text-xs tabular-nums text-slate-400 dark:text-slate-500">
+            {{ i18n.t('image-generation.elapsed', { seconds: elapsedSeconds() }) }}
+          </span>
+        }
+      </div>
+      @if (taskId().length > 0) {
+        <p class="text-xs text-slate-400 dark:text-slate-500">
+          {{ i18n.t('image-generation.taskId') }}:
+          <span class="font-mono break-all">{{ taskId() }}</span>
+        </p>
+      }
+    }
+
+    @if (isRunning() && hasImages() === false) {
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        @for (placeholder of placeholders(); track placeholder) {
+          <div
+            class="flex aspect-square items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50 dark:border-slate-700 dark:bg-slate-900"
+          >
+            <span
+              class="h-6 w-6 animate-spin rounded-full border-2 border-indigo-500 border-t-transparent"
+            ></span>
+          </div>
+        }
+      </div>
+    }
+
+    @if (hasImages()) {
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        @for (image of images(); track image.url; let i = $index) {
+          <div
+            class="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"
+          >
+            @if (image.failed) {
+              <div
+                class="flex aspect-square items-center justify-center text-sm text-slate-400 dark:text-slate-500"
+              >
+                {{ i18n.t('image-generation.imageFailed') }}
+              </div>
+            } @else {
+              <img
+                [src]="image.url"
+                alt=""
+                loading="lazy"
+                (error)="onImageError(i)"
+                class="aspect-square w-full object-cover"
+              />
+            }
+          </div>
+        }
+      </div>
+    }
+
+    @if (runStatus() === 'idle') {
+      <div
+        class="flex min-h-32 items-center justify-center rounded-xl border border-dashed border-slate-300 text-sm text-slate-400 dark:border-slate-700 dark:text-slate-500"
+      >
+        {{ i18n.t('example.image-generation.title') }}
+      </div>
+    }
+
+    @if (runStatus() === 'error') {
+      <p
+        class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600 dark:bg-red-950/50 dark:text-red-400"
+      >
+        {{ i18n.t('examplePage.error') }}: {{ errorMessage() }}
+      </p>
+    }
+  </section>
+</div>
+
+<!-- code -->
+<section class="mt-8">
+  <h2 class="mb-2 text-sm font-semibold">{{ i18n.t('examplePage.code') }}</h2>
+  <app-code-block [code]="snippet" language="csharp" />
+</section>

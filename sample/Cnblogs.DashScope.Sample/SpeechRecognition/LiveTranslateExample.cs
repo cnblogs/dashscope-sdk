@@ -6,18 +6,19 @@ public class LiveTranslateExample : SpeechRecognitionSample
 {
     /// <inheritdoc />
     public override string Description
-        => "Real-time live translation with qwen3.5-livetranslate-flash-realtime (zh to en, hotword corpus)";
+        => "Real-time live translation with qwen3.8-livetranslate-flash-realtime (zh to en, hotword corpus)";
 
     /// <inheritdoc />
     public override async Task RunAsync(IDashScopeClient client)
     {
         Console.WriteLine("Translating...");
-        using var session = await client.CreateLiveTranslateSocketSessionAsync("qwen3.5-livetranslate-flash-realtime");
+        using var session = await client.CreateLiveTranslateSocketSessionAsync("qwen3.8-livetranslate-flash-realtime");
         await session.UpdateSessionAsync(
             new LiveTranslateSession
             {
                 InputAudioFormat = "pcm",
                 SampleRate = 16000,
+                // the source echo is transcribed by the ASR model this member names
                 InputAudioTranscription = new LiveTranslateTranscription(
                     Model: "qwen3-asr-flash-realtime",
                     Language: "zh"),

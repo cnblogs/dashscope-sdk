@@ -13,7 +13,7 @@ public class ImageUploadSample : MultimodalSample
     {
         // upload file
         await using var lenna = File.OpenRead("Lenna.jpg");
-        var ossLink = await client.UploadTemporaryFileAsync("qwen3-vl-plus", lenna, "lenna.jpg");
+        var ossLink = await client.UploadTemporaryFileAsync("qwen3.7-plus", lenna, "lenna.jpg");
         Console.WriteLine($"File uploaded: {ossLink}");
         var messages = new List<MultimodalMessage>();
         messages.Add(
@@ -25,7 +25,7 @@ public class ImageUploadSample : MultimodalSample
         var completion = client.GetMultimodalGenerationStreamAsync(
             new ModelRequest<MultimodalInput, IMultimodalParameters>()
             {
-                Model = "qwen3-vl-plus",
+                Model = "qwen3.7-plus",
                 Input = new MultimodalInput() { Messages = messages },
                 Parameters = new MultimodalParameters()
                 {

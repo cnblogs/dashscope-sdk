@@ -12,14 +12,14 @@ public class OcrDocumentToLaTeXSample : MultimodalSample
     {
         // upload file
         await using var file = File.OpenRead("scanned.jpg");
-        var ossLink = await client.UploadTemporaryFileAsync("qwen-vl-ocr-latest", file, "scanned.jpg");
+        var ossLink = await client.UploadTemporaryFileAsync("qwen3.5-ocr", file, "scanned.jpg");
         Console.WriteLine($"File uploaded: {ossLink}");
         var messages =
             new List<MultimodalMessage> { MultimodalMessage.User([MultimodalMessageContent.ImageContent(ossLink)]) };
         var completion = await client.GetMultimodalGenerationAsync(
             new ModelRequest<MultimodalInput, IMultimodalParameters>()
             {
-                Model = "qwen-vl-ocr-latest",
+                Model = "qwen3.5-ocr",
                 Input = new MultimodalInput { Messages = messages },
                 Parameters = new MultimodalParameters()
                 {

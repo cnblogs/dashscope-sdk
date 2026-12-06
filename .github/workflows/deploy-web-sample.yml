@@ -1,0 +1,57 @@
+name: Deploy Web Sample
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "src/**"
+      - "sample/Cnblogs.DashScope.WebSample*/**"
+      - ".github/workflows/deploy-web-sample.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: sample/Cnblogs.DashScope.WebSample/package-lock.json
+      - name: Build and stage the WebAssembly backend
+        run: npm run build:backend:release
+        working-directory: sample/Cnblogs.DashScope.WebSample
+      - name: Build the Angular app
+        run: npx ng build --configuration production --base-href /dashscope-sdk/
+        working-directory: sample/Cnblogs.DashScope.WebSample
+      - name: Upload pages artifact
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: sample/Cnblogs.DashScope.WebSample/dist/dashscope-web-sample/browser
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

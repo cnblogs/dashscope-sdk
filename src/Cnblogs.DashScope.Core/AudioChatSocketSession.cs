@@ -46,7 +46,7 @@ public sealed class AudioChatSocketSession : IDisposable
     private TaskCompletionSource<string> _committedSignal = NewSignal<string>();
     private TaskCompletionSource<bool> _clearedSignal = NewSignal<bool>();
     private TaskCompletionSource<AudioChatResponse> _responseDoneSignal = NewSignal<AudioChatResponse>();
-    private TaskCompletionSource<AudioChatError> _errorSignal = NewSignal<AudioChatError>();
+    private TaskCompletionSource<DashScopeError> _errorSignal = NewSignal<DashScopeError>();
 
     internal AudioChatSocketSession(IClientWebSocket socket)
     {
@@ -295,12 +295,12 @@ public sealed class AudioChatSocketSession : IDisposable
         if (errorTask.IsCompleted)
         {
             var error = await errorTask;
-            _errorSignal = NewSignal<AudioChatError>();
+            _errorSignal = NewSignal<DashScopeError>();
             throw new DashScopeException(
                 null,
                 400,
-                new DashScopeError { Code = error.Code ?? string.Empty, Message = error.Message ?? string.Empty },
-                error.Message ?? "The realtime session received an error event.");
+                error,
+                error.Message.Length > 0 ? error.Message : "The realtime session received an error event.");
         }
 
         return await signal.Task;
@@ -357,6 +357,17 @@ public sealed class AudioChatSocketSession : IDisposable
                     continue;
                 }
 
+                // the gateway answers the event of a model it does not serve with the error body
+                // of the HTTP api instead of an event: it becomes an error event like any other
+                if (serverEvent.IsGatewayError())
+                {
+                    serverEvent = serverEvent with
+                    {
+                        Type = "error",
+                        Error = new AudioChatError { Code = serverEvent.Code, Message = serverEvent.Message }
+                    };
+                }
+
                 await _eventOutput.Writer.WriteAsync(serverEvent, cancellationToken);
                 HandleEvent(serverEvent);
             }
@@ -402,10 +413,19 @@ public sealed class AudioChatSocketSession : IDisposable
                 WriteAudio(serverEvent.Delta);
                 break;
             case "error":
-                _errorSignal.TrySetResult(serverEvent.Error ?? new AudioChatError());
+                _errorSignal.TrySetResult(ToError(serverEvent));
                 break;
         }
     }
+
+    private static DashScopeError ToError(AudioChatServerEvent errorEvent)
+        => new()
+        {
+            Code = errorEvent.Error?.Code ?? string.Empty,
+            Message = errorEvent.Error?.Message ?? string.Empty,
+            // only the answer of the gateway names the request
+            RequestId = errorEvent.RequestId ?? string.Empty
+        };
 
     private void WriteAudio(string? delta)
     {

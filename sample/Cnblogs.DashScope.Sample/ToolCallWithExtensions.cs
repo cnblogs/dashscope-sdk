@@ -14,7 +14,7 @@ public static class ToolCallWithExtensions
 
         var chatOptions = new ChatOptions { Tools = new List<AITool> { AIFunctionFactory.Create(GetWeather) } };
 
-        var client = dashScopeClient.AsChatClient("qwen-max").AsBuilder().UseFunctionInvocation().Build();
+        var client = dashScopeClient.AsChatClient("qwen4-max").AsBuilder().UseFunctionInvocation().Build();
         await foreach (var message in client.GetStreamingResponseAsync("What is weather of LA today?", chatOptions))
         {
             Console.WriteLine(JsonSerializer.Serialize(message));

@@ -11,7 +11,8 @@
 
     This script:
       1. Downloads llms.txt and picks the entries of the API reference tree
-         (sections listed in -Section, the "API 参考（模型）" sidebar).
+         (sections listed in -Section, the "API 参考（模型）" sidebar), plus the
+         pages listed in -ExtraPage whatever their section.
       2. Downloads every referenced page in parallel into docs/bailian/<slug>.md.
          Files whose content did not change are left untouched, so a subsequent
          `git status`/`git diff` only shows real upstream edits.
@@ -25,6 +26,12 @@
 .PARAMETER Section
     llms.txt section names to include. Defaults to the model API reference tree.
     Use '*' to pull every section of the whole site.
+
+.PARAMETER ExtraPage
+    Page slugs below /zh/model-studio/ that are always pulled, even when their
+    llms.txt section is not listed in -Section. Defaults to the model
+    retirement plan (model-depreciation), so planned model retirements show up
+    in the diff and examples can be moved off retiring models in time.
 
 .PARAMETER IncludeSdkPages
     Do not exclude pages whose slug contains "sdk".
@@ -57,6 +64,7 @@ param(
         '长期记忆', 'ParseX API', 'Security API', 'MCP API', 'Skill API', '框架集成',
         '应用组件', 'Assistant API（下线中）'
     ),
+    [string[]]$ExtraPage = @('model-depreciation'),
     [switch]$IncludeSdkPages,
     [switch]$Prune,
     [ValidateRange(1, 32)]
@@ -83,6 +91,7 @@ try {
     # (entries may be nested, hence the optional leading whitespace).
     $entries = [System.Collections.Generic.List[object]]::new()
     $seenUrls = [System.Collections.Generic.HashSet[string]]::new()
+    $listed = @{}
     $current = $null
     foreach ($raw in $llmsText -split "`n") {
         $line = $raw.TrimEnd("`r")
@@ -91,16 +100,32 @@ try {
             continue
         }
         if ($null -eq $current) { continue }
-        if ($Section -ne '*' -and $Section -notcontains $current) { continue }
         if ($line -match '^\s*[-*] \[(.+?)\]\((https?://[^)\s]+\.md)\)') {
             $title, $url = $Matches[1], $Matches[2]
             if ($url -notmatch '/zh/model-studio/') { continue }
+            $listed[$url] = [pscustomobject]@{ Section = $current; Title = $title }
+            if ($Section -ne '*' -and $Section -notcontains $current) { continue }
             if (-not $seenUrls.Add($url)) { continue }
             $slug = $url -replace '^.*/zh/model-studio/', '' -replace '\.md$', ''
             $fileName = ($slug -replace '/', '__') + '.md'
             if (-not $IncludeSdkPages -and $fileName -match 'sdk') { continue }
             $entries.Add([pscustomobject]@{ Section = $current; Title = $title; Url = $url; FileName = $fileName })
         }
+    }
+
+    # Extra pages keep the section and title the index gives them.
+    foreach ($rawSlug in $ExtraPage) {
+        $slug = $rawSlug -replace '\.md$', ''
+        $url = "https://docs.bailian.console.aliyun.com/zh/model-studio/$slug.md"
+        if (-not $seenUrls.Add($url)) { continue }
+        $page = $listed[$url]
+        if (-not $page) { Write-Warning "  not listed in llms.txt: $url" }
+        $entries.Add([pscustomobject]@{
+                Section = if ($page) { $page.Section } else { 'Extra pages' }
+                Title = if ($page) { $page.Title } else { $slug }
+                Url = $url
+                FileName = ($slug -replace '/', '__') + '.md'
+            })
     }
     Write-Host "Index parsed: $($entries.Count) pages across $($entries.Section | Sort-Object -Unique | Measure-Object | Select-Object -ExpandProperty Count) sections."
     if ($entries.Count -eq 0) { throw 'No pages matched the selected sections' }

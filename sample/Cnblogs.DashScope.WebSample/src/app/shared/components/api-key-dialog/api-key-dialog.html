@@ -1,0 +1,93 @@
+<div
+  class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm"
+  (click)="closed.emit()"
+>
+  <div
+    class="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-xl dark:border-slate-800 dark:bg-slate-900"
+    (click)="$event.stopPropagation()"
+  >
+    <h2 class="text-lg font-semibold">{{ i18n.t('apiKey.title') }}</h2>
+    <p class="mt-2 text-sm leading-relaxed text-slate-500 dark:text-slate-400">
+      {{ i18n.t('apiKey.description') }}
+    </p>
+
+    <form [formGroup]="form" (ngSubmit)="save()" class="mt-5 space-y-4">
+      <label class="block">
+        <span class="mb-1 block text-sm font-medium">{{ i18n.t('apiKey.inputLabel') }}</span>
+        <input
+          #apiKeyInput
+          type="password"
+          autocomplete="off"
+          spellcheck="false"
+          [formControl]="form.controls.apiKey"
+          [placeholder]="i18n.t('apiKey.inputPlaceholder')"
+          class="w-full rounded-lg border border-slate-300 bg-transparent px-3 py-2 font-mono text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700"
+        />
+      </label>
+
+      <label class="block">
+        <span class="mb-1 block text-sm font-medium">{{ i18n.t('apiKey.workspaceLabel') }}</span>
+        <input
+          type="text"
+          autocomplete="off"
+          spellcheck="false"
+          [formControl]="form.controls.workspaceId"
+          [placeholder]="i18n.t('apiKey.workspacePlaceholder')"
+          class="w-full rounded-lg border border-slate-300 bg-transparent px-3 py-2 font-mono text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700"
+        />
+        <span class="mt-1 block text-xs text-slate-400 dark:text-slate-500">
+          {{ i18n.t('apiKey.workspaceHint') }}
+        </span>
+      </label>
+
+      <label class="flex items-center gap-2 text-sm">
+        <input
+          type="checkbox"
+          [formControl]="form.controls.remember"
+          class="size-4 rounded accent-indigo-600"
+        />
+        {{ i18n.t('apiKey.remember') }}
+      </label>
+
+      @if (exchangeError()) {
+        <p
+          class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600 dark:bg-red-950/50 dark:text-red-400"
+        >
+          {{ i18n.t('examplePage.error') }}: {{ exchangeError() }}
+        </p>
+      }
+
+      <div class="flex flex-wrap items-center gap-2 pt-1">
+        <button
+          type="submit"
+          class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500"
+        >
+          {{ i18n.t('apiKey.save') }}
+        </button>
+        <button
+          type="button"
+          (click)="exchangeTemporaryKey()"
+          [disabled]="exchanging() || form.getRawValue().apiKey.trim().length === 0"
+          class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:hover:bg-slate-800"
+        >
+          @if (exchanging()) {
+            <span
+              class="inline-block size-3 animate-spin rounded-full border-2 border-current border-t-transparent"
+            ></span>
+          }
+          {{ i18n.t('apiKey.temporary') }}
+        </button>
+        @if (store.hasKey()) {
+          <button
+            type="button"
+            (click)="store.clear(); closed.emit()"
+            class="rounded-lg px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/50"
+          >
+            {{ i18n.t('apiKey.clear') }}
+          </button>
+        }
+      </div>
+      <p class="text-xs text-slate-400 dark:text-slate-500">{{ i18n.t('apiKey.temporaryHint') }}</p>
+    </form>
+  </div>
+</div>

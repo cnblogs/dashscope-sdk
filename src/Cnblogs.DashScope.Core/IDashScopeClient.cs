@@ -1127,6 +1127,10 @@ public interface IDashScopeClient
     /// null to follow the client level configuration. See <see cref="DataInspectionOptions"/> for available values.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns></returns>
+    /// <exception cref="DashScopeException">The gateway does not serve the model, an unknown or a
+    /// retired name: it answers "InvalidParameter: Model not exist." instead of the session.created
+    /// event. A retired model gets its session.created event still, the methods of the session
+    /// waiting for the confirmation of its events throw the exception then.</exception>
     Task<TtsRealtimeSocketSession> CreateTtsRealtimeSocketSessionAsync(
         string modelId,
         DataInspectionOptions? dataInspection = null,
@@ -1162,6 +1166,10 @@ public interface IDashScopeClient
     /// null to follow the client level configuration. See <see cref="DataInspectionOptions"/> for available values.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns></returns>
+    /// <exception cref="DashScopeException">The gateway does not serve the model, an unknown or a
+    /// retired name: it answers "InvalidParameter: Model not exist." instead of the session.created
+    /// event. A retired model gets its session.created event still, the methods of the session
+    /// waiting for the confirmation of its events throw the exception then.</exception>
     Task<AsrRealtimeSocketSession> CreateAsrRealtimeSocketSessionAsync(
         string modelId,
         DataInspectionOptions? dataInspection = null,
@@ -1178,6 +1186,10 @@ public interface IDashScopeClient
     /// null to follow the client level configuration. See <see cref="DataInspectionOptions"/> for available values.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns></returns>
+    /// <exception cref="DashScopeException">The gateway does not serve the model, an unknown or a
+    /// retired name: it answers "InvalidParameter: Model not exist." instead of the session.created
+    /// event. A retired model gets its session.created event still, the methods of the session
+    /// waiting for the confirmation of its events throw the exception then.</exception>
     Task<AudioChatSocketSession> CreateAudioChatSocketSessionAsync(
         string modelId,
         DataInspectionOptions? dataInspection = null,
@@ -1194,6 +1206,10 @@ public interface IDashScopeClient
     /// null to follow the client level configuration. See <see cref="DataInspectionOptions"/> for available values.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns></returns>
+    /// <exception cref="DashScopeException">The gateway does not serve the model, an unknown or a
+    /// retired name: it answers "InvalidParameter: Model not exist." instead of the session.created
+    /// event. A retired model gets its session.created event still, the methods of the session
+    /// waiting for the confirmation of its events throw the exception then.</exception>
     Task<LiveTranslateSocketSession> CreateLiveTranslateSocketSessionAsync(
         string modelId,
         DataInspectionOptions? dataInspection = null,
@@ -1212,6 +1228,10 @@ public interface IDashScopeClient
     /// null to follow the client level configuration. See <see cref="DataInspectionOptions"/> for available values.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns></returns>
+    /// <exception cref="DashScopeException">The gateway does not serve the model, an unknown or a
+    /// retired name: it answers "InvalidParameter: Model not exist." instead of the session.created
+    /// event. A retired model gets its session.created event still, the methods of the session
+    /// waiting for the confirmation of its events throw the exception then.</exception>
     Task<OmniRealtimeSocketSession> CreateOmniRealtimeSocketSessionAsync(
         string modelId,
         DataInspectionOptions? dataInspection = null,

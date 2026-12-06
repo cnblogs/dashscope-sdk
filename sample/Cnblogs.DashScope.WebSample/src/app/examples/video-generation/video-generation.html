@@ -1,0 +1,133 @@
+<p class="max-w-3xl text-sm text-slate-500 dark:text-slate-400">
+  {{ i18n.t('example.video-generation.description') }}
+</p>
+
+<div class="mt-4 grid gap-6 xl:grid-cols-2">
+  <!-- form -->
+  <section class="space-y-4">
+    <label class="block">
+      <span class="mb-1 block text-sm font-medium">{{ i18n.t('examplePage.model') }}</span>
+      <select
+        [(ngModel)]="model"
+        class="w-full rounded-lg border border-slate-300 bg-transparent px-3 py-2 text-sm outline-none focus:border-indigo-500 dark:border-slate-700"
+      >
+        @for (option of models; track option) {
+          <option [value]="option">{{ option }}</option>
+        }
+      </select>
+    </label>
+
+    <label class="block">
+      <span class="mb-1 block text-sm font-medium">{{ i18n.t('video-generation.prompt') }}</span>
+      <textarea
+        [(ngModel)]="prompt"
+        rows="4"
+        [placeholder]="i18n.t('video-generation.promptPlaceholder')"
+        class="w-full resize-y rounded-lg border border-slate-300 bg-transparent px-3 py-2 text-sm outline-none focus:border-indigo-500 dark:border-slate-700"
+      ></textarea>
+    </label>
+
+    <label class="block">
+      <span class="mb-1 block text-sm font-medium">{{ i18n.t('video-generation.imageUrl') }}</span>
+      <input
+        type="text"
+        [(ngModel)]="imageUrl"
+        [placeholder]="i18n.t('video-generation.imageUrlPlaceholder')"
+        class="w-full rounded-lg border border-slate-300 bg-transparent px-3 py-2 text-sm outline-none focus:border-indigo-500 dark:border-slate-700"
+      />
+      <span class="mt-1 block text-xs text-slate-400 dark:text-slate-500">
+        {{ i18n.t('video-generation.imageHint') }}
+      </span>
+    </label>
+
+    @if (apiKeyStore.hasKey() === false) {
+      <p
+        class="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-700 dark:bg-amber-950/40 dark:text-amber-300"
+      >
+        {{ i18n.t('examplePage.apiKeyRequired') }}
+      </p>
+    }
+
+    <div class="flex items-center gap-2">
+      <button
+        type="button"
+        (click)="run()"
+        [disabled]="isRunning()"
+        class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-60 shrink-0"
+      >
+        @if (isRunning()) {
+          {{ i18n.t('examplePage.running') }}
+        } @else {
+          {{ i18n.t('examplePage.run') }}
+        }
+      </button>
+      <span class="text-xs text-slate-400 dark:text-slate-500">{{
+        i18n.t('video-generation.runHint')
+      }}</span>
+    </div>
+  </section>
+
+  <!-- output -->
+  <section class="space-y-3">
+    @if (isRunning()) {
+      <div class="flex flex-wrap items-center gap-2">
+        @if (runStatus() === 'creating') {
+          <span
+            class="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+          >
+            {{ i18n.t('video-generation.creating') }}
+          </span>
+        }
+        @if (taskStatus().length > 0) {
+          <span
+            [class]="'rounded-full px-2.5 py-0.5 text-xs font-medium ' + badgeClass(taskStatus())"
+          >
+            {{ statusLabel(taskStatus()) }}
+          </span>
+        }
+        <span class="text-xs tabular-nums text-slate-400 dark:text-slate-500">
+          {{ i18n.t('video-generation.elapsed', { time: elapsedText() }) }}
+        </span>
+      </div>
+      @if (taskId().length > 0) {
+        <p class="text-xs text-slate-400 dark:text-slate-500">
+          {{ i18n.t('video-generation.taskId') }}:
+          <span class="font-mono break-all">{{ taskId() }}</span>
+        </p>
+      }
+      <div
+        class="flex aspect-video items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50 dark:border-slate-700 dark:bg-slate-900"
+      >
+        <span
+          class="h-6 w-6 animate-spin rounded-full border-2 border-indigo-500 border-t-transparent"
+        ></span>
+      </div>
+    }
+
+    @if (runStatus() === 'done') {
+      <video [src]="videoUrl()" controls class="aspect-video w-full rounded-xl bg-black"></video>
+    }
+
+    @if (runStatus() === 'idle') {
+      <div
+        class="flex aspect-video items-center justify-center rounded-xl border border-dashed border-slate-300 text-sm text-slate-400 dark:border-slate-700 dark:text-slate-500"
+      >
+        {{ i18n.t('example.video-generation.title') }}
+      </div>
+    }
+
+    @if (runStatus() === 'error') {
+      <p
+        class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600 dark:bg-red-950/50 dark:text-red-400"
+      >
+        {{ i18n.t('examplePage.error') }}: {{ errorMessage() }}
+      </p>
+    }
+  </section>
+</div>
+
+<!-- code -->
+<section class="mt-8">
+  <h2 class="mb-2 text-sm font-semibold">{{ i18n.t('examplePage.code') }}</h2>
+  <app-code-block [code]="snippet" language="csharp" />
+</section>

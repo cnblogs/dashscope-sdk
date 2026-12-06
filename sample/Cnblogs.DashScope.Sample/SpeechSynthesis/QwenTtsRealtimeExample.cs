@@ -13,6 +13,8 @@ public class QwenTtsRealtimeExample : SpeechSynthesisSample
         Console.WriteLine("Synthesizing...");
         // Unlike the CosyVoice session, a realtime session is closed by the server after
         // finish, create a new session for each synthesis run.
+        // qwen3-tts-flash-realtime retires on 2027-03-01; it is the only model of the realtime tts
+        // session api, its successor qwen-audio-3.1-tts-flash is served by QwenAudioTtsHttpExample.
         using var session = await client.CreateTtsRealtimeSocketSessionAsync("qwen3-tts-flash-realtime");
         await session.UpdateSessionAsync(
             new TtsRealtimeSession

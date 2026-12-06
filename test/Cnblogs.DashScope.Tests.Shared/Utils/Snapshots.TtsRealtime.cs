@@ -12,6 +12,17 @@ public partial class Snapshots
         // Client events. The SDK generates the event_id, tests replace it with the fixture value
         // before comparing the sent json.
         public static readonly SocketMessageSnapshot SessionUpdate = new(GroupName, "session-update");
+        // The answer of the gateway to the first event of a session whose model it does not serve:
+        // the error body of the HTTP api without an event type, the session delivers it as an
+        // error event. The capture of the omni group: the gateway answers every realtime model
+        // the same way.
+        public static readonly SocketMessageSnapshot<TtsRealtimeServerEvent> GatewayError = new(
+            "qwen-omni-realtime-unknown-model",
+            "gateway-error",
+            new TtsRealtimeServerEvent(
+                Code: "InvalidParameter",
+                Message: "Model not exist.",
+                RequestId: "0f402766-938f-93b6-8151-49e416510f0e"));
 
         public static readonly SocketMessageSnapshot AppendText = new(GroupName, "append-text");
 

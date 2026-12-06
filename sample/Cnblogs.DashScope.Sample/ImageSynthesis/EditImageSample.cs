@@ -12,7 +12,7 @@ public class EditImageSample : ImageSynthesisSample
     {
         // upload file
         await using var lenna = File.OpenRead("Lenna.jpg");
-        var ossLink = await client.UploadTemporaryFileAsync("qwen-image-2.0-pro", lenna, "lenna.jpg");
+        var ossLink = await client.UploadTemporaryFileAsync("qwen-image-3.0", lenna, "lenna.jpg");
         Console.WriteLine($"File uploaded: {ossLink}");
         var messages = new List<MultimodalMessage>
         {
@@ -27,7 +27,7 @@ public class EditImageSample : ImageSynthesisSample
         var response = await client.GetMultimodalGenerationAsync(
             new ModelRequest<MultimodalInput, IMultimodalParameters>()
             {
-                Model = "qwen-image-2.0-pro",
+                Model = "qwen-image-3.0",
                 Input = new MultimodalInput()
                 {
                     Messages = messages

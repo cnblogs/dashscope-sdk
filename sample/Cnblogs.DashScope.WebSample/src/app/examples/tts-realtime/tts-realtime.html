@@ -1,0 +1,165 @@
+<p class="max-w-3xl text-sm text-slate-500 dark:text-slate-400">
+  {{ i18n.t('example.tts-realtime.description') }}
+  {{ i18n.t('tts-realtime.intro') }}
+</p>
+
+<div class="mt-4 grid gap-6 xl:grid-cols-2">
+  <!-- form -->
+  <section class="space-y-4">
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <label class="block">
+        <span class="mb-1 block text-sm font-medium">{{ i18n.t('examplePage.model') }}</span>
+        <select
+          [(ngModel)]="model"
+          (ngModelChange)="selectModel($event)"
+          class="w-full rounded-lg border border-slate-300 bg-transparent px-3 py-2 text-sm outline-none focus:border-indigo-500 dark:border-slate-700"
+        >
+          @for (option of models; track option) {
+            <option [value]="option">{{ option }}</option>
+          }
+        </select>
+      </label>
+      <label class="block">
+        <span class="mb-1 block text-sm font-medium">{{ i18n.t('tts-realtime.voice') }}</span>
+        <select
+          [(ngModel)]="voice"
+          class="w-full rounded-lg border border-slate-300 bg-transparent px-3 py-2 text-sm outline-none focus:border-indigo-500 dark:border-slate-700"
+        >
+          @for (option of voices; track option) {
+            <option [value]="option">{{ option }}</option>
+          }
+        </select>
+      </label>
+      <label class="block">
+        <span class="mb-1 block text-sm font-medium">{{ i18n.t('tts-realtime.rate') }}</span>
+        <select
+          [(ngModel)]="sampleRate"
+          class="w-full rounded-lg border border-slate-300 bg-transparent px-3 py-2 text-sm outline-none focus:border-indigo-500 dark:border-slate-700"
+        >
+          @for (option of sampleRates; track option) {
+            <option [ngValue]="option">{{ option }}</option>
+          }
+        </select>
+      </label>
+    </div>
+
+    <label class="block">
+      <span class="mb-1 block text-sm font-medium">{{ i18n.t('tts-realtime.text') }}</span>
+      <textarea
+        [(ngModel)]="text"
+        rows="5"
+        [placeholder]="i18n.t('tts-realtime.textPlaceholder')"
+        class="w-full resize-y rounded-lg border border-slate-300 bg-transparent px-3 py-2 text-sm outline-none focus:border-indigo-500 dark:border-slate-700"
+      ></textarea>
+    </label>
+    <p class="text-xs text-slate-400 dark:text-slate-500">{{ i18n.t('tts-realtime.voiceHint') }}</p>
+
+    @if (apiKeyStore.hasKey() === false) {
+      <p
+        class="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-700 dark:bg-amber-950/40 dark:text-amber-300"
+      >
+        {{ i18n.t('examplePage.apiKeyRequired') }}
+      </p>
+    }
+
+    <div class="flex items-center gap-2">
+      <button
+        type="button"
+        (click)="start()"
+        [disabled]="isRunning()"
+        class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-60 shrink-0"
+      >
+        @if (isRunning()) {
+          {{ i18n.t('tts-realtime.synthesizing') }}
+        } @else {
+          {{ i18n.t('tts-realtime.start') }}
+        }
+      </button>
+      @if (isRunning()) {
+        <button
+          type="button"
+          (click)="stop()"
+          class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
+        >
+          {{ i18n.t('tts-realtime.stop') }}
+        </button>
+      }
+    </div>
+  </section>
+
+  <!-- output -->
+  <section class="space-y-3">
+    @if (isRunning()) {
+      <div class="flex items-center gap-2">
+        <span
+          class="h-4 w-4 animate-spin rounded-full border-2 border-indigo-500 border-t-transparent"
+        ></span>
+        <span class="text-xs text-slate-400 dark:text-slate-500">
+          {{ i18n.t('tts-realtime.live') }}
+        </span>
+        <span class="text-xs tabular-nums text-slate-400 dark:text-slate-500">
+          {{ i18n.t('tts-realtime.progress', { chunks: chunkCount(), bytes: receivedBytes() }) }}
+        </span>
+      </div>
+    }
+
+    @if (hasAudio()) {
+      <div>
+        <p class="mb-1 text-xs font-semibold tracking-wide text-slate-400 uppercase">
+          {{ i18n.t('tts-realtime.result') }}
+        </p>
+        <audio controls [src]="audioUrl()" class="w-full"></audio>
+        <div class="mt-2 flex flex-wrap items-center gap-3">
+          <a
+            [href]="audioUrl()"
+            download="tts-realtime.wav"
+            class="inline-block text-sm text-indigo-600 hover:underline dark:text-indigo-400"
+          >
+            {{ i18n.t('tts-realtime.download') }}
+          </a>
+          @if (usage(); as usageValue) {
+            <span class="text-xs text-slate-400 dark:text-slate-500">
+              {{ i18n.t('examplePage.usage') }}:
+              {{
+                i18n.t('tts-realtime.usageDetail', {
+                  characters: usageValue.characters ?? 0,
+                  total: usageValue.totalTokens ?? 0,
+                })
+              }}
+            </span>
+          }
+        </div>
+        <p class="mt-2 text-xs tabular-nums text-slate-400 dark:text-slate-500">
+          {{ i18n.t('tts-realtime.progress', { chunks: chunkCount(), bytes: receivedBytes() }) }}
+        </p>
+      </div>
+    } @else if (isRunning() === false) {
+      <div
+        class="flex min-h-32 items-center justify-center rounded-xl border border-dashed border-slate-300 text-sm text-slate-400 dark:border-slate-700 dark:text-slate-500"
+      >
+        {{ i18n.t('example.tts-realtime.title') }}
+      </div>
+    }
+
+    @if (status() === 'error') {
+      <p
+        class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600 dark:bg-red-950/50 dark:text-red-400"
+      >
+        {{ i18n.t('examplePage.error') }}: {{ errorMessage() }}
+      </p>
+    }
+    @if (status() === 'stopped' || status() === 'cancelled') {
+      <p
+        class="rounded-lg bg-slate-100 px-3 py-2 text-sm text-slate-500 dark:bg-slate-900 dark:text-slate-400"
+      >
+        {{ i18n.t('examplePage.cancelled') }}
+      </p>
+    }
+  </section>
+</div>
+
+<!-- code -->
+<section class="mt-8">
+  <h2 class="mb-2 text-sm font-semibold">{{ i18n.t('examplePage.code') }}</h2>
+  <app-code-block [code]="snippet" language="csharp" />
+</section>

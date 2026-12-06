@@ -1,11 +1,11 @@
-﻿using Cnblogs.DashScope.Core;
+using Cnblogs.DashScope.Core;
 
 namespace Cnblogs.DashScope.Sample.VideoSynthesis;
 
 public class Text2VideoExample : VideoSynthesisSample
 {
     /// <inheritdoc />
-    public override string Description => "Text to video using wan2.7-t2v and the task pattern";
+    public override string Description => "Text to video using wan3.0-video and the task pattern";
 
     /// <inheritdoc />
     public override async Task RunAsync(IDashScopeClient client)
@@ -18,18 +18,16 @@ public class Text2VideoExample : VideoSynthesisSample
             Console.WriteLine($"Using the default input: {input}");
         }
 
+        // wan3.0 takes the resolution and the ratio separately (480P is its cheapest tier) and
+        // generates the audio track of the video by default.
         var response = await client.CreateVideoSynthesisTaskAsync(
             new ModelRequest<VideoSynthesisInput, IVideoSynthesisParameters>()
             {
-                Model = "wan2.7-t2v",
-                Input = new VideoSynthesisInput()
-                {
-                    Prompt = input,
-                    NegativePrompt = "低分辨率、错误、最差质量、低质量、残缺、多余的手指、比例不良"
-                },
+                Model = "wan3.0-video",
+                Input = new VideoSynthesisInput() { Prompt = input },
                 Parameters = new VideoSynthesisParameters()
                 {
-                    Resolution = "720P",
+                    Resolution = "480P",
                     Ratio = "16:9",
                     Duration = 5,
                     PromptExtend = true,

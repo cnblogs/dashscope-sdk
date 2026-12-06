@@ -252,6 +252,65 @@ public class OmniRealtimeSocketSessionTests
     }
 
     [Fact]
+    public async Task Start_GatewayRejectsModel_ThrowModelErrorAsync()
+    {
+        // Arrange
+        var server = new FakeClientWebSocket();
+        var gatewayError = Snapshots.OmniRealtimeUnknownModel.GatewayError;
+        // a model the gateway does not know: its answer comes instead of session.created, the
+        // connection closes right behind it
+        await server.WriteServerMessageAsync(gatewayError.GetMessageJson());
+        server.Playlist.Enqueue(async s => await s.WriteServerCloseAsync());
+        using var session = new OmniRealtimeSocketSession(server);
+
+        // Act
+        var call = session.StartAsync();
+
+        // Assert
+        // the wait gives up instead of staying pending forever, with the detail of the gateway
+        Assert.Same(call, await Task.WhenAny(call, Task.Delay(5000)));
+        var ex = await Assert.ThrowsAsync<DashScopeException>(() => call);
+        Assert.Equal(400, ex.Status);
+        Assert.Equal("InvalidParameter", ex.Error!.Code);
+        Assert.Equal("Model not exist.", ex.Error.Message);
+        Assert.Equal(gatewayError.Message.RequestId, ex.Error.RequestId);
+        Assert.Equal("Model not exist.", ex.Message);
+    }
+
+    [Fact]
+    public async Task UpdateSession_GatewayRejectsModel_ThrowModelErrorAsync()
+    {
+        // Arrange
+        var server = new FakeClientWebSocket();
+        var sessionCreated = Snapshots.OmniRealtimeRetiredModel.SessionCreated;
+        var gatewayError = Snapshots.OmniRealtimeRetiredModel.GatewayError;
+        await server.WriteServerMessageAsync(sessionCreated.GetMessageJson());
+        server.Playlist.Enqueue(async s =>
+        {
+            await s.WriteServerMessageAsync(gatewayError.GetMessageJson());
+            // every event of a retired model gets this answer, the connection closes right after
+            await s.WriteServerCloseAsync();
+        });
+        using var session = new OmniRealtimeSocketSession(server);
+        await session.StartAsync();
+
+        // Act
+        var ex = await Assert.ThrowsAsync<DashScopeException>(
+            () => session.UpdateSessionAsync(new OmniRealtimeSession { Voice = "Tina" }));
+
+        // Assert
+        Assert.Equal(400, ex.Status);
+        Assert.Equal("InvalidParameter", ex.Error!.Code);
+        Assert.Equal("Model not exist.", ex.Error.Message);
+        Assert.Equal(gatewayError.Message.RequestId, ex.Error.RequestId);
+        // the answer reaches the event stream as an error event as well
+        var delivered = await session.GetEventsAsync().FirstAsync(e => e.Type == "error");
+        Assert.Equal("InvalidParameter", delivered.Error!.Code);
+        Assert.Equal("Model not exist.", delivered.Error.Message);
+        Assert.Equal(gatewayError.Message.RequestId, delivered.RequestId);
+    }
+
+    [Fact]
     public async Task AppendAudio_VadMode_StreamsResponseTextAndAudioAsync()
     {
         // Arrange
@@ -897,6 +956,27 @@ public class OmniRealtimeSocketSessionTests
             fakeSocket.ConnectedUri);
         var first = await session.GetEventsAsync().FirstAsync();
         Assert.Equivalent(Snapshots.OmniRealtime.SessionCreated.Message, first);
+    }
+
+    [Fact]
+    public async Task CreateOmniRealtimeSocketSession_GatewayRejectsModel_ThrowAndDisposeConnectionAsync()
+    {
+        // Arrange
+        var fakeSocket = new FakeClientWebSocket();
+        // a model the gateway does not know: its answer comes instead of session.created
+        await fakeSocket.WriteServerMessageAsync(Snapshots.OmniRealtimeUnknownModel.GatewayError.GetMessageJson());
+        fakeSocket.Playlist.Enqueue(async s => await s.WriteServerCloseAsync());
+        var pool = new DashScopeClientWebSocketPool(new DashScopeOptions(), null, (_, _, _) => fakeSocket);
+        var client = new DashScopeClientCore(new HttpClient(), pool, new HttpClient());
+
+        // Act
+        var ex = await Assert.ThrowsAsync<DashScopeException>(
+            () => client.CreateOmniRealtimeSocketSessionAsync("no-such-model"));
+
+        // Assert
+        Assert.Equal("Model not exist.", ex.Message);
+        // the caller never gets the session, its connection must not stay behind
+        Assert.True(fakeSocket.DisposeCalled);
     }
 
     [Theory]

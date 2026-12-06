@@ -14,7 +14,9 @@ namespace Cnblogs.DashScope.Core;
 /// input_audio_buffer.committed, conversation.item.created,
 /// conversation.item.input_audio_transcription.text,
 /// conversation.item.input_audio_transcription.completed,
-/// conversation.item.input_audio_transcription.failed, session.finished or error.</param>
+/// conversation.item.input_audio_transcription.failed, session.finished or error. The answer of
+/// the gateway to the event of a model it does not serve carries no type: the session delivers it
+/// as an error event, see <see cref="Code"/>.</param>
 /// <param name="Session">The session configuration. session.created / session.updated events.</param>
 /// <param name="Error">The error detail. error events and
 /// conversation.item.input_audio_transcription.failed events.</param>
@@ -39,6 +41,12 @@ namespace Cnblogs.DashScope.Core;
 /// conversation.item.input_audio_transcription.completed events.</param>
 /// <param name="Usage">The token usage of the transcription.
 /// conversation.item.input_audio_transcription.completed events.</param>
+/// <param name="Code">The error code of the answer the gateway gives to the event of a model it
+/// does not serve, e.g. InvalidParameter. The session delivers that answer as an error event; see
+/// <see cref="OmniRealtimeServerEvent.Code"/> for the details.</param>
+/// <param name="Message">The error message of that answer, e.g. Model not exist. See
+/// <paramref name="Code"/>.</param>
+/// <param name="RequestId">The request id of that answer. See <paramref name="Code"/>.</param>
 public record AsrRealtimeServerEvent(
     string? EventId = null,
     string? Type = null,
@@ -55,4 +63,8 @@ public record AsrRealtimeServerEvent(
     string? Text = null,
     string? Stash = null,
     string? Transcript = null,
-    AsrRealtimeUsage? Usage = null);
+    AsrRealtimeUsage? Usage = null,
+    string? Code = null,
+    string? Message = null,
+    string? RequestId = null)
+    : IDashScopeWebSocketEvent;

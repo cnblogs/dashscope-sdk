@@ -107,3 +107,139 @@ PDF 是唯一能被多模态端点内联读取的文档；后者的字节放在�
 用例：`application-*`。
 
 2026-11-30 的探测结论：`workflow_message` 只在流式响应中返回，非流式调用无论 `flow_stream_mode` 传什么都没有，所以 workflow message 用例只有 `-sse` 变体；`file_list` 里不是 URL 的条目同样被以 `Model not exist` 拒绝；`flow_stream_mode=agent_format` 虽已不在文档中，服务端仍然接受；工作流应用的 `thoughts` 项只有 `response`（节点结果的 JSON 字符串），`full_thoughts` 模式下每个 chunk 都重复完整列表，大模型节点的思考内容出现在这些 JSON 字符串里，以及 `message_format_plus` 模式的 `message.content` 里，键名是 camelCase 的 `reasoningContent`，从未作为 `thoughts` 项的成员出现；主画布上大模型节点的 `message.content` 是携带增量、需要拼接的 JSON 包装，而文档把它描述为完整快照（循环节点内的节点确实每次迭代返回一份完整快照）。
+
+## 浏览器（WebAssembly）直连
+
+2026-12-05 的探测结论，北京地域，网页版示例（`sample/Cnblogs.DashScope.WebSample`）的基础：
+
+- **CORS**：共享域名上预检回显 Origin 的路径：`/api/v1/services/...`（文本生成、多模态生成、向量、重排、图像与视频生成、语音识别与合成的各个端点）、`/api/v1/tasks/{id}`、`/api/v1/apps/{app_id}/completion`、`/api/v2/...`（HappyOyster）、`/compatible-mode/v1/chat/completions` 和 `/compatible-mode/v1/files`，页面可以直连。预检返回 403、实际响应也不带 `access-control-allow-origin` 的路径：`GET /api/v1/models`、`GET /api/v1/uploads`（临时上传策略）、`POST /api/v1/tokenizer`、`/compatible-mode/v1/batches`。前三个在业务空间专属域名 `{workspaceId}.cn-beijing.maas.aliyuncs.com` 上预检同样回显 Origin，带 Key 的实际响应也带 `access-control-allow-origin`，所以模型列表、分词和依赖临时上传策略的调用只能在页面里配置了业务空间之后使用。文件存储 `dashscope-file-mgr.oss-cn-beijing.aliyuncs.com` 对带 Origin 的表单 POST 回 `access-control-allow-origin: *`。
+- **WebSocket 鉴权**：浏览器的握手带不了自定义请求头。`/api-ws/v1/inference/` 和 `/api-ws/v1/realtime` 都接受查询参数 `api_key`（下划线）；`api-key`、`token`、`Authorization` 作为查询参数返回 401；不带 Key 的握手被断开。`workspace_id` 查询参数服务端不校验（填任意值同样收到 `session.created`），业务空间由连接地址的域名区分。
+- **不开放跨域的端点**：`/compatible-mode/v1/systemone`（决策模型）的 OPTIONS 预检返回 401，带 `Authorization` 的 OPTIONS 返回 400，实际响应也不带 `access-control-allow-origin`，查询参数带 Key 同样读不到响应。浏览器无法直连。
+
+## 语音合成（cosyvoice HTTP API）
+
+用例：`speech-synthesizer-*`。
+
+- 系统音色与模型版本绑定，不能混用。`cosyvoice-v3-flash` 接受 `longanyang`、`longanhuan`、`longanhuan_v3` 和 `longxiaochun_v3`、`longxiaoxia_v3`、`longwan_v3`、`loongbella_v3`、`longanrou_v3`、`longyumi_v3` 等 `*_v3` 音色；`cosyvoice-v3-plus` 只接受 `longanyang`、`longanhuan`（`longanhuan_v3` 被拒）；`cosyvoice-v2` 接受 `longxiaochun_v2`、`longxiaoxia_v2`、`longwan_v2`、`longcheng_v2`、`longhua_v2`、`loongbella_v2`、`longanrou`（`longanrou_v2` 被拒）。不匹配时返回 `InvalidParameter: [cosyvoice:]Engine error [418]: Invalid voice, SetVoice failed`，把 v1 音色（`longwan`、`longshu` 等）用于 v3 模型也是同一个 418。
+- `qwen-tts-flash-realtime`、`qwen3-tts-flash-realtime` 是 WebSocket 模型，走 HTTP TTS 端点分别返回 `Model not exist` 和 `url error`。
+- 该 API 只在业务空间专属域名提供，共享域名返回 `UnsupportedDomain`。
+
+## Omni 实时对话
+
+- `input_audio_transcription` 不设置时沿用会话默认的转录，`session.created` 回显为 `gummy-realtime-v1`；qwen3.8 的文档写明固定为 `qwen3-asr-flash-realtime`。给 qwen3.8 传 `no-such-model` 这样的值不会被拒绝，`session.updated` 照常返回。
+- 音色同样按模型区分。`qwen3.8-omni-flash-realtime` 上 `Tina`、`Serena`、`Dylan`、`Jennifer`、`Aiden` 可用，`Ethan` 在响应阶段报 `COMMON_ERROR: <400> InternalError.Algo.InvalidParameter: Voice 'Ethan' is not supported.`——`session.update` 不校验音色。
+- 视频输入配置 `session.video` 只有 `qwen3.8-omni-flash-realtime` 支持。图像帧走 `input_image_buffer.append`（JPEG，base64 后不超过 256 KB，约 1 帧/秒），要排在至少一次音频事件之后；实测 qwen3.8 在浏览器下接受这样的帧。
+- 文档要求 `qwen3.8-omni-flash-realtime` 使用业务空间专属域名，实测共享域名 + 默认业务空间的 Key 也能完成一轮对话（2026-12-05）。
+- 非法的 `session.update` 取值（如 `modalities: ["audio"]`、未知事件类型）返回的是协议里的 `error` 事件；发非 JSON 文本时连接被以 1009 关闭。
+
+## HappyOyster
+
+- 创建 Adventure World 时 `firstFrameImage` 和 `perspective` 都是必填：首帧须为横版图片（宽高比 1.5–2.0，小于 6 MB），缺 `perspective` 返回 `400000`。
+- 异步创建约 3 秒返回 `generating`，实测约 10 秒（两次轮询之间）进入 `ready`；世界名为模型生成（提示词是雪地摩托骑行，世界名「雪境疾驰」）。旅行凭证有效期 1800 秒。
+
+## 实时 API 网关的错误体
+
+2026-12-05 的探测，`/api-ws/v1/realtime`，各系列模型行为一致：
+
+- 网关对「它不提供服务的模型名」握手照样成功，但用 HTTP API 的错误体回应：`{"code":"InvalidParameter","message":"Model not exist.","request_id":"..."}`，没有 `type` 字段，不是协议里的 `error` 事件，随后连接以 1006 断开。
+- 两种形态：**不存在的模型名**（`no-such-model`、`qwen3-tts-flash-realtime-nope` 等）在握手后立刻收到，早于 `session.created`；**已下线的模型名**（`qwen3-omni-flash-realtime`、`qwen-omni-turbo-realtime`）照常收到 `session.created`，之后发任何事件——合法的 `session.update`、未知事件、甚至非 JSON 文本——都得到同一个回应。带日期的 `qwen3-omni-flash-realtime-2025-09-15` 仍在线。
+- 用例：`socket-qwen-omni-realtime-unknown-model`（形态一，`-RealtimeOmni -Model no-such-model`）和 `socket-qwen-omni-realtime-retired-model`（形态二，`-Model qwen3-omni-flash-realtime`），回应按原始报文存为 `gateway-error.json`。SDK 把这种回应作为 `error` 事件交付，等待确认的方法抛出带原始 code / message / request id 的 `DashScopeException`。
+
+## WebSocket 握手的工作空间请求头
+
+2026-12-05，用 curl 做原始握手（北京）：
+
+- `/api-ws/v1/realtime` 和 `/api-ws/v1/inference/` 校验的是 `X-DashScope-WorkSpace`（与 HTTP 接口一致，官方文档也只有这一个拼写）：填不存在的 ID 时 realtime 握手返回 400，填真实 ID 返回 101，共享域名和业务空间专属域名都是如此。
+- `X-DashScope-WorkspaceId` 服务端不校验：填任意值都返回 101，等于没发。SDK 的 WebSocket 代码在 2025-03 到 2026-12 之间发的是这个名字——它来自首次支持工作空间的提交（`47a42d5`）里按请求设置工作空间那一处的笔误，HTTP 侧次日（`6b6d2d2`）改正，两个月后新建 `DashScopeClientWebSocket`（`a259145`）时把旧拼写抄了进去，之后实时连接工厂（`b1d0e77`）又抄了一遍。
+- 那段时间业务空间专属域名还没进 SDK（`bfa5b5e`，2026-10），WebSocket 只能靠这个请求头区分业务空间，而它一直没生效。域名方案上线后业务空间由 `{workspaceId}.{regionId}.maas.aliyuncs.com` 区分，请求头才变得无关紧要。
+
+## 网页版示例补全时的模型与端点探测
+
+2026-12-05，给网页版交互示例补页面时在共享域名 + 默认业务空间的 Key 上探测；只在业务空间域名上验证过的另注明。
+
+### 视觉理解、文字提取（OCR）与图像生成
+
+- 多模态消息里的图片成员只能是 `image`（公网 URL 或 `data:<mediaType>;base64,...`），`image_base64` + `media_type` 的写法返回 `The item of 'content' should be a message of a certain modal`；`messages` 只有图片、没有文本时返回 `Either "prompt" or "messages" must exist`。实测 116 KB 的 PNG 和 base64 的 JPEG 编辑输入都可用。
+- 视觉理解模型：`qwen3-vl-plus` 可用；`qwen-vl-plus`、`qwen3-vl-max`、`qwen3.5-vl-plus`、`qwen3-vl-flash`、`qwen3-vl-235b-a22b`、`qwen3-vl-32b`、`qwen3-vl-8b-instruct` 返回 `Model not exist`，`qwen-vl-max-latest` 存在但返回 Access denied。
+- OCR：`qwen-vl-ocr-latest` 返回 `Model not exist`，可用的是 `qwen3.5-ocr`、`qwen-vl-ocr-2025-11-20`、`qwen-vl-ocr`。`ocr_options.task` 的六种任务（`text_recognition`、`advanced_recognition`、`table_parsing`、`formula_recognition`、`document_parsing`、`key_information_extraction`）都支持流式，流式文本里就是完整结果（JSON / HTML / LaTeX 代码块）；带坐标的结构化结果仍要非流式。
+- `qwen-image-3.0` 做编辑时 `size: "auto"` 被拒绝（`Expected format: '<width>*<height>'`），显式的 `1024*1024` 可用。`z-image-turbo` 接受文档里的最小尺寸 `512*512`。`qwen-image-2.1-turbo` 接受 base64 data URI 作为编辑输入，显式给 `1024*1024` 可以避免模型在省略 `size` 时选到 2K 的计费档。
+- 图像的用量因模型而异：z-image 和 qwen-image-2.x 只有 `image_count`，3.0 系列是输出图片的相关字段，wan2.7 则是非零的 token 数。
+
+### 语音识别、语音合成与实时语音
+
+- 录音文件识别的端点接受 `file_url` / `file_urls` 里放 base64 data URI（`qwen3-asr-flash-filetrans` 和 `paraformer-v2` 实测），服务端会把上传镜像到自己的 OSS 并在结果文件里回显那个地址。结果文件在 `dashscope-result-bj.oss-cn-beijing.aliyuncs.com` 上，预检和 GET 都回 `Access-Control-Allow-Origin: *`。结果 JSON 因模型族而异：qwen3 系列是 `{ transcripts: [{ channel_id, text, sentences: [{ language, emotion }] }] }`，paraformer / fun-asr / qwen-audio 系列的 `sentences` 里是 `words`，并带 `usage`；用量字段 qwen3 是 `seconds`，paraformer / fun-asr 是 `duration`。`qwen3-asr-flash-filetrans` 只接受单个 `file_url`，其余模型族用 `file_urls`。
+- `qwen3-tts-flash-realtime` 在共享域名上可用（cosyvoice 的 HTTP 接口只在业务空间域名）。音色 Cherry、Serena、Ethan、Chelsie、Jada、Ryan、Nofish、Jennifer、Elias 都能合成，Sunshine 返回 `not licensed for use`（和不存在的音色是同一个错误）；`session.update` 不校验音色，到合成时才报。pcm 在 8000 / 16000 / 24000 / 48000 Hz 都验证过，wav（48000）和 mp3（8000）也可用。
+- `qwen-audio-3.1-realtime-plus` / `flash`、`qwen-audio-3.0-realtime-plus` / `flash` 和 `qwen3.5` / `qwen3.8-livetranslate-flash-realtime` 在共享域名上都能完成会话。`longanqian` 四个 qwen-audio 实时模型都接受（3.1 plus 文档写的默认值是 `longanqian_v3.1`）。
+- 四个 qwen-audio 实时模型都会发 `conversation.item.input_audio_transcription.*` 事件，虽然文档只在 3.1 plus 上描述了配置它的能力。server_vad 下，一段语音之后的持续静音会让它反复触发响应（16 秒语音加静音实测出了 4 轮）。
+- 同传的事件形状因模型而异：3.5 的中间译文走 `response.audio_transcript.text`（`Text` + `Stash`），3.8 走 `.delta`；原文转写同理。`LiveTranslateTranscription.Model` 为 null 会关掉 3.5 的原文转写（不再有任何 `input_audio_transcription.*` 事件），3.8 的原文转写始终开启；3.5 必须显式写 ASR 模型名（如 `qwen3-asr-flash-realtime`）才有原文。译文音频是 24 kHz 的 PCM。
+
+### 全模态与 OpenAI 兼容端点
+
+- `qwen3.5-omni-flash`、`qwen3.5-omni-plus`、`qwen3-omni-flash` 在共享域名的多模态端点上都可用，`qwen3.5-omni-flash` 接受 `data:image/jpeg;base64,...`。
+- OpenAI 兼容端点上 `deepseek-v3` 已不存在（`invalid_request_error: Model not exist`），可用的是 `deepseek-v4-pro`（思考模型，流式返回 `reasoning_content`）和 `deepseek-v4.1-flash`。
+- `qwen3.5-omni-flash` 的语音输出（`modalities: ["text","audio"]`，音色 Tina）无论 `audio.format` 写什么，增量都是裸 PCM（24 kHz、16 位、单声道），文本分段到达，每段后面紧跟读出它的音频；第一个 chunk 的 `delta` 只带 `role`。
+
+### 文本生成：结构化输出、前缀续写、联网搜索、工具调用与代码解释器
+
+- 流式分片里模型没有输出的部分是整个键都不出现：开启思考时 `content` 和 `reasoning_content` 都在，只是其一为空串；关闭思考（`enable_thinking: false`）时分片里没有 `reasoning_content` 键，SDK 读成 null。示例站的 bridge 把它序列化成 JSON `null`（`JsonSerializerDefaults.Web` 不忽略 null），页面上要用真值判断而不是 `!== undefined`。
+- `response_format` 用 `json_object` 时 qwen-plus 可以流式（`incremental_output`），提示词里仍要说明要输出 JSON；`json_schema` 按 README 只有 qwen3.7 / 3.8 系列支持，未实测。
+- 前缀续写（assistant 消息 `partial: true`）在 qwen-plus / qwen-turbo 上可用，这种模式下不返回思考内容。
+- 联网搜索：`SearchStrategy = "standard"` 与 turbo / max 并列可用，一次问答返回约 4 条来源；一行问题的输入 token 会涨到约 2900（搜索结果前置进了上下文），`usage.plugins.search.count` 每轮记 1。
+- 工具调用的流式：第一个分片带 `index`、`id`、`name`，`arguments` 分片增量到达；`parallel_tool_calls = true` 实测可用（一轮里同时调用天气和计算两个工具）。
+- 代码解释器：`qwen-plus` 在文本生成端点上支持 `enable_code_interpreter`，关闭思考时也支持；`ToolInfo[].codeInterpreter.code` 在每个流式分片里重复整段代码（要去重），`usage.plugins.codeInterpreter.count` 是解释器的运行次数（模型重试时会大于 1）。`qwen-max` 接受这个参数但会忽略它，直接给近似答案。`qwen3-max-preview`、`qwen3-max` 在文本生成端点上返回 `Model not exist`（README 的代码解释器一节仍在用 `qwen3-max-preview`），`qwen3.8-max`、`qwen3.8-flash` 在这个端点上返回 `url error`。
+- `qwen-turbo` 在共享 Key 上多次触发 `Requests rate limit exceeded`（当时有多个页面并行探测），qwen-plus 同时正常。
+- 模型目录（`GET /api/v1/models`，业务空间域名）里百炼托管的 deepseek 文本模型是 `deepseek-v4.1-flash`、`deepseek-v4.1-flash-1017`、`deepseek-v4-pro`、`deepseek-v4-pro-0813`、`deepseek-v4-flash-0731`，没有 `deepseek-v3`。文本生成端点上实测：`deepseek-v3` 返回 `Model not exist`，`deepseek-v4.1-flash` 和 `deepseek-v4.1-flash-1017` 返回 `url error`，`deepseek-v4-pro` 和 `deepseek-v4-flash-0731` 正常；OpenAI 兼容端点上 `deepseek-v4-pro` 正常。目录里名称含 `vl`、能力为 `VU` 的只有 `qwen3-vl-plus` 和两个 `qwen-vl-ocr` 模型。
+
+### 应用调用
+
+- 仓库夹具里的智能体应用 `010aa085…` 不带 `model_id` 时返回 `400 Model not exist`，带 `model_id: qwen-plus` 后正常，且只在共享域名的请求线上正常：换成业务空间域名时流在没有 done 的情况下结束。工作流应用 `debbb624…` 以 `flow_stream_mode: message_format_plus` 调用会流式返回约 21 条节点消息（约 23 个 chunk），最后的 `Output.Text` 是结束节点模板产出的固定文本，不是大模型的回答。
+
+### 翻译
+
+- `qwen-mt-turbo` 已下线（`Model not exist`），DashScope 接口上的 Qwen-MT 模型是 `qwen-mt-plus`、`qwen-mt-flash`、`qwen-mt-lite`。流式由 `X-DashScope-SSE: enable` 请求头触发，body 里的 `stream` 不起作用；`qwen-mt-plus` 即使流式调用也忽略 `incremental_output`，返回的是累积快照，flash / lite 则按增量返回。
+- `qwen3-livetranslate-flash` 的 `translation_options` 是必填的，而且语言要写代码（`zh` / `en`）：按文档写英文全名（`Chinese` / `English`）或者不传都会返回 `The input translation_options is not supported`。wav 音频和 mp4 视频输入都能翻译，开启音频输出（Cherry、wav）实测返回 32 个 base64 的 wav 增量，用量里区分 `audio_tokens` 和文本。
+
+## 模型下线计划与现行模型
+
+2026-12-06，按下线计划把示例换到现行模型时探测；共享域名 + 默认业务空间的 Key，业务空间域名上验证的另注明。
+
+### 下线清单与公告
+
+- `docs/bailian/model-depreciation.md`（`Update-BailianDocs.ps1` 用 `-ExtraPage` 抓取）只讲流程：T 日公告 → T+30 天停止售卖 → T+3 个月下线。下线清单和推荐替代模型在它链接的阿里云公告里，正文由 JS 渲染，要用无头浏览器读。
+- 2026-10-10 已下线（[118177](https://www.aliyun.com/notice/118177)、[118331](https://www.aliyun.com/notice/118331)、[118332](https://www.aliyun.com/notice/118332)、[118344](https://www.aliyun.com/notice/118344)、[118345](https://www.aliyun.com/notice/118345)，[118420](https://www.aliyun.com/notice/118420) 把这一批统一延期到了这一天；[118434](https://www.aliyun.com/notice/118434)）：qwen-turbo、qwen-vl-max / plus、qwq-plus、qvq-max / plus、qwen-math-turbo、qwen-coder-turbo / plus、qwen3-max 与 qwen3-max-preview、qwen3-vl-flash、qwen3 的开源版（8b / 14b / 30b / 32b / 235b / next）、qwen-vl-ocr-latest 及 2025 年的快照、qwen-image / qwen-image-edit-* / qwen-image-max / qwen-image-plus、qwen-mt-turbo、qwen3-omni-30b-a3b-captioner、qwen3-omni-flash（含 realtime）的两个快照、qwen3-tts 的快照与 instruct / vc / vd 版本、qwen3-asr-flash 的快照、qwen3-livetranslate-flash-realtime、qwen-tts / qwen-tts-realtime / qwen-voice-design / qwen-voice-enrollment、cosyvoice-v1 / v3 / clone-v1、paraformer 的 v1 系列、sensevoice-v1、facechain-generation、wanx-background-generation-v2。
+- 2027-01-19 下线（[118728](https://www.aliyun.com/notice/118728)）：qwen3.5-plus 及两个快照、qwen3.5-397b-a17b，替代 qwen3.8-flash。2026-12-14 下线（[118907](https://www.aliyun.com/notice/118907)）：decision-model-preview。
+- 2027-03-01 下线、2026-12-30 停售（[118917](https://www.aliyun.com/notice/118917)，表里有推荐替代模型；第二张表只涉及美东地域的 qwen3.6-flash 和 wan2.6-i2v）：qwen-plus、qwen-max、qwen-flash、qwen-long、qwen3.5-flash / 27b / 35b-a3b / 122b-a10b、qwen3-vl-plus、qwen3-omni-flash、qwen3-asr-flash / -filetrans / -realtime、qwen3-tts-flash / -realtime、qwen-tts-flash、qwen3-livetranslate-flash、sambert-*-v1、cosyvoice-v3-plus、kimi-k2.5、MiniMax-M2.5、glm-5、multimodal-embedding-v1、qwen2.5-vl-embedding、text-embedding-v1 / v2 / async-v1 / async-v2、qwen-mt-image、facechain-facedetect、wan2.1-* 与 wan2.2-*（含 kf2v、animate、s2v、s2v-detect、vace）、wan2.5-*、wan2.6-*（image / t2i / i2v / r2v / t2v）、wan2.7-t2v / r2v / videoedit / image-realtime、wanx2.0 / 2.1-t2i-*、wanx-sketch-to-image-lite、wanx-style-repaint-v1、wanx-v1 / lite / x-painting 等、happyhorse-1.0-*、video-style-transform、videoretalk、image-erase-completion。
+- 不在下线清单里、仍在服务的旧模型：wanx2.1-imageedit、qwen-image-2.0-pro / 2.0 / 2.1-*（清单里只有快照 `qwen-image-2.0-pro-2026-03-03`）、wan2.7-image / -pro、wan2.7-i2v-2026-04-25、cosyvoice-v2、paraformer-realtime-v2 / paraformer-v2、qwen-vl-ocr、qwen-vl-ocr-2025-11-20（2026-12-06 仍返回 200）。
+- 公告与真机的出入：公告已下线的 `qwen-turbo` 在文本生成端点上返回的是 `429 Throttling.RateQuota`，在分词接口上仍返回 `tokens=2`，都不是 `Model not exist`（118907 写明待下线模型从公告起会逐步下调限流，直到正式下线）。这两个返回不能用来判断模型是否下线。
+
+### 文本生成端点与多模态端点
+
+| 模型 | 端点 | 图片输入 | 思考开关 / thinking_budget / reasoning_effort | json_object / json_schema | 前缀续写（`partial`） | 工具调用 | 联网搜索 | 代码解释器 |
+|---|---|---|---|---|---|---|---|---|
+| qwen3.7-max | 文本生成 | ✗（`only supports text modality`） | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| qwen3.7-plus、qwen3.7-flash | 多模态 | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| qwen3.8-flash、qwen3.8-max、qwen4-max | 多模态 | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✗ |
+
+- 这些模型默认开启思考。调错端点返回 `400 InvalidParameter: url error`：qwen3.7-plus / flash、qwen3.8-flash / max、qwen4-max 在文本生成端点上，qwen3.7-max 在多模态端点上。
+- `qwen3.7-max` 在文本生成端点上读取 `max_completion_tokens`（限 16 时 `reasoning_tokens` 为 16、`finish_reason` 为 `length`），SDK 的 `MaxCompletionTokenModelPrefixes` 里的 `qwen3.7` 已覆盖它。
+- 代码解释器只在流式下可用（非流式返回 `Non-streaming mode does not support Code interpreter`）；qwen3.8-flash、qwen3.8-max、qwen4-max 返回 `does not support the code_interpreter tool`。`qwen3.7-max` 关闭思考时不调用解释器，直接给出错误答案（示例站 E2E：`123` 的 `21` 次方答成 30 位数，`reasoning_tokens` 为 0），所以代码解释器的示例都要开着思考。
+- 多模态端点接受 assistant 消息上的 `partial: true`（qwen3.7-plus 续写了 `public int Fibonacci(int n)`），但 SDK 的 `MultimodalMessage` 没有这个成员，前缀续写目前只能走文本端点上的 qwen3.7-max。
+- 分词接口（`/api/v1/tokenizer`）：只有 `qwen-plus`、`qwen-max`、`qwen-turbo` 返回 `tokens=2`；qwen3.7-max / plus / flash、qwen3.8-max、qwen3.5-ocr 等返回 `Model not supported`，qwen3.8-flash、qwen4-max、deepseek-v4.1-flash 返回 404 `IllegalEndpoint`，qwen-flash、qwen-long、qwen3.5-flash、deepseek-v4-pro、qwen-mt-plus、qwen-doc-turbo、qwen-deep-research 也不支持。下线计划里没有给它安排替代模型，2027-03-01 之后没有模型可用。
+- OpenAI 兼容端点：`/compatible-mode/v1/chat/completions` 上 qwen3.7-plus、qwen3.8-flash 可用；业务空间域名上的 Responses API 接受 qwen3.7-plus 和 qwen4-max。
+- 智能体应用 `010aa085…` 的 `model_id` 接受 `qwen3.7-plus` 和 `qwen3.8-flash`（都回答了 17×23）。
+- `qwen-mt-flash` 在文本生成端点上接受 `translation_options`（`domains`、`source_lang`、`target_lang`、`terms`、`tm_list`），术语表的「博客园 → Cnblogs.com」出现在译文里。
+- 托管文件：`qwen-doc-turbo` 每次请求只读一个文件，两个 `fileid://` 返回 `Too many files provided`（qwen-long 可以多个），上下文 262,144 Token；文件 id 放在 system 消息里、前面再放一条普通 system 消息的写法可用。
+
+### 视觉
+
+- OCR：`qwen3.5-ocr` 接受 `qwen-vl-ocr-latest` 的全部调用方式——不带 `ocr_options` 的基础调用（含图片成员上的 `enableRotate`）和 `ocr_options.task` 的六种任务，带坐标的结构化结果（`words_info`、`kv_result`）照常返回；`UploadTemporaryFileAsync("qwen3.5-ocr", …)` 可用。
+- qwen-image-3.0：同步的文生图、单图编辑、多图编辑都接受 `NegativePrompt`、`N`、`PromptExtend`、`Watermark`、`Seed`、`Size`（`2048*2048`、`1328*1328`）和 `PromptExtendMode = "direct"`；用 `CreateImageGenerationTaskAsync`（`X-DashScope-Async`）提交同一组消息也可用。用量是 `input_image_count`、`input_image_type`、`output_image_count`、`output_image_type`、`output_width` / `output_height`，`image_count`、`width`、`height` 不出现（wan2.7-image 仍是 `image_count`）。官方文档：异步调用与同步调用共用请求参数，`n` 取 1～6，`size` 的像素面积在 512*512 到 2048*2048 之间、宽高比 1:8 到 8:1。
+- 价目：qwen-image-3.0 0.18 元/张、qwen-image-3.0-pro 0.25、wan2.7-image 0.20、wan2.7-image-pro 0.50、qwen-mt-image-2.0 0.004；wan3.0-video 480P 0.3 元/秒（prime 0.45），happyhorse-1.1 480P 0.45 元/秒。
+- wan3.0-video：`media: [{ type: "first_frame", url }]` 的图生视频加 `resolution: "480P"`、`duration: 5`、`ratio: "16:9"` 可用，用量是 `{ duration: 5, SR: 480, ratio: "16:9", video_count: 1, fps: 30 }`；媒体项的字段名是 `type` + `url`（写成 `role` + `image` 返回 `Field required: input.media.0.type`）。`wan2.7-i2v-2026-04-25` 拒绝 480P（`Input should be '1080P' or '720P'`）。
+
+### 语音
+
+- `qwen-audio-3.1-tts-flash`：音色 `longanhuan_v3.6` 返回 `[cosyvoice:]Engine error [411]`，换 `longanhuan_v3.1` 正常（字级时间戳、音频 url，用量 12 + 61 tokens）；`voice-enrollment` 的 `target_model` 设为它也能复刻音色（与 cosyvoice-v3.5-plus 的设计音色一样，审核状态 DEPLOYING 时可以删除）。
+- `qwen-audio-3.1-asr-flash-filetrans`：`file_urls` 加 `language_hints: ["zh", "en"]`、`diarization_enabled: true`、`speaker_count: 2` 可用。结果文件是 `{ file_url, properties: { audio_format, channels, original_sampling_rate, original_duration_in_milliseconds }, transcripts: [{ channel_id, content_duration_in_milliseconds, text, sentences: [{ begin_time, end_time, text, sentence_id, speaker_id, words: [{ begin_time, end_time, text, punctuation, confidence }] }] }], usage: { input_tokens, output_tokens, total_Tokens } }`（`total_Tokens` 是服务端的拼写）。文档要求 `parameters` 必传（空对象也行），实测省略同样成功。帮助文档里的 `…/20250923/hbiayh/从农行.mp3` 作为输入返回 `FILE_DOWNLOAD_FAILED`，录音文件识别文档示例的 `https://g-adoc.alcasset.com/media/maas_docs/sfm-cn/zh/audios/6a4b3c2d1e0f9093.wav` 可用。
+- `qwen3.8-livetranslate-flash-realtime` 接受 3.5 形状的会话配置（`turn_detection` 加 `translation.language` / `corpus.phrases`，原文转写模型 `qwen3-asr-flash-realtime`），输出原文转写和译文。
+- 音频理解：`qwen3.8-omni-flash`、`qwen3.5-omni-plus`（公告里 captioner 的推荐替代）在非流式多模态调用里接受「音频 URL + 文字问题」。omni 模型是对话模型，只给音频时它不会主动描述内容，要像控制台示例那样加一条文字指令。

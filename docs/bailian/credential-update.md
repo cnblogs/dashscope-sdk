@@ -43,7 +43,7 @@
         <div className="rkb-api-field">
           <div className="rkb-api-field-head"><code>auth</code><span className="rkb-api-type">object</span><span className="rkb-api-optional">可选</span></div>
 
-          认证信息，固定为 environment\_variable 类型。更新时 type 与 secret\_name 不可修改，secret\_value 留空表示不修改。
+          认证信息，类型为 environment\_variable 或 env\_oauth。更新时 type 与 secret\_name 不可修改，secret\_value、access\_token、refresh.client\_secret 等敏感字段留空表示不修改。
         </div>
 
         <div className="rkb-api-field">

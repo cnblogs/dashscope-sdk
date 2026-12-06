@@ -131,7 +131,7 @@ pwsh scripts/Update-Snapshots.ps1 -RealtimeTts -Model qwen3-tts-flash-realtime -
 
 If a `task-failed` event comes back the error body is captured too — a deliberately invalid model in `run-task` is a handy way to (re)capture the `task-failed` fixture. Verify audio-related parameters with `ffprobe` (e.g. `ffprobe -show_entries stream=bit_rate` should match the `bit_rate` parameter, in bps).
 
-ASR realtime groups (qwen3-asr-*-realtime models) are replayed with `-RealtimeAsr -Model <model>`: the client events (`session-update`, optional `commit-audio`, `finish-session`) are hand-maintained and the input audio is put in `socket-<group>.input.<format>` (format taken from the session-update); the script connects to `wss://dashscope.aliyuncs.com/api-ws/v1/realtime?model=<model>`, appends the audio as base64 chunks of 3200 bytes, and writes the server events verbatim as `socket-<group>.<type>.json` (repeated events numbered `-2`, ...).
+ASR realtime groups (qwen3-asr-*-realtime models, they retire on 2027-03-01 without a successor for this session api) are replayed with `-RealtimeAsr -Model <model>`: the client events (`session-update`, optional `commit-audio`, `finish-session`) are hand-maintained and the input audio is put in `socket-<group>.input.<format>` (format taken from the session-update); the script connects to `wss://dashscope.aliyuncs.com/api-ws/v1/realtime?model=<model>`, appends the audio as base64 chunks of 3200 bytes, and writes the server events verbatim as `socket-<group>.<type>.json` (repeated events numbered `-2`, ...).
 
 ```bash
 pwsh scripts/Update-Snapshots.ps1 -RealtimeAsr -Model qwen3-asr-flash-realtime -Case qwen-asr-realtime
@@ -260,7 +260,7 @@ pwsh scripts/Update-Snapshots.ps1 -RealtimeTts -Model qwen3-tts-flash-realtime -
 
 如果收到 `task-failed` 事件，错误报文同样会被捕获——在 `run-task` 里故意填一个无效模型是（重新）捕获 `task-failed` 夹具的简便方法。音频相关参数可用 `ffprobe` 验证（例如 `ffprobe -show_entries stream=bit_rate` 的结果应与 `bit_rate` 参数一致，单位 bps）。
 
-ASR realtime 组（qwen3-asr-*-realtime 模型）用 `-RealtimeAsr -Model <model>` 回放：客户端事件（`session-update`、可选的 `commit-audio`、`finish-session`）手工维护，输入音频放在 `socket-<group>.input.<format>`（format 取自 session-update）；脚本连接 `wss://dashscope.aliyuncs.com/api-ws/v1/realtime?model=<model>`，把音频按 3200 字节分块 base64 发送，服务端事件按原始报文写入 `socket-<group>.<type>.json`（重复事件编号 `-2`……）。
+ASR realtime 组（qwen3-asr-*-realtime 模型，2027-03-01 下线，这个会话接口没有公布后继模型）用 `-RealtimeAsr -Model <model>` 回放：客户端事件（`session-update`、可选的 `commit-audio`、`finish-session`）手工维护，输入音频放在 `socket-<group>.input.<format>`（format 取自 session-update）；脚本连接 `wss://dashscope.aliyuncs.com/api-ws/v1/realtime?model=<model>`，把音频按 3200 字节分块 base64 发送，服务端事件按原始报文写入 `socket-<group>.<type>.json`（重复事件编号 `-2`……）。
 
 ```bash
 pwsh scripts/Update-Snapshots.ps1 -RealtimeAsr -Model qwen3-asr-flash-realtime -Case qwen-asr-realtime
@@ -290,6 +290,12 @@ The session ends at the `response.done` that needed no follow-up. Server events 
 pwsh scripts/Update-Snapshots.ps1 -RealtimeOmni -Model qwen3.8-omni-flash-realtime -Case qwen-omni-realtime,qwen-omni-realtime-manual
 ```
 
+The realtime replay modes mirror the handshake of the SDK's realtime sessions: next to a `-WorkspaceId` they connect to the workspace domain and send its `X-DashScope-WorkSpace` header, which the service validates (a wrong id fails the handshake with 400). A model the gateway does not serve - an unknown name, or a retired one such as `qwen3-omni-flash-realtime` - is answered with the error body of the HTTP api (`code`, `message`, `request_id`) instead of an event: an unknown one right after the handshake, before `session.created`; a retired one to every event after it. Such an answer carries no event type, the script captures it as `socket-<group>.gateway-error.json` and ends the group (`qwen-omni-realtime-unknown-model` and `qwen-omni-realtime-retired-model` were captured this way). The SDK delivers the answer as an error event.
+
+```bash
+pwsh scripts/Update-Snapshots.ps1 -RealtimeOmni -Model no-such-model -Case qwen-omni-realtime-unknown-model
+```
+
 # Syncing upstream Bailian API docs
 
 The Markdown source of the Bailian (Model Studio) API docs is tracked under `docs/bailian/` so upstream API changes can be reviewed with plain `git diff`. Requires PowerShell 7+ (`pwsh`) and `curl.exe`.
@@ -297,6 +303,7 @@ The Markdown source of the Bailian (Model Studio) API docs is tracked under `doc
 - `scripts/Update-BailianDocs.ps1` downloads the site index (`llms.txt`), pulls the pages of the API reference tree into `docs/bailian/`, and regenerates `docs/bailian/index.md`. Changes in `index.md` mean pages were added, removed, or renamed upstream.
 - Unchanged files are never rewritten, so whatever shows up in `git status` after a run is a real upstream edit.
 - Language-SDK pages (Java/Python/Android/...) are excluded by default; add `-IncludeSdkPages` to include them, and `-Prune` to delete local files that disappeared from the index.
+- Next to the API reference tree the script pulls the pages named by `-ExtraPage` (the default is `model-depreciation`, the model retirement mechanism) whatever their section of the index: `docs/bailian/model-depreciation.md` describes the process (announcement on day T, sales stop at T+30 days, retirement at T+3 months), the lists of retiring models with their recommended replacements live in the Aliyun notices it links to, e.g. [118434](https://www.aliyun.com/notice/118434) (retired on 2026-10-10) and [118917](https://www.aliyun.com/notice/118917) (retiring on 2027-03-01).
 
 ```bash
 pwsh scripts/Update-BailianDocs.ps1                    # or: -Prune
@@ -305,6 +312,8 @@ git diff docs/bailian/qwen-api-via-dashscope.md        # e.g. text generation AP
 ```
 
 When a diff reveals an API/parameter the SDK is missing or that got deprecated, file an issue with the "API 缺失" (`[API Sync]`) template and link the doc page, then commit the refreshed `docs/bailian/` snapshot alongside (or before) the SDK changes that react to it.
+
+The retirement plan sets the priority of the API sync work. A model that is already retired leaves the samples and the README right away, and the parameters, types and methods only it used go away in the next sync after the retirement. A model with a published retirement date is replaced in the samples and the README by the recommended successor of its notice (or kept with the date when there is none), and what only it reads is a removal candidate for that date. The current models come first: before a sample moves to a model, check it against the retirement list and verify the endpoint on the real service, the endpoint does not follow the model version (qwen3.7-max is served by the text generation endpoint only, qwen3.7-plus / qwen3.8 / qwen4 by the multimodal one, see `docs/probe-notes.md`). The current removal candidates are listed in AGENTS.md.
 
 Omni realtime 组（qwen3.8-omni-flash-realtime、qwen3.5-omni-*-realtime）用 `-RealtimeOmni -Model <model>` 回放。设置了 `DASHSCOPE_WORKSPACE_ID` 时脚本连接对应地域（`-Region`，默认 cn-beijing）的业务空间专属域名，否则连接公共域名；自定义的 `-SocketUri` 里可以带 `{WorkspaceId}` 占位符，解析方式相同，且不会被写入文件。一组的这些手工维护的文件驱动一次会话：
 
@@ -322,6 +331,12 @@ Omni realtime 组（qwen3.8-omni-flash-realtime、qwen3.5-omni-*-realtime）用 
 pwsh scripts/Update-Snapshots.ps1 -RealtimeOmni -Model qwen3.8-omni-flash-realtime -Case qwen-omni-realtime,qwen-omni-realtime-manual
 ```
 
+实时回放模式与 SDK 实时会话的握手保持一致：有 `-WorkspaceId` 时连接业务空间专属域名，并发送对应的 `X-DashScope-WorkSpace` 请求头（服务端会校验它，ID 不对时握手以 400 失败）。网关不提供服务的模型——不存在的名字，或 `qwen3-omni-flash-realtime` 这类已下线的名字——会被以 HTTP API 的错误体（`code`、`message`、`request_id`）回应，而不是事件：不存在的模型在握手后立刻收到，早于 `session.created`；已下线的模型则在 `session.created` 之后对每个事件都收到。这种回应没有事件类型，脚本把它捕获为 `socket-<group>.gateway-error.json` 并结束该组（`qwen-omni-realtime-unknown-model` 和 `qwen-omni-realtime-retired-model` 就是这样捕获的）。SDK 把这种回应作为 error 事件交付。
+
+```bash
+pwsh scripts/Update-Snapshots.ps1 -RealtimeOmni -Model no-such-model -Case qwen-omni-realtime-unknown-model
+```
+
 # 同步百炼官方文档
 
 百炼 API 文档的 Markdown 原文存放在 `docs/bailian/`，用于通过 `git diff` 跟踪官方 API 的变更。需要 PowerShell 7+（`pwsh`）和 `curl.exe`。
@@ -329,6 +344,7 @@ pwsh scripts/Update-Snapshots.ps1 -RealtimeOmni -Model qwen3.8-omni-flash-realti
 - `scripts/Update-BailianDocs.ps1` 会下载全站索引（`llms.txt`），将「API 参考」树的页面拉取到 `docs/bailian/`，并重新生成 `docs/bailian/index.md`；`index.md` 出现变化即表示官方新增、下线或改名了页面。
 - 内容未变化的文件不会被重写，运行后 `git status` 里出现的都是官方真实改动。
 - 默认排除各语言 SDK 文档（Java/Python/Android/...），可用 `-IncludeSdkPages` 包含；官方下线页面后可用 `-Prune` 清理本地残留文件。
+- 「API 参考」树之外，脚本还会抓取 `-ExtraPage` 指定的页面（默认是「模型下线机制说明」`model-depreciation`），不管它在索引里属于哪个分区：`docs/bailian/model-depreciation.md` 讲的是流程（T 日公告 → T+30 天停止售卖 → T+3 个月下线），下线清单和推荐替代模型在它链接的阿里云公告里，如 [118434](https://www.aliyun.com/notice/118434)（2026-10-10 已下线）和 [118917](https://www.aliyun.com/notice/118917)（2027-03-01 下线）。
 
 ```bash
 pwsh scripts/Update-BailianDocs.ps1                    # 或加 -Prune
@@ -337,3 +353,5 @@ git diff docs/bailian/qwen-api-via-dashscope.md        # 例如文本生成 API 
 ```
 
 如果 diff 中发现 SDK 缺失的 API/参数或已废弃项，请使用「API 缺失」（`[API Sync]`）模板提 Issue 并附上文档链接；随后把刷新后的 `docs/bailian/` 快照与响应这些变更的 SDK 代码一起提交（或先提交快照）。
+
+下线计划决定 API 同步的优先级。已下线的模型立即从示例和 README 中移除，只被它使用的参数、类型和方法在下线后的下一次同步里删除。已公布下线日期的模型，在示例和 README 里换成公告推荐的替代模型（没有替代的保留并注明日期），只被它使用的成员记为该日期的删除候选。现行模型优先：示例换模型前先对照下线清单，并真机确认端点——端点和模型版本没有对应规律（`qwen3.7-max` 只在文本生成端点，`qwen3.7-plus` / `qwen3.8` / `qwen4` 只再多模态端点，见 `docs/probe-notes.md`）。当前的删除候选清单在 AGENTS.md 里。

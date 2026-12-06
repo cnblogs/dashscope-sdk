@@ -24,7 +24,7 @@ public class ImageInputSample : MultimodalSample
         var completion = client.GetMultimodalGenerationStreamAsync(
             new ModelRequest<MultimodalInput, IMultimodalParameters>()
             {
-                Model = "qwen3-vl-plus",
+                Model = "qwen3.7-plus",
                 Input = new MultimodalInput() { Messages = messages },
                 Parameters = new MultimodalParameters()
                 {

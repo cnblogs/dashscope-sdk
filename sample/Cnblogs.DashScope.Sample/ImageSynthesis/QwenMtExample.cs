@@ -13,7 +13,7 @@ public class QwenMtExample : ImageSynthesisSample
         var response = await client.CreateImage2ImageSynthesisTaskAsync(
             new ModelRequest<Image2ImageSynthesisInput, IImage2ImageSynthesisParameters>()
             {
-                Model = "qwen-mt-image",
+                Model = "qwen-mt-image-2.0",
                 Input = new Image2ImageSynthesisInput()
                 {
                     SourceLang = "zh",

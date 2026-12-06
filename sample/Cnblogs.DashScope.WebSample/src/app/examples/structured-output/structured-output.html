@@ -1,0 +1,184 @@
+<p class="max-w-3xl text-sm text-slate-500 dark:text-slate-400">
+  {{ i18n.t('example.structured-output.description') }}
+</p>
+
+<div class="mt-4 grid gap-6 xl:grid-cols-2">
+  <!-- form -->
+  <section class="space-y-4">
+    <div class="grid grid-cols-2 gap-3">
+      <label class="block">
+        <span class="mb-1 block text-sm font-medium">{{ i18n.t('examplePage.model') }}</span>
+        <select
+          [(ngModel)]="model"
+          class="w-full rounded-lg border border-slate-300 bg-transparent px-3 py-2 text-sm outline-none focus:border-indigo-500 dark:border-slate-700"
+        >
+          @for (option of models; track option) {
+            <option [value]="option">{{ option }}</option>
+          }
+        </select>
+      </label>
+      <label class="block">
+        <span class="mb-1 block text-sm font-medium">{{ i18n.t('structured-output.preset') }}</span>
+        <select
+          [(ngModel)]="presetId"
+          (ngModelChange)="applyPreset($event)"
+          class="w-full rounded-lg border border-slate-300 bg-transparent px-3 py-2 text-sm outline-none focus:border-indigo-500 dark:border-slate-700"
+        >
+          <option value="extract">{{ i18n.t('structured-output.presetExtract') }}</option>
+          <option value="sentiment">{{ i18n.t('structured-output.presetSentiment') }}</option>
+          <option value="custom">{{ i18n.t('structured-output.presetCustom') }}</option>
+        </select>
+      </label>
+    </div>
+
+    <label class="block">
+      <span class="mb-1 block text-sm font-medium">{{
+        i18n.t('structured-output.instruction')
+      }}</span>
+      <textarea
+        [(ngModel)]="instruction"
+        rows="2"
+        class="w-full resize-y rounded-lg border border-slate-300 bg-transparent px-3 py-2 text-sm outline-none focus:border-indigo-500 dark:border-slate-700"
+      ></textarea>
+    </label>
+
+    <label class="block">
+      <span class="mb-1 block text-sm font-medium">{{ i18n.t('structured-output.input') }}</span>
+      <textarea
+        [(ngModel)]="input"
+        rows="3"
+        class="w-full resize-y rounded-lg border border-slate-300 bg-transparent px-3 py-2 text-sm outline-none focus:border-indigo-500 dark:border-slate-700"
+      ></textarea>
+    </label>
+
+    <label class="block">
+      <span class="mb-1 block text-sm font-medium">{{ i18n.t('structured-output.schema') }}</span>
+      <textarea
+        [(ngModel)]="schema"
+        rows="8"
+        spellcheck="false"
+        class="w-full resize-y rounded-lg border border-slate-300 bg-transparent px-3 py-2 font-mono text-xs outline-none focus:border-indigo-500 dark:border-slate-700"
+      ></textarea>
+      @if (hasSchema()) {
+        <span class="mt-1 block text-xs text-slate-400 dark:text-slate-500">
+          {{ i18n.t('structured-output.schemaHint') }}
+        </span>
+      }
+    </label>
+
+    @if (apiKeyStore.hasKey() === false) {
+      <p
+        class="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-700 dark:bg-amber-950/40 dark:text-amber-300"
+      >
+        {{ i18n.t('examplePage.apiKeyRequired') }}
+      </p>
+    }
+
+    <div class="flex items-center gap-2">
+      <button
+        type="button"
+        (click)="run()"
+        [disabled]="isRunning()"
+        class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-60 shrink-0"
+      >
+        @if (isRunning()) {
+          {{ i18n.t('examplePage.running') }}
+        } @else {
+          {{ i18n.t('examplePage.run') }}
+        }
+      </button>
+      @if (isRunning()) {
+        <button
+          type="button"
+          (click)="cancel()"
+          class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
+        >
+          {{ i18n.t('examplePage.cancel') }}
+        </button>
+      }
+    </div>
+  </section>
+
+  <!-- output -->
+  <section class="space-y-3">
+    @if (raw().length > 0 || isRunning()) {
+      <div
+        class="min-h-24 max-h-40 overflow-y-auto rounded-xl border border-slate-200 bg-white p-4 font-mono text-xs break-all whitespace-pre-wrap dark:border-slate-800 dark:bg-slate-900"
+      >
+        {{ raw() }}
+        @if (isRunning()) {
+          <span
+            class="ml-0.5 inline-block h-3 w-0.5 animate-pulse bg-indigo-500 align-text-bottom"
+          ></span>
+        }
+        <p class="mt-1 text-slate-400 dark:text-slate-500">
+          {{ i18n.t('structured-output.raw') }}
+        </p>
+      </div>
+      @if (status() === 'done' || status() === 'cancelled') {
+        @if (parseOk()) {
+          <p
+            class="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300"
+          >
+            {{ i18n.t('structured-output.parseOk') }}
+          </p>
+        } @else {
+          <p
+            class="inline-flex items-center gap-1 rounded-lg bg-red-50 px-3 py-1 text-xs font-medium text-red-600 dark:bg-red-950/50 dark:text-red-400"
+          >
+            {{ i18n.t('structured-output.parseFail') }}
+          </p>
+        }
+      }
+      @if (parseOk()) {
+        <div>
+          <p class="mb-1 text-xs font-semibold tracking-wide text-slate-400 uppercase">
+            {{ i18n.t('structured-output.pretty') }}
+          </p>
+          <app-code-block [code]="pretty()" language="json" />
+        </div>
+      }
+      @if (usage(); as usageValue) {
+        <p class="text-xs text-slate-400 dark:text-slate-500">
+          {{ i18n.t('examplePage.usage') }}:
+          {{
+            i18n.t('structured-output.usageDetail', {
+              in: usageValue.inputTokens ?? 0,
+              out: usageValue.outputTokens ?? 0,
+              total: usageValue.totalTokens ?? 0,
+            })
+          }}
+          @if (requestId().length > 0) {
+            · {{ i18n.t('examplePage.requestId') }}: {{ requestId() }}
+          }
+        </p>
+      }
+    } @else {
+      <div
+        class="flex min-h-32 items-center justify-center rounded-xl border border-dashed border-slate-300 text-sm text-slate-400 dark:border-slate-700 dark:text-slate-500"
+      >
+        {{ i18n.t('example.structured-output.title') }}
+      </div>
+    }
+
+    <p
+      class="rounded-lg bg-slate-100 px-3 py-2 font-mono text-xs text-slate-500 dark:bg-slate-900 dark:text-slate-400"
+    >
+      {{ i18n.t('structured-output.responseFormat') }}: {{ '{' }}"type": "json_object"{{ '}' }}
+    </p>
+
+    @if (status() === 'error') {
+      <p
+        class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600 dark:bg-red-950/50 dark:text-red-400"
+      >
+        {{ i18n.t('examplePage.error') }}: {{ errorMessage() }}
+      </p>
+    }
+  </section>
+</div>
+
+<!-- code -->
+<section class="mt-8">
+  <h2 class="mb-2 text-sm font-semibold">{{ i18n.t('examplePage.code') }}</h2>
+  <app-code-block [code]="snippet" language="csharp" />
+</section>

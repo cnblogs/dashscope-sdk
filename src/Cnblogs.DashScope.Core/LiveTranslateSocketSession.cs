@@ -41,7 +41,7 @@ public sealed class LiveTranslateSocketSession : IDisposable
     private TaskCompletionSource<string> _committedSignal = NewSignal<string>();
     private TaskCompletionSource<bool> _clearedSignal = NewSignal<bool>();
     private TaskCompletionSource<bool> _finishedSignal = NewSignal<bool>();
-    private TaskCompletionSource<LiveTranslateError> _errorSignal = NewSignal<LiveTranslateError>();
+    private TaskCompletionSource<DashScopeError> _errorSignal = NewSignal<DashScopeError>();
 
     internal LiveTranslateSocketSession(IClientWebSocket socket)
     {
@@ -228,12 +228,12 @@ public sealed class LiveTranslateSocketSession : IDisposable
         if (errorTask.IsCompleted)
         {
             var error = await errorTask;
-            _errorSignal = NewSignal<LiveTranslateError>();
+            _errorSignal = NewSignal<DashScopeError>();
             throw new DashScopeException(
                 null,
                 400,
-                new DashScopeError { Code = error.Code ?? string.Empty, Message = error.Message ?? string.Empty },
-                error.Message ?? "The realtime session received an error event.");
+                error,
+                error.Message.Length > 0 ? error.Message : "The realtime session received an error event.");
         }
 
         return await signal.Task;
@@ -290,6 +290,17 @@ public sealed class LiveTranslateSocketSession : IDisposable
                     continue;
                 }
 
+                // the gateway answers the event of a model it does not serve with the error body
+                // of the HTTP api instead of an event: it becomes an error event like any other
+                if (serverEvent.IsGatewayError())
+                {
+                    serverEvent = serverEvent with
+                    {
+                        Type = "error",
+                        Error = new LiveTranslateError { Code = serverEvent.Code, Message = serverEvent.Message }
+                    };
+                }
+
                 await _eventOutput.Writer.WriteAsync(serverEvent, cancellationToken);
                 HandleEvent(serverEvent);
             }
@@ -327,10 +338,19 @@ public sealed class LiveTranslateSocketSession : IDisposable
                 WriteAudio(serverEvent.Delta);
                 break;
             case "error":
-                _errorSignal.TrySetResult(serverEvent.Error ?? new LiveTranslateError());
+                _errorSignal.TrySetResult(ToError(serverEvent));
                 break;
         }
     }
+
+    private static DashScopeError ToError(LiveTranslateServerEvent errorEvent)
+        => new()
+        {
+            Code = errorEvent.Error?.Code ?? string.Empty,
+            Message = errorEvent.Error?.Message ?? string.Empty,
+            // only the answer of the gateway names the request
+            RequestId = errorEvent.RequestId ?? string.Empty
+        };
 
     private void WriteAudio(string? delta)
     {

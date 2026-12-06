@@ -4,7 +4,7 @@
 
 # 创建 Credential
 
-> 在指定 Vault 中创建一个 Credential。auth 当前仅支持 environment_variable 类型。secret_value 等敏感值仅写入时传入，响应中不返回。
+> 在指定 Vault 中创建一个 Credential。auth 支持 environment_variable 与 env_oauth 两种类型。secret_value 等敏感值仅写入时传入，响应中不返回。
 
 <meta property="og:title" content="创建 Credential" />
 
@@ -17,7 +17,7 @@
 ## 接口 <span id="h-create-endpoint" />
 
 <div className="rkb-api">
-  <div className="rkb-api-endpoint"><span className="rkb-api-method">POST</span><code>/vaults/{vault_id}/credentials</code></div>
+  <div className="rkb-api-endpoint"><span className="rkb-api-method">POST</span><code>/vaults/\{vault\_id}/credentials</code></div>
 
   <div className="rkb-api-layout">
     <div className="rkb-api-fields">
@@ -37,7 +37,7 @@
         <div className="rkb-api-field">
           <div className="rkb-api-field-head"><code>auth</code><span className="rkb-api-type">object</span><span className="rkb-api-required">必填</span></div>
 
-          认证信息，固定为 environment\_variable 类型。
+          认证信息，支持 environment\_variable 与 env\_oauth 两种类型。
         </div>
 
         <div className="rkb-api-field">
@@ -53,25 +53,82 @@
 
           ### auth 类型 <span id="h-create-auth" />
 
-          `auth` 当前仅支持 `environment_variable` 一种类型，以环境变量形式注入会话。
+          `auth` 支持 `environment_variable` 与 `env_oauth` 两种类型：
+
+          - `environment_variable`：以环境变量形式注入会话，请求时由 Agent 直接读取该环境变量。
+          - `env_oauth`：通过钉钉 OAuth 授权获取 Access Token，由 Credential 在出网请求时把凭证注入到指定位置，并在 Access Token 失效时自动刷新。适用于无需在代码中持有 Token 的第三方系统调用场景。
         </div>
 
         <div className="rkb-api-field">
           <div className="rkb-api-field-head"><code>type</code><span className="rkb-api-type">string</span><span className="rkb-api-required">必填</span></div>
 
-          固定为 environment\_variable
+          固定为 environment\_variable 或 env\_oauth
         </div>
 
         <div className="rkb-api-field">
           <div className="rkb-api-field-head"><code>secret\_name</code><span className="rkb-api-type">string</span><span className="rkb-api-required">必填</span></div>
 
-          环境变量名称，需满足 `^[a-zA-Z][a-zA-Z0-9_]*$`：以字母开头，仅支持字母、数字和下划线。创建后不可修改
+          环境变量名称，需满足 `^[a-zA-Z][a-zA-Z0-9_]*$`：以字母开头，仅支持字母、数字和下划线。创建后不可修改。钉钉授权方式下默认使用 `DINGTALK_USER_ACCESS_TOKEN`
         </div>
 
         <div className="rkb-api-field">
-          <div className="rkb-api-field-head"><code>secret\_value</code><span className="rkb-api-type">string</span><span className="rkb-api-required">必填</span></div>
+          <div className="rkb-api-field-head"><code>secret\_value</code><span className="rkb-api-type">string</span><span className="rkb-api-optional">可选</span></div>
 
-          环境变量值，仅写入时传入，响应中不返回
+          环境变量值，仅 `environment_variable` 类型需要传入；仅写入时传入，响应中不返回
+        </div>
+
+        <div className="rkb-api-field">
+          <div className="rkb-api-field-head"><code>mode</code><span className="rkb-api-type">string</span><span className="rkb-api-required">仅 env\_oauth 必填</span></div>
+
+          `env_oauth` 类型的 Token 获取方式：`INIT_BY_ACCESS_TOKEN` 表示直接填写已有 Access Token；`INIT_BY_CLIENT_ID_SECRET_ID` 表示通过 Client ID 与 Client Secret 换取 Token
+        </div>
+
+        <div className="rkb-api-field">
+          <div className="rkb-api-field-head"><code>provider</code><span className="rkb-api-type">string</span><span className="rkb-api-required">仅 env\_oauth 必填</span></div>
+
+          OAuth 提供方，取值 `dingtalk`（钉钉）或 `standard`（自定义 OAuth）
+        </div>
+
+        <div className="rkb-api-field">
+          <div className="rkb-api-field-head"><code>access\_token</code><span className="rkb-api-type">string</span><span className="rkb-api-optional">可选</span></div>
+
+          已有的 Access Token，`mode` 为 `INIT_BY_ACCESS_TOKEN` 时传入；仅写入时传入，响应中不返回
+        </div>
+
+        <div className="rkb-api-field">
+          <div className="rkb-api-field-head"><code>refresh</code><span className="rkb-api-type">object</span><span className="rkb-api-optional">可选</span></div>
+
+          Token 刷新配置，`mode` 为 `INIT_BY_CLIENT_ID_SECRET_ID` 时传入
+        </div>
+
+        <div className="rkb-api-field">
+          <div className="rkb-api-field-head"><code>refresh.client\_id</code><span className="rkb-api-type">string</span></div>
+
+          OAuth 应用的 Client ID
+        </div>
+
+        <div className="rkb-api-field">
+          <div className="rkb-api-field-head"><code>refresh.client\_secret</code><span className="rkb-api-type">string</span></div>
+
+          OAuth 应用的 Client Secret，仅写入时传入，响应中不返回
+        </div>
+
+        <div className="rkb-api-field">
+          <div className="rkb-api-field-head"><code>refresh.token\_endpoint</code><span className="rkb-api-type">string</span></div>
+
+          获取 Token 的 Endpoint 地址
+        </div>
+
+        <div className="rkb-api-field">
+          <div className="rkb-api-field-head"><code>refresh.token\_endpoint\_auth</code><span className="rkb-api-type">object</span></div>
+
+          Endpoint 认证方式，类型取 `client_secret_basic` 或 `client_secret_post`
+        </div>
+
+        <div className="rkb-api-field">
+          <div className="rkb-api-field-head"><code>refresh.refresh\_token</code><span className="rkb-api-type">string</span></div>
+
+          已有的 Refresh Token，可选；仅写入时传入，响应中不返回
         </div>
 
         <div className="rkb-api-field">
@@ -100,6 +157,10 @@
           <Note>
             同一 Vault 内 `secret_name` 不能重复，否则返回 409 `CREDENTIAL_SECRET_NAME_DUPLICATE`“该Vault下已存在相同变量名称的凭证”。
           </Note>
+
+          <Note>
+            `env_oauth` 类型下，`access_token`、`refresh.client_secret` 等敏感值同样仅写入时传入，响应与查询接口均不返回真实值。
+          </Note>
         </div>
       </div>
     </div>
@@ -122,6 +183,61 @@
                 "allowed_hosts": [
                   "api.example.com",
                   "*.example.com"
+                ]
+              },
+              "injection_location": {
+                "header": true
+              }
+            }
+          }'
+        ```
+
+        ```bash 钉钉 OAuth（直接填写 Access Token）
+        curl -X POST "$AGENTSTUDIO_URL/vaults/vlt_xxx/credentials" \
+          -H "Authorization: Bearer $DASHSCOPE_API_KEY" \
+          -H "Content-Type: application/json" \
+          -d '{
+            "display_name": "钉钉授权凭证",
+            "auth": {
+              "type": "env_oauth",
+              "mode": "INIT_BY_ACCESS_TOKEN",
+              "provider": "dingtalk",
+              "secret_name": "DINGTALK_USER_ACCESS_TOKEN",
+              "access_token": "xxxxxxxx",
+              "networking": {
+                "allowed_hosts": [
+                  "api.dingtalk.com"
+                ]
+              },
+              "injection_location": {
+                "header": true
+              }
+            }
+          }'
+        ```
+
+        ```bash 自定义 OAuth（Client ID 与 Client Secret 换取 Token）
+        curl -X POST "$AGENTSTUDIO_URL/vaults/vlt_xxx/credentials" \
+          -H "Authorization: Bearer $DASHSCOPE_API_KEY" \
+          -H "Content-Type: application/json" \
+          -d '{
+            "display_name": "自定义 OAuth 凭证",
+            "auth": {
+              "type": "env_oauth",
+              "mode": "INIT_BY_CLIENT_ID_SECRET_ID",
+              "provider": "standard",
+              "secret_name": "THIRD_PARTY_ACCESS_TOKEN",
+              "refresh": {
+                "client_id": "client_xxx",
+                "client_secret": "secret_xxx",
+                "token_endpoint": "https://auth.example.com/oauth/token",
+                "token_endpoint_auth": {
+                  "type": "client_secret_basic"
+                }
+              },
+              "networking": {
+                "allowed_hosts": [
+                  "openapi.example.com"
                 ]
               },
               "injection_location": {
@@ -174,7 +290,7 @@
         <div className="rkb-api-field">
           <div className="rkb-api-field-head"><code>auth.type</code><span className="rkb-api-type">string</span></div>
 
-          认证类型，当前仅支持 environment\_variable
+          认证类型，取值 environment\_variable 或 env\_oauth
         </div>
 
         <div className="rkb-api-field">
@@ -184,90 +300,108 @@
         </div>
 
         <div className="rkb-api-field">
-          <div className="rkb-api-field-head"><code>auth.networking</code><span className="rkb-api-type">object</span></div>
+          <div className="rkb-api-field-head"><code>auth.provider</code><span className="rkb-api-type">string</span></div>
 
-          网络策略
+          `env_oauth` 类型的 OAuth 提供方，取值 dingtalk 或 standard
         </div>
 
         <div className="rkb-api-field">
-          <div className="rkb-api-field-head"><code>auth.networking.allowed\_hosts</code><span className="rkb-api-type">array</span></div>
+          <div className="rkb-api-field-head"><code>auth.access\_token</code><span className="rkb-api-type">string</span></div>
 
-          允许替换真实密钥的域名列表
+          `env_oauth` 类型已配置 Access Token 时返回，值为脱敏占位，不返回真实 Token
         </div>
 
         <div className="rkb-api-field">
-          <div className="rkb-api-field-head"><code>auth.injection\_location</code><span className="rkb-api-type">object</span></div>
+          <div className="rkb-api-field-head"><code>auth.refresh</code><span className="rkb-api-type">object</span></div>
 
-          替换位置。替换位置为请求头；请求体与查询参数中的占位符不会被替换
-        </div>
+          `env_oauth` 类型的 Token 刷新配置，仅返回 client\_id、token\_endpoint 与 token\_endpoint\_auth，不返回 secret
 
-        <div className="rkb-api-field">
-          <div className="rkb-api-field-head"><code>auth.injection\_location.header</code><span className="rkb-api-type">boolean</span></div>
+          <div className="rkb-api-field">
+            <div className="rkb-api-field-head"><code>auth.networking</code><span className="rkb-api-type">object</span></div>
 
-          是否启用请求头替换
-        </div>
+            网络策略
+          </div>
 
-        <div className="rkb-api-field">
-          <div className="rkb-api-field-head"><code>metadata</code><span className="rkb-api-type">object</span></div>
+          <div className="rkb-api-field">
+            <div className="rkb-api-field-head"><code>auth.networking.allowed\_hosts</code><span className="rkb-api-type">array</span></div>
 
-          业务自定义键值对
-        </div>
+            允许替换真实密钥的域名列表
+          </div>
 
-        <div className="rkb-api-field">
-          <div className="rkb-api-field-head"><code>archived\_at</code><span className="rkb-api-type">string | null</span></div>
+          <div className="rkb-api-field">
+            <div className="rkb-api-field-head"><code>auth.injection\_location</code><span className="rkb-api-type">object</span></div>
 
-          归档时间，未归档时为 null
-        </div>
+            替换位置。替换位置为请求头；请求体与查询参数中的占位符不会被替换
+          </div>
 
-        <div className="rkb-api-field">
-          <div className="rkb-api-field-head"><code>created\_at</code><span className="rkb-api-type">string</span></div>
+          <div className="rkb-api-field">
+            <div className="rkb-api-field-head"><code>auth.injection\_location.header</code><span className="rkb-api-type">boolean</span></div>
 
-          创建时间，ISO 8601
-        </div>
+            是否启用请求头替换
+          </div>
 
-        <div className="rkb-api-field">
-          <div className="rkb-api-field-head"><code>updated\_at</code><span className="rkb-api-type">string</span></div>
+          <div className="rkb-api-field">
+            <div className="rkb-api-field-head"><code>metadata</code><span className="rkb-api-type">object</span></div>
 
-          最近更新时间，ISO 8601
-        </div>
+            业务自定义键值对
+          </div>
 
-        <div className="rkb-api-field">
-          <div className="rkb-api-field-head"><code>request\_id</code><span className="rkb-api-type">string</span></div>
+          <div className="rkb-api-field">
+            <div className="rkb-api-field-head"><code>archived\_at</code><span className="rkb-api-type">string | null</span></div>
 
-          请求唯一标识
+            归档时间，未归档时为 null
+          </div>
+
+          <div className="rkb-api-field">
+            <div className="rkb-api-field-head"><code>created\_at</code><span className="rkb-api-type">string</span></div>
+
+            创建时间，ISO 8601
+          </div>
+
+          <div className="rkb-api-field">
+            <div className="rkb-api-field-head"><code>updated\_at</code><span className="rkb-api-type">string</span></div>
+
+            最近更新时间，ISO 8601
+          </div>
+
+          <div className="rkb-api-field">
+            <div className="rkb-api-field-head"><code>request\_id</code><span className="rkb-api-type">string</span></div>
+
+            请求唯一标识
+          </div>
         </div>
       </div>
-    </div>
 
-    <div className="rkb-api-examples">
-      ## 响应示例 <span id="h-create-resp" />
+      <div className="rkb-api-examples">
+        ## 响应示例 <span id="h-create-resp" />
 
-      ```json
-      {
-        "id": "cred_xxx",
-        "type": "credential",
-        "vault_id": "vlt_xxx",
-        "display_name": "第三方 API 密钥",
-        "auth": {
-          "type": "environment_variable",
-          "secret_name": "API_KEY",
-          "networking": {
-            "allowed_hosts": [
-              "api.example.com",
-              "*.example.com"
-            ]
+        ```json
+        {
+          "id": "cred_xxx",
+          "type": "credential",
+          "vault_id": "vlt_xxx",
+          "display_name": "第三方 API 密钥",
+          "auth": {
+            "type": "environment_variable",
+            "secret_name": "API_KEY",
+            "networking": {
+              "allowed_hosts": [
+                "api.example.com",
+                "*.example.com"
+              ]
+            },
+            "injection_location": {
+              "header": true
+            }
           },
-          "injection_location": {
-            "header": true
-          }
-        },
-        "metadata": {},
-        "archived_at": null,
-        "created_at": "2026-07-10T08:00:00Z",
-        "updated_at": "2026-07-10T08:00:00Z",
-        "request_id": "req_xxx"
-      }
-      ```
+          "metadata": {},
+          "archived_at": null,
+          "created_at": "2026-07-10T08:00:00Z",
+          "updated_at": "2026-07-10T08:00:00Z",
+          "request_id": "req_xxx"
+        }
+        ```
+      </div>
     </div>
   </div>
 </div>

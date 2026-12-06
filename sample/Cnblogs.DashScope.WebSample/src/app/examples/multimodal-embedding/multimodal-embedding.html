@@ -1,0 +1,204 @@
+<p class="max-w-3xl text-sm text-slate-500 dark:text-slate-400">
+  {{ i18n.t('example.multimodal-embedding.description') }}
+</p>
+
+<div class="mt-4 grid gap-6 xl:grid-cols-2">
+  <!-- form -->
+  <section class="space-y-4">
+    <label class="block">
+      <span class="mb-1 block text-sm font-medium">{{ i18n.t('examplePage.model') }}</span>
+      <select
+        [(ngModel)]="model"
+        class="w-full rounded-lg border border-slate-300 bg-transparent px-3 py-2 text-sm outline-none focus:border-indigo-500 dark:border-slate-700"
+      >
+        @for (option of models; track option) {
+          <option [value]="option">{{ option }}</option>
+        }
+      </select>
+    </label>
+
+    <label class="block">
+      <span class="mb-1 block text-sm font-medium">{{ i18n.t('multimodal-embedding.text1') }}</span>
+      <textarea
+        [(ngModel)]="text1"
+        rows="2"
+        class="w-full resize-y rounded-lg border border-slate-300 bg-transparent px-3 py-2 text-sm outline-none focus:border-indigo-500 dark:border-slate-700"
+      ></textarea>
+    </label>
+
+    <label class="block">
+      <span class="mb-1 block text-sm font-medium">{{ i18n.t('multimodal-embedding.text2') }}</span>
+      <textarea
+        [(ngModel)]="text2"
+        rows="2"
+        class="w-full resize-y rounded-lg border border-slate-300 bg-transparent px-3 py-2 text-sm outline-none focus:border-indigo-500 dark:border-slate-700"
+      ></textarea>
+    </label>
+
+    <div class="space-y-3">
+      <div class="grid gap-2 sm:grid-cols-[1fr_auto] sm:items-end">
+        <label class="block">
+          <span class="mb-1 block text-sm font-medium">{{
+            i18n.t('multimodal-embedding.image1')
+          }}</span>
+          <input
+            type="url"
+            [(ngModel)]="image1Url"
+            [placeholder]="i18n.t('multimodal-embedding.imagePlaceholder')"
+            class="w-full rounded-lg border border-slate-300 bg-transparent px-3 py-2 text-sm outline-none focus:border-indigo-500 dark:border-slate-700"
+          />
+        </label>
+        <input
+          type="file"
+          accept="image/*"
+          (change)="onImage1Selected($event)"
+          class="text-xs file:mr-2 file:rounded-md file:border-0 file:bg-slate-200 file:px-2 file:py-1 dark:file:bg-slate-700 dark:file:text-slate-200"
+        />
+      </div>
+      <div class="grid gap-2 sm:grid-cols-[1fr_auto] sm:items-end">
+        <label class="block">
+          <span class="mb-1 block text-sm font-medium">{{
+            i18n.t('multimodal-embedding.image2')
+          }}</span>
+          <input
+            type="url"
+            [(ngModel)]="image2Url"
+            [placeholder]="i18n.t('multimodal-embedding.imagePlaceholder')"
+            class="w-full rounded-lg border border-slate-300 bg-transparent px-3 py-2 text-sm outline-none focus:border-indigo-500 dark:border-slate-700"
+          />
+        </label>
+        <input
+          type="file"
+          accept="image/*"
+          (change)="onImage2Selected($event)"
+          class="text-xs file:mr-2 file:rounded-md file:border-0 file:bg-slate-200 file:px-2 file:py-1 dark:file:bg-slate-700 dark:file:text-slate-200"
+        />
+      </div>
+    </div>
+
+    @if (apiKeyStore.hasKey() === false) {
+      <p
+        class="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-700 dark:bg-amber-950/40 dark:text-amber-300"
+      >
+        {{ i18n.t('examplePage.apiKeyRequired') }}
+      </p>
+    }
+
+    <div class="flex items-center gap-2">
+      <button
+        type="button"
+        (click)="run()"
+        [disabled]="isRunning()"
+        class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-60 shrink-0"
+      >
+        @if (isRunning()) {
+          {{ i18n.t('examplePage.running') }}
+        } @else {
+          {{ i18n.t('examplePage.run') }}
+        }
+      </button>
+      @if (isRunning()) {
+        <button
+          type="button"
+          (click)="cancel()"
+          class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
+        >
+          {{ i18n.t('examplePage.cancel') }}
+        </button>
+      }
+    </div>
+  </section>
+
+  <!-- output -->
+  <section class="space-y-3">
+    @if (vectors().length > 0) {
+      @for (row of matrix(); track $index; let textIndex = $index) {
+        <div
+          class="rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900"
+        >
+          <p class="mb-2 text-xs font-semibold tracking-wide text-slate-400 uppercase">
+            {{ rankingText(textIndex) }}
+          </p>
+          <table class="w-full text-xs tabular-nums">
+            <tbody>
+              @for (similarity of row; track $index; let imageIndex = $index) {
+                <tr class="border-t border-slate-100 dark:border-slate-800">
+                  <td class="py-1 text-slate-400">
+                    {{ i18n.t('multimodal-embedding.imageCell', { index: imageIndex + 1 }) }}
+                  </td>
+                  <td class="py-1 text-right font-medium">
+                    @if ($index === 0) {
+                      <span class="text-indigo-600 dark:text-indigo-400">
+                        {{ similarity === null ? '-' : similarity.toFixed(4) }}
+                      </span>
+                    } @else {
+                      {{ similarity === null ? '-' : similarity.toFixed(4) }}
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+
+      <div class="grid gap-3 sm:grid-cols-2">
+        @for (item of items(); track item.index) {
+          <div
+            class="rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900"
+          >
+            <p class="mb-2 text-xs font-semibold tracking-wide text-slate-400 uppercase">
+              #{{ item.index + 1 }} · {{ item.type }} · {{ item.dimensions }}
+              {{ i18n.t('multimodal-embedding.dims') }}
+            </p>
+            <p class="font-mono text-xs break-all text-slate-400 dark:text-slate-500">
+              {{ previews()[item.index] }} …
+            </p>
+          </div>
+        }
+      </div>
+
+      @if (usage(); as usageValue) {
+        <p class="text-xs text-slate-400 dark:text-slate-500">
+          {{ i18n.t('examplePage.usage') }}:
+          {{
+            i18n.t('multimodal-embedding.usageDetail', {
+              in: usageValue.inputTokens ?? 0,
+              image: usageValue.imageTokens ?? 0,
+            })
+          }}
+          @if (requestId().length > 0) {
+            · {{ i18n.t('examplePage.requestId') }}: {{ requestId() }}
+          }
+        </p>
+      }
+    } @else {
+      <div
+        class="flex min-h-32 items-center justify-center rounded-xl border border-dashed border-slate-300 text-sm text-slate-400 dark:border-slate-700 dark:text-slate-500"
+      >
+        {{ i18n.t('example.multimodal-embedding.title') }}
+      </div>
+    }
+
+    @if (status() === 'error') {
+      <p
+        class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600 dark:bg-red-950/50 dark:text-red-400"
+      >
+        {{ i18n.t('examplePage.error') }}: {{ errorMessage() }}
+      </p>
+    }
+    @if (status() === 'cancelled') {
+      <p
+        class="rounded-lg bg-slate-100 px-3 py-2 text-sm text-slate-500 dark:bg-slate-900 dark:text-slate-400"
+      >
+        {{ i18n.t('examplePage.cancelled') }}
+      </p>
+    }
+  </section>
+</div>
+
+<!-- code -->
+<section class="mt-8">
+  <h2 class="mb-2 text-sm font-semibold">{{ i18n.t('examplePage.code') }}</h2>
+  <app-code-block [code]="snippet" language="csharp" />
+</section>

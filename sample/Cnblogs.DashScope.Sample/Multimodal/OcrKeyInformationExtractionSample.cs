@@ -14,14 +14,14 @@ public class OcrKeyInformationExtractionSample : MultimodalSample
     {
         // upload file
         await using var file = File.OpenRead("receipt.jpg");
-        var ossLink = await client.UploadTemporaryFileAsync("qwen-vl-ocr-latest", file, "receipt.jpg");
+        var ossLink = await client.UploadTemporaryFileAsync("qwen3.5-ocr", file, "receipt.jpg");
         Console.WriteLine($"File uploaded: {ossLink}");
         var messages =
             new List<MultimodalMessage> { MultimodalMessage.User([MultimodalMessageContent.ImageContent(ossLink)]) };
         var completion = await client.GetMultimodalGenerationAsync(
             new ModelRequest<MultimodalInput, IMultimodalParameters>()
             {
-                Model = "qwen-vl-ocr-latest",
+                Model = "qwen3.5-ocr",
                 Input = new MultimodalInput() { Messages = messages },
                 Parameters = new MultimodalParameters()
                 {

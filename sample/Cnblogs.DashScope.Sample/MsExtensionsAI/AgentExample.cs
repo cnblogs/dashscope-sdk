@@ -15,7 +15,7 @@ public class AgentExample : MsExtensionsAiSample
         // ChatClientAgent keeps the conversation history itself and turns the agent-level
         // instructions into ChatOptions.Instructions on every request, which this SDK maps
         // to a leading system message. Tool calls are executed by the agent loop automatically.
-        var chatClient = client.AsChatClient("qwen-plus");
+        var chatClient = client.AsChatClient("qwen3.7-plus");
         var agent = new ChatClientAgent(
             chatClient,
             instructions: "你是智能助理，可以查询天气和当前时间，回答要简洁。",

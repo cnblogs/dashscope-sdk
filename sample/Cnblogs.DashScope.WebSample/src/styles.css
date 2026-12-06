@@ -1,0 +1,95 @@
+@import 'tailwindcss';
+
+/* dark mode is driven by the `dark` class on <html>, toggled by ThemeService */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans:
+    ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'PingFang SC', 'Hiragino Sans GB',
+    'Microsoft YaHei', sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Consolas, 'Cascadia Mono', Menlo, monospace;
+}
+
+html {
+  color-scheme: light;
+  scroll-behavior: smooth;
+}
+
+html.dark {
+  color-scheme: dark;
+}
+
+body {
+  @apply bg-slate-50 text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100;
+}
+
+/* ---- prism token colors, both themes ---- */
+code[class*='language-'],
+pre[class*='language-'] {
+  @apply font-mono text-sm leading-relaxed;
+}
+
+pre[class*='language-'] {
+  @apply overflow-x-auto;
+}
+
+:not(pre) > code[class*='language-'],
+pre[class*='language-'] {
+  @apply rounded-lg bg-slate-100 dark:bg-slate-900;
+}
+
+.token.comment,
+.token.prolog,
+.token.doctype,
+.token.cdata {
+  @apply text-slate-400 dark:text-slate-500;
+}
+
+.token.punctuation {
+  @apply text-slate-500 dark:text-slate-400;
+}
+
+.token.keyword,
+.token.tag,
+.token.selector {
+  @apply text-indigo-600 dark:text-indigo-400;
+}
+
+.token.string,
+.token.char,
+.token.attr-value,
+.token.regex {
+  @apply text-emerald-600 dark:text-emerald-400;
+}
+
+.token.number,
+.token.boolean,
+.token.constant,
+.token.symbol {
+  @apply text-amber-600 dark:text-amber-400;
+}
+
+.token.function,
+.token.class-name {
+  @apply text-sky-600 dark:text-sky-400;
+}
+
+.token.operator,
+.token.entity,
+.token.url {
+  @apply text-slate-700 dark:text-slate-300;
+}
+
+.token.property {
+  @apply text-sky-600 dark:text-sky-400;
+}
+
+/* thin scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: theme(--color-slate-300) transparent;
+}
+
+html.dark * {
+  scrollbar-color: theme(--color-slate-700) transparent;
+}

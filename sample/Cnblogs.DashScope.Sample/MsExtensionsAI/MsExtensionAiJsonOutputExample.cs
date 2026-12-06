@@ -15,7 +15,7 @@ public class MsExtensionAiJsonOutputExample : MsExtensionsAiSample
     /// <inheritdoc />
     public override async Task RunAsync(IDashScopeClient client)
     {
-        var chatClient = client.AsChatClient("qwen3.5-35b-a3b");
+        var chatClient = client.AsChatClient("qwen3.8-flash");
         var schema = JsonSerializerOptions.Web.GetJsonSchemaAsNode(typeof(ResultModel)).ToJsonString();
         var element = JsonDocument.Parse(schema).RootElement;
         var options = new ChatOptions()

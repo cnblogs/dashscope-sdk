@@ -1,0 +1,198 @@
+<p class="max-w-3xl text-sm text-slate-500 dark:text-slate-400">
+  {{ i18n.t('example.multi-turn-chat.description') }}
+</p>
+
+<div class="mt-4 grid gap-6 xl:grid-cols-2">
+  <!-- form -->
+  <section class="space-y-4">
+    <div class="grid grid-cols-2 gap-3">
+      <label class="block">
+        <span class="mb-1 block text-sm font-medium">{{ i18n.t('examplePage.model') }}</span>
+        <select
+          [(ngModel)]="model"
+          class="w-full rounded-lg border border-slate-300 bg-transparent px-3 py-2 text-sm outline-none focus:border-indigo-500 dark:border-slate-700"
+        >
+          @for (option of models; track option) {
+            <option [value]="option">{{ option }}</option>
+          }
+        </select>
+      </label>
+      <label class="flex items-center gap-2 pt-6 text-sm">
+        <input
+          type="checkbox"
+          [(ngModel)]="enableThinking"
+          class="size-4 rounded accent-indigo-600"
+        />
+        {{ i18n.t('multi-turn-chat.thinking') }}
+      </label>
+    </div>
+
+    <label class="block">
+      <span class="mb-1 block text-sm font-medium">{{
+        i18n.t('multi-turn-chat.systemPrompt')
+      }}</span>
+      <textarea
+        [(ngModel)]="systemPrompt"
+        rows="2"
+        [placeholder]="i18n.t('multi-turn-chat.systemPromptPlaceholder')"
+        class="w-full resize-y rounded-lg border border-slate-300 bg-transparent px-3 py-2 text-sm outline-none focus:border-indigo-500 dark:border-slate-700"
+      ></textarea>
+    </label>
+
+    <label class="block">
+      <span class="mb-1 block text-sm font-medium">{{ i18n.t('multi-turn-chat.message') }}</span>
+      <textarea
+        [(ngModel)]="input"
+        rows="3"
+        (keydown.enter)="$event.preventDefault(); send()"
+        [placeholder]="i18n.t('multi-turn-chat.inputPlaceholder')"
+        class="w-full resize-y rounded-lg border border-slate-300 bg-transparent px-3 py-2 text-sm outline-none focus:border-indigo-500 dark:border-slate-700"
+      ></textarea>
+    </label>
+
+    @if (apiKeyStore.hasKey() === false) {
+      <p
+        class="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-700 dark:bg-amber-950/40 dark:text-amber-300"
+      >
+        {{ i18n.t('examplePage.apiKeyRequired') }}
+      </p>
+    }
+
+    <div class="flex items-center gap-2">
+      <button
+        type="button"
+        (click)="send()"
+        [disabled]="canSend() === false"
+        class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-60 shrink-0"
+      >
+        @if (isRunning()) {
+          {{ i18n.t('examplePage.running') }}
+        } @else {
+          {{ i18n.t('multi-turn-chat.send') }}
+        }
+      </button>
+      @if (isRunning()) {
+        <button
+          type="button"
+          (click)="cancel()"
+          class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
+        >
+          {{ i18n.t('examplePage.cancel') }}
+        </button>
+      }
+      <button
+        type="button"
+        (click)="newConversation()"
+        [disabled]="isRunning()"
+        class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:hover:bg-slate-800"
+      >
+        {{ i18n.t('multi-turn-chat.newConversation') }}
+      </button>
+    </div>
+  </section>
+
+  <!-- conversation -->
+  <section class="space-y-3">
+    <div
+      #scroller
+      class="flex max-h-[32rem] min-h-64 flex-col gap-3 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950"
+    >
+      @if (isEmpty()) {
+        <div class="m-auto text-sm text-slate-400 dark:text-slate-500">
+          {{ i18n.t('multi-turn-chat.empty') }}
+        </div>
+      }
+      @for (turn of turns(); track $index) {
+        @if (turn.role === 'user') {
+          <div class="flex justify-end">
+            <div
+              class="max-w-[85%] rounded-2xl rounded-br-sm bg-indigo-600 px-4 py-2 text-sm whitespace-pre-wrap text-white shrink-0"
+            >
+              {{ turn.content }}
+            </div>
+          </div>
+        } @else {
+          <div class="flex justify-start">
+            <div class="max-w-[85%] space-y-1">
+              @if (turn.reasoning.length > 0) {
+                <details
+                  class="rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 text-xs text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400"
+                >
+                  <summary class="cursor-pointer select-none">
+                    {{ i18n.t('multi-turn-chat.thinkingLabel') }}
+                  </summary>
+                  <p class="mt-2 max-h-60 overflow-y-auto whitespace-pre-wrap">
+                    {{ turn.reasoning }}
+                  </p>
+                </details>
+              }
+              <div
+                class="rounded-2xl rounded-bl-sm bg-white px-4 py-2 text-sm whitespace-pre-wrap text-slate-800 dark:bg-slate-900 dark:text-slate-200"
+              >
+                {{ turn.content }}
+              </div>
+              @if (turn.usage; as usageValue) {
+                <p class="text-xs text-slate-400 dark:text-slate-500">
+                  {{ i18n.t('examplePage.usage') }}:
+                  {{
+                    i18n.t('multi-turn-chat.usageDetail', {
+                      in: usageValue.inputTokens ?? 0,
+                      out: usageValue.outputTokens ?? 0,
+                      total: usageValue.totalTokens ?? 0,
+                    })
+                  }}
+                  @if (turn.requestId.length > 0) {
+                    · {{ i18n.t('examplePage.requestId') }}: {{ turn.requestId }}
+                  }
+                </p>
+              }
+            </div>
+          </div>
+        }
+      }
+      @if (isRunning()) {
+        <div class="flex justify-start">
+          <div class="max-w-[85%] space-y-1">
+            @if (streamingReasoning().length > 0) {
+              <div
+                class="rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 text-xs whitespace-pre-wrap text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400"
+              >
+                <p class="mb-1 font-semibold">{{ i18n.t('multi-turn-chat.thinkingLabel') }}</p>
+                {{ streamingReasoning() }}
+              </div>
+            }
+            <div
+              class="rounded-2xl rounded-bl-sm bg-white px-4 py-2 text-sm whitespace-pre-wrap text-slate-800 dark:bg-slate-900 dark:text-slate-200"
+            >
+              {{ streamingContent()
+              }}<span
+                class="ml-0.5 inline-block h-4 w-0.5 animate-pulse bg-indigo-500 align-text-bottom"
+              ></span>
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+
+    @if (status() === 'error') {
+      <p
+        class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600 dark:bg-red-950/50 dark:text-red-400"
+      >
+        {{ i18n.t('examplePage.error') }}: {{ errorMessage() }}
+      </p>
+    }
+    @if (status() === 'cancelled') {
+      <p
+        class="rounded-lg bg-slate-100 px-3 py-2 text-sm text-slate-500 dark:bg-slate-900 dark:text-slate-400"
+      >
+        {{ i18n.t('examplePage.cancelled') }}
+      </p>
+    }
+  </section>
+</div>
+
+<!-- code -->
+<section class="mt-8">
+  <h2 class="mb-2 text-sm font-semibold">{{ i18n.t('examplePage.code') }}</h2>
+  <app-code-block [code]="snippet" language="csharp" />
+</section>

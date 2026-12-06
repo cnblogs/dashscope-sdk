@@ -29,7 +29,7 @@ public class MultiImageEditSample : ImageSynthesisSample
         var response = await client.GetMultimodalGenerationAsync(
             new ModelRequest<MultimodalInput, IMultimodalParameters>()
             {
-                Model = "qwen-image-2.0-pro",
+                Model = "qwen-image-3.0",
                 Input = new MultimodalInput() { Messages = messages },
                 Parameters = new MultimodalParameters()
                 {
@@ -44,7 +44,9 @@ public class MultiImageEditSample : ImageSynthesisSample
             });
         var url = response.Output.Choices[0].Message.Content[0].Image;
         Console.WriteLine($"Edited image url: {url}");
+        // the qwen-image-3.0 series reports its image counts and size with the output_* members
+        var usage = response.Usage!;
         Console.WriteLine(
-            $"Usage: count({response.Usage?.ImageCount}) width({response.Usage?.Width}) height({response.Usage?.Height})");
+            $"Usage: in({usage.InputTokens})/out({usage.OutputTokens})/input images({usage.InputImageCount})/output images({usage.OutputImageCount})/{usage.OutputWidth}x{usage.OutputHeight} ({usage.OutputImageType})");
     }
 }

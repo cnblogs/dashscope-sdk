@@ -3294,4 +3294,73 @@ public static partial class Snapshots
                         }
                     }));
     }
+
+    public static class OmniRealtimeUnknownModel
+    {
+        private const string GroupName = "qwen-omni-realtime-unknown-model";
+
+        // Captured with -Model no-such-model: the handshake succeeds, the gateway answers with
+        // the error body of the HTTP api instead of the session.created event and closes.
+
+        // Client events. Never sent: nothing confirms them.
+        public static readonly SocketMessageSnapshot SessionUpdate = new(GroupName, "session-update");
+
+        // Server events, captured verbatim. The answer carries no event type, the session
+        // delivers it as an error event.
+        public static readonly SocketMessageSnapshot<OmniRealtimeServerEvent> GatewayError = new(
+            GroupName,
+            "gateway-error",
+            new OmniRealtimeServerEvent(
+                Code: "InvalidParameter",
+                Message: "Model not exist.",
+                RequestId: "0f402766-938f-93b6-8151-49e416510f0e"));
+    }
+
+    public static class OmniRealtimeRetiredModel
+    {
+        private const string GroupName = "qwen-omni-realtime-retired-model";
+
+        // Captured with -Model qwen3-omni-flash-realtime, a retired name: session.created still
+        // arrives, the first client event gets the answer of the gateway.
+
+        // Client events. The SDK generates the event_id, tests replace it with the fixture value
+        // before comparing the sent json.
+        public static readonly SocketMessageSnapshot SessionUpdate = new(GroupName, "session-update");
+
+        // Server events, captured verbatim. The answer carries no event type, the session
+        // delivers it as an error event.
+        public static readonly SocketMessageSnapshot<OmniRealtimeServerEvent> SessionCreated = new(
+            GroupName,
+            "session.created",
+            new OmniRealtimeServerEvent(
+                EventId: "event_HUkiNF9eLJdsF8RMU1VyR",
+                Type: "session.created",
+                Session: new OmniRealtimeSession
+                {
+                    Id = "sess_SRpgn1BLby8e3qlYcIXV4",
+                    Model = "qwen3-omni-flash-realtime",
+                    Modalities = new List<string> { "text", "audio" },
+                    Voice = "Cherry",
+                    InputAudioTranscription = new OmniRealtimeTranscription(Model: "gummy-realtime-v1"),
+                    InputAudioFormat = "pcm16",
+                    OutputAudioFormat = "pcm24",
+                    TurnDetection = new OmniRealtimeTurnDetection
+                    {
+                        Type = "server_vad",
+                        Threshold = 0.5f,
+                        SilenceDurationMs = 800,
+                        PrefixPaddingMs = 300,
+                        CreateResponse = true,
+                        InterruptResponse = true
+                    }
+                }));
+
+        public static readonly SocketMessageSnapshot<OmniRealtimeServerEvent> GatewayError = new(
+            GroupName,
+            "gateway-error",
+            new OmniRealtimeServerEvent(
+                Code: "InvalidParameter",
+                Message: "Model not exist.",
+                RequestId: "bd247dd1-42f9-9287-b96d-7a80216aa9b7"));
+    }
 }

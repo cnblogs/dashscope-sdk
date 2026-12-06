@@ -26,7 +26,7 @@ public class ChatWebSearchSample : TextSample
             var completion = client.GetTextCompletionStreamAsync(
                 new ModelRequest<TextGenerationInput, ITextGenerationParameters>()
                 {
-                    Model = "qwen-plus",
+                    Model = "qwen3.7-max",
                     Input = new TextGenerationInput() { Messages = messages },
                     Parameters = new TextGenerationParameters()
                     {

@@ -739,8 +739,7 @@ public partial class DashScopeClientCore : IDashScopeClient
     {
         var socket = await _socketPool.CreateRealtimeSocketAsync(modelId, dataInspection, cancellationToken);
         var session = new TtsRealtimeSocketSession(socket);
-        await session.StartAsync(cancellationToken);
-        return session;
+        return await StartSessionAsync(session, session.StartAsync, cancellationToken);
     }
 
     /// <inheritdoc />
@@ -761,8 +760,7 @@ public partial class DashScopeClientCore : IDashScopeClient
     {
         var socket = await _socketPool.CreateRealtimeSocketAsync(modelId, dataInspection, cancellationToken);
         var session = new AsrRealtimeSocketSession(socket);
-        await session.StartAsync(cancellationToken);
-        return session;
+        return await StartSessionAsync(session, session.StartAsync, cancellationToken);
     }
 
     /// <inheritdoc />
@@ -773,8 +771,7 @@ public partial class DashScopeClientCore : IDashScopeClient
     {
         var socket = await _socketPool.CreateRealtimeSocketAsync(modelId, dataInspection, cancellationToken);
         var session = new AudioChatSocketSession(socket);
-        await session.StartAsync(cancellationToken);
-        return session;
+        return await StartSessionAsync(session, session.StartAsync, cancellationToken);
     }
 
     /// <inheritdoc />
@@ -785,8 +782,7 @@ public partial class DashScopeClientCore : IDashScopeClient
     {
         var socket = await _socketPool.CreateRealtimeSocketAsync(modelId, dataInspection, cancellationToken);
         var session = new LiveTranslateSocketSession(socket);
-        await session.StartAsync(cancellationToken);
-        return session;
+        return await StartSessionAsync(session, session.StartAsync, cancellationToken);
     }
 
     /// <inheritdoc />
@@ -797,8 +793,29 @@ public partial class DashScopeClientCore : IDashScopeClient
     {
         var socket = await _socketPool.CreateRealtimeSocketAsync(modelId, dataInspection, cancellationToken);
         var session = new OmniRealtimeSocketSession(socket);
-        await session.StartAsync(cancellationToken);
-        return session;
+        return await StartSessionAsync(session, session.StartAsync, cancellationToken);
+    }
+
+    /// <summary>
+    /// Starts a session of the realtime api and hands it out. A session that does not start is
+    /// disposed: the caller never gets it, its connection would stay behind undisposed.
+    /// </summary>
+    private static async Task<TSession> StartSessionAsync<TSession>(
+        TSession session,
+        Func<CancellationToken, Task> start,
+        CancellationToken cancellationToken)
+        where TSession : IDisposable
+    {
+        try
+        {
+            await start(cancellationToken);
+            return session;
+        }
+        catch
+        {
+            session.Dispose();
+            throw;
+        }
     }
 
     /// <inheritdoc />

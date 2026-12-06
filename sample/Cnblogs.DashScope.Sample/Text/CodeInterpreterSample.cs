@@ -18,7 +18,7 @@ public class CodeInterpreterSample : TextSample
         var completion = client.GetTextCompletionStreamAsync(
             new ModelRequest<TextGenerationInput, ITextGenerationParameters>
             {
-                Model = "qwen3-max-preview",
+                Model = "qwen3.7-max",
                 Input = new TextGenerationInput { Messages = messages },
                 Parameters = new TextGenerationParameters
                 {

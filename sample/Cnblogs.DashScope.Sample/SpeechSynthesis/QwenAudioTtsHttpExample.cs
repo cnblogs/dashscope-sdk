@@ -5,7 +5,7 @@ namespace Cnblogs.DashScope.Sample.SpeechSynthesis;
 public class QwenAudioTtsHttpExample : SpeechSynthesisSample
 {
     /// <inheritdoc />
-    public override string Description => "HTTP text to speech with qwen-audio-3.0-tts-flash (workspace domain)";
+    public override string Description => "HTTP text to speech with qwen-audio-3.1-tts-flash (workspace domain)";
 
     /// <inheritdoc />
     public override async Task RunAsync(IDashScopeClient client)
@@ -39,11 +39,11 @@ public class QwenAudioTtsHttpExample : SpeechSynthesisSample
             await foreach (var frame in workspaceClient.GetSpeechSynthesisStreamAsync(
                                new ModelRequest<SpeechSynthesisInput>
                                {
-                                   Model = "qwen-audio-3.0-tts-flash",
+                                   Model = "qwen-audio-3.1-tts-flash",
                                    Input = new SpeechSynthesisInput
                                    {
                                        Text = "床前明月光，疑是地上霜。",
-                                       Voice = "longanhuan_v3.6",
+                                       Voice = "longanhuan_v3.1",
                                        Format = "wav",
                                        SampleRate = 24000,
                                        WordTimestampEnabled = true
@@ -82,8 +82,8 @@ public class QwenAudioTtsHttpExample : SpeechSynthesisSample
         var response = await workspaceClient.GetSpeechSynthesisAsync(
             new ModelRequest<SpeechSynthesisInput>
             {
-                Model = "qwen-audio-3.0-tts-flash",
-                Input = new SpeechSynthesisInput { Text = "你好，我是千问。", Voice = "longanhuan_v3.6" }
+                Model = "qwen-audio-3.1-tts-flash",
+                Input = new SpeechSynthesisInput { Text = "你好，我是千问。", Voice = "longanhuan_v3.1" }
             });
         Console.WriteLine($"Audio url (24h): {response.Output.Audio?.Url}");
     }

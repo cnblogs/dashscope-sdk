@@ -11,6 +11,8 @@ public class QwenAsrRealtimeExample : SpeechRecognitionSample
     public override async Task RunAsync(IDashScopeClient client)
     {
         Console.WriteLine("Recognizing...");
+        // qwen3-asr-flash-realtime retires on 2027-03-01 and is the only model of this session api; its
+        // successor qwen-audio-3.1-asr-flash-streaming uses the run-task websocket (SpeechToTextExample)
         using var session = await client.CreateAsrRealtimeSocketSessionAsync("qwen3-asr-flash-realtime");
         await session.UpdateSessionAsync(
             new AsrRealtimeSession

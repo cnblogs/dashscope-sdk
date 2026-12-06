@@ -1,0 +1,5 @@
+@reference "../../../../styles.css";
+
+pre[class*='language-'] {
+  @apply max-h-[32rem] overflow-x-auto rounded-xl border border-slate-200 bg-slate-100 p-4 dark:border-slate-800 dark:bg-slate-900;
+}

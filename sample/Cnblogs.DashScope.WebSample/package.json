@@ -1,0 +1,39 @@
+{
+  "name": "dashscope-web-sample",
+  "version": "0.0.0",
+  "scripts": {
+    "ng": "ng",
+    "build:backend": "node scripts/build-backend.mjs Debug",
+    "build:backend:release": "node scripts/build-backend.mjs Release",
+    "start": "ng serve",
+    "dev": "npm run build:backend && ng serve",
+    "build": "npm run build:backend && ng build",
+    "build:pages": "npm run build:backend:release && ng build --configuration production",
+    "watch": "ng build --watch --configuration development",
+    "test": "ng test"
+  },
+  "private": true,
+  "packageManager": "npm@11.19.1",
+  "dependencies": {
+    "@angular/common": "^22.3.0",
+    "@angular/compiler": "^22.3.0",
+    "@angular/core": "^22.3.0",
+    "@angular/forms": "^22.3.0",
+    "@angular/platform-browser": "^22.3.0",
+    "@angular/router": "^22.3.0",
+    "prismjs": "^1.30.0",
+    "rxjs": "~7.8.0",
+    "tslib": "^2.3.0"
+  },
+  "devDependencies": {
+    "@angular/build": "^22.3.0",
+    "@angular/cli": "^22.3.0",
+    "@angular/compiler-cli": "^22.3.0",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/prismjs": "^1.26.6",
+    "postcss": "^8.5.34",
+    "prettier": "^3.8.1",
+    "tailwindcss": "^4.3.5",
+    "typescript": "~6.0.2"
+  }
+}
