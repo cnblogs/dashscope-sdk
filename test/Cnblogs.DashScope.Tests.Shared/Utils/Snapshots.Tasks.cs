@@ -23,7 +23,8 @@ public static partial class Snapshots
                         TaskId = "b85af63a-643f-4733-bbc5-9a8e2452f5e7",
                         TaskStatus = DashScopeTaskStatus.Canceled,
                         SubmitTime = new DateTime(2026, 11, 18, 14, 6, 41, 112)
-                    }));
+                    },
+                    Model: "video-style-transform"));
 
         public static readonly RequestSnapshot<DashScopeTask<BatchGetEmbeddingsOutput, TextEmbeddingTokenUsage>>
             BatchEmbeddingSuccess = new(
@@ -131,7 +132,8 @@ public static partial class Snapshots
                         },
                         TaskMetrics = new DashScopeTaskMetrics(1, 1, 0)
                     },
-                    new ImageSynthesisUsage(1)));
+                    new ImageSynthesisUsage(1),
+                    Model: "wan2.5-i2i-preview"));
 
         public static readonly RequestSnapshot<DashScopeTask<VideoSynthesisOutput, VideoSynthesisUsage>>
             VideoT2vSuccess = new(
@@ -154,7 +156,8 @@ public static partial class Snapshots
                         OutputVideoDuration: 3,
                         VideoCount: 1,
                         SR: "480",
-                        Ratio: "16:9")));
+                        Ratio: "16:9"),
+                    Model: "happyhorse-1.1-t2v"));
 
         public static readonly RequestSnapshot<DashScopeTask<VideoSynthesisOutput, VideoSynthesisUsage>>
             VideoI2vSuccess = new(
@@ -176,7 +179,8 @@ public static partial class Snapshots
                         InputVideoDuration: 0,
                         OutputVideoDuration: 3,
                         VideoCount: 1,
-                        SR: "480")));
+                        SR: "480"),
+                    Model: "happyhorse-1.1-i2v"));
 
         public static readonly RequestSnapshot<DashScopeTask<VideoSynthesisOutput, VideoSynthesisUsage>>
             StyleTransformSuccess = new(
@@ -194,7 +198,8 @@ public static partial class Snapshots
                     },
                     new VideoSynthesisUsage(
                         Duration: 3,
-                        SR: "540")));
+                        SR: "540"),
+                    Model: "video-style-transform"));
 
         public static readonly RequestSnapshot<DashScopeTask<VideoSynthesisOutput, VideoSynthesisUsage>>
             Wan3T2vSuccess = new(
@@ -218,7 +223,8 @@ public static partial class Snapshots
                         VideoCount: 1,
                         SR: "480",
                         Ratio: "16:9",
-                        Fps: 30)));
+                        Fps: 30),
+                    Model: "wan3.0-video"));
 
         public static readonly RequestSnapshot<DashScopeTask<VideoSynthesisOutput, VideoSynthesisUsage>>
             Wan27T2vSuccess = new(
@@ -241,7 +247,8 @@ public static partial class Snapshots
                         OutputVideoDuration: 5,
                         VideoCount: 1,
                         SR: "720",
-                        Ratio: "9:16")));
+                        Ratio: "9:16"),
+                    Model: "wan2.7-t2v"));
 
         public static readonly RequestSnapshot<DashScopeTask<VideoSynthesisOutput, VideoSynthesisUsage>>
             Wan26I2vSuccess = new(
@@ -264,7 +271,8 @@ public static partial class Snapshots
                         OutputVideoDuration: 5,
                         VideoCount: 1,
                         SR: "720",
-                        Audio: false)));
+                        Audio: false),
+                    Model: "wan2.6-i2v-flash"));
 
         public static readonly RequestSnapshot<DashScopeTask<VideoSynthesisOutput, VideoSynthesisUsage>>
             VaceImageReferenceSuccess = new(
@@ -285,7 +293,8 @@ public static partial class Snapshots
                     new VideoSynthesisUsage(
                         VideoDuration: 5,
                         VideoRatio: "standard",
-                        VideoCount: 1)));
+                        VideoCount: 1),
+                    Model: "wanx2.1-vace-plus"));
 
         public static readonly RequestSnapshot<DashScopeTask<VideoSynthesisOutput, VideoSynthesisUsage>>
             VaceVideoRepaintingSuccess = new(
@@ -306,7 +315,8 @@ public static partial class Snapshots
                     new VideoSynthesisUsage(
                         VideoDuration: 5,
                         VideoRatio: "standard",
-                        VideoCount: 1)));
+                        VideoCount: 1),
+                    Model: "wanx2.1-vace-plus"));
 
         public static readonly RequestSnapshot<DashScopeTask<VideoSynthesisOutput, VideoSynthesisUsage>>
             PixverseT2vSuccess = new(
@@ -330,7 +340,8 @@ public static partial class Snapshots
                         ShotType: "single",
                         Size: "1280*720",
                         Fps: 24,
-                        SR: "720")));
+                        SR: "720"),
+                    Model: "pixverse/pixverse-c1-t2v"));
 
         public static readonly RequestSnapshot<DashScopeTask<VideoSynthesisOutput, VideoSynthesisUsage>>
             PixverseI2vSuccess = new(
@@ -354,7 +365,8 @@ public static partial class Snapshots
                         ShotType: "single",
                         Size: "992*944",
                         Fps: 24,
-                        SR: "720")));
+                        SR: "720"),
+                    Model: "pixverse/pixverse-v6-it2v"));
 
         public static readonly RequestSnapshot<DashScopeTask<VideoSynthesisOutput, VideoSynthesisUsage>>
             PixverseKf2vSuccess = new(
@@ -377,7 +389,8 @@ public static partial class Snapshots
                         Audio: false,
                         Size: "1104*848",
                         Fps: 24,
-                        SR: "720")));
+                        SR: "720"),
+                    Model: "pixverse/pixverse-c1-kf2v"));
 
         public static readonly RequestSnapshot<DashScopeTask<VideoSynthesisOutput, VideoSynthesisUsage>>
             PixverseR2vOmniSuccess = new(
@@ -401,7 +414,8 @@ public static partial class Snapshots
                         Size: "1280*720",
                         Fps: 24,
                         ReferenceType: "video",
-                        SR: "720")));
+                        SR: "720"),
+                    Model: "pixverse/pixverse-v6-r2v-omni"));
 
         public static readonly RequestSnapshot<DashScopeTask<VideoSynthesisOutput, VideoSynthesisUsage>>
             PixverseLipsyncSuccess = new(
@@ -422,7 +436,8 @@ public static partial class Snapshots
                         VideoCount: 1,
                         Size: "1080*1920",
                         Fps: 24,
-                        SR: string.Empty)));
+                        SR: string.Empty),
+                    Model: "pixverse/pixverse-lipsync"));
 
         public static readonly RequestSnapshot<DashScopeTask<VideoSynthesisOutput, VideoSynthesisUsage>>
             PixverseMotionControlSuccess = new(
@@ -443,7 +458,8 @@ public static partial class Snapshots
                         VideoCount: 1,
                         Size: "1280*704",
                         Fps: 24,
-                        SR: "720")));
+                        SR: "720"),
+                    Model: "pixverse/pixverse-motioncontrol"));
 
         public static readonly RequestSnapshot<DashScopeTask<VideoSynthesisOutput, VideoSynthesisUsage>>
             PixverseUpscaleSuccess = new(
@@ -464,7 +480,8 @@ public static partial class Snapshots
                         VideoCount: 1,
                         Size: "3840*2156",
                         Fps: 24,
-                        SR: "4K")));
+                        SR: "4K"),
+                    Model: "pixverse/pixverse-upscale"));
 
         public static readonly RequestSnapshot<DashScopeTask<VideoSynthesisOutput, VideoSynthesisUsage>>
             KlingT2vSuccess = new(
@@ -487,7 +504,8 @@ public static partial class Snapshots
                         Size: "1280*720",
                         Fps: 24,
                         Audio: false,
-                        SR: "720")));
+                        SR: "720"),
+                    Model: "kling/kling-v3-video-generation"));
 
         public static readonly RequestSnapshot<DashScopeTask<VideoSynthesisOutput, VideoSynthesisUsage>>
             KlingR2vSuccess = new(
@@ -510,7 +528,8 @@ public static partial class Snapshots
                         Fps: 24,
                         Audio: false,
                         ReferenceType: "video",
-                        SR: "720")));
+                        SR: "720"),
+                    Model: "kling/kling-v3-omni-video-generation"));
 
         public static readonly RequestSnapshot<DashScopeTask<VideoSynthesisOutput, VideoSynthesisUsage>>
             ViduT2vSuccess = new(
@@ -534,7 +553,8 @@ public static partial class Snapshots
                         Size: "1280*720",
                         Fps: 24,
                         Audio: false,
-                        SR: "720")));
+                        SR: "720"),
+                    Model: "vidu/viduq3-turbo_text2video"));
 
         public static readonly RequestSnapshot<DashScopeTask<VideoSynthesisOutput, VideoSynthesisUsage>>
             ViduI2vSuccess = new(
@@ -558,7 +578,8 @@ public static partial class Snapshots
                         Size: "988*932",
                         Fps: 24,
                         Audio: false,
-                        SR: "720")));
+                        SR: "720"),
+                    Model: "vidu/viduq3-turbo_img2video"));
 
         public static readonly RequestSnapshot<DashScopeTask<VideoSynthesisOutput, VideoSynthesisUsage>>
             ViduKf2vSuccess = new(
@@ -582,7 +603,8 @@ public static partial class Snapshots
                         Size: "1106*832",
                         Fps: 24,
                         Audio: false,
-                        SR: "720")));
+                        SR: "720"),
+                    Model: "vidu/viduq3-turbo_start-end2video"));
 
         public static readonly RequestSnapshot<DashScopeTask<VideoSynthesisOutput, VideoSynthesisUsage>>
             ViduR2vSuccess = new(
@@ -607,7 +629,8 @@ public static partial class Snapshots
                         Fps: 24,
                         Audio: false,
                         ReferenceType: "image,video",
-                        SR: "720")));
+                        SR: "720"),
+                    Model: "vidu/viduq2-pro_reference2video"));
 
         public static readonly RequestSnapshot<DashScopeTask<VideoSynthesisOutput, VideoSynthesisUsage>>
             MinimaxT2vSuccess = new(
@@ -631,7 +654,8 @@ public static partial class Snapshots
                         ImageCount: 0,
                         VideoCount: 1,
                         Size: "1344*768",
-                        SR: "768")));
+                        SR: "768"),
+                    Model: "MiniMax/MiniMax-H3"));
 
         public static readonly RequestSnapshot<DashScopeTask<VideoSynthesisOutput, VideoSynthesisUsage>>
             MinimaxR2vSuccess = new(
@@ -655,7 +679,8 @@ public static partial class Snapshots
                         ImageCount: 0,
                         VideoCount: 1,
                         Size: "1344*768",
-                        SR: "768")));
+                        SR: "768"),
+                    Model: "MiniMax/MiniMax-H3"));
 
         public static readonly RequestSnapshot<DashScopeTask<Image2VideoSynthesisOutput, VideoSynthesisUsage>>
             Kf2vSuccess = new(
@@ -675,7 +700,8 @@ public static partial class Snapshots
                     new VideoSynthesisUsage(
                         Duration: 5,
                         VideoCount: 1,
-                        SR: "480")));
+                        SR: "480"),
+                    Model: "wan2.2-kf2v-flash"));
 
         public static readonly RequestSnapshot<DashScopeTask<Image2VideoSynthesisOutput, VideoSynthesisUsage>>
             AnimateMoveSuccess = new(
@@ -694,7 +720,8 @@ public static partial class Snapshots
                     },
                     new VideoSynthesisUsage(
                         VideoDuration: 5.533333333333333,
-                        VideoRatio: "standard")));
+                        VideoRatio: "standard"),
+                    Model: "wan2.2-animate-move"));
 
         public static readonly RequestSnapshot<DashScopeTask<Image2VideoSynthesisOutput, VideoSynthesisUsage>>
             S2vSuccess = new(
@@ -716,7 +743,8 @@ public static partial class Snapshots
                         Size: "512*640",
                         Fps: 16,
                         VideoCount: 1,
-                        SR: "480")));
+                        SR: "480"),
+                    Model: "wan2.2-s2v"));
 
         public static readonly RequestSnapshot<DashScopeTask<Image2VideoSynthesisOutput, VideoSynthesisUsage>>
             VideoretalkSuccess = new(
@@ -736,7 +764,8 @@ public static partial class Snapshots
                         VideoDuration: 5.33,
                         Size: "1280*704",
                         VideoRatio: "standard",
-                        Fps: 15)));
+                        Fps: 15),
+                    Model: "videoretalk"));
 
         public static readonly RequestSnapshot<DashScopeTask<Image2ImageSynthesisOutput, ImageSynthesisUsage>>
             ImageEditFunctionSuccess = new(
@@ -757,7 +786,8 @@ public static partial class Snapshots
                         },
                         TaskMetrics = new DashScopeTaskMetrics(1, 1, 0)
                     },
-                    new ImageSynthesisUsage(1)));
+                    new ImageSynthesisUsage(1),
+                    Model: "wanx2.1-imageedit"));
 
         public static readonly RequestSnapshot<DashScopeTask<ImageGenerationOutput, MultimodalTokenUsage>>
             Wan26T2iSuccess = new(
@@ -784,7 +814,8 @@ public static partial class Snapshots
                                         }))
                             }
                     },
-                    new MultimodalTokenUsage() { ImageCount = 1, Size = "1280*1280", TotalTokens = 0 }));
+                    new MultimodalTokenUsage() { ImageCount = 1, Size = "1280*1280", TotalTokens = 0 },
+                    Model: "wan2.6-t2i"));
 
         public static readonly RequestSnapshot<DashScopeTask<BackgroundGenerationOutput, BackgroundGenerationUsage>>
             BackgroundGenerationSuccess = new(
@@ -1098,7 +1129,8 @@ public static partial class Snapshots
                                     }))
                         }
                     },
-                    new MultimodalTokenUsage { ImageCount = 1, Size = "1024*1024", SR = "1080" }));
+                    new MultimodalTokenUsage { ImageCount = 1, Size = "1024*1024", SR = "1080" },
+                    Model: "kling/kling-v3-image-generation"));
 
         public static readonly RequestSnapshot<DashScopeTask<ImageGenerationOutput, MultimodalTokenUsage>>
             KlingOmniSeriesSuccess = new(
@@ -1126,7 +1158,8 @@ public static partial class Snapshots
                                     }))
                         }
                     },
-                    new MultimodalTokenUsage { ImageCount = 4, Size = "1024*1024", SR = "1080" }));
+                    new MultimodalTokenUsage { ImageCount = 4, Size = "1024*1024", SR = "1080" },
+                    Model: "kling/kling-v3-omni-image-generation"));
 
         public static readonly RequestSnapshot<DashScopeTask<ImageGenerationOutput, MultimodalTokenUsage>>
             ViduR2iSuccess = new(
@@ -1151,7 +1184,8 @@ public static partial class Snapshots
                                     }))
                         }
                     },
-                    new MultimodalTokenUsage { ImageCount = 1, Size = "2048*2048", SR = "2K" }));
+                    new MultimodalTokenUsage { ImageCount = 1, Size = "2048*2048", SR = "2K" },
+                    Model: "vidu/vidu-image_reference2image"));
         public static readonly RequestSnapshot<DashScopeTask<Image2ImageSynthesisOutput, ImageSynthesisUsage>>
             SketchToImageSuccess = new(
                 "get-task-sketch-to-image",
@@ -1170,7 +1204,8 @@ public static partial class Snapshots
                         },
                         TaskMetrics = new DashScopeTaskMetrics(1, 1, 0)
                     },
-                    new ImageSynthesisUsage(1)));
+                    new ImageSynthesisUsage(1),
+                    Model: "wanx-sketch-to-image-lite"));
 
         public static readonly RequestSnapshot<DashScopeTask<Tripo3DOutput, Tripo3DUsage>>
             Tripo3DT2vSuccess = new(
@@ -1193,7 +1228,8 @@ public static partial class Snapshots
                                 GeneratedImageUrl: "https://openapi.cdn.tripo3d.com/tcli_fa0e75dc986b4d7e9e3a868a9c439032/20261121/c41d5e54-c05f-4ceb-a648-4b5116563a96/text2image_c41d5e54-c05f-4ceb-a648-4b5116563a96.jpeg?auth_key=1795264227-nflsgvbb-0-3cbbb0784b7b591c09f0cb81cf76d6db")
                         }
                     },
-                    new Tripo3DUsage("text-to-3d", 40, TextureQuality: 10)));
+                    new Tripo3DUsage("text-to-3d", 40, TextureQuality: 10),
+                    Model: "Tripo/Tripo-P1.0"));
 
         public static readonly RequestSnapshot<DashScopeTask<Tripo3DOutput, Tripo3DUsage>>
             Tripo3DMi2vSuccess = new(
@@ -1215,7 +1251,8 @@ public static partial class Snapshots
                                 RenderedImageUrl: "https://openapi.cdn.tripo3d.com/tcli_fa0e75dc986b4d7e9e3a868a9c439032/20261121/93209c62-61d8-4545-be85-8cac10fe956e/legacy_mesh.webp?auth_key=1795264238-atlzlzzy-0-fb4b0c3a84214a75fcdb261ba2f45777")
                         }
                     },
-                    new Tripo3DUsage("multi-image-to-3d", 50, TextureQuality: 10)));
+                    new Tripo3DUsage("multi-image-to-3d", 50, TextureQuality: 10),
+                    Model: "Tripo/Tripo-P1.0"));
 
         public static readonly RequestSnapshot<DashScopeTask<Tripo3DOutput, Tripo3DUsage>>
             Tripo3DImageToSplatSuccess = new(
@@ -1235,7 +1272,8 @@ public static partial class Snapshots
                                 ModelUrl: "https://openapi.cdn.tripo3d.com/tcli_fa0e75dc986b4d7e9e3a868a9c439032/20261121/69f2c10d-f098-4c42-8476-3430fd9ea67d/69f2c10d-f098-4c42-8476-3430fd9ea67d_output.splat?auth_key=1795264202-ssohnczk-0-ab7764d29dda270e7110b4838b4616f4")
                         }
                     },
-                    new Tripo3DUsage("image-to-splat", 30)));
+                    new Tripo3DUsage("image-to-splat", 30),
+                    Model: "Tripo/Tripo-ImageToSplat"));
 
         public static readonly RequestSnapshot<DashScopeTask<Tripo3DOutput, Tripo3DUsage>>
             Tripo3DRigCheckSuccess = new(
@@ -1258,7 +1296,8 @@ public static partial class Snapshots
                                 NormalizeScale: 1.0019569396972656)
                         }
                     },
-                    new Tripo3DUsage("rig-check", 0)));
+                    new Tripo3DUsage("rig-check", 0),
+                    Model: "Tripo/Tripo-RigCheck"));
 
         public static readonly RequestSnapshot<DashScopeTask<Tripo3DOutput, Tripo3DUsage>>
             Tripo3DTextureSuccess = new(
@@ -1281,7 +1320,8 @@ public static partial class Snapshots
                                 NormalizeScale: 1.0019569396972656)
                         }
                     },
-                    new Tripo3DUsage("texture", 10, TextureQuality: 10)));
+                    new Tripo3DUsage("texture", 10, TextureQuality: 10),
+                    Model: "Tripo/Tripo-Texture"));
 
         public static readonly RequestSnapshot<DashScopeTask<Tripo3DOutput, Tripo3DUsage>>
             Tripo3DSegmentationSuccess = new(
@@ -1305,7 +1345,8 @@ public static partial class Snapshots
                                 NormalizeScale: 1.0019569396972656)
                         }
                     },
-                    new Tripo3DUsage("mesh-segmentation", 40)));
+                    new Tripo3DUsage("mesh-segmentation", 40),
+                    Model: "Tripo/Tripo-Segmentation"));
 
         public static readonly RequestSnapshot<DashScopeTask<Tripo3DOutput, Tripo3DUsage>>
             Tripo3DSmartSegmentationSuccess = new(
@@ -1331,7 +1372,8 @@ public static partial class Snapshots
                                 NormalizeScale: 1.0019569396972656)
                         }
                     },
-                    new Tripo3DUsage("smart-segmentation", 55, SegType: 55)));
+                    new Tripo3DUsage("smart-segmentation", 55, SegType: 55),
+                    Model: "Tripo/Tripo-SmartSegmentation"));
 
         public static readonly RequestSnapshot<DashScopeTask<Tripo3DOutput, Tripo3DUsage>>
             Tripo3DRetopologySuccess = new(
@@ -1354,7 +1396,8 @@ public static partial class Snapshots
                                 NormalizeScale: 1.0019569396972656)
                         }
                     },
-                    new Tripo3DUsage("retopology", 30, RetopologyVersion: 30)));
+                    new Tripo3DUsage("retopology", 30, RetopologyVersion: 30),
+                    Model: "Tripo/Tripo-Retopology"));
 
         public static readonly RequestSnapshot<DashScopeTask<Tripo3DOutput, Tripo3DUsage>>
             Tripo3DConvertFormatSuccess = new(
@@ -1374,7 +1417,8 @@ public static partial class Snapshots
                                 ModelUrl: "https://openapi.cdn.tripo3d.com/tcli_fa0e75dc986b4d7e9e3a868a9c439032/20261121/cc7b4306-a778-447f-81bd-64bbd95fe2c5/tripo_convert_cc7b4306-a778-447f-81bd-64bbd95fe2c5.fbx?auth_key=1795264534-qiohgcfm-0-0b6f7bc4bff05fea93dc6b9070608529")
                         }
                     },
-                    new Tripo3DUsage("convert-3d-format", 10, ConvertLevel: 10)));
+                    new Tripo3DUsage("convert-3d-format", 10, ConvertLevel: 10),
+                    Model: "Tripo/Tripo-ConvertFormat"));
 
         public static readonly RequestSnapshot<DashScopeTask<Tripo3DOutput, Tripo3DUsage>>
             Tripo3DMeshCompletionSuccess = new(
@@ -1394,7 +1438,8 @@ public static partial class Snapshots
                                 ModelUrl: "https://openapi.cdn.tripo3d.com/tcli_fa0e75dc986b4d7e9e3a868a9c439032/20261121/45ec9b73-b480-4cce-8c23-1a50b3c10aac/tripo_mesh_compl_45ec9b73-b480-4cce-8c23-1a50b3c10aac.glb?auth_key=1795264519-wvkwdeqc-0-08c335b22d98270fe89292871237026e")
                         }
                     },
-                    new Tripo3DUsage("mesh-completion", 30, CompletionMode: 30)));
+                    new Tripo3DUsage("mesh-completion", 30, CompletionMode: 30),
+                    Model: "Tripo/Tripo-MeshCompletion"));
 
         public static readonly RequestSnapshot<DashScopeTask<Tripo3DOutput, Tripo3DUsage>>
             Tripo3DAutoRigSuccess = new(
@@ -1417,7 +1462,8 @@ public static partial class Snapshots
                                 NormalizeScale: 1.0019569396972656)
                         }
                     },
-                    new Tripo3DUsage("auto-rig", 25)));
+                    new Tripo3DUsage("auto-rig", 25),
+                    Model: "Tripo/Tripo-AutoRig"));
 
         public static readonly RequestSnapshot<DashScopeTask<Tripo3DOutput, Tripo3DUsage>>
             Tripo3DAnimationRetargetSuccess = new(
@@ -1437,6 +1483,7 @@ public static partial class Snapshots
                                 ModelUrl: "https://openapi.cdn.tripo3d.com/tcli_fa0e75dc986b4d7e9e3a868a9c439032/20261121/858a9bad-60af-4df5-957b-eaacd3593b6d/tripo_retarget_858a9bad-60af-4df5-957b-eaacd3593b6d.fbx?auth_key=1795264604-ouhpvawg-0-87afac7cac73b27ce4e4fe8936a9a60e")
                         }
                     },
-                    new Tripo3DUsage("animation-retarget", 10)));
+                    new Tripo3DUsage("animation-retarget", 10),
+                    Model: "Tripo/Tripo-AnimationRetarget"));
     }
 }

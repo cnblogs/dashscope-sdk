@@ -158,7 +158,8 @@ public static partial class Snapshots
                         65,
                         89,
                         new UniTranslationInputTokenDetails(0, 24, 0, 0),
-                        new UniTranslationOutputTokenDetails(0, 65, 0, 0))));
+                        new UniTranslationOutputTokenDetails(0, 65, 0, 0)),
+                    Model: "qwen-mt-uni"));
 
         public static readonly RequestSnapshot<DashScopeTask<UniTranslationOutput, UniTranslationUsage>>
             GetTaskFailed = new(
@@ -176,6 +177,7 @@ public static partial class Snapshots
                         ScheduledTime: new DateTime(2026, 11, 25, 19, 54, 0, 502),
                         EndTime: new DateTime(2026, 11, 25, 19, 54, 0, 823)),
                     // the server reports an empty usage for a failed translation
-                    new UniTranslationUsage()));
+                    new UniTranslationUsage(),
+                    Model: "qwen-mt-uni"));
     }
 }

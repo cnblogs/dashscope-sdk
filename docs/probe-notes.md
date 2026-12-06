@@ -46,6 +46,14 @@ PDF 是唯一能被多模态端点内联读取的文档；后者的字节放在�
 
 `IDashScopeClient.DownloadFileAsync` 对批量任务的输出走内容接口，对其他文件走其详情里的下载链接；`DownloadFileSerializationTests` 用上面的拒绝抓包、`get-file` 抓包和一个模拟的下载链接覆盖这三次请求（抓包里的链接提交时早已过期；无论服务端写成什么 scheme，链接都以 `https` 请求，GET 和 Range 可用，HEAD 不可用）。无论以哪种方式创建客户端，与百炼通信的 HttpClient 都把 API Key 放在默认请求头里，而默认请求头无法针对单个请求去掉：下载链接和临时上传都属于文件存储（`dashscope-file-mgr.oss-cn-beijing.aliyuncs.com`），它靠签名链接或授权字段校验请求，所以它们走 `DashScopeClientCore` 的第三个参数，一个单独的、不带 Key 的客户端。`DashScopeClient` 的所有实例共用一个，DI 下是命名客户端 `Cnblogs.DashScope.FileStorage`。`IDashScopeClient.DownloadFromUrlAsync` 用它下载服务端给出的任意签名 URL（生成图片的 URL 在 `dashscope-result-*.oss-*.aliyuncs.com`、kling / vidu 自己的 CDN 上，不属于文件存储，但同样是签名链接、同样不能带 Key），`IImageGenerator` 取 `DataContent` 时走的就是它。它返回 `DashScopeDownloadStream`：一个 `Stream`，`MediaType` 取自响应头的 `Content-Type`（去掉参数）；2026-12-03 实测 qwen-image-3.0 和 wanx2.1-t2i-turbo 生成的图片（`dashscope-a717.oss-accelerate.aliyuncs.com` 与 `dashscope-5859.oss-cn-wulanchabu-acdr-1.aliyuncs.com` 两个 bucket）都返回 `Content-Type: image/png`，所以 `IImageGenerator` 下载后的媒体类型以响应头为准，响应头不是图片类型时退回 URL 的扩展名，再没有就按文档默认 png。跟进下载链接（`DownloadFileAsync`）以前把链接一律改写成 `https` 加 443 端口，现在只在链接写的是 `http` 时改写，显式的 80 端口换成 443，其他端口保持不变；入口还要求 URL 是绝对的 http / https 地址，`UriBuilder` 会把 `--nologo` 这样的字符串当成主机名去连接。`UploadTemporaryFileAsync` 以前用主客户端把表单提交到该主机，会带上 Key；`Upload_SubmitFileForm_SendsNoApiKeyAsync` 防止这个问题回来。
 
+## 批量向量化
+
+用例：`batch-text-embedding-nosse`（提交）、`get-task-batch-text-embedding-success-nosse`（查询）。
+
+2026-12-06 探测（#481）：百炼文档「文本向量-批量调用」页响应参数里的 `result_url` 是 Python SDK 2.0 的 Job 对象字段口径（那一节开头写明「`client.embeddings.jobs.create / wait / fetch` 返回 Job 对象，以下为其字段口径」，示例 JSON 也是 `status` / `result_url` 顶层平铺的 Job 形状，不是 raw wire format），同一页 HTTP 部分的响应参数表和示例仍写 `output.url`。真机提交 `text-embedding-async-v2` 任务并查询（默认业务空间 Key），`GET /api/v1/tasks/{task_id}` 的 `output` 里返回的仍是 `url`，没有 `result_url`，所以 `BatchGetEmbeddingsOutput.Url` 不需要改名。该模型的批次（`text-embedding-async-v1 / v2`）2027-03-01 下线，届时整个批量向量化 API 是删除候选。
+
+任务查询响应还有一个顶层 `model` 字段：2026 年以来的抓包里普遍存在（pixverse-t2v 是 `pixverse/pixverse-c1-t2v`、kling-t2v 是 `kling/kling-v3-video-generation`、MiniMax 是 `MiniMax/MiniMax-H3`、Tripo 是 `Tripo/Tripo-P1.0` 这类厂商前缀名），2024 年的旧抓包（image-synthesis、image-generation、running、unknown、batch-text-embedding、background-generation）没有。#481 之前它没有被建模，反序列化时被 STJ 静默忽略；同日补了 `DashScopeTask<,>` 的 `Model` 构造参数（可选，旧响应读出 null），52 个带该字段的类型化快照按夹具真实值同步。
+
 ## 语音合成
 
 用例：`speech-synthesizer`、`speech-synthesizer-invalid-voice`、`qwen-audio-tts`、`sambert`（抓包）；`TextToSpeechClientTests`（`ITextToSpeechClient` 的映射，跑在 fake socket 上）。下面的结论来自 2026-12-02 对 `wss://dashscope.aliyuncs.com/api-ws/v1/inference/` 的直接探测，模型为 cosyvoice-v2、cosyvoice-v3-flash 和 qwen-audio-3.1-tts-flash。
