@@ -401,6 +401,7 @@ public class MultimodalGenerationSerializationTests
             Snapshots.MultimodalGeneration.OssVideoSse,
             Snapshots.MultimodalGeneration.ToolUseSse,
             Snapshots.MultimodalGeneration.JsonSchemaSse,
+            Snapshots.MultimodalGeneration.PartialSse,
             Snapshots.MultimodalGeneration.QwenAsrSse,
             Snapshots.MultimodalGeneration.OmniAudioInputSse,
             Snapshots.MultimodalGeneration.OmniAudioInputBase64Sse,

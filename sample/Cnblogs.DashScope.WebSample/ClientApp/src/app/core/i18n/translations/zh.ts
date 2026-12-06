@@ -58,7 +58,7 @@ export const zh = {
     '通过 response_format 强制模型输出 JSON，并在线解析结果。',
   'example.prefix-completion.title': '前缀续写',
   'example.prefix-completion.description':
-    '把 assistant 前缀消息标记为 partial，让模型接着写下去。',
+    '把 assistant 前缀消息标记为 partial（多模态端点的 qwen3-vl 系列模型），让模型接着写下去。',
   'example.tool-calling.title': '工具调用',
   'example.tool-calling.description':
     'Function Calling：向模型提供模拟工具（天气、计算器、时间），展示调用轨迹与最终回答。',

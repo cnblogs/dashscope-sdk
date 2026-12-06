@@ -1737,5 +1737,60 @@ public static partial class Snapshots
                         TotalTokens = 108
                     }
                 });
+
+        public static readonly RequestSnapshot<ModelRequest<MultimodalInput, IMultimodalParameters>,
+            ModelResponse<MultimodalOutput, MultimodalTokenUsage>> PartialSse =
+            new(
+                "multimodal-generation-partial",
+                new ModelRequest<MultimodalInput, IMultimodalParameters>
+                {
+                    Model = "qwen3-vl-plus",
+                    Input = new MultimodalInput
+                    {
+                        Messages = new List<MultimodalMessage>
+                        {
+                            MultimodalMessage.User(
+                                new List<MultimodalMessageContent>
+                                {
+                                    MultimodalMessageContent.ImageContent(
+                                        "https://img.alicdn.com/imgextra/i3/O1CN01zFX2Bs1Q0f9pESgPC_!!6000000001914-2-tps-450-450.png"),
+                                    MultimodalMessageContent.TextContent("我要发社交媒体，请帮我想一下文案。")
+                                }),
+                            MultimodalMessage.Assistant(
+                                new List<MultimodalMessageContent>
+                                {
+                                    MultimodalMessageContent.TextContent("今天发现了一家宝藏咖啡馆")
+                                },
+                                partial: true)
+                        }
+                    },
+                    Parameters = new MultimodalParameters { IncrementalOutput = true }
+                },
+                new ModelResponse<MultimodalOutput, MultimodalTokenUsage>
+                {
+                    Output = new MultimodalOutput(
+                        new List<MultimodalChoice>
+                        {
+                            new(
+                                "stop",
+                                MultimodalMessage.Assistant(
+                                    new List<MultimodalMessageContent>
+                                    {
+                                        MultimodalMessageContent.TextContent(
+                                            "，他们家的提拉米苏真的绝了！☕️✨  \n一口下去——手指饼干的酥脆、马斯卡彭的绵密、咖啡与可可的醇香层层叠叠，温柔又上头～  \n切开那一刻，层次感直接拉满📸  \n配一枝薄荷，撒几颗咖啡豆，连摆盘都在说：“请慢用，这是生活的小确幸。”  \n\n📍偷偷说：建议搭配一杯冰美式，解腻又提神～  \n#提拉米苏天花板 #甜品治愈时刻 #咖啡香里的温柔时光 🍫🍃\n\n（需要更简洁/文艺/搞笑版本也可以告诉我哦～）")
+                                    }))
+                        }),
+                    RequestId = "28cdf5e0-bd64-96b0-9f9d-25ebbbd17ac6",
+                    Usage = new MultimodalTokenUsage
+                    {
+                        InputTokens = 222,
+                        ImageTokens = 198,
+                        InputTokensDetails = new MultimodalInputTokenDetails(ImageTokens: 198, TextTokens: 24),
+                        OutputTokens = 145,
+                        OutputTokensDetails = new MultimodalOutputTokenDetails(TextTokens: 145),
+                        PromptTokensDetails = new MultimodalPromptTokenDetails(CachedTokens: 0),
+                        TotalTokens = 367
+                    }
+                });
     }
 }

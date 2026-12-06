@@ -1,0 +1,30 @@
+{
+  "model": "qwen3-vl-plus",
+  "input": {
+    "messages": [
+      {
+        "role": "user",
+        "content": [
+          {
+            "image": "https://img.alicdn.com/imgextra/i3/O1CN01zFX2Bs1Q0f9pESgPC_!!6000000001914-2-tps-450-450.png"
+          },
+          {
+            "text": "我要发社交媒体，请帮我想一下文案。"
+          }
+        ]
+      },
+      {
+        "role": "assistant",
+        "content": [
+          {
+            "text": "今天发现了一家宝藏咖啡馆"
+          }
+        ],
+        "partial": true
+      }
+    ]
+  },
+  "parameters": {
+    "incremental_output": true
+  }
+}

@@ -183,7 +183,7 @@ PDF 是唯一能被多模态端点内联读取的文档；后者的字节放在�
 
 - 流式分片里模型没有输出的部分是整个键都不出现：开启思考时 `content` 和 `reasoning_content` 都在，只是其一为空串；关闭思考（`enable_thinking: false`）时分片里没有 `reasoning_content` 键，SDK 读成 null。示例站的 bridge 把它序列化成 JSON `null`（`JsonSerializerDefaults.Web` 不忽略 null），页面上要用真值判断而不是 `!== undefined`。
 - `response_format` 用 `json_object` 时 qwen-plus 可以流式（`incremental_output`），提示词里仍要说明要输出 JSON；`json_schema` 按 README 只有 qwen3.7 / 3.8 系列支持，未实测。
-- 前缀续写（assistant 消息 `partial: true`）在 qwen-plus / qwen-turbo 上可用，这种模式下不返回思考内容。
+- 前缀续写（assistant 消息 `partial: true`）在 qwen-plus / qwen-turbo 上可用，这种模式下不返回思考内容。多模态端点上 qwen3-vl-plus 同样支持（partial-mode 文档的多模态支持列表）：assistant 前缀消息的 `content` 写成数组（`[{"text": "…"}]`，即 SDK 的序列化形状）服务端接受，不要求按文档示例写成纯字符串；`messages` 里不带图片的纯文本输入也能前缀续写。
 - 联网搜索：`SearchStrategy = "standard"` 与 turbo / max 并列可用，一次问答返回约 4 条来源；一行问题的输入 token 会涨到约 2900（搜索结果前置进了上下文），`usage.plugins.search.count` 每轮记 1。
 - 工具调用的流式：第一个分片带 `index`、`id`、`name`，`arguments` 分片增量到达；`parallel_tool_calls = true` 实测可用（一轮里同时调用天气和计算两个工具）。
 - 代码解释器：`qwen-plus` 在文本生成端点上支持 `enable_code_interpreter`，关闭思考时也支持；`ToolInfo[].codeInterpreter.code` 在每个流式分片里重复整段代码（要去重），`usage.plugins.codeInterpreter.count` 是解释器的运行次数（模型重试时会大于 1）。`qwen-max` 接受这个参数但会忽略它，直接给近似答案。`qwen3-max-preview`、`qwen3-max` 在文本生成端点上返回 `Model not exist`（README 的代码解释器一节仍在用 `qwen3-max-preview`），`qwen3.8-max`、`qwen3.8-flash` 在这个端点上返回 `url error`。

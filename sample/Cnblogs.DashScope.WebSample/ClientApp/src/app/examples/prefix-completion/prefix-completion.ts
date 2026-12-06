@@ -23,10 +23,11 @@ export class PrefixCompletion {
   private readonly dotnet = inject(DotnetService);
 
   protected readonly snippet = csharpSnippet;
-  // the partial flag lives on TextChatMessage, so this page stays on the text generation endpoint
-  protected readonly models = ['qwen3.7-max'];
+  // the partial flag lives on both TextChatMessage and MultimodalMessage, this page picks the
+  // multimodal endpoint model of the partial mode doc, the bridge routes it there
+  protected readonly models = ['qwen3-vl-plus'];
 
-  protected readonly model = signal('qwen3.7-max');
+  protected readonly model = signal('qwen3-vl-plus');
   protected readonly prompt = signal('请补全这个 C# 函数，不要添加其他内容');
   protected readonly prefix = signal('public int Fibonacci(int n)');
 
