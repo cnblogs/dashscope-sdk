@@ -17,6 +17,7 @@ dotnet test Cnblogs.DashScope.Sdk.sln --no-build --nologo     # Sdk.UnitTests ×
 - 真机调用需要 `DASHSCOPE_API_KEY` 环境变量（已配置）。
 - `pwsh`（7+）、`ffmpeg/ffprobe` 本机可用。
 - `git status` 里的 `bin/`、`obj/` 噪音直接忽略。
+- 示例站 `sample/Cnblogs.DashScope.WebSample` 是解决方案里的 WebAssembly 项目（Angular 在它的 `ClientApp/`）：构建解决方案会一并编译它的 C#（不需要 Node），改了 SDK 的公开 API 后它的 `Bridge/` 跟着受影响，要一起修；站点的调试和发布走 `ClientApp` 里的 npm 脚本，流程见其 `README.md`。
 
 ## 两层测试的分工
 

@@ -5,7 +5,7 @@ on:
     branches: ["main"]
     paths:
       - "src/**"
-      - "sample/Cnblogs.DashScope.WebSample*/**"
+      - "sample/Cnblogs.DashScope.WebSample/**"
       - ".github/workflows/deploy-web-sample.yml"
   workflow_dispatch:
 
@@ -33,20 +33,20 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: sample/Cnblogs.DashScope.WebSample/package-lock.json
+          cache-dependency-path: sample/Cnblogs.DashScope.WebSample/ClientApp/package-lock.json
       - name: Install npm dependencies
         run: npm ci
-        working-directory: sample/Cnblogs.DashScope.WebSample
+        working-directory: sample/Cnblogs.DashScope.WebSample/ClientApp
       - name: Build and stage the WebAssembly backend
         run: npm run build:backend:release
-        working-directory: sample/Cnblogs.DashScope.WebSample
+        working-directory: sample/Cnblogs.DashScope.WebSample/ClientApp
       - name: Build the Angular app
         run: npx ng build --configuration production --base-href /dashscope-sdk/
-        working-directory: sample/Cnblogs.DashScope.WebSample
+        working-directory: sample/Cnblogs.DashScope.WebSample/ClientApp
       - name: Upload pages artifact
         uses: actions/upload-pages-artifact@v5
         with:
-          path: sample/Cnblogs.DashScope.WebSample/dist/dashscope-web-sample/browser
+          path: sample/Cnblogs.DashScope.WebSample/ClientApp/dist/dashscope-web-sample/browser
 
   deploy:
     environment:

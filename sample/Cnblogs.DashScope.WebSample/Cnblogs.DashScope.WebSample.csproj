@@ -1,0 +1,49 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <!-- Clears the TargetFrameworks of the Directory.Build.props of the repository: left in place
+         it makes the build skip the per-framework props of the packages, e.g. the code analysis
+         rule set, while the WebAssembly SDK expects the singular TargetFramework. -->
+    <TargetFrameworks></TargetFrameworks>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- A sample, never a package. Stated explicitly like in Cnblogs.DashScope.Sample: the project is part of
+         the solution, which the release workflow packs. -->
+    <IsPackable>false</IsPackable>
+    <!-- Trims the framework assemblies, less than half of the download of an untrimmed site. The
+         SDK and the DTOs of this assembly serialize through the reflection of System.Text.Json,
+         which trimming switches off by default and strips from the framework: the switch below
+         keeps it available, and the linker keeps the assemblies themselves whole (see below). -->
+    <PublishTrimmed>true</PublishTrimmed>
+    <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
+    <!-- The linker flags the reflection based serialization of the SDK (about sixty IL2026 sites).
+         It does not apply to this project: the switch above keeps the reflection serializer, and
+         the linker keeps the SDK assemblies whole, so the analysis result is silenced here. -->
+    <NoWarn>$(NoWarn);IL2026</NoWarn>
+    <Description>The browser side backend of the interactive web sample: it hosts the Cnblogs.DashScope.Sdk inside WebAssembly and exposes it to the Angular app in ClientApp through JS interop.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Cnblogs.DashScope.Sdk\Cnblogs.DashScope.Sdk.csproj" />
+  </ItemGroup>
+
+  <!-- The Angular app of the site lives in ClientApp, the npm scripts of that folder build it (see
+       README.md). The build of this project does not read those files: they are kept out of the
+       default globs and only listed for the IDEs, without their generated and installed output. -->
+  <ItemGroup>
+    <Content Remove="ClientApp\**" />
+    <None Remove="ClientApp\**" />
+    <None Include="ClientApp\**" Exclude="ClientApp\node_modules\**;ClientApp\dist\**;ClientApp\.angular\**;ClientApp\public\_framework\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Stated explicitly, although the partial trim already keeps every assembly whole that is
+         not marked trimmable: the SDK resolves its model types through reflection. -->
+    <TrimmerRootAssembly Include="Cnblogs.DashScope.Core" />
+    <TrimmerRootAssembly Include="Cnblogs.DashScope.Sdk" />
+    <TrimmerRootAssembly Include="Cnblogs.DashScope.WebSample" />
+  </ItemGroup>
+
+</Project>

@@ -6725,6 +6725,6 @@ app.MapPost("/dashscope/task-callback", async (DashScopeAsyncTaskFinishEvent @ev
 
 ## 网页版交互示例
 
-[`sample/Cnblogs.DashScope.WebSample`](./sample/Cnblogs.DashScope.WebSample) 项目把上文的大量示例做成了静态站上的可交互版本：Angular + TailwindCSS 负责页面渲染，一个 .NET WebAssembly 应用（`sample/Cnblogs.DashScope.WebSample.Backend`）直接在浏览器里运行本 SDK —— 所有请求（包括 realtime WebSocket 的实时语音识别、全模态音视频通话）都由访问者的浏览器直连 DashScope。在页面上填入你自己的 API Key（也支持临时 Key），选择一个示例即可运行：<https://cnblogs.github.io/dashscope-sdk/>。语音合成（CosyVoice）、HappyOyster、模型列表和文本分词这几个页面还需要业务空间 ID，以及在这个业务空间里创建的 API Key。
+[`sample/Cnblogs.DashScope.WebSample`](./sample/Cnblogs.DashScope.WebSample) 项目把上文的大量示例做成了静态站上的可交互版本：Angular + TailwindCSS 负责页面渲染（位于项目的 `ClientApp` 文件夹），一个 .NET WebAssembly 应用直接在浏览器里运行本 SDK —— 所有请求（包括 realtime WebSocket 的实时语音识别、全模态音视频通话）都由访问者的浏览器直连 DashScope。在页面上填入你自己的 API Key（也支持临时 Key），选择一个示例即可运行：<https://cnblogs.github.io/dashscope-sdk/>。语音合成（CosyVoice）、HappyOyster、模型列表和文本分词这几个页面还需要业务空间 ID，以及在这个业务空间里创建的 API Key。
 
 页面的构建方式见 [sample/Cnblogs.DashScope.WebSample/EXAMPLES.md](./sample/Cnblogs.DashScope.WebSample/EXAMPLES.md)，部署流程见 [.github/workflows/deploy-web-sample.yml](./.github/workflows/deploy-web-sample.yml)。
