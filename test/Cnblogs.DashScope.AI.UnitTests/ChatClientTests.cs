@@ -200,6 +200,278 @@ public class ChatClientTests
     }
 
     [Fact]
+    public async Task ChatClient_MultimodalThinkingSummary_CiphertextRoundTripsWithTheSummaryAsync()
+    {
+        // Arrange
+        // the real stream of the first turn and the real request of the second one: the answer of the
+        // first turn goes back into the history and has to reach the service as captured
+        var firstTurn = Snapshots.MultimodalGeneration.ThinkingDisplaySse;
+        var secondTurn = Snapshots.MultimodalGeneration.ThinkingDisplayMultiTurnNoSse;
+        var firstStream = (await firstTurn.ReadStreamFramesAsync()).ToAsyncEnumerable();
+        var dashScopeClient = Substitute.For<IDashScopeClient>();
+        dashScopeClient.Configure()
+            .GetMultimodalGenerationStreamAsync(
+                Arg.Any<ModelRequest<MultimodalInput, IMultimodalParameters>>(),
+                Arg.Any<CancellationToken>())
+            .Returns(firstStream);
+        dashScopeClient.Configure()
+            .GetMultimodalGenerationAsync(
+                Arg.Any<ModelRequest<MultimodalInput, IMultimodalParameters>>(),
+                Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(secondTurn.ResponseModel));
+        var client = dashScopeClient.AsChatClient(firstTurn.RequestModel.Model);
+        var options = new ChatOptions
+        {
+            RawRepresentationFactory = _ => new MultimodalParameters
+            {
+                EnableThinking = true, ThinkingDisplay = "summarized", IncrementalOutput = false
+            }
+        };
+
+        // Act
+        var first = await client.GetStreamingResponseAsync(
+            [new ChatMessage(ChatRole.User, "请计算 17×23。")],
+            options).ToChatResponseAsync();
+        // the caller keeps the whole answer in the history, the reasoning content included
+        var history = new List<ChatMessage> { new(ChatRole.User, "请计算 17×23。") };
+        history.AddRange(first.Messages);
+        history.Add(new ChatMessage(ChatRole.User, "再加 9。"));
+        var second = await client.GetResponseAsync(history, options);
+
+        // Assert
+        _ = dashScopeClient.Received().GetMultimodalGenerationStreamAsync(
+            Arg.Is<ModelRequest<MultimodalInput, IMultimodalParameters>>(m => m.IsEquivalent(firstTurn.RequestModel)),
+            Arg.Any<CancellationToken>());
+        // the summary streamed as reasoning deltas and the ciphertext came in a frame of its own:
+        // coalesced they are one reasoning content, the message is the one the non-streaming answer gives
+        var expected = firstTurn.ResponseModel.Output.Choices[0].Message;
+        var reasoning = Assert.IsType<TextReasoningContent>(first.Messages[0].Contents[0]);
+        Assert.Equal(expected.ReasoningContent, reasoning.Text);
+        Assert.Equal(expected.EncryptedContent, reasoning.ProtectedData);
+        Assert.Equal(expected.Content[0].Text, first.Messages[0].Text);
+        Assert.Equal(2, first.Messages[0].Contents.Count);
+        // the second request is the captured one: the summary and the ciphertext go back with the assistant message
+        _ = dashScopeClient.Received().GetMultimodalGenerationAsync(
+            Arg.Is<ModelRequest<MultimodalInput, IMultimodalParameters>>(m => m.IsEquivalent(secondTurn.RequestModel)),
+            Arg.Any<CancellationToken>());
+        var secondReasoning = Assert.IsType<TextReasoningContent>(second.Messages[0].Contents[0]);
+        Assert.Equal(secondTurn.ResponseModel.Output.Choices[0].Message.ReasoningContent, secondReasoning.Text);
+        Assert.Equal(secondTurn.ResponseModel.Output.Choices[0].Message.EncryptedContent, secondReasoning.ProtectedData);
+    }
+
+    [Fact]
+    public async Task ChatClient_TextCompletion_ReasoningOfTheHistoryIsSentBackAsync()
+    {
+        // Arrange
+        // the second turn was captured with the reasoning of the first one in its history, the answer
+        // of the first turn is that assistant message
+        var secondTurn = Snapshots.TextGeneration.MessageFormat.SingleMessagePreserveThinkingIncremental;
+        var firstAnswer = new ModelResponse<TextGenerationOutput, TextGenerationTokenUsage>
+        {
+            Output = new TextGenerationOutput
+            {
+                Choices =
+                    [new() { FinishReason = "stop", Message = secondTurn.RequestModel.Input.Messages!.ElementAt(1) }]
+            }
+        };
+        var secondStream = (await secondTurn.ReadStreamFramesAsync()).ToAsyncEnumerable();
+        var dashScopeClient = Substitute.For<IDashScopeClient>();
+        dashScopeClient.Configure()
+            .GetTextCompletionStreamAsync(
+                Arg.Any<ModelRequest<TextGenerationInput, ITextGenerationParameters>>(),
+                Arg.Any<CancellationToken>())
+            .Returns(AsyncEnumerable.Repeat(firstAnswer, 1), secondStream);
+        var client = dashScopeClient.AsChatClient(secondTurn.RequestModel.Model);
+        // qwen3.7-max reads the reasoning of the history only when asked to
+        var options = new ChatOptions
+        {
+            RawRepresentationFactory = _ => new TextGenerationParameters { EnableThinking = true, PreserveThinking = true }
+        };
+
+        // Act
+        var first = await client.GetStreamingResponseAsync(
+            [new ChatMessage(ChatRole.User, "请问 1+1 是多少？")],
+            options).ToChatResponseAsync();
+        var history = new List<ChatMessage> { new(ChatRole.User, "请问 1+1 是多少？") };
+        history.AddRange(first.Messages);
+        history.Add(new ChatMessage(ChatRole.User, "那再加上 3 呢？"));
+        var text = new StringBuilder();
+        await foreach (var update in client.GetStreamingResponseAsync(history, options))
+        {
+            text.Append(update.Text);
+        }
+
+        // Assert
+        // the reasoning of the answer is a reasoning content of the message
+        var answer = secondTurn.RequestModel.Input.Messages!.ElementAt(1);
+        var reasoning = Assert.IsType<TextReasoningContent>(first.Messages[0].Contents[0]);
+        Assert.Equal(answer.ReasoningContent, reasoning.Text);
+        Assert.Null(reasoning.ProtectedData);
+        Assert.Equal(answer.Content.Text, first.Messages[0].Text);
+        // and it goes back as the reasoning of the assistant message: the request is the captured one
+        _ = dashScopeClient.Received().GetTextCompletionStreamAsync(
+            Arg.Is<ModelRequest<TextGenerationInput, ITextGenerationParameters>>(m => m.IsEquivalent(secondTurn.RequestModel)),
+            Arg.Any<CancellationToken>());
+        Assert.Equal(secondTurn.ResponseModel.Output.Choices![0].Message.Content, text.ToString());
+    }
+
+    [Theory]
+    [InlineData("qwen4-max", ReasoningOutput.Summary, "summarized")]
+    [InlineData("qwen4-max", ReasoningOutput.Full, null)]
+    [InlineData("qwen4-max", ReasoningOutput.None, null)]
+    [InlineData("qwen4-max", null, null)]
+    [InlineData("qwen3.8-flash", ReasoningOutput.Summary, null)]
+    [InlineData("kimi-k3.1-pro", ReasoningOutput.Summary, null)]
+    [InlineData("qwen3.7-max", ReasoningOutput.Summary, null)]
+    public async Task ChatClient_ReasoningOutput_IsSentAsThinkingDisplayToTheSummarizingModelsOnlyAsync(
+        string model,
+        ReasoningOutput? output,
+        string? expected)
+    {
+        // Arrange
+        var dashScopeClient = CreateEndpointRecordingClient(out var textRequests, out var multimodalRequests);
+        var client = dashScopeClient.AsChatClient(model);
+
+        // Act
+        await client.GetResponseAsync(
+            [new ChatMessage(ChatRole.User, "你好")],
+            new ChatOptions { Reasoning = new ReasoningOptions { Output = output } });
+
+        // Assert
+        // only a summary is asked for, and only from the models that summarize: full is the default of
+        // the service, none has no counterpart, and kimi-k3.1-pro refuses the parameter
+        var parameters = textRequests.Select(r => (IThinkingParameter)r.Parameters!)
+            .Concat(multimodalRequests.Select(r => (IThinkingParameter)r.Parameters!))
+            .Single();
+        Assert.Equal(expected, parameters.ThinkingDisplay);
+        Assert.Null(parameters.EnableThinking);
+        Assert.Null(parameters.ReasoningEffort);
+    }
+
+    [Fact]
+    public async Task ChatClient_RawThinkingDisplay_WinsOverTheReasoningOutputAsync()
+    {
+        // Arrange
+        var dashScopeClient = CreateEndpointRecordingClient(out _, out var multimodalRequests);
+        var client = dashScopeClient.AsChatClient("qwen4-max");
+        var raw = new MultimodalParameters { ThinkingDisplay = "full" };
+
+        // Act
+        await client.GetResponseAsync(
+            [new ChatMessage(ChatRole.User, "你好")],
+            new ChatOptions
+            {
+                Reasoning = new ReasoningOptions { Output = ReasoningOutput.Summary },
+                RawRepresentationFactory = _ => raw
+            });
+
+        // Assert
+        // the options fill the members the raw parameters leave unset, this one is set
+        var parameters = Assert.IsType<MultimodalParameters>(Assert.Single(multimodalRequests).Parameters);
+        Assert.Equal("full", parameters.ThinkingDisplay);
+        Assert.Null(raw.EnableThinking);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ChatClient_AssistantReasoningContents_AreSentBackAsTheReasoningOfTheMessageAsync(bool useVl)
+    {
+        // Arrange
+        var dashScopeClient = CreateEndpointRecordingClient(out var textRequests, out var multimodalRequests);
+        var client = dashScopeClient.AsChatClient("qwen-plus", new DashScopeChatClientOptions(UseVl: useVl));
+        const string firstCiphertext = "ciphertext-of-the-first-answer";
+        const string secondCiphertext = "ciphertext-of-the-second-answer";
+        var messages = new List<ChatMessage>
+        {
+            new(ChatRole.User, "请问 1+1 是多少？"),
+            new(
+                ChatRole.Assistant,
+                [
+                    // the reasoning streamed as several updates, the ciphertext came in one of its own
+                    new TextReasoningContent("用户问的是"),
+                    new TextReasoningContent(string.Empty) { ProtectedData = firstCiphertext },
+                    new TextReasoningContent(" 1+1"),
+                    new TextContent("1+1 等于 2。")
+                ]),
+            new(ChatRole.User, "那再加上 3 呢？"),
+            new(
+                ChatRole.Assistant,
+                [
+                    // the summary may be left out of the history: the ciphertext alone restores the thinking
+                    new TextReasoningContent(string.Empty) { ProtectedData = secondCiphertext },
+                    new TextContent("2 + 3 = 5。")
+                ]),
+            new(ChatRole.User, "那再加上 4 呢？")
+        };
+
+        // Act
+        await client.GetResponseAsync(messages);
+
+        // Assert
+        if (useVl)
+        {
+            var sent = Assert.Single(multimodalRequests).Input.Messages!.ToList();
+            Assert.Equal("用户问的是 1+1", sent[1].ReasoningContent);
+            Assert.Equal(firstCiphertext, sent[1].EncryptedContent);
+            Assert.Equal("2 + 3 = 5。", sent[3].Content[0].Text);
+            Assert.Null(sent[3].ReasoningContent);
+            Assert.Equal(secondCiphertext, sent[3].EncryptedContent);
+        }
+        else
+        {
+            var sent = Assert.Single(textRequests).Input.Messages!.ToList();
+            Assert.Equal("用户问的是 1+1", sent[1].ReasoningContent);
+            Assert.Equal(firstCiphertext, sent[1].EncryptedContent);
+            Assert.Equal("2 + 3 = 5。", sent[3].Content.Text);
+            Assert.Null(sent[3].ReasoningContent);
+            Assert.Equal(secondCiphertext, sent[3].EncryptedContent);
+        }
+    }
+
+    [Fact]
+    public async Task ChatClient_MultimodalStream_CiphertextWithoutSummary_IsTheProtectedDataOfAReasoningContentAsync()
+    {
+        // Arrange
+        // the summary may be missing or incomplete while the ciphertext is there: it still has to be
+        // carried, in the reasoning content of its frame
+        const string ciphertext = "ciphertext";
+        var frames = new List<ModelResponse<MultimodalOutput, MultimodalTokenUsage>>
+        {
+            MultimodalStreamFrame(MultimodalMessage.Assistant([], encryptedContent: ciphertext)),
+            MultimodalStreamFrame(
+                MultimodalMessage.Assistant([MultimodalMessageContent.TextContent("391")], reasoningContent: string.Empty)),
+            MultimodalStreamFrame(MultimodalMessage.Assistant([]), finishReason: "stop")
+        };
+        var dashScopeClient = Substitute.For<IDashScopeClient>();
+        dashScopeClient.Configure()
+            .GetMultimodalGenerationStreamAsync(
+                Arg.Any<ModelRequest<MultimodalInput, IMultimodalParameters>>(),
+                Arg.Any<CancellationToken>())
+            .Returns(frames.ToAsyncEnumerable());
+        var client = dashScopeClient.AsChatClient("qwen4-max");
+
+        // Act
+        var updates = await client.GetStreamingResponseAsync([new ChatMessage(ChatRole.User, "请计算 17×23。")]).ToListAsync();
+
+        // Assert
+        var reasoning = Assert.IsType<TextReasoningContent>(Assert.Single(updates[0].Contents));
+        Assert.Equal(string.Empty, reasoning.Text);
+        Assert.Equal(ciphertext, reasoning.ProtectedData);
+        Assert.IsType<TextContent>(Assert.Single(updates[1].Contents));
+        Assert.Empty(updates[2].Contents);
+    }
+
+    private static ModelResponse<MultimodalOutput, MultimodalTokenUsage> MultimodalStreamFrame(
+        MultimodalMessage message,
+        string finishReason = "null")
+        => new()
+        {
+            Output = new MultimodalOutput([new(finishReason, message)]),
+            RequestId = "request-id"
+        };
+
+    [Fact]
     public async Task ChatClient_TextCompletionStream_SuccessAsync()
     {
         // Arrange

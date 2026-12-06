@@ -37,6 +37,17 @@ public sealed partial class DashScopeChatClient
     ];
 
     /// <summary>
+    /// Model prefixes that summarize their thinking when asked to (<c>thinking_display: summarized</c>),
+    /// see https://docs.bailian.console.aliyun.com/zh/model-studio/cot-summary. Most of the other
+    /// models ignore the parameter, kimi-k3.1-pro refuses it with <c>'thinking_display=summarized' is
+    /// not supported by this model</c>, so verify a new model against the real service before adding
+    /// it. Only <see cref="Microsoft.Extensions.AI.ReasoningOutput.Summary" /> is held back from the
+    /// models outside this list, the raw parameters
+    /// (<see cref="IThinkingParameter.ThinkingDisplay" />) go to every model as they are.
+    /// </summary>
+    private static readonly string[] ThinkingSummaryModelPrefixes = ["qwen4-max"];
+
+    /// <summary>
     /// Model prefixes that are served by the multimodal generation endpoint, the other models are
     /// served by the text generation endpoint, and calling the wrong one fails with 400 "url error".
     /// Add a model here only after verifying it against the real service, the endpoint does not

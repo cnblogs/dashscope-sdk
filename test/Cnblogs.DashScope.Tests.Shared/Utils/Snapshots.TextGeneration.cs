@@ -236,6 +236,63 @@ public static partial class Snapshots
                         }
                     });
 
+            /// <summary>
+            /// The thinking of the first turn goes back with the assistant message of the history and
+            /// qwen3.7-max reads it: preserve_thinking is off by default for the qwen3.7 series, so the
+            /// request turns it on.
+            /// </summary>
+            public static readonly RequestSnapshot<ModelRequest<TextGenerationInput, ITextGenerationParameters>,
+                    ModelResponse<TextGenerationOutput, TextGenerationTokenUsage>>
+                SingleMessagePreserveThinkingIncremental = new(
+                    "single-generation-message-preserve-thinking",
+                    new ModelRequest<TextGenerationInput, ITextGenerationParameters>
+                    {
+                        Model = "qwen3.7-max",
+                        Input = new TextGenerationInput
+                        {
+                            Messages = new List<TextChatMessage>
+                            {
+                                TextChatMessage.User("请问 1+1 是多少？"),
+                                TextChatMessage.Assistant(
+                                    "1+1 等于 2。",
+                                    reasoningContent: "用户问了一个简单的加法问题，答案显然是 2。"),
+                                TextChatMessage.User("那再加上 3 呢？")
+                            }
+                        },
+                        Parameters = new TextGenerationParameters
+                        {
+                            ResultFormat = ResultFormats.Message,
+                            IncrementalOutput = true,
+                            EnableThinking = true,
+                            PreserveThinking = true
+                        }
+                    },
+                    new ModelResponse<TextGenerationOutput, TextGenerationTokenUsage>
+                    {
+                        Output = new TextGenerationOutput
+                        {
+                            Choices = new List<TextGenerationChoice>
+                            {
+                                new()
+                                {
+                                    FinishReason = "stop",
+                                    Message = TextChatMessage.Assistant(
+                                        "2 加上 3 等于 5。",
+                                        reasoningContent: "用户问的是在上一个问题（1+1=2）的基础上，再加上 3 是多少。\n也就是 2 + 3。\n2 + 3 = 5。\n回答需要清晰明了。")
+                                }
+                            }
+                        },
+                        RequestId = "ac00e100-adf8-9718-b6f9-4683ef63c58d",
+                        Usage = new TextGenerationTokenUsage
+                        {
+                            TotalTokens = 116,
+                            OutputTokens = 56,
+                            InputTokens = 60,
+                            PromptTokensDetails = new TextGenerationPromptTokenDetails(0),
+                            OutputTokensDetails = new TextGenerationOutputTokenDetails(ReasoningTokens: 43)
+                        }
+                    });
+
             public static readonly RequestSnapshot<ModelRequest<TextGenerationInput, ITextGenerationParameters>,
                     ModelResponse<TextGenerationOutput, TextGenerationTokenUsage>>
                 SingleMessageReasoningEffort = new(

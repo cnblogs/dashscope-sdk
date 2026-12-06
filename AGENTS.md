@@ -18,6 +18,7 @@ dotnet test Cnblogs.DashScope.Sdk.slnx --no-build --nologo    # Sdk.UnitTests ×
 - `pwsh`（7+）、`ffmpeg/ffprobe` 本机可用。
 - `git status` 里的 `bin/`、`obj/` 噪音直接忽略。
 - 示例站 `sample/Cnblogs.DashScope.WebSample` 是解决方案里的 WebAssembly 项目（Angular 在它的 `ClientApp/`）：构建解决方案会一并编译它的 C#（不需要 Node），改了 SDK 的公开 API 后它的 `Bridge/` 跟着受影响，要一起修；站点的调试和发布走 `ClientApp` 里的 npm 脚本，流程见其 `README.md`。
+- 控制台示例 `sample/Cnblogs.DashScope.Sample` 是交互式菜单（反射列出所有 `ISample`，输入菜单上的编号运行），Key 读的是 `DASHSCOPE_KEY` 环境变量，不是 `DASHSCOPE_API_KEY`。非交互运行时先空输入列一次菜单，用 `^[0-9]+\. <Description>` 取**菜单编号**，不要拿输出的行号当序号：行号里混着分组标题，会跑到别的示例上，其中有些会真实创建资源（2026-12-07 把行号 72 当序号，误跑了批量推理示例，留下一条已完成的任务记录）。
 
 ## 两层测试的分工
 
@@ -27,7 +28,7 @@ dotnet test Cnblogs.DashScope.Sdk.slnx --no-build --nologo    # Sdk.UnitTests ×
 | DashScope SDK → 阿里云 | `test/Cnblogs.DashScope.Sdk.UnitTests` | 出站 HTTP/WebSocket 与真实抓包等价 | RawHttpData 真实快照（RequestSnapshot，Name ↔ 抓包契约） |
 
 - MSEAI 层的测试：NSubstitute Mock `IDashScopeClient`，调用 chat/embedding client，用 `IsEquivalent` 断言 SDK 收到的 `ModelRequest` 与期望等价。**不验证真实快照**——它只关心映射后的对象形状。
-- 真实快照永远属于 wire 层，用于验证 DashScope SDK → 阿里云的映射。不要给 MSEAI 层的期望值加 Name 或关联 RawHttpData 抓包；快照放 `Snapshots.MicrosoftExtensionsAi.cs`，用 `AiClientSnapshot<TRequest, TResponse>`（非流式）或 `SdkMessageSnapshot<TRequest, TResponse>`（流式）。真实快照允许两层共用（如 `ConversationMessageWithDocUrlsIncremental`、`SpeechRecognition` / `OmniRealtime` 分组的事件）。
+- 真实快照永远属于 wire 层，用于验证 DashScope SDK → 阿里云的映射。不要给 MSEAI 层的期望值加 Name 或关联 RawHttpData 抓包；快照放 `Snapshots.MicrosoftExtensionsAi.cs`，用 `AiClientSnapshot<TRequest, TResponse>`（非流式）或 `SdkMessageSnapshot<TRequest, TResponse>`（流式）。真实快照允许两层共用（如 `ConversationMessageWithDocUrlsIncremental`、`SpeechRecognition` / `OmniRealtime` 分组的事件）。多轮映射可以直接复用抓包：`RequestSnapshot.ReadStreamFramesAsync()` 读出 SSE 抓包的各帧交给 Mock，把合并后的响应消息放回历史再调一次，断言第二轮请求与第二轮的抓包等价（如 `ThinkingDisplaySse` → `ThinkingDisplayMultiTurnNoSse`）。注意 NSubstitute 的 `.Returns(...)` 参数里不能 `await`，帧要先读出来再配置。
 - 实操含义：给 MSEAI 层加测试不需要真机；给 wire 层加用例必须走真机捕获流程（见下）。
 
 ## API 同步工作流（issue → PR）

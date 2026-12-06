@@ -52,6 +52,30 @@ PDF 是唯一能被多模态端点内联读取的文档；后者的字节放在�
 
 2026-12-06 探测，多模态端点，kimi-k3.1-pro 与 qwen4-max：`cache_control.ttl` 只接受 `5m` / `1h`（`2h` 返回 `400 InvalidParameter: Input should be '5m' or '1h'`）。文档写只有 kimi-k3.1-pro、kimi-k3 支持设置有效期，qwen4-max 同样接受 `1h` 并把它记作 1 小时的创建；缓存是否真的保留一小时没有验证。两个模型的响应都在 `usage.prompt_tokens_details` 里带着两个文档没有的字段（DashScope 协议的响应参数里只有 `cache_creation.ephemeral_5m_input_tokens`、`cache_creation_input_tokens` 和 `cache_type`）：创建时 `cache_write_tokens` 与 `cache_creation_input_tokens` 相等，`cache_creation.ephemeral_1h_input_tokens` 是按 1 小时创建的 Token 数（`ephemeral_5m_input_tokens` 为 0）；命中时三者都是 0，`cached_tokens` 是命中数。`cache_write_tokens` 是 #476 里 OpenAI 兼容端点的字段名，这里是 DashScope 协议上的同名字段。qwen-plus 在文本生成端点上的旧抓包（`single-generation-message-with-cache-control-nosse`）里没有这两个字段，kimi-k3.1-pro 即使 `ttl` 是 `5m` 或不传也返回它们（值为 0），所以它们随模型而定。同一前缀在有效期内重复请求会命中（`5m` 和不传 `ttl` 的两次探测都命中了 `1h` 那次创建的缓存），用例的缓存有效期是一小时：一小时内重放时创建相关的值变成 0、`cached_tokens` 变成命中数。
 
+### 历史里的思考内容与 `thinking_display` 的模型范围
+
+用例：`single-generation-message-preserve-thinking-sse`（qwen3.7-max，历史的 assistant 消息带 `reasoning_content`，显式开启 `preserve_thinking`）；密文的回传见上文「思维链摘要与加密」。
+
+2026-12-06 至 12-07 探测，共享域名 + 默认业务空间的 Key。历史的 assistant 消息带一段藏了暗号的 `reasoning_content`，追问暗号，看状态码、`input_tokens` 和回答。`IChatClient` 据此回传 `TextReasoningContent`、只给 `qwen4-max` 发送 `ReasoningOutput.Summary`。
+
+- **没有模型拒绝历史里的 `reasoning_content`**，思考开着、关着都一样，全部 200：qwen3.8-flash、qwen4-max、qwen3.7-plus、kimi-k3.1-pro（多模态端点），qwen3.7-max、deepseek-v4-pro、glm-5.3、qwen-plus、qwen-long、qwen-doc-turbo（文本生成端点）。不读它的模型直接忽略。两个 400 与它无关：glm-5.3 不能关思考（`The value of the enable_thinking parameter is restricted to True`），qwen-mt-plus 只接受一条消息。
+- **是否注入看 `input_tokens`**。让模型说出暗号不可靠（qwen3.7 系列和 kimi 会说，qwen3.8-flash、qwen4-max 看到了也回答「不知道」），同一段历史带与不带 `reasoning_content` 的输入 Token 差才是证据：
+
+  | 模型 | 不带 | 默认 | 显式开关 |
+  |---|---|---|---|
+  | qwen3.8-flash | 106 | 130 | `preserve_thinking: false` → 102 |
+  | qwen4-max | 65 | 88 | `preserve_thinking: false` → 65 |
+  | kimi-k3.1-pro | 150 | 169 | `preserve_thinking: true` → 169 |
+  | qwen3.7-plus、qwen3.7-max | 51 | 51 | `preserve_thinking: true` → 79 |
+  | glm-5.3 | 49 | 73 | `clear_thinking: false` → 73 |
+  | deepseek-v4-pro | 40 | 40 | `preserve_thinking: true` → 40 |
+  | qwen-plus（思考开、关都试了） | 51 | 51 | `preserve_thinking: true` → 51 |
+
+  qwen-long、qwen-doc-turbo 只探测了接受与否（200，`input_tokens` 33），没有量注入。
+- **与文档的出入**：kimi-k3.1-pro 文档写 `preserve_thinking` 默认关闭，实测默认就已计入输入；glm-5.3 文档写默认忽略历史里的思考内容（`clear_thinking` 默认 `true`），实测默认就把它计入输入 Token（模型是否读它从外部判断不了）。
+- **工具调用的轮次**：assistant 消息同时带 `tool_calls` 和 `reasoning_content`，全部 200，回答正常。qwen3.8-flash 426 → 453；qwen3.7-max 显式开启时 375 → 453，**不显式开启也注入**（385 → 489），与纯对话里默认不注入不一样。
+- **`thinking_display` 不是在所有模型上都被忽略**。`summarized` 和 `full` 在 qwen3.8-flash、qwen3.7-plus、qwen3.7-max、qwen-plus、qwen-long、qwen-doc-turbo、deepseek-v4-pro、glm-5.3 上都被接受，只有 qwen4-max 生效并返回 `encrypted_content`；kimi-k3.1-pro 对 `summarized` 返回 `400 InvalidParameter: 'thinking_display=summarized' is not supported by this model`（`full` 接受）。qwen4-max 关闭思考时 `summarized` 被忽略（200，没有思考内容）。所以 `ReasoningOutput.Summary` 只发给白名单里的模型（`ThinkingSummaryModelPrefixes`，目前是 `qwen4-max` 前缀），raw 参数里的 `ThinkingDisplay` 则照发给任何模型。
+
 ### base64 data uri 形式的音频、额度校验与端点校验
 
 用例：`multimodal-generation-omni-audio-input-base64-sse`，字节放在用例旁的 `<name>.input.mp3` 里，请求体里是 `data:audio/mpeg;base64,...`。

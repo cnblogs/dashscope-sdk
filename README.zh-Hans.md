@@ -90,6 +90,7 @@ Console.WriteLine(completion.Text);
 
 - 端点：多模态白名单里的模型（qwen3.5、qwen3.6 系列，qwen3.7-plus / qwen3.7-flash，qwen3.8 及之后的系列，qwen3-vl、qwen3-omni、gui-plus，kimi-k2.5 及之后的 kimi，deepseek-v4.1 及之后的 deepseek）走多模态接口（`MultimodalParameters`），其余模型（如 qwen3.7-max、deepseek-v4-pro、glm-5.3）走文本接口（`TextGenerationParameters`），包括三方直供的模型（如 `xiaomi/mimo-v2.6-pro-ultraspeed`），即使它们支持图片输入。调错端点会返回 400 "url error"，端点和模型版本没有简单的对应规律：qwen3.7-max 是文本模型，qwen3.8-max 是多模态模型。
 - `ChatOptions.MaxOutputTokens`：对支持 `max_completion_tokens` 的模型（qwen3.5 及之后的系列、qwen-mt、tongyi-xiaomi-analysis、deepseek-v4-pro 及之后的 deepseek、glm-5.x、kimi-k2.5 及之后的 kimi、MiniMax-M2.5）发 `max_completion_tokens`，它同时限制思维链和回答；对其余模型（如 qwen-plus、qwen-max、qwen3-vl-plus、gui-plus，前三个将于 2027-03-01 下线）发 `max_tokens`，因为这些模型会忽略 `max_completion_tokens`，而 `max_tokens` 在思考模型上只限制回答。
+- `ChatOptions.Reasoning`：`Effort` 开关思考并发送为 `reasoning_effort`；`Output = Summary` 让会总结思考的模型（qwen4-max）返回摘要（`thinking_display`），`Full` 和 `None` 不发送：full 是服务端的默认行为，none 没有对应的参数。历史里 assistant 消息上的 `TextReasoningContent` 会作为 `reasoning_content` 回传，它的 `ProtectedData` 作为 `encrypted_content`，对任何模型都一样：不读它的模型会忽略。qwen4-max 和 qwen3.8 系列默认就会读，其余模型要在 raw 参数里设置 `PreserveThinking`（GLM 系列是 `ClearThinking = false`），读了就计入输入 Token。把 `response.Messages` 留在历史里就够了，见[思维链摘要（qwen4-max）](#思维链摘要qwen4-max)。
 
 把 `AdditionalProperties["useVl"]` / `AdditionalProperties["useMaxCompletionTokens"]` 设为 `true` / `false` 可以强制指定映射，例如白名单还没更新时出现了新模型。
 
@@ -995,7 +996,7 @@ while (true)
 
 ##### 思考模型
 
-模型的思考过程会存放在独立的属性 `ReasoningContent` 中，存放到对话历史时要注意忽略它，仅保留模型的回复 `Content`。
+模型的思考过程会存放在独立的属性 `ReasoningContent` 中。存放到对话历史时可以忽略它，仅保留模型的回复 `Content`；把它回传（`TextChatMessage.Assistant(content, reasoningContent: ...)`）则会让读它的模型接着前面的思考继续：qwen4-max 和 qwen3.8 系列默认就会读，其余模型要在 `Parameters` 里设置 `PreserveThinking = true`，读了就计入输入 Token。
 
 有一些模型接受 `EnableThinking` 来设置是否开启深度思考，可以在 `Parameters` 里设置。
 

@@ -93,6 +93,7 @@ Console.WriteLine(completion.Text);
 
 - Endpoint: the models of the multimodal whitelist (qwen3.5 / qwen3.6 series, qwen3.7-plus / qwen3.7-flash, qwen3.8 and later series, qwen3-vl, qwen3-omni, gui-plus, kimi-k2.5 and later kimi models, deepseek-v4.1 and later deepseek models) are called via the multimodal API (`MultimodalParameters`), all the other models (e.g. qwen3.7-max, deepseek-v4-pro, glm-5.3) via the text API (`TextGenerationParameters`), including the models supplied directly by third parties (e.g. `xiaomi/mimo-v2.6-pro-ultraspeed`) even when they accept images. Calling the wrong one fails with 400 "url error", and the endpoint does not follow the model version: qwen3.7-max is a text model, qwen3.8-max is a multimodal one.
 - `ChatOptions.MaxOutputTokens` is sent as `max_completion_tokens` for the models that read it (qwen3.5 and later series, qwen-mt, tongyi-xiaomi-analysis, deepseek-v4-pro and later deepseek models, glm-5.x, kimi-k2.5 and later kimi models, MiniMax-M2.5), which limits the reasoning output and the answer together. It is sent as `max_tokens` for all the other models (e.g. qwen-plus, qwen-max, qwen3-vl-plus, gui-plus; the first three retire on 2027-03-01), because they silently ignore `max_completion_tokens`; `max_tokens` limits the answer only on thinking models.
+- `ChatOptions.Reasoning`: `Effort` turns the thinking on and off and is sent as `reasoning_effort`; `Output = Summary` asks the models that summarize their thinking (qwen4-max) for a summary (`thinking_display`), `Full` and `None` are not sent: full is what the service answers by default, none has no counterpart. A `TextReasoningContent` of an assistant message of the history is sent back as `reasoning_content`, its `ProtectedData` as `encrypted_content`, whatever the model: the models that don't read it ignore it. qwen4-max and the qwen3.8 series read it by default, the other models only with `PreserveThinking` in the raw parameters (`ClearThinking = false` for the GLM series), and where it is read it counts as input tokens. Keeping `response.Messages` in the history is all it takes, see [Thinking Summary (qwen4-max)](#thinking-summary-qwen4-max).
 
 Set `AdditionalProperties["useVl"]` / `AdditionalProperties["useMaxCompletionTokens"]` to `true` / `false` to force the mapping, e.g. when a new model appears before the whitelist is updated.
 
@@ -952,7 +953,7 @@ The text generation API takes the breakpoint the same way, on a `TextChatMessage
 
 #### Thinking Models
 
-The model's thinking process is stored in a separate `ReasoningContent` property. When saving to conversation history, ignore it and only keep the model's reply `Content`.
+The model's thinking process is stored in a separate `ReasoningContent` property. You can leave it out of the conversation history and only keep the model's reply `Content`; passing it back (`TextChatMessage.Assistant(content, reasoningContent: ...)`) lets the models that read it continue from the earlier thinking: qwen4-max and the qwen3.8 series do by default, the other models with `PreserveThinking = true` in `Parameters`, and where it is read it counts as input tokens.
 
 Some models accept `EnableThinking` to control deep thinking, which can be set in `Parameters`.
 
