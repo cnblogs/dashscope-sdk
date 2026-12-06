@@ -9,6 +9,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Internals\qwen.tiktoken" />
+    <EmbeddedResource Include="Internals\qwen4.tiktoken" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(TargetFramework)' != 'net6.0'">

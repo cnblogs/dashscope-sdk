@@ -243,3 +243,18 @@ PDF 是唯一能被多模态端点内联读取的文档；后者的字节放在�
 - `qwen-audio-3.1-asr-flash-filetrans`：`file_urls` 加 `language_hints: ["zh", "en"]`、`diarization_enabled: true`、`speaker_count: 2` 可用。结果文件是 `{ file_url, properties: { audio_format, channels, original_sampling_rate, original_duration_in_milliseconds }, transcripts: [{ channel_id, content_duration_in_milliseconds, text, sentences: [{ begin_time, end_time, text, sentence_id, speaker_id, words: [{ begin_time, end_time, text, punctuation, confidence }] }] }], usage: { input_tokens, output_tokens, total_Tokens } }`（`total_Tokens` 是服务端的拼写）。文档要求 `parameters` 必传（空对象也行），实测省略同样成功。帮助文档里的 `…/20250923/hbiayh/从农行.mp3` 作为输入返回 `FILE_DOWNLOAD_FAILED`，录音文件识别文档示例的 `https://g-adoc.alcasset.com/media/maas_docs/sfm-cn/zh/audios/6a4b3c2d1e0f9093.wav` 可用。
 - `qwen3.8-livetranslate-flash-realtime` 接受 3.5 形状的会话配置（`turn_detection` 加 `translation.language` / `corpus.phrases`，原文转写模型 `qwen3-asr-flash-realtime`），输出原文转写和译文。
 - 音频理解：`qwen3.8-omni-flash`、`qwen3.5-omni-plus`（公告里 captioner 的推荐替代）在非流式多模态调用里接受「音频 URL + 文字问题」。omni 模型是对话模型，只给音频时它不会主动描述内容，要像控制台示例那样加一条文字指令。
+
+## Qwen 本地分词器与词表
+
+本地词表两代（`Internals/` 下嵌入资源）：
+
+- `qwen.tiktoken`：Qwen2 世代（覆盖 Qwen2/2.5/3 及商业模型 qwen-plus/max/turbo 的假设基础），151,643 条基础 BPE + 代码里注册的 208 个特殊 token（`<|endoftext|>`/`<|im_start|>`/`<|im_end|>` + `<|extra_0..204|>`，从 151643 起）。pre-tokenizer 正则就是 cl100k 模式。
+- `qwen4.tiktoken`：Qwen3.5+ 世代（Qwen3.5/3.6/3.8/4 同一词表，248,320 槽位），取自 HF `Qwen/Qwen4-35B-A3B` 的 `tiktoken.model`，248,044 条基础 BPE（id 连续 0..248043）。HF 原文件是 CRLF 行尾，入库前已转 LF（ASCII、无 BOM）；仓库里的旧表是 LF。
+- Qwen4 特殊 token 共 33 个 added tokens（id 248044 起）：`<|endoftext|>`、`<|im_start|>`、`<|im_end|>`、`<|object_ref_start|>`、`<|object_ref_end|>`、`<|box_start|>`、`<|box_end|>`、`<|quad_start|>`、`<|quad_end|>`、`<|vision_start|>`、`<|vision_end|>`、`<|vision_pad|>`、`<|image_pad|>`、`<|video_pad|>`、`<tool_call>`、`</tool_call>`、`<|fim_prefix|>`、`<|fim_middle|>`、`<|fim_suffix|>`、`<|fim_pad|>`、`<|repo_name|>`、`<|file_sep|>`、`<tool_response>`、`</tool_response>`、`<think>`、`</think>`、`<|audio_start|>`、`<|audio_end|>`、`<tts_pad>`、`<tts_text_bos>`、`<tts_text_eod>`、`<tts_text_bos_single>`、`<|audio_pad|>`（到 248076）。剩余 243 个保留槽（248077..248319）在 HF 配置里不出现（官方源码用 `<|reserved_token_N|>` 占位）。qwen3.5/3.6/3.8 与 Qwen4 的词表字节级一致（见 2026-12 调研）。
+
+pre-tokenizer 正则：Qwen4（含 3.5 系）的 `pretokenize_regex` 是带 `\p{M}` 的变体——`\p{L}` → `[\p{L}\p{M}]`、标点分支排除 `\p{M}`（`(?i:'s|'t|'re|'ve|'m|'ll|'d)|[^\r\n\p{L}\p{N}]?[\p{L}\p{M}]+|\p{N}| ?[^\s\p{L}\p{M}\p{N}]+[\r\n]*|\s*[\r\n]+|\s+(?!\S)|\s+`），与 cl100k 不同。Microsoft.ML.Tokenizers 3.0.0 的 `TiktokenTokenizer.Create` 没有 regex 参数（内置默认 = cl100k），接新词表时要自定义 `PreTokenizer`；无组合记号的文本两种正则分词结果一致（已用官方 tiktoken 0.14.0 交叉验证 5 组中英文样例，.NET 侧输出与之一致）。
+
+分词库行为差异（迁移 Microsoft.ML.Tokenizers 3.0.0 时确认）：
+
+- 注册过的特殊 token 在输入里出现时，ML.Tokenizers 3.0 总是编码为特殊 id（`<|im_start|>` → 151644），`addSpecialTokens` 开关在 3.0 里已删除；DeepDev TokenizerLib（net6 保留）在 `Encode(text, false)` 下把特殊 token 当普通文本 BPE 拆分。decode 两侧一致。
+- 逐 token 解码成字符串时，BPE 切在汉字 UTF-8 字节中间的 token 会解码出 U+FFFD（两个库行为一致），因此 `GetTokens` 的字符串拼接不能还原原文（2026-12-06 起测试只断言数量与逐 token 非空）。
