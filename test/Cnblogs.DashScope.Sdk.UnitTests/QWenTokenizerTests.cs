@@ -1,4 +1,5 @@
 ﻿using Cnblogs.DashScope.Core;
+using Cnblogs.DashScope.Tests.Shared.Utils;
 
 namespace Cnblogs.DashScope.Sdk.UnitTests;
 
@@ -66,12 +67,103 @@ public class QWenTokenizerTests
     }
 
     [Fact]
-    public void QWenTokenizer_EncodeToStrings_SuccessAsync()
+    public void QWenTokenizer_GetTokensStatic_Corpus_SameTokensAsLiveApi()
     {
-        // Act
-        var tokens = QWenTokenizer.Tokenizer.Encode(Text);
+        // the live tokenizer api answers the same per-token strings, including U+FFFD for the tokens that
+        // split the utf-8 bytes of a character
+        Assert.Equal(Snapshots.Tokenization.QwenPlus.ResponseModel.Output.Tokens, QWenTokenizer.GetTokensStatic(Text));
+    }
 
-        // Assert
-        Assert.Equivalent(Tokens, tokens);
+    // the expected ids come from the official python tiktoken, each vocabulary with its own pre-tokenizer pattern
+    [Theory]
+    [InlineData("hello", "14990", "14556")]
+    [InlineData("你好，世界！123", "108386,3837,99489,6313,16,17,18", "109266,3709,96748,6115,16,17,18")]
+    [InlineData(
+        "博客园（cnblogs.com）是面向开发者的知识社区。",
+        "105233,99354,9909,14271,53903,905,7552,20412,104548,100013,106017,100032,103935,1773",
+        "101664,96591,9616,13863,52096,877,7313,95761,100778,97039,98316,96905,98620,1710")]
+    [InlineData(
+        "I'm sure you'd like it. Don't you? We've ALL seen IT'S effects; he'll WIN.",
+        "40,2776,2704,498,4172,1075,432,13,4320,944,498,30,1205,3003,13097,3884,8700,13272,6239,26,566,3278,22064,13",
+        "40,2688,2617,488,4035,1040,424,13,4179,914,488,30,1165,2908,12719,3753,8435,12887,6043,26,551,3172,21384,13")]
+    [InlineData("中文abc日本語def한국어ghi", "104811,13683,101059,102819,750,23573,124785,31079,75076", "99986,13290,247359,727,174675,30061,72519")]
+    [InlineData("a\nb\r\nc\n\nd  e\tf   g\n", "64,198,65,319,66,271,67,220,384,1166,256,342,198", "64,198,65,317,66,271,67,220,378,1127,256,338,198")]
+    [InlineData(
+        "<|im_start|>user\nhello<|im_end|>\n<|endoftext|>",
+        "27,91,318,4906,91,29,872,198,14990,27,91,318,6213,91,397,27,91,8691,723,427,91,29",
+        "27,91,316,4747,91,29,846,198,14556,27,91,316,6018,91,29,198,27,91,8426,703,419,91,29")]
+    [InlineData("e\u0301", "68,53839", "68,52033")]
+    [InlineData("a\u0301b", "64,53839,65", "64,52033,65")]
+    // the qwen4 pattern groups the combining marks with the letters, the legacy one does not
+    [InlineData("ท\u0e35\u0e48ทา", "35884,47171,130168", "148285,196941")]
+    [InlineData("क\u093f क\u094dष\u093f", "64704,38851,47809,30484,115,38851", "153895,165216,37565")]
+    [InlineData("م\u064fح\u064eم\u0651\u064e", "10176,64604,29825,27910,10176,73771,27910", "9873,62422,28850,152397,71263,27004")]
+    public void QWenTokenizer_Encode_ReferenceText_MatchesTiktoken(string text, string legacyIds, string qwen4Ids)
+    {
+        var legacy = QWenTokenizer.Encode(text);
+        var qwen4 = QWenTokenizer.Encode(text, "qwen3.8-flash");
+
+        Assert.Equal(legacyIds.Split(',').Select(int.Parse), legacy);
+        Assert.Equal(qwen4Ids.Split(',').Select(int.Parse), qwen4);
+        Assert.Equal(text, QWenTokenizer.Decode(legacy.ToArray()));
+        Assert.Equal(text, QWenTokenizer.Decode(qwen4.ToArray(), "qwen4-max"));
+    }
+
+    [Fact]
+    public void QWenTokenizer_Encode_SpecialTokenText_EncodedAsPlainText()
+    {
+        // captured from the live tokenizer api, qwen-plus, qwen-max and qwen-turbo answer the same ids
+        Assert.Equal(new[] { 64, 27, 91, 318, 4906, 91, 29, 65 }, QWenTokenizer.Encode("a<|im_start|>b"));
+        Assert.Equal(new[] { 27, 91, 8691, 723, 427, 91, 29 }, QWenTokenizer.Encode("<|endoftext|>"));
+        Assert.Equal(new[] { 13708, 766, 29 }, QWenTokenizer.Encode("<think>"));
+    }
+
+    [Fact]
+    public void QWenTokenizer_Decode_SpecialTokenIds_DecodedAsSpecialTokens()
+    {
+        Assert.Equal(
+            "<|endoftext|><|im_start|><|im_end|><|extra_0|><|extra_204|>",
+            QWenTokenizer.Decode(new[] { 151643, 151644, 151645, 151646, 151850 }));
+        Assert.Equal(
+            "<|endoftext|><|im_start|><|im_end|><tool_call><think><|audio_pad|>",
+            QWenTokenizer.Decode(new[] { 248044, 248045, 248046, 248058, 248068, 248076 }, "qwen4-max"));
+    }
+
+    [Theory]
+    [InlineData("qwen-plus")]
+    [InlineData("qwen-max")]
+    [InlineData("qwen-turbo")]
+    [InlineData("qwen2.5-72b-instruct")]
+    [InlineData("qwen3-235b-a22b")]
+    [InlineData("qwen-long")]
+    [InlineData("deepseek-v4-pro")]
+    [InlineData("")]
+    [InlineData(null)]
+    public void QWenTokenizer_Encode_OtherModel_UsesLegacyVocabulary(string? modelId)
+    {
+        Assert.Equal(QWenTokenizer.Encode(Text), QWenTokenizer.Encode(Text, modelId));
+    }
+
+    [Theory]
+    [InlineData("qwen3.5-flash")]
+    [InlineData("qwen3.7-plus")]
+    [InlineData("qwen3.7-max")]
+    [InlineData("qwen3.8-flash")]
+    [InlineData("qwen4-max")]
+    public void QWenTokenizer_Encode_Qwen35AndLaterModel_UsesQwen4Vocabulary(string modelId)
+    {
+        Assert.Equal(QWenTokenizer.Encode(Text, "qwen4-max"), QWenTokenizer.Encode(Text, modelId));
+        Assert.NotEqual(QWenTokenizer.Encode(Text), QWenTokenizer.Encode(Text, modelId));
+    }
+
+    [Fact]
+    public void QWenTokenizer_CountTokens_WithModelId_MatchesEncode()
+    {
+        var tokenizer = new QWenTokenizer();
+
+        Assert.Equal(Tokens.Length, tokenizer.CountTokens(Text));
+        Assert.Equal(QWenTokenizer.Encode(Text, "qwen4-max").Count, tokenizer.CountTokens(Text, "qwen4-max"));
+        Assert.Equal(QWenTokenizer.CountTokensStatic(Text), QWenTokenizer.CountTokensStatic(Text, "qwen-plus"));
+        Assert.Equal(QWenTokenizer.GetTokensStatic(Text, "qwen4-max"), tokenizer.GetTokens(Text, "qwen4-max"));
     }
 }

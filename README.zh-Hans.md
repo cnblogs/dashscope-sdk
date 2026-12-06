@@ -6,7 +6,7 @@
 
 由博客园维护并使用的非官方灵积（百炼）服务 SDK。
 
-使用前注意：当前项目正在积极开发中，小版本也可能包含破坏性更改，升级前请查看对应版本 Release Note 进行迁移。
+访问 https://cnblogs.github.io/dashscope-sdk/ 以查看网页版交互示例。
 
 ## 快速开始
 
@@ -6722,9 +6722,3 @@ app.MapPost("/dashscope/task-callback", async (DashScopeAsyncTaskFinishEvent @ev
 - 无论任务成功还是失败，事件都带着任务的结果（`ContainResult` 为 true，`OutputResult` 里是任务查询的 `output` 和 `usage`，不含 `request_id`）。文档中也有不带结果的事件，读取 `OutputResult` 前请先判断 `ContainResult`。
 - `OutputResult` 要用 `DashScopeDefaults.SerializationOptions` 读取：各个 output 类型依赖它的 snake_case 命名策略，用默认选项读出来的成员都是空的。
 - `Time` 和 `AliyunPublishTime` 是 UTC 的 RFC 3339 时间戳，`Data.StartTime` 和 `Data.EndTime` 是不带时区的北京时间。
-
-## 网页版交互示例
-
-[`sample/Cnblogs.DashScope.WebSample`](./sample/Cnblogs.DashScope.WebSample) 项目把上文的大量示例做成了静态站上的可交互版本：Angular + TailwindCSS 负责页面渲染，一个 .NET WebAssembly 应用（`sample/Cnblogs.DashScope.WebSample.Backend`）直接在浏览器里运行本 SDK —— 所有请求（包括 realtime WebSocket 的实时语音识别、全模态音视频通话）都由访问者的浏览器直连 DashScope。在页面上填入你自己的 API Key（也支持临时 Key），选择一个示例即可运行：<https://cnblogs.github.io/dashscope-sdk/>。语音合成（CosyVoice）、HappyOyster、模型列表和文本分词这几个页面还需要业务空间 ID，以及在这个业务空间里创建的 API Key。
-
-页面的构建方式见 [sample/Cnblogs.DashScope.WebSample/EXAMPLES.md](./sample/Cnblogs.DashScope.WebSample/EXAMPLES.md)，部署流程见 [.github/workflows/deploy-web-sample.yml](./.github/workflows/deploy-web-sample.yml)。

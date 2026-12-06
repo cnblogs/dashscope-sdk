@@ -11,6 +11,11 @@ internal class DashScopeEmbeddedResource
         return Read("qwen.tiktoken");
     }
 
+    internal static Stream ReadQwen4BpeFile()
+    {
+        return Read("qwen4.tiktoken");
+    }
+
     private static Stream Read(string fileName)
     {
         // Get the current assembly. Note: this class is in the same assembly where the embedded resources are stored.

@@ -6,7 +6,7 @@
 
 A non-official DashScope (Bailian) service SDK maintained by Cnblogs.
 
-**Note:** This project is actively under development. Breaking changes may occur even in minor versions. Please review the Release Notes before upgrading.
+Visit https://cnblogs.github.io/dashscope-sdk/ for living demos.
 
 ## Quick Start
 
@@ -4958,8 +4958,3 @@ What the live events answered when tested:
 - `OutputResult` has to be read with `DashScopeDefaults.SerializationOptions`: the output types rely on its snake case naming policy, the default options would leave their members empty.
 - `Time` and `AliyunPublishTime` are RFC 3339 timestamps in UTC, `Data.StartTime` and `Data.EndTime` are Beijing times without an offset.
 
-## Interactive Web Sample
-
-The [`sample/Cnblogs.DashScope.WebSample`](./sample/Cnblogs.DashScope.WebSample) project hosts interactive versions of many samples above on a static site: Angular + TailwindCSS render the pages, and a .NET WebAssembly app (`sample/Cnblogs.DashScope.WebSample.Backend`) runs this SDK right in the browser — every request goes straight from the visitor to DashScope, including the realtime websocket APIs (realtime ASR, omni realtime voice/video chat). Enter your own API key on the page (a temporary key works too), pick a sample and run it: <https://cnblogs.github.io/dashscope-sdk/>. The speech synthesis (CosyVoice), HappyOyster, model list and tokenization pages also need a workspace id together with an API key created in that workspace.
-
-See [sample/Cnblogs.DashScope.WebSample/EXAMPLES.md](./sample/Cnblogs.DashScope.WebSample/EXAMPLES.md) for how the pages are built, and [.github/workflows/deploy-web-sample.yml](./.github/workflows/deploy-web-sample.yml) for the deployment flow.

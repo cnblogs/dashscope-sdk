@@ -243,3 +243,32 @@ PDF 是唯一能被多模态端点内联读取的文档；后者的字节放在�
 - `qwen-audio-3.1-asr-flash-filetrans`：`file_urls` 加 `language_hints: ["zh", "en"]`、`diarization_enabled: true`、`speaker_count: 2` 可用。结果文件是 `{ file_url, properties: { audio_format, channels, original_sampling_rate, original_duration_in_milliseconds }, transcripts: [{ channel_id, content_duration_in_milliseconds, text, sentences: [{ begin_time, end_time, text, sentence_id, speaker_id, words: [{ begin_time, end_time, text, punctuation, confidence }] }] }], usage: { input_tokens, output_tokens, total_Tokens } }`（`total_Tokens` 是服务端的拼写）。文档要求 `parameters` 必传（空对象也行），实测省略同样成功。帮助文档里的 `…/20250923/hbiayh/从农行.mp3` 作为输入返回 `FILE_DOWNLOAD_FAILED`，录音文件识别文档示例的 `https://g-adoc.alcasset.com/media/maas_docs/sfm-cn/zh/audios/6a4b3c2d1e0f9093.wav` 可用。
 - `qwen3.8-livetranslate-flash-realtime` 接受 3.5 形状的会话配置（`turn_detection` 加 `translation.language` / `corpus.phrases`，原文转写模型 `qwen3-asr-flash-realtime`），输出原文转写和译文。
 - 音频理解：`qwen3.8-omni-flash`、`qwen3.5-omni-plus`（公告里 captioner 的推荐替代）在非流式多模态调用里接受「音频 URL + 文字问题」。omni 模型是对话模型，只给音频时它不会主动描述内容，要像控制台示例那样加一条文字指令。
+
+## Qwen 本地分词器与词表
+
+`QWenTokenizer` 内嵌两代词表，带 `modelId` 的重载按模型名选择：`qwen3.5`、`qwen3.6`、`qwen3.7`、`qwen3.8`、`qwen4` 前缀用 Qwen4 词表，其余（含空和 null）用旧词表。两套词表都是首次用到时才加载（`Lazy<T>`）。2026-12-06 实测冷进程首次调用的分配量：只用旧词表 net6.0 48.6 MB / net10.0 54.3 MB，只用 Qwen4 词表 84.7 MB / 105.4 MB，两套都用 133.1 MB / 159.6 MB（旧词表改为按需加载之前，只用 Qwen4 词表的调用也是 133.0 MB / 159.6 MB：那时它是静态字段，类型初始化就加载）。为此 `QWenTokenizer.Tokenizer` 从静态字段变成了静态属性，源码兼容，对 net6.0 的已编译调用方是二进制不兼容。net8.0 及以上基于 Microsoft.ML.Tokenizers 3.0.0，net6.0 保留 Microsoft.DeepDev.TokenizerLib 1.3.3（原因见本节末尾），两套实现在下面的差分样例上输出相同。`IDashScopeClient.TokenizeAsync` 已标记 Obsolete，调用点在接口下线前保留。
+
+词表来源（`Internals/` 下的嵌入资源）：
+
+- `qwen.tiktoken`：Qwen2 世代（Qwen2/2.5/3 与商业模型 qwen-plus/max/turbo），151,643 条基础 BPE。代码里注册 208 个特殊 token 用于解码（`<|endoftext|>`/`<|im_start|>`/`<|im_end|>` + `<|extra_0..204|>`，从 151643 起）。
+- `qwen4.tiktoken`：Qwen3.5+ 世代（Qwen3.5/3.6/3.8/4 同一词表），取自 HF `Qwen/Qwen4-35B-A3B` 的 `tiktoken.model`，248,044 条基础 BPE（id 连续 0..248043）。HF 原文件是 CRLF 行尾，入库前已转 LF（ASCII、无 BOM）。
+- Qwen4 特殊 token 共 33 个 added tokens（id 248044 起）：`<|endoftext|>`、`<|im_start|>`、`<|im_end|>`、`<|object_ref_start|>`、`<|object_ref_end|>`、`<|box_start|>`、`<|box_end|>`、`<|quad_start|>`、`<|quad_end|>`、`<|vision_start|>`、`<|vision_end|>`、`<|vision_pad|>`、`<|image_pad|>`、`<|video_pad|>`、`<tool_call>`、`</tool_call>`、`<|fim_prefix|>`、`<|fim_middle|>`、`<|fim_suffix|>`、`<|fim_pad|>`、`<|repo_name|>`、`<|file_sep|>`、`<tool_response>`、`</tool_response>`、`<think>`、`</think>`、`<|audio_start|>`、`<|audio_end|>`、`<tts_pad>`、`<tts_text_bos>`、`<tts_text_eod>`、`<tts_text_bos_single>`、`<|audio_pad|>`（到 248076）。剩余 243 个保留槽（248077..248319）在 HF 配置里不出现（官方源码用 `<|reserved_token_N|>` 占位）。
+
+词表归属（2026-12-06 实测）：
+
+- `/api/v1/tokenizer`：qwen-plus / qwen-max / qwen-turbo 对同一 703 字中英文语料返回完全相同的 467 个 id，与 `qwen.tiktoken` + cl100k 正则逐 id 一致（夹具 `tokenization-qwen-plus`、`-qwen-max`、`-qwen-turbo`）。messages 输入只对 content 分词（不含模板包装）。接口 2027-03-01 下线，这些夹具是本地词表与商业模型对齐的最后基线。
+- 接口不服务 qwen3.5 及之后的模型，改用 logprobs 判定：带 `logprobs: true`、`top_logprobs: 5`、`enable_thinking: false` 调用模型，统计返回 token（含每个位置的候选）的 `bytes` 只存在于哪套词表。qwen-plus 的 440 个候选里 5 个仅旧词表、0 个仅新词表；qwen4-max（428 个，仅新词表 89）、qwen3.7-plus（390，52）、qwen3.7-max（262，33）、qwen3.8-flash（303，47）都是 0 个仅旧词表。文档写 logprobs 只支持 qwen4-max 等，实测这几个都返回。qwen3.5/3.6 没有可探的在线模型，依据是开源权重与 Qwen4 词表字节级一致。
+- 端点：qwen3.7-plus、qwen3.8-flash、qwen4-max 在多模态生成，qwen3.7-max、qwen-plus 在文本生成，调错返回 `400 url error`。
+
+特殊 token：分词接口把特殊 token 的文本当普通文本编码，三个模型一致——`a<|im_start|>b` → `64,27,91,318,4906,91,29,65`，`<|endoftext|>` → `27,91,8691,723,427,91,29`，`<think>` → `13708,766,29`，`<|extra_0|>`、`<tool_call>`、`<|box_start|>` 等同理（夹具 `tokenization-qwen-plus-special-tokens`，46 个 id 没有一个 ≥ 151643）。SDK 与此一致：编码时当普通文本，`Decode` 仍把特殊 id 还原成字符串；Qwen4 词表的模型没有接口可查，按同样方式处理。接口限流很紧，连续十次调用即 `429 Throttling.RateQuota`，批量探测要隔开。
+
+Microsoft.ML.Tokenizers 3.0.0 的接法：`TiktokenTokenizer.Create` 没有 regex 参数，用 `new RegexPreTokenizer(regex, specialTokens)` 显式传入。特殊 token 的提取发生在 pre-tokenizer 里，给它传空字典就是「编码时不识别特殊 token」，解码用的特殊 token 字典另外传给 `TiktokenTokenizer.Create`；不传 pre-tokenizer 时 `<|im_start|>` 会被编码成 151644，与线上不符。DeepDev.TokenizerLib 用 `Encode(text, false)`，同样是普通文本。
+
+pre-tokenizer 正则：Qwen4（含 3.5 系）的 `pretokenize_regex` 是带 `\p{M}` 的变体——`\p{L}` → `[\p{L}\p{M}]`、标点分支排除 `\p{M}`（`(?i:'s|'t|'re|'ve|'m|'ll|'d)|[^\r\n\p{L}\p{N}]?[\p{L}\p{M}]+|\p{N}| ?[^\s\p{L}\p{M}\p{N}]+[\r\n]*|\s*[\r\n]+|\s+(?!\S)|\s+`），组合记号跟在字母后面归同一个词（泰语 `ที่ทา` 2 个 token，cl100k 是 3 个）；旧词表用 cl100k。
+
+与官方 tiktoken 的差分（python tiktoken 0.14.0 对 3991 个样例编码，两套词表共约 22 万个 token，.NET 逐 id 对比，net6.0 的 DeepDev 与 net8.0/net10.0 的 ML.Tokenizers 结果相同）：
+
+- 唯一的差异是非 BMP 字母。.NET 正则的 `\p{L}`/`\p{N}`/`\p{M}` 不覆盖 BMP 之外的码点，代理对被归为 Cs 类别，非 BMP 字母（现实里是 CJK 扩展 B 及以后的罕用汉字）于是落进标点分支，吞并相邻的标点或缩写：`𐐀'Re` 被切成 `[𐐀'][Re]`，tiktoken 是 `[𐐀]['Re]`。受影响的样例旧词表 9 个、新词表 11 个，其余逐 id 一致。这是迁移前就有的差异（两个库都基于 .NET 正则）。要修得在 `PreTokenizer` 子类里先把非 BMP 的字母/数字/记号换成同长度的 BMP 占位符再跑正则，目前没做。
+- 逐 token 解码成字符串时，切在字符 UTF-8 字节中间的 token 解码出 U+FFFD，线上返回的 `tokens` 是同样的形态（`"好", " ", "�", "�", "装"`），`GetTokensStatic` 与线上逐项一致，所以拼接字符串 token 还原不了原文。
+
+net6.0 不能升级到 Microsoft.ML.Tokenizers 3.0.0（2026-12-06 实测）：文档说它支持 netstandard2.0，但包里只有 net8.0 和 netstandard2.0 两套资产，net6.0 走 netstandard2.0 依赖组，把 System.Text.Json 带到 9.0.4（Core 得跟着从 8.0.6 提上去，否则 NU1605 包降级），而 9.0.4 在 net6.0 上把 float 写成 `0.800000012`（原先是 `0.8`，`temperature`、`top_p`、`repetition_penalty` 都受影响），Sdk.UnitTests 在 net6.0 上因此挂 43 个序列化用例。同时还带入 Microsoft.Bcl.HashCode 6.0.0、Microsoft.Bcl.Memory 9.0.14、Microsoft.Bcl.AsyncInterfaces 9.0.4、System.Buffers 4.6.1、System.IO.Pipelines 9.0.4、System.Memory 4.6.3、System.Runtime.CompilerServices.Unsafe 6.1.2、System.Text.Encodings.Web 9.0.4，其中 9.0.x 的五个包在 net6.0 构建时各报一条「doesn't support net6.0 and has not been tested with it」，仓库内 5 个项目共 25 条，net6.0 消费方的构建里同样会出现。所以 net6.0 保留 DeepDev.TokenizerLib，只有 net8.0 及以上用 ML.Tokenizers（那边没有额外依赖）。

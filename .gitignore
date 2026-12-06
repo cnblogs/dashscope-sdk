@@ -234,4 +234,4 @@ sample/**/voice-preview.wav
 dist/
 
 # staged .NET WebAssembly runtime files
-sample/Cnblogs.DashScope.WebSample/public/_framework/
+sample/Cnblogs.DashScope.WebSample/ClientApp/public/_framework/

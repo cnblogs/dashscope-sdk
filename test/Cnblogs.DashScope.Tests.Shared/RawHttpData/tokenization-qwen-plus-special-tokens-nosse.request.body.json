@@ -1,0 +1,6 @@
+{
+  "model": "qwen-plus",
+  "input": {
+    "prompt": "<|im_start|>user\nHello<|im_end|>\n<|endoftext|><think>思考</think><tool_call>{\"name\":\"get_time\"}</tool_call><|extra_0|>"
+  }
+}

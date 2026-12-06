@@ -5,42 +5,6 @@ namespace Cnblogs.DashScope.Tests.Shared.Utils;
 
 public static partial class Snapshots
 {
-    public static class Tokenization
-    {
-        public static readonly
-            RequestSnapshot<ModelRequest<TextGenerationInput, ITextGenerationParameters>,
-                ModelResponse<TokenizationOutput, TokenizationUsage>> TokenizeNoSse = new(
-                "tokenization",
-                new ModelRequest<TextGenerationInput, ITextGenerationParameters>
-                {
-                    Input = new TextGenerationInput
-                    {
-                        Messages =
-                            new List<TextChatMessage> { TextChatMessage.User("代码改变世界") }.AsReadOnly()
-                    },
-                    Model = "qwen-max",
-                    Parameters = new TextGenerationParameters { Seed = 1234 }
-                },
-                new ModelResponse<TokenizationOutput, TokenizationUsage>
-                {
-                    Output = new TokenizationOutput(
-                        new List<int>
-                        {
-                            46100,
-                            101933,
-                            99489
-                        },
-                        new List<string>
-                        {
-                            "代码",
-                            "改变",
-                            "世界"
-                        }),
-                    Usage = new TokenizationUsage(3),
-                    RequestId = "6615ba01-081d-9147-93ff-7bd26f3adf93"
-                });
-    }
-
     public static class ImageSynthesis
     {
         public static readonly

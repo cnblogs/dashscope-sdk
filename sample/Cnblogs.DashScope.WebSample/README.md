@@ -1,13 +1,14 @@
 # Cnblogs.DashScope.WebSample
 
 Interactive, browser-only samples for the Cnblogs.DashScope.Sdk, deployed as a static site on
-GitHub Pages (see issue #149).
+GitHub Pages (see issue #149). One project, two parts:
 
-- **Frontend**: Angular + TailwindCSS, responsible for templates and rendering only.
-- **Backend**: `Cnblogs.DashScope.WebSample.Backend`, a .NET WebAssembly app (`Microsoft.NET.Sdk.WebAssembly`)
-  that runs the real `Cnblogs.DashScope.Sdk` in the browser and exposes it to Angular through
-  `[JSExport]` bridge methods. Every API request goes straight from the browser to DashScope —
-  there is no middleman server.
+- **Backend**: this project, a .NET WebAssembly app (`Microsoft.NET.Sdk.WebAssembly`) that runs the
+  real `Cnblogs.DashScope.Sdk` in the browser and exposes it to Angular through `[JSExport]` bridge
+  methods (`Bridge/`). Every API request goes straight from the browser to DashScope — there is no
+  middleman server.
+- **Frontend**: `ClientApp/`, an Angular + TailwindCSS workspace, responsible for templates and
+  rendering only.
 
 The samples follow the grouping of the Bailian docs (text generation and visual understanding,
 vision, speech, embeddings and rerank, omni-modal, applications, model management, and a few
@@ -25,23 +26,30 @@ more). The 35 pages each pair a runnable demo with the equivalent C# code.
 
 ## Commands
 
+The site is built by the npm scripts of `ClientApp/`:
+
 ```bash
-cd sample/Cnblogs.DashScope.WebSample
+cd sample/Cnblogs.DashScope.WebSample/ClientApp
 
 npm ci
 npm run dev          # publishes the backend (Debug) and starts ng serve on http://localhost:4200
 npm run build:pages  # Release publish + production Angular build into dist/
 ```
 
-`npm run build:backend` stages the .NET WebAssembly runtime files into `public/_framework`
-(gitignored), where the Angular build picks them up as regular static assets. Re-run it after
-changing backend or SDK code; `ng serve` does not watch the .NET output.
+`npm run build:backend` publishes this project and stages the .NET WebAssembly runtime files into
+`ClientApp/public/_framework` (gitignored), where the Angular build picks them up as regular static
+assets. Re-run it after changing backend or SDK code; `ng serve` does not watch the .NET output.
+
+The project is part of `Cnblogs.DashScope.Sdk.slnx`: building the solution compiles the C# of the
+backend like that of any other project (it needs the .NET SDK only, no Node.js), so an SDK change
+that breaks the bridge shows up there. That build never reads `ClientApp/`, only the npm scripts
+above build the site.
 
 The backend publishes trimmed: the linker cuts the framework assemblies, while the backend and the
 SDK assemblies stay whole and the reflection based JSON serialization of the SDK stays enabled
 (`PublishTrimmed`, `JsonSerializerIsReflectionEnabledByDefault` and the `TrimmerRootAssembly` items
-of the backend project). The runtime of a production build is 12.8 MB uncompressed (3.8 MB as the
-brotli copies the publish emits next to it) instead of 29.1 MB (8.5 MB), for about 13 MB of site
+of the project file). The runtime of a production build is 17.2 MB uncompressed (4.8 MB as the
+brotli copies the publish emits next to it) instead of 33.8 MB (9.6 MB), for about 19 MB of site
 in total. Bridge code therefore serializes JSON only through `Bridge.Serialize` and
 `Bridge.Deserialize`.
 
@@ -60,10 +68,10 @@ linker outputs of the earlier configuration survive there and break the runtime 
 
 ## Deployment
 
-`.github/workflows/deploy-web-sample.yml` builds both projects on `main` and publishes the
-Angular dist (with the staged `_framework` folder) to GitHub Pages at `/dashscope-sdk/`. The
-pages deployment needs the repo to have GitHub Pages configured with the "GitHub Actions"
-source.
+`.github/workflows/deploy-web-sample.yml` builds both parts on `main`, through the npm scripts of
+`ClientApp/`, and publishes the Angular dist (with the staged `_framework` folder) to GitHub Pages
+at `/dashscope-sdk/`. The pages deployment needs the repo to have GitHub Pages configured with the
+"GitHub Actions" source.
 
 Deep links use hash routing, so static hosting works without rewrites.
 

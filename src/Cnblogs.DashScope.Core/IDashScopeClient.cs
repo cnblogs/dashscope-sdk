@@ -911,6 +911,11 @@ public interface IDashScopeClient
     /// <param name="input">The input texts.</param>
     /// <param name="cancellationToken">The cancellation token to use.</param>
     /// <returns></returns>
+    /// <remarks>
+    /// The tokenizer api only serves qwen-plus, qwen-max and qwen-turbo, and it retires on 2027-03-01.
+    /// <see cref="QWenTokenizer"/> tokenizes locally instead.
+    /// </remarks>
+    [Obsolete("The DashScope tokenizer api retires on 2027-03-01, use the static QWenTokenizer instead.")]
     Task<ModelResponse<TokenizationOutput, TokenizationUsage>> TokenizeAsync(
         ModelRequest<TextGenerationInput, ITextGenerationParameters> input,
         CancellationToken cancellationToken = default);

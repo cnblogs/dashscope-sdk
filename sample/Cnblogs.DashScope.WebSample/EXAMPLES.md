@@ -1,12 +1,13 @@
 # Example authoring guide
 
-How to add a sample page to the web sample. Read this plus `src/app/examples/text-generation/`
-(the reference implementation) before writing a new example.
+How to add a sample page to the web sample. Read this plus
+`ClientApp/src/app/examples/text-generation/` (the reference implementation) before writing a new
+example.
 
 ## Anatomy of one example
 
 ```
-src/app/examples/<example-id>/
+ClientApp/src/app/examples/<example-id>/
   <example-id>.ts        # component: signals + bridge calls, OnPush
   <example-id>.html      # template
   <example-id>.css       # `:host { display: block; }` plus page-specific styles (tailwind @apply allowed after a @reference to styles.css)
@@ -14,9 +15,9 @@ src/app/examples/<example-id>/
 ```
 
 Registration: append your `ExampleEntry` to the right category in
-`src/app/examples/registry.ts` (title/description keys and the TS bridge facade are already
-pre-registered; shared files outside registry.ts stay untouched). If an edit fails because the
-file changed under you, re-read it and retry.
+`ClientApp/src/app/examples/registry.ts` (title/description keys and the TS bridge facade are
+already pre-registered; shared files outside registry.ts stay untouched). If an edit fails because
+the file changed under you, re-read it and retry.
 
 Keys per example: `example.<id>.title` and `example.<id>.description` live in the shared
 translation files (already registered). **Example-local UI strings never touch the shared
@@ -40,7 +41,7 @@ the dark variant is class based (`dark:`).
 
 ## Backend bridge
 
-One file per example group in `sample/Cnblogs.DashScope.WebSample.Backend/Bridge/`, all
+One file per example group in `Bridge/` of the project, all
 `internal static partial class Bridge`:
 
 - Inputs: small DTO records under `Models/` (one type per file), deserialized with
@@ -61,8 +62,9 @@ One file per example group in `sample/Cnblogs.DashScope.WebSample.Backend/Bridge
   holds at its end.
 
 Mirror every new bridge method in the frontend typed surface
-`src/app/core/dotnet/bridge-api.ts`: add the PascalCase signature to the `NamespaceExports`
-nested type (it must match the generated export exactly) and a camelCase wrapper in `bridgeOf`.
+`ClientApp/src/app/core/dotnet/bridge-api.ts`: add the PascalCase signature to the
+`NamespaceExports` nested type (it must match the generated export exactly) and a camelCase wrapper
+in `bridgeOf`.
 
 The backend publishes trimmed (the framework assemblies are cut, this assembly and the SDK stay
 whole, see the project file). Keep every JSON (de)serialization of bridge code on
@@ -82,7 +84,7 @@ check stream parts for truthiness (`if (event.reasoning)`), never with `!== unde
   `[formControl]="form.controls.x"` for bigger forms. Components are `OnPush`, zoneless.
 - Write a signal with `.set()` / `.update()`: calling a signal with a value (`state(value)`) only
   reads it, the write is dropped without an error.
-- Media helpers live under `src/app/shared/media/` when an example needs mic/camera/audio
+- Media helpers live under `ClientApp/src/app/shared/media/` when an example needs mic/camera/audio
   playback (realtime examples use these — capture in JS, protocol in C#).
 - The page layout: description paragraph, demo section, then a `代码` section with
   `<app-code-block [code]="snippet" language="csharp" />`. Tabs (`演示/代码`) are only worth it
@@ -117,13 +119,14 @@ restriction alone. Comments in the snippets are English, prompts may be Chinese.
 ## Verify before handing off
 
 ```bash
-cd sample/Cnblogs.DashScope.WebSample
+cd sample/Cnblogs.DashScope.WebSample/ClientApp
 npm run build          # backend Debug publish + ng build must be green
 ```
 
-New bridge code also builds with `dotnet build sample/Cnblogs.DashScope.WebSample.Backend -v q --nologo`
-from the repo root. Run at least one real invocation against DashScope with a configured key
-before considering the example done; pages of the workspace domain need a workspace and its key.
+The project is part of `Cnblogs.DashScope.Sdk.slnx`, so new bridge code is also compiled by
+`dotnet build Cnblogs.DashScope.Sdk.slnx -v q --nologo` from the repo root. Run at least one real
+invocation against DashScope with a configured key before considering the example done; pages of
+the workspace domain need a workspace and its key.
 
 After changing the build properties of the backend project, delete its `bin/` and `obj/` before
 publishing again: the linker outputs of an earlier configuration survive there and break the
