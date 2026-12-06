@@ -33,7 +33,7 @@ internal static partial class Bridge
                     }
                 },
                 cancellationToken);
-            await foreach (var frame in frames.WithCancellation(cancellationToken))
+            await foreach (var frame in frames)
             {
                 // every frame carries a base64 chunk of its own: decode before joining, the padding
                 // of a chunk is only valid at the end of a base64 string

@@ -40,8 +40,7 @@ internal static partial class Bridge
         if (IsMultimodalModel(request.Model))
         {
             var multimodalRequest = ToMultimodalRequest(request);
-            await foreach (var chunk in Client.GetMultimodalGenerationStreamAsync(multimodalRequest, cancellationToken)
-                               .WithCancellation(cancellationToken))
+            await foreach (var chunk in Client.GetMultimodalGenerationStreamAsync(multimodalRequest, cancellationToken))
             {
                 await onChunk(ToTextStreamChunk(chunk));
             }
@@ -49,8 +48,7 @@ internal static partial class Bridge
             return;
         }
 
-        await foreach (var chunk in Client.GetTextCompletionStreamAsync(request, cancellationToken)
-                           .WithCancellation(cancellationToken))
+        await foreach (var chunk in Client.GetTextCompletionStreamAsync(request, cancellationToken))
         {
             await onChunk(ToTextStreamChunk(chunk));
         }
@@ -100,9 +98,9 @@ internal static partial class Bridge
     {
         var choice = chunk.Output.Choices is { Count: > 0 } choices ? choices[0] : null;
         return new TextStreamChunk(
-            choice?.Message?.Content.Text,
-            choice?.Message?.ReasoningContent,
-            choice?.Message?.ToolCalls,
+            choice?.Message.Content.Text,
+            choice?.Message.ReasoningContent,
+            choice?.Message.ToolCalls,
             chunk.Usage is { } usage ? ToTextStreamUsage(usage) : null,
             chunk.Output.SearchInfo,
             chunk.Output.ToolInfo,

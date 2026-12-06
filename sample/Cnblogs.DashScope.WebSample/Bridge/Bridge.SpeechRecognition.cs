@@ -44,7 +44,7 @@ internal static partial class Bridge
 
             await foreach (var message in session.GetMessagesAsync().WithCancellation(cancellationToken))
             {
-                var sentence = message.Payload?.Output?.Sentence;
+                var sentence = message.Payload.Output?.Sentence;
                 if (sentence?.Heartbeat == true)
                 {
                     continue;

@@ -86,13 +86,13 @@ internal static partial class Bridge
                     }
                 },
                 cancellationToken);
-            await foreach (var chunk in stream.WithCancellation(cancellationToken))
+            await foreach (var chunk in stream)
             {
                 var choice = chunk.Output.Choices is { Count: > 0 } choices ? choices[0] : null;
                 onChunk(Serialize(new
                 {
                     type = "delta",
-                    content = choice?.Message?.Content,
+                    content = choice?.Message.Content,
                     usage = chunk.Usage is null
                         ? null
                         : new

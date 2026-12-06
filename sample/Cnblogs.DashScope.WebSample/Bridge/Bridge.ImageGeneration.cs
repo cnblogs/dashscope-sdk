@@ -112,7 +112,7 @@ internal static partial class Bridge
     // z-image models also return the (rewritten) prompt as a text content: keep the image ones only.
     private static string ImageGenerationResultJson(ModelResponse<MultimodalOutput, MultimodalTokenUsage> response)
     {
-        var urls = response.Output.Choices?
+        var urls = response.Output.Choices
             .SelectMany(choice => choice.Message.Content)
             .Where(content => string.IsNullOrWhiteSpace(content.Image) == false)
             .Select(content => content.Image)

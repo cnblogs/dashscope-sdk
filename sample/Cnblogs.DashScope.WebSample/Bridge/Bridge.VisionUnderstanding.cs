@@ -148,11 +148,11 @@ internal static partial class Bridge
         try
         {
             var stream = Client.GetMultimodalGenerationStreamAsync(modelRequest, cancellationToken);
-            await foreach (var chunk in stream.WithCancellation(cancellationToken))
+            await foreach (var chunk in stream)
             {
                 var choice = chunk.Output.Choices is { Count: > 0 } choices ? choices[0] : null;
-                var content = choice?.Message?.Content is { Count: > 0 } contents ? contents[0].Text : null;
-                var reasoning = choice?.Message?.ReasoningContent;
+                var content = choice?.Message.Content is { Count: > 0 } contents ? contents[0].Text : null;
+                var reasoning = choice?.Message.ReasoningContent;
                 var usage = chunk.Usage;
                 onChunk(Serialize(new
                 {

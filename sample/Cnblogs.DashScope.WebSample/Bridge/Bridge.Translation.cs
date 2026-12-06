@@ -60,10 +60,10 @@ internal static partial class Bridge
                     Parameters = parameters
                 },
                 cancellationToken);
-            await foreach (var chunk in stream.WithCancellation(cancellationToken))
+            await foreach (var chunk in stream)
             {
                 var choice = chunk.Output.Choices is { Count: > 0 } choices ? choices[0] : null;
-                var content = choice?.Message?.Content?.Text;
+                var content = choice?.Message.Content.Text;
                 string? delta = null;
                 if (string.IsNullOrEmpty(content) == false)
                 {
@@ -273,7 +273,7 @@ internal static partial class Bridge
                         SourceLang: string.IsNullOrWhiteSpace(request.SourceLang) ? null : request.SourceLang)
                 },
                 cancellationToken);
-            await foreach (var chunk in chunks.WithCancellation(cancellationToken))
+            await foreach (var chunk in chunks)
             {
                 var delta = chunk.Choices is { Count: > 0 } choices ? choices[0].Delta : null;
                 string? content = delta?.Content;

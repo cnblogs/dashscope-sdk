@@ -42,11 +42,11 @@ internal static partial class Bridge
                     }
                 },
                 cancellationToken);
-            await foreach (var frame in stream.WithCancellation(cancellationToken))
+            await foreach (var frame in stream)
             {
                 var choice = frame.Output.Choices is { Count: > 0 } choices ? choices[0] : null;
-                var content = choice?.Message?.Content.FirstOrDefault()?.Text;
-                var reasoning = choice?.Message?.ReasoningContent;
+                var content = choice?.Message.Content.FirstOrDefault()?.Text;
+                var reasoning = choice?.Message.ReasoningContent;
                 var usage = frame.Usage;
                 onChunk(Serialize(new
                 {

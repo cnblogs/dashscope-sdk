@@ -1,5 +1,4 @@
 using System.Runtime.InteropServices.JavaScript;
-using Cnblogs.DashScope.Core;
 
 namespace Cnblogs.DashScope.WebSample;
 

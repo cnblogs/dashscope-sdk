@@ -425,7 +425,7 @@ internal static partial class Bridge
         try
         {
             var value = new DataTable().Compute(expression, null);
-            return value is null ? "no result" : value.ToString() ?? "no result";
+            return value.ToString() ?? "no result";
         }
         catch (Exception exception)
         {

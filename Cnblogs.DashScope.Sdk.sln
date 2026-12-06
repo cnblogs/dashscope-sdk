@@ -12,7 +12,7 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "sample", "sample", "{2E15D1
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Cnblogs.DashScope.Sample", "sample\Cnblogs.DashScope.Sample\Cnblogs.DashScope.Sample.csproj", "{8885149A-78F0-4C8E-B9AA-87A46EA69219}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Cnblogs.DashScope.WebSample", "sample\Cnblogs.DashScope.WebSample\Cnblogs.DashScope.WebSample.csproj", "DF1AB0D1-004E-430A-9435-2432337D494D"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Cnblogs.DashScope.WebSample", "sample\Cnblogs.DashScope.WebSample\Cnblogs.DashScope.WebSample.csproj", "{DF1AB0D1-004E-430A-9435-2432337D494D}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Cnblogs.DashScope.AspNetCore", "src\Cnblogs.DashScope.AspNetCore\Cnblogs.DashScope.AspNetCore.csproj", "{C910495B-87AB-4AC1-989C-B6720695A139}"
 EndProject
@@ -53,10 +53,6 @@ Global
 		{8885149A-78F0-4C8E-B9AA-87A46EA69219}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{8885149A-78F0-4C8E-B9AA-87A46EA69219}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{8885149A-78F0-4C8E-B9AA-87A46EA69219}.Release|Any CPU.Build.0 = Release|Any CPU
-		DF1AB0D1-004E-430A-9435-2432337D494D.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		DF1AB0D1-004E-430A-9435-2432337D494D.Debug|Any CPU.Build.0 = Debug|Any CPU
-		DF1AB0D1-004E-430A-9435-2432337D494D.Release|Any CPU.ActiveCfg = Release|Any CPU
-		DF1AB0D1-004E-430A-9435-2432337D494D.Release|Any CPU.Build.0 = Release|Any CPU
 		{C910495B-87AB-4AC1-989C-B6720695A139}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{C910495B-87AB-4AC1-989C-B6720695A139}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{C910495B-87AB-4AC1-989C-B6720695A139}.Release|Any CPU.ActiveCfg = Release|Any CPU
@@ -77,5 +73,7 @@ Global
 		{06F0AF23-445B-4C6F-9E19-570DA9B7435D}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{06F0AF23-445B-4C6F-9E19-570DA9B7435D}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{06F0AF23-445B-4C6F-9E19-570DA9B7435D}.Release|Any CPU.Build.0 = Release|Any CPU
+		{DF1AB0D1-004E-430A-9435-2432337D494D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{DF1AB0D1-004E-430A-9435-2432337D494D}.Debug|Any CPU.Build.0 = Debug|Any CPU
 	EndGlobalSection
 EndGlobal
