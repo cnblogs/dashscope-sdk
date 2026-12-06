@@ -29,4 +29,12 @@ public interface IThinkingParameter
     /// Controls the reasoning effort for deepseek-v4 series models, "low", "medium", "high" equals to "high", "xhigh" equals to "max".
     /// </summary>
     string? ReasoningEffort { get; set; }
+
+    /// <summary>
+    /// How the thinking is returned: <c>full</c> (the default) is the complete thinking in plain text, <c>summarized</c> is a summary
+    /// in the reasoning content plus the complete thinking as ciphertext in the encrypted content of the message
+    /// (<see cref="TextChatMessage.EncryptedContent"/> or <see cref="MultimodalMessage.EncryptedContent"/>), which is sent back with
+    /// the assistant message of the history to restore the thinking. Valid for qwen4-max.
+    /// </summary>
+    string? ThinkingDisplay { get; set; }
 }

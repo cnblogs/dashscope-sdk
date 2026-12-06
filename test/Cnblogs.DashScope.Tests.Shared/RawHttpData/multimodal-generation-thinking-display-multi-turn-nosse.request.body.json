@@ -1,0 +1,38 @@
+{
+  "model": "qwen4-max",
+  "input": {
+    "messages": [
+      {
+        "role": "user",
+        "content": [
+          {
+            "text": "请计算 17×23。"
+          }
+        ]
+      },
+      {
+        "role": "assistant",
+        "content": [
+          {
+            "text": "**17 × 23 = 391**\n\n计算过程:\n- 17 × 20 = 340\n- 17 × 3 = 51\n- 340 + 51 = **391**"
+          }
+        ],
+        "reasoning_content": "我首先需准确理解用户的目标与已有信息。计算 17 * 23：17 * 20 + 17 * 3 = 340 + 51 = 391。",
+        "encrypted_content": "RFNDMQEAAAAHnWfW-7Kq_rTGPPHykg382yNDeK1wchO3qQASbD9hi-bCxqV1uFN8diijFImmVhDyVj8dvlyH6BhWzVXM8uNCCAtUGsCm68ZDgMpI5bo-t5ww0ekBkpbdrOPQKX3_KTSyiivN9GffwuzszKZDiFmIQEtmhEdAqVRFtgcIOzAgZnef7losz3gOMG70f-Yn7C2HhaavXVULfYCNq8UKaCkShJJOFLj4wtSfrw"
+      },
+      {
+        "role": "user",
+        "content": [
+          {
+            "text": "再加 9。"
+          }
+        ]
+      }
+    ]
+  },
+  "parameters": {
+    "enable_thinking": true,
+    "thinking_display": "summarized",
+    "incremental_output": false
+  }
+}

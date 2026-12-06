@@ -383,7 +383,8 @@ public class MultimodalGenerationSerializationTests
             Snapshots.MultimodalGeneration.JsonSchemaNoSse,
             Snapshots.MultimodalGeneration.QwenTtsNoSse,
             Snapshots.MultimodalGeneration.QwenAsrNoSse,
-            Snapshots.MultimodalGeneration.OmniMixedInputNoSse
+            Snapshots.MultimodalGeneration.OmniMixedInputNoSse,
+            Snapshots.MultimodalGeneration.ThinkingDisplayMultiTurnNoSse
         };
 
     public static TheoryData<RequestSnapshot<ModelRequest<MultimodalInput, IMultimodalParameters>,
@@ -408,8 +409,54 @@ public class MultimodalGenerationSerializationTests
             Snapshots.MultimodalGeneration.OmniSearchSse,
             Snapshots.MultimodalGeneration.OmniSearchSharedSse,
             Snapshots.MultimodalGeneration.PdfUrlSse,
-            Snapshots.MultimodalGeneration.PdfBase64Sse
+            Snapshots.MultimodalGeneration.PdfBase64Sse,
+            Snapshots.MultimodalGeneration.FrequencyPenaltySse,
+            Snapshots.MultimodalGeneration.ImageDetailSse,
+            Snapshots.MultimodalGeneration.CacheControlTtlSse
         };
+
+    [Fact]
+    public async Task MultimodalGeneration_ThinkingDisplaySummarizedSse_CiphertextComesInOneFrameAsync()
+    {
+        // Arrange
+        const bool sse = true;
+        var testCase = Snapshots.MultimodalGeneration.ThinkingDisplaySse;
+        var (client, handler) = await Sut.GetTestClientAsync(sse, testCase);
+
+        // Act
+        var outputs = await client.GetMultimodalGenerationStreamAsync(testCase.RequestModel).ToListAsync();
+
+        // Assert
+        handler.Received().MockSend(
+            Arg.Is<HttpRequestMessage>(m
+                => m.Headers.Accept.ToString() == "text/event-stream"
+                   && m.Headers.GetValues("X-DashScope-SSE").First() == "enable"
+                   && Checkers.IsJsonEquivalent(m.Content!, testCase.GetRequestJson(sse))),
+            Arg.Any<CancellationToken>());
+        var messages = outputs.Select(x => x.Output.Choices[0].Message).ToList();
+        var expected = testCase.ResponseModel.Output.Choices[0].Message;
+        var ciphertextAt = messages.FindIndex(m => m.EncryptedContent != null);
+
+        // the summary streams as reasoning deltas, then the ciphertext of the complete thinking arrives
+        // once, in a frame of its own that carries no content, then the answer streams
+        Assert.InRange(ciphertextAt, 1, messages.Count - 2);
+        Assert.Equal(expected.ReasoningContent, string.Concat(messages.Take(ciphertextAt).Select(m => m.ReasoningContent)));
+        Assert.All(messages.Take(ciphertextAt), m => Assert.Empty(m.Content));
+        Assert.Equal(expected.EncryptedContent, messages[ciphertextAt].EncryptedContent);
+        Assert.Empty(messages[ciphertextAt].Content);
+        Assert.Equal(string.Empty, messages[ciphertextAt].ReasoningContent);
+        Assert.All(messages.Skip(ciphertextAt + 1), m => Assert.Null(m.EncryptedContent));
+        Assert.Equal(
+            expected.Content[0].Text,
+            string.Concat(messages.Skip(ciphertextAt + 1).Select(m => m.Content.FirstOrDefault()?.Text)));
+        Assert.All(outputs.SkipLast(1), x => Assert.Equal("null", x.Output.Choices[0].FinishReason));
+        var last = outputs.Last();
+        last = last with
+        {
+            Output = new MultimodalOutput(new List<MultimodalChoice> { last.Output.Choices[0] with { Message = expected } })
+        };
+        Assert.Equivalent(testCase.ResponseModel, last);
+    }
 
     [Fact]
     public async Task MultimodalGeneration_PdfWithOssUrl_AsksForTheResolveOfTheLinkAsync()

@@ -35,6 +35,9 @@ public record TextChatMessage : IMessage<TextChatMessageContent>
     /// <param name="partial">Notify model that next message should use this message as prefix.</param>
     /// <param name="reasoningContent">Reasoning content for reasoning model.</param>
     /// <param name="toolCalls">Calls to the function.</param>
+    /// <param name="encryptedContent">The encrypted complete thinking of a model that summarizes its thinking
+    /// (<see cref="IThinkingParameter.ThinkingDisplay"/>), answered in the message of the previous turn. Send it back with the
+    /// assistant message of the history to restore the thinking.</param>
     [JsonConstructor]
     public TextChatMessage(
         string role,
@@ -42,7 +45,8 @@ public record TextChatMessage : IMessage<TextChatMessageContent>
         string? toolCallId = null,
         bool? partial = null,
         string? reasoningContent = null,
-        List<ToolCall>? toolCalls = null)
+        List<ToolCall>? toolCalls = null,
+        string? encryptedContent = null)
     {
         Role = role;
         Content = content;
@@ -50,6 +54,7 @@ public record TextChatMessage : IMessage<TextChatMessageContent>
         Partial = partial;
         ReasoningContent = reasoningContent;
         ToolCalls = toolCalls;
+        EncryptedContent = encryptedContent;
     }
 
     /// <summary>The role of this message.</summary>
@@ -69,6 +74,9 @@ public record TextChatMessage : IMessage<TextChatMessageContent>
 
     /// <summary>Calls to the function.</summary>
     public List<ToolCall>? ToolCalls { get; init; }
+
+    /// <summary>The encrypted complete thinking of a model that summarizes its thinking, see <see cref="IThinkingParameter.ThinkingDisplay"/>.</summary>
+    public string? EncryptedContent { get; init; }
 
     /// <summary>
     /// Used by qwen-deep-research, indicate the phase of the research.
@@ -149,14 +157,23 @@ public record TextChatMessage : IMessage<TextChatMessageContent>
     /// <param name="partial">When set to true, content of this message would be the prefix of next model output.</param>
     /// <param name="reasoningContent">Think content when reasoning.</param>
     /// <param name="toolCalls">Tool calls by model.</param>
+    /// <param name="encryptedContent">The encrypted complete thinking of the previous turn, see <see cref="EncryptedContent"/>.</param>
     /// <returns></returns>
     public static TextChatMessage Assistant(
         string content,
         bool? partial = null,
         string? reasoningContent = null,
-        List<ToolCall>? toolCalls = null)
+        List<ToolCall>? toolCalls = null,
+        string? encryptedContent = null)
     {
-        return new TextChatMessage(DashScopeRoleNames.Assistant, content, null, partial, reasoningContent, toolCalls);
+        return new TextChatMessage(
+            DashScopeRoleNames.Assistant,
+            content,
+            null,
+            partial,
+            reasoningContent,
+            toolCalls,
+            encryptedContent);
     }
 
     /// <summary>

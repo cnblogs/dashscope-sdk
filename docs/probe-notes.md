@@ -30,6 +30,28 @@ PDF 是唯一能被多模态端点内联读取的文档；后者的字节放在�
 
 2026-12-01 探测：PDF 放在 **user** 消息里，写成 `{"file_url": ...}` 或 `{"file_data": "data:application/pdf;base64,..."}` 并带 `filename`（文档要求带文件名，服务端不带也接受；data URI 里写什么媒体类型也都不影响），qwen4-max、qwen3.8-max、qwen3.8-flash、kimi-k3.1-pro 都能读取（qwen3.8-27b 和 qwen3.8-max-0902 在文档的支持列表里，未探测）；放在 system 消息里会被拒绝：`400 An incorrect modal `file` was entered ... in the wrong position`；非 PDF 的 URL 返回 `400 Input file must be a valid PDF`；`fileid://` 返回 `400 file_url must be a valid HTTP or HTTPS URL`；临时上传得到的 `oss://` 链接只有带上 `X-DashScope-OssResourceResolve: enable` 时才会被解析，SDK 会在内容里出现这种链接时发送该请求头；已存储文件的签名下载链接（`GetFileAsync`）同样可以作为 URL 传入；解析页数在 `usage.plugins.pdf_page_parser`（`count`、`strategy: normal`）里返回。这个功能的页面在服务端的用户指南里，不在 `docs/bailian/` 快照中（刷新脚本只拉 API 参考那棵树）；把 PDF 塞进 `image` 会被拒绝（`The image format is illegal and cannot be opened`），最初就是这样误判成不支持的。
 
+### 思维链摘要与加密
+
+用例：`multimodal-generation-thinking-display-sse`（第一轮，流式）、`multimodal-generation-thinking-display-multi-turn-nosse`（第二轮，密文回传）。
+
+2026-12-06 探测，qwen4-max，多模态端点（它只在这里服务）。`thinking_display` 的合法值是 `summarized` 和 `full`，文档只写了前者（默认返回完整明文），其他值返回 `400 InvalidParameter: Input should be 'summarized' or 'full': parameters.thinking_display`。非流式响应的 `message` 上同时有 `reasoning_content`（摘要）、`encrypted_content`（密文）和 `content`。流式的顺序是：摘要以 `reasoning_content` 增量流出（`content: []`）→ 密文独立一帧，`content` 是空数组、`reasoning_content` 是空串、`encrypted_content` 一次给齐 → 正文增量 → 结束帧。密文帧的 `finish_reason` 同样是字符串 `"null"`，流里没有 `content: null` 的帧。多轮对话把密文放回历史 assistant 消息的 `encrypted_content` 即可：摘要加密文、只带密文都返回 200 并恢复思考（`input_tokens` 158；不带任何思考内容是 104，只带摘要是 134），摘要可以省略。密文被篡改（改一个字符）时服务端不报错，静默丢弃它（200，`input_tokens` 回到 104），所以多轮用例带着过期的密文重放也不会失败。qwen4-max 不传 `preserve_thinking` 时密文同样生效（用例的请求体里没有它，文档写它对该模型默认开启）。
+
+### 图片 `detail`、`frequency_penalty` 与思考参数的互斥
+
+用例：`multimodal-generation-image-detail-sse`、`multimodal-generation-frequency-penalty-sse`。
+
+2026-12-06 探测，qwen4-max，多模态端点。这三处的约束都由服务端校验，SDK 不做校验：
+
+- `detail` 只接受 `high` / `low` / `auto`，其他值返回 `400 InvalidParameter: Input should be 'high', 'low' or 'auto'`。它确实生效：2048×1365 的图片不传时是 2754 个 image token，`low` 是 2503。qwen3.7-plus 传 `detail: low` 不报错，image token 与不传时一样是 2503，看不出是被忽略，还是它的默认上限（2621440 像素）恰好与 `low` 相同。
+- `frequency_penalty` 的范围是 `[-2.0, 2.0]`（文档没写范围），`5.0` 返回 `400 InvalidParameter: Frequency_penalty should be in [-2.0, 2.0]`。
+- `thinking_budget` 与 `reasoning_effort` 同时设置返回 `400 InvalidParameter: 'reasoning_effort' and 'thinking_budget' cannot be set simultaneously`，与文档一致。
+
+### 显式缓存的有效期
+
+用例：`multimodal-generation-cache-control-ttl-sse`。
+
+2026-12-06 探测，多模态端点，kimi-k3.1-pro 与 qwen4-max：`cache_control.ttl` 只接受 `5m` / `1h`（`2h` 返回 `400 InvalidParameter: Input should be '5m' or '1h'`）。文档写只有 kimi-k3.1-pro、kimi-k3 支持设置有效期，qwen4-max 同样接受 `1h` 并把它记作 1 小时的创建；缓存是否真的保留一小时没有验证。两个模型的响应都在 `usage.prompt_tokens_details` 里带着两个文档没有的字段（DashScope 协议的响应参数里只有 `cache_creation.ephemeral_5m_input_tokens`、`cache_creation_input_tokens` 和 `cache_type`）：创建时 `cache_write_tokens` 与 `cache_creation_input_tokens` 相等，`cache_creation.ephemeral_1h_input_tokens` 是按 1 小时创建的 Token 数（`ephemeral_5m_input_tokens` 为 0）；命中时三者都是 0，`cached_tokens` 是命中数。`cache_write_tokens` 是 #476 里 OpenAI 兼容端点的字段名，这里是 DashScope 协议上的同名字段。qwen-plus 在文本生成端点上的旧抓包（`single-generation-message-with-cache-control-nosse`）里没有这两个字段，kimi-k3.1-pro 即使 `ttl` 是 `5m` 或不传也返回它们（值为 0），所以它们随模型而定。同一前缀在有效期内重复请求会命中（`5m` 和不传 `ttl` 的两次探测都命中了 `1h` 那次创建的缓存），用例的缓存有效期是一小时：一小时内重放时创建相关的值变成 0、`cached_tokens` 变成命中数。
+
 ### base64 data uri 形式的音频、额度校验与端点校验
 
 用例：`multimodal-generation-omni-audio-input-base64-sse`，字节放在用例旁的 `<name>.input.mp3` 里，请求体里是 `data:audio/mpeg;base64,...`。

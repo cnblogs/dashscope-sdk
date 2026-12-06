@@ -72,6 +72,9 @@ public class MultimodalParameters : IMultimodalParameters
     public float? PresencePenalty { get; set; }
 
     /// <inheritdoc />
+    public float? FrequencyPenalty { get; set; }
+
+    /// <inheritdoc />
     public int? MaxTokens { get; set; }
 
     /// <inheritdoc />
@@ -94,6 +97,9 @@ public class MultimodalParameters : IMultimodalParameters
 
     /// <inheritdoc />
     public string? ReasoningEffort { get; set; }
+
+    /// <inheritdoc />
+    public string? ThinkingDisplay { get; set; }
 
     /// <inheritdoc />
     public MultimodalOcrOptions? OcrOptions { get; set; }

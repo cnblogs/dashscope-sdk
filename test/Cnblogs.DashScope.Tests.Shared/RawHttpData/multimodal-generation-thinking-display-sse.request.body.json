@@ -1,0 +1,20 @@
+{
+  "model": "qwen4-max",
+  "input": {
+    "messages": [
+      {
+        "role": "user",
+        "content": [
+          {
+            "text": "请计算 17×23。"
+          }
+        ]
+      }
+    ]
+  },
+  "parameters": {
+    "enable_thinking": true,
+    "thinking_display": "summarized",
+    "incremental_output": true
+  }
+}

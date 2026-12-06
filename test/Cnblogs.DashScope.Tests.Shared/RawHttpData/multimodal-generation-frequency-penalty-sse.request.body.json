@@ -1,0 +1,20 @@
+{
+  "model": "qwen4-max",
+  "input": {
+    "messages": [
+      {
+        "role": "user",
+        "content": [
+          {
+            "text": "把这句话翻译成中文：This movie is good. The plot is good, the acting is good, the music is good, and overall, the whole movie is just good."
+          }
+        ]
+      }
+    ]
+  },
+  "parameters": {
+    "enable_thinking": false,
+    "frequency_penalty": 1.5,
+    "incremental_output": true
+  }
+}
