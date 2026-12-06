@@ -691,6 +691,7 @@ public partial class DashScopeClientCore : IDashScopeClient
     }
 
     /// <inheritdoc />
+    [Obsolete("The DashScope tokenizer api retires on 2027-03-01, use the static QWenTokenizer instead.")]
     public async Task<ModelResponse<TokenizationOutput, TokenizationUsage>> TokenizeAsync(
         ModelRequest<TextGenerationInput, ITextGenerationParameters> input,
         CancellationToken cancellationToken = default)

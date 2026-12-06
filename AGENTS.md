@@ -55,7 +55,7 @@ dotnet test Cnblogs.DashScope.Sdk.sln --no-build --nologo     # Sdk.UnitTests ×
 
 | 候选项 | 只被谁使用 | 下线日期 |
 |---|---|---|
-| 分词接口（`/api/v1/tokenizer`，示例站「文本分词」页） | qwen-plus / qwen-max / qwen-turbo | 2027-03-01 |
+| 分词接口（`/api/v1/tokenizer`，示例站「文本分词」页）及其 `TokenizeAsync`（已标记 Obsolete，替代是静态的 `QWenTokenizer`） | qwen-plus / qwen-max / qwen-turbo | 2027-03-01 |
 | `CreateAsrRealtimeSocketSessionAsync` 及其会话、事件类型 | qwen3-asr-flash-realtime | 2027-03-01 |
 | `CreateTtsRealtimeSocketSessionAsync` 及其会话、事件类型 | qwen3-tts-flash-realtime | 2027-03-01 |
 | `SpeechSynthesizerSocketSession.SynthesizeAsync` 的一次性调用模式、`PhonemeTimestampEnabled` | sambert-*-v1 | 2027-03-01 |
