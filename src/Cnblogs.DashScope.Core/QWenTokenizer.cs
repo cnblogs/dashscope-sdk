@@ -15,7 +15,8 @@ namespace Cnblogs.DashScope.Core;
 /// <remarks>
 /// Two vocabularies are embedded. The legacy one is used by qwen2, qwen2.5, qwen3 and the commercial models
 /// (qwen-plus, qwen-max, qwen-turbo), the Qwen4 one is shared by the models of the qwen3.5 and later generations.
-/// The methods taking a model name pick the vocabulary by it, the others always use the legacy one.
+/// The methods taking a model name pick the vocabulary by it, the others always use the legacy one. Each vocabulary
+/// is loaded on its first use only.
 /// </remarks>
 public class QWenTokenizer
 {
@@ -71,21 +72,27 @@ public class QWenTokenizer
         ["<|audio_pad|>"] = 248076
     };
 
-    /// <summary>
-    /// Static tokenizer
-    /// </summary>
-    /// <remarks>It uses the legacy vocabulary, which is also the one of the methods without a model name.</remarks>
 #if NET6_0
-    public static readonly ITokenizer Tokenizer = TokenizerBuilder.CreateTokenizer(
-        DashScopeEmbeddedResource.ReadBpeFile(),
-        SpecialTokens,
-        SplitRegexPattern);
+    private static readonly Lazy<ITokenizer> LegacyTokenizer = new(
+        () => TokenizerBuilder.CreateTokenizer(
+            DashScopeEmbeddedResource.ReadBpeFile(),
+            SpecialTokens,
+            SplitRegexPattern));
 
     private static readonly Lazy<ITokenizer> Qwen4Tokenizer = new(
         () => TokenizerBuilder.CreateTokenizer(
             DashScopeEmbeddedResource.ReadQwen4BpeFile(),
             Qwen4SpecialTokens,
             Qwen4SplitRegexPattern));
+
+    /// <summary>
+    /// Static tokenizer
+    /// </summary>
+    /// <remarks>
+    /// It uses the legacy vocabulary, which is also the one of the methods without a model name, and loads it on
+    /// the first use.
+    /// </remarks>
+    public static ITokenizer Tokenizer => LegacyTokenizer.Value;
 
     private static List<int> EncodeIds(ITokenizer tokenizer, string text)
     {
@@ -97,16 +104,26 @@ public class QWenTokenizer
         return tokenizer.Decode(tokens);
     }
 #else
-    public static readonly Tokenizer Tokenizer = CreateTokenizer(
-        DashScopeEmbeddedResource.ReadBpeFile(),
-        SplitRegexPattern,
-        SpecialTokens);
+    private static readonly Lazy<Tokenizer> LegacyTokenizer = new(
+        () => CreateTokenizer(
+            DashScopeEmbeddedResource.ReadBpeFile(),
+            SplitRegexPattern,
+            SpecialTokens));
 
     private static readonly Lazy<Tokenizer> Qwen4Tokenizer = new(
         () => CreateTokenizer(
             DashScopeEmbeddedResource.ReadQwen4BpeFile(),
             Qwen4SplitRegexPattern,
             Qwen4SpecialTokens));
+
+    /// <summary>
+    /// Static tokenizer
+    /// </summary>
+    /// <remarks>
+    /// It uses the legacy vocabulary, which is also the one of the methods without a model name, and loads it on
+    /// the first use.
+    /// </remarks>
+    public static Tokenizer Tokenizer => LegacyTokenizer.Value;
 
     private static List<int> EncodeIds(Tokenizer tokenizer, string text)
     {
@@ -143,7 +160,7 @@ public class QWenTokenizer
     /// <returns>The encoded token ids.</returns>
     public static List<int> Encode(string text)
     {
-        return EncodeIds(Tokenizer, text);
+        return EncodeIds(LegacyTokenizer.Value, text);
     }
 
     /// <summary>
@@ -167,7 +184,7 @@ public class QWenTokenizer
     /// <returns>The decoded text.</returns>
     public static string Decode(int[] tokens)
     {
-        return DecodeIds(Tokenizer, tokens);
+        return DecodeIds(LegacyTokenizer.Value, tokens);
     }
 
     /// <summary>
@@ -191,7 +208,7 @@ public class QWenTokenizer
     /// <returns>The number of tokens.</returns>
     public int CountTokens(string text)
     {
-        return EncodeIds(Tokenizer, text).Count;
+        return EncodeIds(LegacyTokenizer.Value, text).Count;
     }
 
     /// <summary>
@@ -215,7 +232,7 @@ public class QWenTokenizer
     /// <returns>The string form of each token.</returns>
     public IReadOnlyList<string> GetTokens(string text)
     {
-        return GetTokens(Tokenizer, text);
+        return GetTokens(LegacyTokenizer.Value, text);
     }
 
     /// <summary>
@@ -239,7 +256,7 @@ public class QWenTokenizer
     /// <returns>The number of tokens.</returns>
     public static int CountTokensStatic(string text)
     {
-        return EncodeIds(Tokenizer, text).Count;
+        return EncodeIds(LegacyTokenizer.Value, text).Count;
     }
 
     /// <summary>
@@ -263,7 +280,7 @@ public class QWenTokenizer
     /// <returns>The string form of each token.</returns>
     public static IReadOnlyList<string> GetTokensStatic(string text)
     {
-        return GetTokens(Tokenizer, text);
+        return GetTokens(LegacyTokenizer.Value, text);
     }
 
     /// <summary>
@@ -291,7 +308,7 @@ public class QWenTokenizer
             return Qwen4Tokenizer.Value;
         }
 
-        return Tokenizer;
+        return LegacyTokenizer.Value;
     }
 
 #if NET6_0

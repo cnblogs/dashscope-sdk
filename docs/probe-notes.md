@@ -246,7 +246,7 @@ PDF 是唯一能被多模态端点内联读取的文档；后者的字节放在�
 
 ## Qwen 本地分词器与词表
 
-`QWenTokenizer` 内嵌两代词表，带 `modelId` 的重载按模型名选择：`qwen3.5`、`qwen3.6`、`qwen3.7`、`qwen3.8`、`qwen4` 前缀用 Qwen4 词表，其余（含空和 null）用旧词表。Qwen4 词表首次用到时才加载（测试进程里冷启动约 0.9 秒、分配 105 MB）。net8.0 及以上基于 Microsoft.ML.Tokenizers 3.0.0，net6.0 保留 Microsoft.DeepDev.TokenizerLib 1.3.3（原因见本节末尾），两套实现在下面的差分样例上输出相同。`IDashScopeClient.TokenizeAsync` 已标记 Obsolete，调用点在接口下线前保留。
+`QWenTokenizer` 内嵌两代词表，带 `modelId` 的重载按模型名选择：`qwen3.5`、`qwen3.6`、`qwen3.7`、`qwen3.8`、`qwen4` 前缀用 Qwen4 词表，其余（含空和 null）用旧词表。两套词表都是首次用到时才加载（`Lazy<T>`）。2026-12-06 实测冷进程首次调用的分配量：只用旧词表 net6.0 48.6 MB / net10.0 54.3 MB，只用 Qwen4 词表 84.7 MB / 105.4 MB，两套都用 133.1 MB / 159.6 MB（旧词表改为按需加载之前，只用 Qwen4 词表的调用也是 133.0 MB / 159.6 MB：那时它是静态字段，类型初始化就加载）。为此 `QWenTokenizer.Tokenizer` 从静态字段变成了静态属性，源码兼容，对 net6.0 的已编译调用方是二进制不兼容。net8.0 及以上基于 Microsoft.ML.Tokenizers 3.0.0，net6.0 保留 Microsoft.DeepDev.TokenizerLib 1.3.3（原因见本节末尾），两套实现在下面的差分样例上输出相同。`IDashScopeClient.TokenizeAsync` 已标记 Obsolete，调用点在接口下线前保留。
 
 词表来源（`Internals/` 下的嵌入资源）：
 
