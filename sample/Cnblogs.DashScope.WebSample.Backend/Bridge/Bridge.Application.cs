@@ -27,7 +27,8 @@ internal static partial class Bridge
     internal static async Task CallApplicationAsync(
         string requestJson,
         string operationId,
-        [JSMarshalAs<JSType.Function<JSType.String>>] Action<string> onChunk)
+        [JSMarshalAs<JSType.Function<JSType.String>>]
+        Action<string> onChunk)
     {
         var request = Deserialize<ApplicationCallRequestDto>(requestJson);
         var cancellationToken = BeginOperation(operationId);
@@ -43,33 +44,35 @@ internal static partial class Bridge
                     FlowStreamMode = ApplicationNullOrWhiteSpace(request.FlowStreamMode),
                     EnableThinking = request.EnableThinking,
                     HasThoughts = request.HasThoughts,
-                    EnableWebSearch = request.EnableWebSearch,
-                }
+                    EnableWebSearch = request.EnableWebSearch
+                },
             };
             var stream = Client.GetApplicationResponseStreamAsync(request.AppId, appRequest, cancellationToken);
-            await foreach (var chunk in stream.WithCancellation(cancellationToken))
+            await foreach (var chunk in stream)
             {
-                onChunk(Serialize(new
-                {
-                    type = "delta",
-                    content = chunk.Output.Text,
-                    thoughts = chunk.Output.Thoughts is null
-                        ? null
-                        : chunk.Output.Thoughts
-                            .Select(ApplicationThoughtEnvelope)
-                            .ToList(),
-                    workflowMessage = chunk.Output.WorkflowMessage is null
-                        ? null
-                        : new
+                onChunk(
+                    Serialize(
+                        new
                         {
-                            nodeName = chunk.Output.WorkflowMessage.NodeName,
-                            nodeType = chunk.Output.WorkflowMessage.NodeType,
-                            nodeStatus = chunk.Output.WorkflowMessage.NodeStatus,
-                            content = chunk.Output.WorkflowMessage.Message.Content,
-                        },
-                    usage = ApplicationUsageEnvelope(chunk.Usage),
-                    requestId = chunk.RequestId
-                }));
+                            type = "delta",
+                            content = chunk.Output.Text,
+                            thoughts = chunk.Output.Thoughts is null
+                                ? null
+                                : chunk.Output.Thoughts
+                                    .Select(ApplicationThoughtEnvelope)
+                                    .ToList(),
+                            workflowMessage = chunk.Output.WorkflowMessage is null
+                                ? null
+                                : new
+                                {
+                                    nodeName = chunk.Output.WorkflowMessage.NodeName,
+                                    nodeType = chunk.Output.WorkflowMessage.NodeType,
+                                    nodeStatus = chunk.Output.WorkflowMessage.NodeStatus,
+                                    content = chunk.Output.WorkflowMessage.Message.Content,
+                                },
+                            usage = ApplicationUsageEnvelope(chunk.Usage),
+                            requestId = chunk.RequestId
+                        }));
             }
 
             onChunk(Serialize(new { type = "done" }));
@@ -102,8 +105,8 @@ internal static partial class Bridge
                 {
                     modelId = m.ModelId,
                     inputTokens = m.InputTokens,
-                    outputTokens = m.OutputTokens
-                }).ToList()
+                    outputTokens = m.OutputTokens,
+                }).ToList(),
             };
 
     private static object ApplicationThoughtEnvelope(ApplicationOutputThought thought)

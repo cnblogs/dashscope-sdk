@@ -1,5 +1,15 @@
-import { ChangeDetectionStrategy, Component, OnDestroy, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  OnDestroy,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { HappyOysterEngine, isSdkError } from '@happy-oyster/js-sdk';
+import type { AdventureCommand, Travel, TravelInfo, TravelStatus } from '@happy-oyster/js-sdk';
 import { DotnetService } from '../../core/dotnet/dotnet.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { BridgeApi, newOperationId } from '../../core/dotnet/bridge-api';
@@ -32,6 +42,12 @@ interface ArtifactVideo {
   durationSec?: number;
 }
 
+/** One sendCommand dimension and the value sent while its key or button is held. */
+interface CommandSpec {
+  dimension: 'translation' | 'rotation' | 'interaction';
+  value: string;
+}
+
 // The request example of the Bailian docs. The first frame is required and must be a
 // landscape image, a world without one is rejected.
 const DEFAULT_PROMPT =
@@ -40,8 +56,28 @@ const DEFAULT_FIRST_FRAME_URL =
   'https://g-adoc.alcasset.com/media/maas_docs/sfm-cn/common/images/6a4b3c2d1e0f9fc6.png';
 // The docs recommend polling the build status every 3 to 5 seconds.
 const BUILD_POLL_MS = 5000;
+// The sample only drives the adventure mode; the bridge and the web sdk must point at the
+// same region (the bridge is pinned to the default region) and workspace.
+const SDK_REGION = 'cn-beijing';
+const SDK_MODEL = 'happyoyster-1.0-adventure';
+// The command vocabulary of the @happy-oyster/js-sdk readme, keyboard to sendCommand mapping.
+const KEY_COMMANDS: Record<string, CommandSpec> = {
+  KeyW: { dimension: 'translation', value: 'Front' },
+  ArrowUp: { dimension: 'translation', value: 'Front' },
+  KeyS: { dimension: 'translation', value: 'Back' },
+  ArrowDown: { dimension: 'translation', value: 'Back' },
+  KeyA: { dimension: 'translation', value: 'Left' },
+  ArrowLeft: { dimension: 'translation', value: 'Left' },
+  KeyD: { dimension: 'translation', value: 'Right' },
+  ArrowRight: { dimension: 'translation', value: 'Right' },
+  KeyQ: { dimension: 'rotation', value: 'Mouse_Left' },
+  KeyE: { dimension: 'rotation', value: 'Mouse_Right' },
+  Space: { dimension: 'interaction', value: 'Jump' },
+};
+// Hold to move means sending continuously; the sdk throttles to ~24 fps itself.
+const COMMAND_INTERVAL_MS = 50;
 
-/** HappyOyster world model: world build polling, travel tickets and journey videos. */
+/** HappyOyster world model: world build polling, live travel playback and journey videos. */
 @Component({
   imports: [FormsModule, CodeBlock],
   selector: 'app-happyoyster',
@@ -76,7 +112,22 @@ export class HappyOyster implements OnDestroy {
   protected readonly buildSeconds = signal(0);
   protected readonly errorMessage = signal('');
 
+  // live playback state, driven by the travel statusChanged event
+  protected readonly travelPhase = signal<TravelStatus>('idle');
+  protected readonly travelInfo = signal<TravelInfo | null>(null);
+  protected readonly travelFirstFrame = signal('');
+
+  private readonly travelVideo = viewChild<ElementRef<HTMLVideoElement>>('travelVideo');
+
   private buildTimer?: ReturnType<typeof setTimeout>;
+  private commandTimer?: ReturnType<typeof setInterval>;
+  private engine?: HappyOysterEngine;
+  private engineHost = '';
+  private travel?: Travel;
+  private readonly travelOffs: Array<() => void> = [];
+  // dimension -> input id (key code or control button id) -> held value, last entry wins
+  private readonly heldMoves = new Map<string, string>();
+  private readonly heldTurns = new Map<string, string>();
 
   constructor() {
     this.i18n.registerExample(strings);
@@ -154,6 +205,93 @@ export class HappyOyster implements OnDestroy {
     });
   }
 
+  /** Enters the selected world with the issued ticket through @happy-oyster/js-sdk. */
+  protected async startTravel(): Promise<void> {
+    const ticket = this.credential().trim();
+    const workspaceId = this.apiKeyStore.workspaceId().trim();
+    if (this.travelPhase() !== 'idle') {
+      return;
+    }
+    if (ticket.length === 0) {
+      this.errorMessage.set(this.i18n.t('happyoyster.credentialRequired'));
+      return;
+    }
+    if (workspaceId.length === 0) {
+      this.errorMessage.set(this.i18n.t('happyoyster.workspaceRequired'));
+      return;
+    }
+
+    this.travelPhase.set('prepare');
+    this.travelFirstFrame.set('');
+    await this.run(async (bridge) => {
+      const videoElement = await this.waitForVideoElement();
+      // the sdk authenticates with a short lived bailian api key, not the ticket
+      const temporary = JSON.parse(
+        await bridge.issueTemporaryApiKeyAsync(newOperationId(), 3600),
+      ) as { token: string };
+      const apiHost = `${workspaceId}.${SDK_REGION}.maas.aliyuncs.com`;
+      const engine = this.ensureEngine(temporary.token, apiHost);
+      const travel = engine.createTravel({ ticket, videoElement });
+      this.attachTravel(travel);
+      await travel.start();
+      // the statusChanged handler has already moved the phase to running
+    });
+  }
+
+  /** Ends the session, releases resources and drops the consumed single use ticket. */
+  protected async endTravel(): Promise<void> {
+    const travel = this.travel;
+    this.travel = undefined;
+    this.detachTravel();
+    this.releaseControls();
+    if (travel !== undefined) {
+      try {
+        await travel.end();
+      } catch {
+        // the session is gone either way, the ticket stays consumed
+      }
+    }
+    this.travelPhase.set('idle');
+    this.travelInfo.set(null);
+    this.travelFirstFrame.set('');
+    this.credential.set('');
+    this.credentialExpiresIn.set(0);
+    // the finished journey shows up in the travel list with its videos
+    await this.refreshTravels();
+  }
+
+  protected holdDown(
+    event: Event,
+    dimension: 'translation' | 'rotation',
+    id: string,
+    value: string,
+  ): void {
+    event.preventDefault();
+    this.commandDown(dimension, id, value);
+  }
+
+  protected holdUp(event: Event, dimension: 'translation' | 'rotation', id: string): void {
+    event.preventDefault();
+    this.commandUp(dimension, id);
+  }
+
+  protected jump(event: Event): void {
+    event.preventDefault();
+    this.jumpOnce();
+  }
+
+  protected phaseText(): string {
+    return this.i18n.t(`happyoyster.phase.${this.travelPhase()}`);
+  }
+
+  private jumpOnce(): void {
+    const travel = this.travel;
+    if (travel === undefined || travel.can('sendCommand') === false) {
+      return;
+    }
+    void travel.sendCommand({ interaction: 'Jump' });
+  }
+
   protected async refreshTravels(): Promise<void> {
     await this.run(async (bridge) => {
       const list = JSON.parse(await bridge.happyOysterListTravelsAsync(newOperationId())) as {
@@ -222,6 +360,144 @@ export class HappyOyster implements OnDestroy {
     this.buildTimer = undefined;
   }
 
+  /** The phase signal above renders the player section, wait for Angular to commit it. */
+  private waitForVideoElement(): Promise<HTMLVideoElement> {
+    return new Promise((resolve, reject) => {
+      const poll = (attempt: number): void => {
+        const video = this.travelVideo()?.nativeElement;
+        if (video !== undefined) {
+          resolve(video);
+        } else if (attempt >= 50) {
+          reject(new Error(this.i18n.t('happyoyster.videoMissing')));
+        } else {
+          setTimeout(() => poll(attempt + 1), 50);
+        }
+      };
+      poll(0);
+    });
+  }
+
+  // One engine serves one APIHost + model; only the short lived token is refreshed per travel.
+  private ensureEngine(token: string, apiHost: string): HappyOysterEngine {
+    if (this.engine === undefined || this.engineHost !== apiHost) {
+      this.engine = new HappyOysterEngine({ APIHost: apiHost, model: SDK_MODEL, logLevel: 'warn' });
+      this.engineHost = apiHost;
+    }
+    this.engine.updateToken(token);
+    return this.engine;
+  }
+
+  private attachTravel(travel: Travel): void {
+    this.travel = travel;
+    this.travelOffs.push(
+      travel.on('statusChanged', (status) => {
+        this.travelPhase.set(status);
+        if (status !== 'running') {
+          this.releaseControls();
+        }
+      }),
+      travel.on('travelInfoReady', (info) => this.travelInfo.set(info)),
+      travel.on('firstFrameGenerated', (firstFrame) => this.travelFirstFrame.set(firstFrame)),
+      travel.onError((error) => {
+        this.errorMessage.set(
+          isSdkError(error) ? `${error.code}: ${error.message}` : String(error),
+        );
+      }),
+    );
+    window.addEventListener('keydown', this.onKeydown);
+    window.addEventListener('keyup', this.onKeyup);
+    // a blurred window never sees the keyup, drop every held command to avoid walking on
+    window.addEventListener('blur', this.releaseControls);
+  }
+
+  private detachTravel(): void {
+    for (const off of this.travelOffs) {
+      off();
+    }
+    this.travelOffs.length = 0;
+    window.removeEventListener('keydown', this.onKeydown);
+    window.removeEventListener('keyup', this.onKeyup);
+    window.removeEventListener('blur', this.releaseControls);
+  }
+
+  private readonly onKeydown = (event: KeyboardEvent): void => {
+    if (this.travelPhase() !== 'running') {
+      return;
+    }
+    const command = KEY_COMMANDS[event.code];
+    if (command === undefined) {
+      return;
+    }
+    event.preventDefault();
+    if (event.repeat) {
+      return;
+    }
+    if (command.dimension === 'interaction') {
+      this.jumpOnce();
+      return;
+    }
+    this.commandDown(command.dimension, event.code, command.value);
+  };
+
+  private readonly onKeyup = (event: KeyboardEvent): void => {
+    const command = KEY_COMMANDS[event.code];
+    if (command !== undefined && command.dimension !== 'interaction') {
+      this.commandUp(command.dimension, event.code);
+    }
+  };
+
+  private commandDown(dimension: 'translation' | 'rotation', id: string, value: string): void {
+    const travel = this.travel;
+    if (travel?.can('sendCommand') === false) {
+      return;
+    }
+    (dimension === 'translation' ? this.heldMoves : this.heldTurns).set(id, value);
+    if (this.commandTimer === undefined) {
+      this.commandTimer = setInterval(() => this.dispatchHeldCommands(), COMMAND_INTERVAL_MS);
+    }
+    this.dispatchHeldCommands();
+  }
+
+  private commandUp(dimension: 'translation' | 'rotation', id: string): void {
+    const held = dimension === 'translation' ? this.heldMoves : this.heldTurns;
+    if (held.delete(id) === false) {
+      return;
+    }
+    if (this.heldMoves.size === 0 && this.heldTurns.size === 0) {
+      this.stopCommandLoop();
+    }
+    // releasing the last key sends one explicit None per dimension as the docs require
+    this.dispatchHeldCommands();
+  }
+
+  private dispatchHeldCommands(): void {
+    const travel = this.travel;
+    if (travel === undefined) {
+      return;
+    }
+    const moves = [...this.heldMoves.values()];
+    const turns = [...this.heldTurns.values()];
+    const command: AdventureCommand = {
+      translation: moves.at(-1) ?? 'None',
+      rotation: turns.at(-1) ?? 'None',
+    };
+    travel.sendCommand(command).catch((error) => {
+      this.errorMessage.set(isSdkError(error) ? `${error.code}: ${error.message}` : String(error));
+    });
+  }
+
+  private stopCommandLoop(): void {
+    clearInterval(this.commandTimer);
+    this.commandTimer = undefined;
+  }
+
+  /** Drops every held command and stops the send loop. */
+  private readonly releaseControls = (): void => {
+    this.heldMoves.clear();
+    this.heldTurns.clear();
+    this.stopCommandLoop();
+  };
+
   /** Runs a bridge call, routing thrown errors into the error banner. */
   private async run(
     action: (bridge: Awaited<ReturnType<DotnetService['load']>>) => Promise<void>,
@@ -242,5 +518,10 @@ export class HappyOyster implements OnDestroy {
 
   ngOnDestroy(): void {
     this.stopBuildPolling();
+    this.releaseControls();
+    this.detachTravel();
+    void this.travel?.end().catch(() => {
+      /* the page is going away */
+    });
   }
 }

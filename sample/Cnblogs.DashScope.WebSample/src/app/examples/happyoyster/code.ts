@@ -26,6 +26,8 @@ do
 } while (status is "generating" or "pending");
 
 // 3. Issue a travel ticket; a journey video shows up under travels once a travel finished.
+//    For live playback hand the ticket to @happy-oyster/js-sdk in the browser, together with
+//    a temporary api key (POST /api/v1/tokens): engine.createTravel({ ticket, videoElement }).
 var ticket = await client.HappyOysterGetTravelCredentialAsync(HappyOysterMode.Adventure, worldId);
 Console.WriteLine(ticket.Data.Ticket);
 
