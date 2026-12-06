@@ -81,7 +81,7 @@ dotnet test Cnblogs.DashScope.Sdk.slnx --no-build --nologo    # Sdk.UnitTests ×
 - **一个端点的一种调用模式对应一个方法，输入类型也只有一个**：类比 ASP.NET Core 的「HTTP 动词 + 路径 = 一个 handler」。body 的差异（不同模型族的字段）用同一输入/参数类型上的**可选属性**表达，注释标明适用模型；不要为不同 body 形态发明新类型或新重载（如 `VideoSynthesisInput` / `IVideoSynthesisParameters` 一个类型族覆盖 HappyHorse/wan2.7/wan3.0/legacy wan2.1-2.6/VACE 的全部字段）。同一 URL 的同步调用与异步任务（`X-DashScope-Async` 头区分）算两种调用模式，各有一个方法名（如 `GetEmbeddingsAsync` / `BatchGetEmbeddingsAsync`）；REST 资源组（Files/Batches）按路由+动词区分，不受此限。理由：本 SDK 非官方（百炼文档里不存在），用户是拿着百炼文档的 curl 示例在 IDE 里找对应方法的，任何我们自己发明的类型名都会迫使他们频繁翻 README。
 - **`Cnblogs.DashScope.Tests.Shared` 目标是 net6.0 / C# 10**：不能用集合表达式 `["x"]`，用 `new List<T> { "x" }`。
 - 不硬编码模型名（Wanx 层和 `TextEmbeddingModel` 已删除），用户传字符串；新 API 只接受 string model。
-- Obsolete 政策：标记满一个发布版本后可删（破坏性改动计划随 2.0.0）。
+- 发送给 DashScope API 的类型通常选择可变的 `class`（例如各类 Parameter/Input），遵守一般公开 API 的维护约定。而从 DashScope API 返回的类型通常为不可变的 `record`（Output/Result 等）。返回类型由于通常不由用户自己构造，在 breaking changes 方面比较宽松，以对齐百炼服务端类型优先。
 
 ### 5. 快照三种流程
 

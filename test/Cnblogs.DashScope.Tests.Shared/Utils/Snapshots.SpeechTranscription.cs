@@ -41,7 +41,8 @@ public static partial class Snapshots
                         ScheduledTime = new DateTime(2026, 11, 22, 20, 23, 45, 841),
                         EndTime = new DateTime(2026, 11, 22, 20, 23, 46, 506),
                     },
-                    new SpeechTranscriptionUsage { Seconds = 8 }));
+                    new SpeechTranscriptionUsage { Seconds = 8 },
+                    Model: "qwen3-asr-flash-filetrans"));
 
         public static readonly RequestSnapshot<ModelRequest<SpeechTranscriptionInput, SpeechTranscriptionParameters>,
                 ModelResponse<SpeechTranscriptionOutput, SpeechTranscriptionUsage>>
@@ -148,7 +149,8 @@ public static partial class Snapshots
                         InputTokens = 142,
                         OutputTokens = 25,
                         TotalTokens = 167,
-                    }));
+                    },
+                    Model: "qwen-audio-3.1-asr-flash-filetrans"));
 
         public static readonly RequestSnapshot<DashScopeTask<SpeechTranscriptionOutput, SpeechTranscriptionUsage>>
             FunAsrGetTaskSuccess = new(
@@ -175,7 +177,8 @@ public static partial class Snapshots
                     new SpeechTranscriptionUsage
                     {
                         Duration = 8,
-                    }));
+                    },
+                    Model: "fun-asr"));
 
         public static readonly RequestSnapshot<DashScopeTask<SpeechTranscriptionOutput, SpeechTranscriptionUsage>>
             ParaformerGetTaskSuccess = new(
@@ -202,6 +205,7 @@ public static partial class Snapshots
                     new SpeechTranscriptionUsage
                     {
                         Duration = 9,
-                    }));
+                    },
+                    Model: "paraformer-v2"));
     }
 }
