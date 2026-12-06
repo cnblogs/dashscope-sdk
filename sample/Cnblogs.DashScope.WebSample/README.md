@@ -40,7 +40,7 @@ npm run build:pages  # Release publish + production Angular build into dist/
 `ClientApp/public/_framework` (gitignored), where the Angular build picks them up as regular static
 assets. Re-run it after changing backend or SDK code; `ng serve` does not watch the .NET output.
 
-The project is part of `Cnblogs.DashScope.Sdk.sln`: building the solution compiles the C# of the
+The project is part of `Cnblogs.DashScope.Sdk.slnx`: building the solution compiles the C# of the
 backend like that of any other project (it needs the .NET SDK only, no Node.js), so an SDK change
 that breaks the bridge shows up there. That build never reads `ClientApp/`, only the npm scripts
 above build the site.

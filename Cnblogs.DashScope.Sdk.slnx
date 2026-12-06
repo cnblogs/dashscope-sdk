@@ -1,0 +1,21 @@
+<Solution>
+  <Folder Name="/sample/">
+    <Project Path="sample/Cnblogs.DashScope.Sample/Cnblogs.DashScope.Sample.csproj" />
+    <Project Path="sample/Cnblogs.DashScope.WebSample/Cnblogs.DashScope.WebSample.csproj">
+      <BuildType Solution="Release|*" Project="?" />
+      <Platform Solution="Release|*" Project="?" />
+      <Build Solution="Release|*" Project="false" />
+    </Project>
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/Cnblogs.DashScope.AI/Cnblogs.DashScope.AI.csproj" />
+    <Project Path="src/Cnblogs.DashScope.AspNetCore/Cnblogs.DashScope.AspNetCore.csproj" />
+    <Project Path="src/Cnblogs.DashScope.Core/Cnblogs.DashScope.Core.csproj" />
+    <Project Path="src/Cnblogs.DashScope.Sdk/Cnblogs.DashScope.Sdk.csproj" />
+  </Folder>
+  <Folder Name="/test/">
+    <Project Path="test/Cnblogs.DashScope.AI.UnitTests/Cnblogs.DashScope.AI.UnitTests.csproj" />
+    <Project Path="test/Cnblogs.DashScope.Sdk.UnitTests/Cnblogs.DashScope.Sdk.UnitTests.csproj" />
+    <Project Path="test/Cnblogs.DashScope.Tests.Shared/Cnblogs.DashScope.Tests.Shared.csproj" />
+  </Folder>
+</Solution>

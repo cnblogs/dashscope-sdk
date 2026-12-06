@@ -123,8 +123,8 @@ cd sample/Cnblogs.DashScope.WebSample/ClientApp
 npm run build          # backend Debug publish + ng build must be green
 ```
 
-The project is part of `Cnblogs.DashScope.Sdk.sln`, so new bridge code is also compiled by
-`dotnet build Cnblogs.DashScope.Sdk.sln -v q --nologo` from the repo root. Run at least one real
+The project is part of `Cnblogs.DashScope.Sdk.slnx`, so new bridge code is also compiled by
+`dotnet build Cnblogs.DashScope.Sdk.slnx -v q --nologo` from the repo root. Run at least one real
 invocation against DashScope with a configured key before considering the example done; pages of
 the workspace domain need a workspace and its key.
 
