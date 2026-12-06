@@ -1,11 +1,9 @@
-﻿using Cnblogs.DashScope.Core;
-
-namespace Cnblogs.DashScope.Sdk;
+namespace Cnblogs.DashScope.Core;
 
 /// <summary>
 /// Definition of function that can be called by model.
 /// </summary>
-public record FunctionDefinition : IFunctionDefinition
+public record FunctionDefinition
 {
     /// <summary>
     /// Create a new function definition.
@@ -20,12 +18,18 @@ public record FunctionDefinition : IFunctionDefinition
         Parameters = parameters;
     }
 
-    /// <inheritdoc />
+    /// <summary>
+    /// The name of the function.
+    /// </summary>
     public string Name { get; }
 
-    /// <inheritdoc />
+    /// <summary>
+    /// Descriptions about this function for model to reference on.
+    /// </summary>
     public string Description { get; }
 
-    /// <inheritdoc />
+    /// <summary>
+    /// JSON schema of the function parameters.
+    /// </summary>
     public object? Parameters { get; }
 }

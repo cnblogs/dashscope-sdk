@@ -1,4 +1,4 @@
-﻿using System.Diagnostics.CodeAnalysis;
+using System.Text.Json;
 using Cnblogs.DashScope.Core;
 using Cnblogs.DashScope.Sdk.TextEmbedding;
 using Microsoft.Extensions.AI;
@@ -8,6 +8,13 @@ namespace Cnblogs.DashScope.AI;
 /// <summary>
 /// An <see cref="IEmbeddingGenerator{TInput,TEmbedding}"/> for a DashScope client.
 /// </summary>
+/// <remarks>
+/// The settings the options don't expose (the instruct of the instruct models, the output type
+/// of the sparse vectors ...) go into a <see cref="TextEmbeddingParameters" /> returned by
+/// <see cref="EmbeddingGenerationOptions.RawRepresentationFactory" /> or passed as the <c>raw</c>
+/// entry of <see cref="EmbeddingGenerationOptions.AdditionalProperties" />. The members it leaves
+/// unset are filled from the options, and the instance is never edited in place.
+/// </remarks>
 public sealed class DashScopeTextEmbeddingGenerator
     : IEmbeddingGenerator<string, Embedding<float>>
 {
@@ -39,7 +46,7 @@ public sealed class DashScopeTextEmbeddingGenerator
         EmbeddingGenerationOptions? options = null,
         CancellationToken cancellationToken = default)
     {
-        var parameters = ToParameters(options) ?? _parameters;
+        var parameters = ToParameters(options);
         var modelId = options?.ModelId ?? _modelId;
         var rawResponse =
             await _dashScopeClient.GetTextEmbeddingsAsync(modelId, values, parameters, cancellationToken);
@@ -74,21 +81,28 @@ public sealed class DashScopeTextEmbeddingGenerator
         // Nothing to dispose. Implementation required for the IEmbeddingGenerator interface.
     }
 
-    [return: NotNullIfNotNull(nameof(options))]
-    private static TextEmbeddingParameters? ToParameters(EmbeddingGenerationOptions? options)
+    /// <summary>
+    /// Maps the options onto the parameters. The raw parameters are the base of them, the options
+    /// are filled into the copy, so an instance handed to several requests is never edited in place.
+    /// </summary>
+    /// <param name="options">The options of the request.</param>
+    /// <returns>The parameters the request is sent with.</returns>
+    private TextEmbeddingParameters ToParameters(EmbeddingGenerationOptions? options)
     {
-        if (options is null)
-        {
-            return null;
-        }
+        var raw = options?.RawRepresentationFactory?.Invoke(this) as TextEmbeddingParameters
+                  ?? options?.AdditionalProperties?.GetValueOrDefault("raw") as TextEmbeddingParameters;
+        var parameters = raw is null
+            ? new TextEmbeddingParameters()
+            : JsonSerializer.Deserialize<TextEmbeddingParameters>(
+                JsonSerializer.Serialize(raw, DashScopeDefaults.SerializationOptions),
+                DashScopeDefaults.SerializationOptions) ?? new TextEmbeddingParameters();
 
-        return new TextEmbeddingParameters
-        {
-            Dimension = options.Dimensions,
-            OutputType =
-                options.AdditionalProperties?.GetValueOrDefault(nameof(TextEmbeddingParameters.OutputType)) as string,
-            TextType =
-                options.AdditionalProperties?.GetValueOrDefault(nameof(TextEmbeddingParameters.TextType)) as string,
-        };
+        // the dimensions of the generator apply when neither the raw parameters nor the options name any
+        parameters.Dimension ??= options?.Dimensions ?? _parameters.Dimension;
+        parameters.OutputType ??=
+            options?.AdditionalProperties?.GetValueOrDefault(nameof(TextEmbeddingParameters.OutputType)) as string;
+        parameters.TextType ??=
+            options?.AdditionalProperties?.GetValueOrDefault(nameof(TextEmbeddingParameters.TextType)) as string;
+        return parameters;
     }
 }

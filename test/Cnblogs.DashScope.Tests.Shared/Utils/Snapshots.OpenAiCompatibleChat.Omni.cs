@@ -1,5 +1,4 @@
 using Cnblogs.DashScope.Core;
-using Cnblogs.DashScope.Sdk;
 
 namespace Cnblogs.DashScope.Tests.Shared.Utils;
 

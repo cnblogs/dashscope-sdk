@@ -20,23 +20,30 @@ public class RawInputExample : MsExtensionsAiSample
                     "https://help-static-aliyun-doc.aliyuncs.com/file-manage-files/zh-CN/20251107/ztwxzr/%E7%A4%BA%E4%BE%8B%E4%BA%A7%E5%93%81%E6%89%8B%E5%86%8CB.docx"
                 ])
         };
-        var parameters = new TextGenerationParameters()
-        {
-            ResultFormat = "message", IncrementalOutput = true,
-        };
 
+        // the messages of the SDK go out as they are, this one carries a document by its urls
         var response = client
             .AsChatClient("qwen-doc-turbo")
-            .GetStreamingResponseAsync(
-                messages.Select(x => new ChatMessage() { RawRepresentation = x }),
-                new ChatOptions()
-                {
-                    AdditionalProperties = new AdditionalPropertiesDictionary() { { "raw", parameters } }
-                });
+            .GetStreamingResponseAsync(messages.Select(x => new ChatMessage() { RawRepresentation = x }));
         await foreach (var chunk in response)
         {
             Console.Write(chunk.Text);
         }
+
+        Console.WriteLine();
+
+        // the settings the options don't expose go into the raw parameters, the options fill the
+        // members they leave unset (the temperature here)
+        var completion = await client
+            .AsChatClient("qwen3.7-max")
+            .GetResponseAsync(
+                "How many r's are in the word strawberry?",
+                new ChatOptions
+                {
+                    Temperature = 0.7f,
+                    RawRepresentationFactory = _ => new TextGenerationParameters { EnableThinking = true, ThinkingBudget = 1024 }
+                });
+        Console.WriteLine(completion.Text);
     }
 }
 
@@ -95,4 +102,8 @@ public class RawInputExample : MsExtensionsAiSample
   }
 ]
 ```
+
+There are **3** r's in the word strawberry.
+
+st**r**awbe**rr**y
  */

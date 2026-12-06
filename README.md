@@ -106,6 +106,8 @@ var chatClient = dashScopeClient.AsChatClient(
     new DashScopeChatClientOptions(AutoSyncModelList: true));
 ```
 
+`AsEmbeddingGenerator(modelId, dimensions)` sends `EmbeddingGenerationOptions.Dimensions`, the dimensions of the generator when the options name none. The settings the options don't expose (the type of the text, the instruct of the instruct models ...) go into a `TextEmbeddingParameters` returned by `RawRepresentationFactory` or passed as `AdditionalProperties["raw"]`; the members it leaves unset are filled from the options.
+
 #### Telemetry
 
 The chat client, the embedding generator, the text-to-speech client, the speech-to-text client, the realtime client and the image generator describe themselves to the M.E.AI telemetry and logging pipelines with a `ChatClientMetadata` / `EmbeddingGeneratorMetadata` / `TextToSpeechClientMetadata` / `SpeechToTextClientMetadata` / `ChatClientMetadata` / `ImageGeneratorMetadata` (the realtime client has no metadata type of its own, its sessions answer `GetService<ChatClientMetadata>()` as well): the provider name `dashscope`, the endpoint of the client, the default model and, for embeddings, the default dimensions. They are also returned by `GetService<ChatClientMetadata>()` / `GetService<EmbeddingGeneratorMetadata>()` / `GetService<TextToSpeechClientMetadata>()` / `GetService<SpeechToTextClientMetadata>()` / `GetService<ImageGeneratorMetadata>()`. A pipeline built with `UseOpenTelemetry()` reports them as `gen_ai.provider.name`, `gen_ai.request.model`, `server.address` and `server.port` (plus `gen_ai.embeddings.dimension.count` for embeddings):
@@ -166,7 +168,7 @@ var options = new ChatOptions
 
 With `SearchOptions.EnableCitation` on, the model marks the passages it draws from a search result with `[1]` or `[ref_1]` (the `index` of the result), and the citations carry `AnnotatedRegions` pointing at those markers. In the streaming mode the citations arrive with the first update that carries the search results; with `EnableCitation` on they arrive in an update after the last text update instead, because a marker may be split across updates and its position in the answer is only known then.
 
-`HostedWebSearchTool` and its `SearchOptions` are not mapped when the `raw` parameters (see below) are set: the raw parameters are sent as they are.
+`HostedWebSearchTool` is mapped on top of the `raw` parameters as well (see [Fallback to raw messages](#fallback-to-raw-messages)): it turns the search on and brings its `SearchOptions`, unless the raw parameters set them.
 
 #### Hosted files
 
@@ -380,8 +382,6 @@ The `AuthorName` of a message is not sent: the DashScope API has no name for a m
 
 If you need to use input data or parameters not supported by `Microsoft.Extensions.AI`, you can directly invoke the underlying SDK by passing a raw `TextChatMessage` or `MultimodalMessage` via `RawRepresentation`.
 
-Similarly, to pass unsupported parameters, you can also do so directly by setting the `raw` property within `AdditionalProperties`.
-
 Example(Using `qwen-doc-turbo`)
 
 ```csharp
@@ -394,23 +394,29 @@ var messages = new List<TextChatMessage>()
             "https://help-static-aliyun-doc.aliyuncs.com/file-manage-files/zh-CN/20251107/ztwxzr/%E7%A4%BA%E4%BE%8B%E4%BA%A7%E5%93%81%E6%89%8B%E5%86%8CB.docx"
         ])
 };
-var parameters = new TextGenerationParameters()
-{
-    ResultFormat = "message", IncrementalOutput = true,
-};
 
 var response = client
     .AsChatClient("qwen-doc-turbo")
-    .GetStreamingResponseAsync(
-        messages.Select(x => new ChatMessage() { RawRepresentation = x }),
-        new ChatOptions()
-        {
-            AdditionalProperties = new AdditionalPropertiesDictionary() { { "raw", parameters } }
-        });
+    .GetStreamingResponseAsync(messages.Select(x => new ChatMessage() { RawRepresentation = x }));
 await foreach (var chunk in response)
 {
     Console.Write(chunk.Text);
 }
+```
+
+Similarly, to pass unsupported parameters, return a `TextGenerationParameters` (text API) or a `MultimodalParameters` (multimodal API) from `RawRepresentationFactory`, or pass it as the `raw` entry of `AdditionalProperties`. It is the base of the request and the options fill the members it leaves unset, the way other M.E.AI providers (e.g. OpenAI) do. The text API always gets `result_format: message`, the format the response is read in, and the instance is never edited in place, so it can be shared by several requests.
+
+```csharp
+// the thinking budget has no ChatOptions property, the temperature has one
+var response = await client
+    .AsChatClient("qwen3.7-max")
+    .GetResponseAsync(
+        "How many r's are in the word strawberry?",
+        new ChatOptions
+        {
+            Temperature = 0.7f,
+            RawRepresentationFactory = _ => new TextGenerationParameters { EnableThinking = true, ThinkingBudget = 1024 }
+        });
 ```
 
 Similarly, you can also retrieve the raw message from the `RawRepresentation` in the message returned by the model.

@@ -1,7 +1,6 @@
 ﻿using System.Text;
 using System.Text.Json;
 using Cnblogs.DashScope.Core;
-using Cnblogs.DashScope.Sdk;
 using Microsoft.Extensions.AI;
 
 namespace Cnblogs.DashScope.Sample.Text;

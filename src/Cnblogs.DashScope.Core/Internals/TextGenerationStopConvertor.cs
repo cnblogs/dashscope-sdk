@@ -68,6 +68,8 @@ internal class TextGenerationStopConvertor : JsonConverter<TextGenerationStop>
             JsonTokenType.StartArray => DeserializationArrayType.Tokens,
             JsonTokenType.String => DeserializationArrayType.Strings,
             JsonTokenType.Number => DeserializationArrayType.Token,
+            // an empty list is read back as the empty list of strings it is written as
+            JsonTokenType.EndArray => DeserializationArrayType.Strings,
             _ => throw new JsonException("Invalid type in stop array, must be string or int array")
         };
         do

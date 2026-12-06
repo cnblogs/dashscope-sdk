@@ -1,3 +1,4 @@
+using System.Collections;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
@@ -120,9 +121,10 @@ public class ChatClientTests
         // Arrange
         var testCase = Snapshots.TextGeneration.MessageFormat.SingleMessageReasoningEffort;
         var dashScopeClient = Substitute.For<IDashScopeClient>();
+        var actualRequests = new List<ModelRequest<TextGenerationInput, ITextGenerationParameters>>();
         dashScopeClient.Configure()
             .GetTextCompletionAsync(
-                Arg.Any<ModelRequest<TextGenerationInput, ITextGenerationParameters>>(),
+                Arg.Do<ModelRequest<TextGenerationInput, ITextGenerationParameters>>(actualRequests.Add),
                 Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(testCase.ResponseModel));
         var client = dashScopeClient.AsChatClient(testCase.RequestModel.Model);
@@ -140,10 +142,15 @@ public class ChatClientTests
             });
 
         // Assert
-        _ = dashScopeClient.Received().GetTextCompletionAsync(
-            Arg.Is<ModelRequest<TextGenerationInput, ITextGenerationParameters>>(m
-                => m.IsEquivalent(testCase.RequestModel)),
-            Arg.Any<CancellationToken>());
+        // the raw parameters go out as they are, in the message format the response is read in
+        var request = Assert.Single(actualRequests);
+        Assert.Equal(testCase.RequestModel.Model, request.Model);
+        Assert.True(request.Input.IsEquivalent(testCase.RequestModel.Input));
+        var parameters = Assert.IsType<TextGenerationParameters>(request.Parameters);
+        Assert.NotSame(testCase.RequestModel.Parameters, parameters);
+        Assert.Equal("message", parameters.ResultFormat);
+        parameters.ResultFormat = null;
+        Assert.True(parameters.IsEquivalent(testCase.RequestModel.Parameters));
         var message = testCase.ResponseModel.Output.Choices![0].Message;
         Assert.Collection(
             response.Messages[0].Contents,
@@ -157,9 +164,10 @@ public class ChatClientTests
         // Arrange
         var testCase = Snapshots.TextGeneration.MessageFormat.SingleMessageReasoning;
         var dashScopeClient = Substitute.For<IDashScopeClient>();
+        var actualRequests = new List<ModelRequest<TextGenerationInput, ITextGenerationParameters>>();
         dashScopeClient.Configure()
             .GetTextCompletionAsync(
-                Arg.Any<ModelRequest<TextGenerationInput, ITextGenerationParameters>>(),
+                Arg.Do<ModelRequest<TextGenerationInput, ITextGenerationParameters>>(actualRequests.Add),
                 Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(testCase.ResponseModel));
         var client = dashScopeClient.AsChatClient(testCase.RequestModel.Model);
@@ -177,10 +185,15 @@ public class ChatClientTests
             });
 
         // Assert
-        _ = dashScopeClient.Received().GetTextCompletionAsync(
-            Arg.Is<ModelRequest<TextGenerationInput, ITextGenerationParameters>>(m
-                => m.IsEquivalent(testCase.RequestModel)),
-            Arg.Any<CancellationToken>());
+        // the raw parameters go out as they are, in the message format the response is read in
+        var request = Assert.Single(actualRequests);
+        Assert.Equal(testCase.RequestModel.Model, request.Model);
+        Assert.True(request.Input.IsEquivalent(testCase.RequestModel.Input));
+        var parameters = Assert.IsType<TextGenerationParameters>(request.Parameters);
+        Assert.NotSame(testCase.RequestModel.Parameters, parameters);
+        Assert.Equal("message", parameters.ResultFormat);
+        parameters.ResultFormat = null;
+        Assert.True(parameters.IsEquivalent(testCase.RequestModel.Parameters));
         var reasoning = Assert.IsType<TextReasoningContent>(Assert.Single(response.Messages[0].Contents));
         Assert.Equal(testCase.ResponseModel.Output.Choices![0].Message.ReasoningContent, reasoning.Text);
         Assert.Equal(string.Empty, response.Messages[0].Text);
@@ -990,7 +1003,7 @@ public class ChatClientTests
             {
                 new ToolDefinition(
                     "function",
-                    new Sdk.FunctionDefinition(
+                    new FunctionDefinition(
                         "GetWeather",
                         string.Empty,
                         Snapshots.GetCurrentWeatherParametersSchema))
@@ -1037,13 +1050,56 @@ public class ChatClientTests
         Assert.Equal(expectedEnableSource, searchOptions.EnableSource);
     }
 
-    [Fact]
-    public async Task ChatClient_HostedWebSearchToolWithRawParameters_SendsTheRawParametersAsync()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ChatClient_HostedWebSearchToolWithRawParameters_IsMappedOntoTheUnsetMembersAsync(bool useVl)
     {
         // Arrange
-        var dashScopeClient = CreateEndpointRecordingClient(out var textRequests, out _);
-        var client = dashScopeClient.AsChatClient("qwen-plus");
-        var raw = new TextGenerationParameters { ResultFormat = "message" };
+        var dashScopeClient = CreateEndpointRecordingClient(out var textRequests, out var multimodalRequests);
+        var client = dashScopeClient.AsChatClient("qwen-plus", new DashScopeChatClientOptions(UseVl: useVl));
+        var searchOptions = new SearchOptions { ForcedSearch = true };
+        IWebSearchParameter raw = useVl
+            ? new MultimodalParameters { Temperature = 0.5f }
+            : new TextGenerationParameters { Temperature = 0.5f };
+
+        // Act
+        await client.GetResponseAsync(
+            [new ChatMessage(ChatRole.User, "杭州西湖最近有什么新闻？")],
+            new ChatOptions
+            {
+                Tools = [WebSearchTool(searchOptions)],
+                RawRepresentationFactory = _ => raw
+            });
+
+        // Assert
+        // the raw parameters are the base of the request: their temperature stays
+        var parameters = useVl
+            ? (IWebSearchParameter)Assert.Single(multimodalRequests).Parameters!
+            : Assert.Single(textRequests).Parameters!;
+        Assert.Equal(0.5f, ((IProbabilityParameter)parameters).Temperature);
+        // the web search tool fills the members they leave unset, the sources are asked for in
+        // the search options of the tool
+        Assert.True(parameters.EnableSearch);
+        Assert.Same(searchOptions, parameters.SearchOptions);
+        Assert.True(searchOptions.EnableSource);
+        // the raw instance itself is left alone
+        Assert.Null(raw.EnableSearch);
+        Assert.Null(raw.SearchOptions);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ChatClient_HostedWebSearchToolWithRawSearchOptions_SendsTheRawOnesAsync(bool useVl)
+    {
+        // Arrange
+        var dashScopeClient = CreateEndpointRecordingClient(out var textRequests, out var multimodalRequests);
+        var client = dashScopeClient.AsChatClient("qwen-plus", new DashScopeChatClientOptions(UseVl: useVl));
+        var rawSearchOptions = new SearchOptions { SearchStrategy = SearchStrategies.Max };
+        IWebSearchParameter raw = useVl
+            ? new MultimodalParameters { SearchOptions = rawSearchOptions }
+            : new TextGenerationParameters { SearchOptions = rawSearchOptions };
 
         // Act
         await client.GetResponseAsync(
@@ -1051,15 +1107,358 @@ public class ChatClientTests
             new ChatOptions
             {
                 Tools = [WebSearchTool(new SearchOptions { ForcedSearch = true })],
-                AdditionalProperties = new AdditionalPropertiesDictionary { ["raw"] = raw }
+                RawRepresentationFactory = _ => raw
             });
 
         // Assert
-        // the raw parameters are sent as they are, neither the web search tool nor its search
-        // options are mapped onto them
-        Assert.Same(raw, Assert.Single(textRequests).Parameters);
+        // the search is turned on, the search options the raw parameters name are sent as they are
+        var parameters = useVl
+            ? (IWebSearchParameter)Assert.Single(multimodalRequests).Parameters!
+            : Assert.Single(textRequests).Parameters!;
+        Assert.True(parameters.EnableSearch);
+        // in a copy: no source is asked for in them, and the tool does not refine them
+        Assert.NotSame(rawSearchOptions, parameters.SearchOptions);
+        Assert.Equivalent(rawSearchOptions, parameters.SearchOptions);
+        Assert.Null(parameters.SearchOptions!.EnableSource);
+        Assert.Null(parameters.SearchOptions.ForcedSearch);
         Assert.Null(raw.EnableSearch);
-        Assert.Null(raw.SearchOptions);
+    }
+
+    [Fact]
+    public async Task ChatClient_RawParametersFromFactory_KeepTheSetMembersAsync()
+    {
+        // Arrange
+        var dashScopeClient = CreateEndpointRecordingClient(out var textRequests, out _);
+        var client = dashScopeClient.AsChatClient("qwen-plus");
+        var raw = new TextGenerationParameters
+        {
+            Temperature = 0.5f,
+            TopP = 0.5f,
+            TopK = 50,
+            RepetitionPenalty = 1.5f,
+            PresencePenalty = 1.5f,
+            MaxTokens = 100,
+            Seed = 42,
+            Stop = "hello",
+            ResponseFormat = DashScopeResponseFormat.Text,
+            EnableThinking = false,
+            ThinkingBudget = 1024,
+            Tools = [new ToolDefinition("function", new FunctionDefinition("RawTool", string.Empty, new { }))]
+        };
+        var options = new ChatOptions
+        {
+            Temperature = 0.1f,
+            TopP = 0.1f,
+            TopK = 10,
+            FrequencyPenalty = 1.1f,
+            PresencePenalty = 1.1f,
+            MaxOutputTokens = 2000,
+            Seed = 7,
+            StopSequences = ["world"],
+            Reasoning = new ReasoningOptions { Effort = ReasoningEffort.High },
+            ResponseFormat = ChatResponseFormat.Json,
+            Tools =
+            [
+                AIFunctionFactory.CreateDeclaration("GetWeather", string.Empty, Snapshots.GetCurrentWeatherParametersSchema)
+            ],
+            ToolMode = ChatToolMode.Auto,
+            AllowMultipleToolCalls = true,
+            RawRepresentationFactory = _ => raw
+        };
+
+        // Act
+        await client.GetResponseAsync([new ChatMessage(ChatRole.User, "你好")], options);
+
+        // Assert
+        // the members the raw parameters set are sent as they are, the options fill the rest
+        var parameters = Assert.IsType<TextGenerationParameters>(Assert.Single(textRequests).Parameters);
+        Assert.Equal(0.5f, parameters.Temperature);
+        Assert.Equal(0.5f, parameters.TopP);
+        Assert.Equal(50, parameters.TopK);
+        Assert.Equal(1.5f, parameters.RepetitionPenalty);
+        Assert.Equal(1.5f, parameters.PresencePenalty);
+        Assert.Equal(100, parameters.MaxTokens);
+        Assert.Null(parameters.MaxCompletionTokens);
+        Assert.Equal(42ul, parameters.Seed);
+        Assert.Equal("hello", parameters.Stop!.StopString);
+        Assert.Equal(DashScopeResponseFormat.Text, parameters.ResponseFormat);
+        Assert.False(parameters.EnableThinking);
+        Assert.Equal(1024, parameters.ThinkingBudget);
+        Assert.Equal("RawTool", Assert.Single(parameters.Tools!).Function!.Name);
+        // the effort, the tool choice and the parallel calls come from the options
+        Assert.Equal("high", parameters.ReasoningEffort);
+        Assert.Equal(ToolChoice.AutoChoice, parameters.ToolChoice);
+        Assert.True(parameters.ParallelToolCalls);
+    }
+
+    [Fact]
+    public async Task ChatClient_EmptyRawParametersFromFactory_LeaveEveryMemberToTheOptionsAsync()
+    {
+        // Arrange
+        var dashScopeClient = CreateEndpointRecordingClient(out var textRequests, out _);
+        var client = dashScopeClient.AsChatClient("qwen-plus");
+        var messages = new List<ChatMessage> { new(ChatRole.User, "你好") };
+
+        // Act
+        await client.GetResponseAsync(messages, MappedOptions());
+        var withRaw = MappedOptions();
+        withRaw.RawRepresentationFactory = _ => new TextGenerationParameters();
+        await client.GetResponseAsync(messages, withRaw);
+
+        // Assert
+        // an empty raw leaves every member to the options: the request is the one without it
+        Assert.Equal(2, textRequests.Count);
+        Assert.NotSame(textRequests[0].Parameters, textRequests[1].Parameters);
+        Assert.Equivalent(textRequests[0].Parameters, textRequests[1].Parameters);
+
+        static ChatOptions MappedOptions() => new()
+        {
+            Temperature = 0.7f,
+            MaxOutputTokens = 100,
+            Tools =
+            [
+                AIFunctionFactory.CreateDeclaration("GetWeather", string.Empty, Snapshots.GetCurrentWeatherParametersSchema)
+            ],
+            ToolMode = ChatToolMode.Auto
+        };
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ChatClient_RawParametersFromFactory_AreCopiedWithEveryMemberAsync(bool useVl)
+    {
+        // Arrange
+        var dashScopeClient = CreateEndpointRecordingClient(out var textRequests, out var multimodalRequests);
+        var client = dashScopeClient.AsChatClient("qwen-long", new DashScopeChatClientOptions(UseVl: useVl));
+        var raw = useVl ? SampleOf(typeof(MultimodalParameters)) : SampleOf(typeof(TextGenerationParameters));
+        // the format the response is read in
+        if (raw is TextGenerationParameters text)
+        {
+            text.ResultFormat = "message";
+        }
+
+        // Act
+        await client.GetResponseAsync(
+            [new ChatMessage(ChatRole.User, "你好")],
+            new ChatOptions { RawRepresentationFactory = _ => raw });
+
+        // Assert
+        // the request carries the json form of the raw parameters: a member that does not survive
+        // the copy (a converter that cannot read back what it writes) shows up here
+        object? parameters = useVl ? multimodalRequests[0].Parameters : textRequests[0].Parameters;
+        Assert.NotSame(raw, parameters);
+        Assert.Equal(
+            JsonSerializer.Serialize(raw, DashScopeDefaults.SerializationOptions),
+            JsonSerializer.Serialize(parameters, DashScopeDefaults.SerializationOptions));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ChatClient_RawTextParametersFromFactory_AreSentAsACopyAsync(bool streaming)
+    {
+        // Arrange
+        var dashScopeClient = CreateEndpointRecordingClient(out var textRequests, out _);
+        var client = dashScopeClient.AsChatClient("qwen-plus");
+        // the message format and the incremental output of a stream used to be written onto it
+        var raw = new TextGenerationParameters { Temperature = 0.5f, ResultFormat = "text" };
+        var options = new ChatOptions { RawRepresentationFactory = _ => raw };
+        var messages = new List<ChatMessage> { new(ChatRole.User, "你好") };
+
+        // Act
+        if (streaming)
+        {
+            await client.GetStreamingResponseAsync(messages, options).ToListAsync();
+            await client.GetStreamingResponseAsync(messages, options).ToListAsync();
+        }
+        else
+        {
+            await client.GetResponseAsync(messages, options);
+            await client.GetResponseAsync(messages, options);
+        }
+
+        // Assert
+        // every request carries a copy, the settings of the request never reach the raw instance
+        Assert.Equal(2, textRequests.Count);
+        Assert.All(textRequests, r => Assert.NotSame(raw, r.Parameters));
+        Assert.Equal("text", raw.ResultFormat);
+        Assert.Null(raw.IncrementalOutput);
+        Assert.All(
+            textRequests,
+            r =>
+            {
+                var parameters = Assert.IsType<TextGenerationParameters>(r.Parameters);
+                Assert.Equal("message", parameters.ResultFormat);
+                // the stream turns the incremental output on in the copy
+                Assert.Equal(streaming ? true : null, parameters.IncrementalOutput);
+                Assert.Equal(0.5f, parameters.Temperature);
+            });
+    }
+
+    [Fact]
+    public async Task ChatClient_RawMultimodalParametersFromFactory_AreSentAsACopyAsync()
+    {
+        // Arrange
+        var dashScopeClient = CreateEndpointRecordingClient(out _, out var multimodalRequests);
+        var client = dashScopeClient.AsChatClient("qwen-plus", new DashScopeChatClientOptions(UseVl: true));
+        var raw = new MultimodalParameters { Temperature = 0.5f };
+        var options = new ChatOptions { RawRepresentationFactory = _ => raw };
+        var messages = new List<ChatMessage> { new(ChatRole.User, "你好") };
+
+        // Act
+        await client.GetResponseAsync(messages, options);
+        await client.GetStreamingResponseAsync(messages, options).ToListAsync();
+
+        // Assert
+        // every request carries a copy, the incremental output of the stream stays out of the raw instance
+        Assert.Equal(2, multimodalRequests.Count);
+        Assert.All(multimodalRequests, r => Assert.NotSame(raw, r.Parameters));
+        Assert.All(multimodalRequests, r => Assert.Equal(0.5f, r.Parameters!.Temperature));
+        Assert.Null(raw.IncrementalOutput);
+        Assert.Null(Assert.IsType<MultimodalParameters>(multimodalRequests[0].Parameters).IncrementalOutput);
+        Assert.True(Assert.IsType<MultimodalParameters>(multimodalRequests[1].Parameters).IncrementalOutput);
+    }
+
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData("text", false)]
+    [InlineData(null, true)]
+    [InlineData("text", true)]
+    public async Task ChatClient_RawTextParametersWithoutMessageFormat_AreReadAsMessagesAsync(
+        string? resultFormat,
+        bool streaming)
+    {
+        // Arrange
+        var reply = Snapshots.MicrosoftExtensionsAi.SingleChatClientMessage.ResponseModel;
+        var dashScopeClient = CreateEndpointRecordingClient(out var textRequests, out _);
+        var client = dashScopeClient.AsChatClient("qwen-plus");
+        var raw = new TextGenerationParameters { ResultFormat = resultFormat };
+        var options = new ChatOptions
+        {
+            // either way the raw parameters come in
+            AdditionalProperties = new AdditionalPropertiesDictionary { ["raw"] = raw },
+            RawRepresentationFactory = _ => raw
+        };
+        var messages = new List<ChatMessage> { new(ChatRole.User, "你好") };
+
+        // Act
+        // the response is parsed in the message format, whatever the raw parameters name: a
+        // missing or text format used to read nothing back
+        string text;
+        if (streaming)
+        {
+            var builder = new StringBuilder();
+            await foreach (var update in client.GetStreamingResponseAsync(messages, options))
+            {
+                builder.Append(update.Text);
+            }
+
+            text = builder.ToString();
+        }
+        else
+        {
+            text = (await client.GetResponseAsync(messages, options)).Text;
+        }
+
+        // Assert
+        Assert.Equal(reply.Output.Choices![0].Message.Content, text);
+        var parameters = Assert.IsType<TextGenerationParameters>(Assert.Single(textRequests).Parameters);
+        Assert.Equal("message", parameters.ResultFormat);
+        Assert.Equal(resultFormat, raw.ResultFormat);
+    }
+
+    [Fact]
+    public async Task ChatClient_RawParametersFromFactory_WinOverTheRawEntryAsync()
+    {
+        // Arrange
+        var dashScopeClient = CreateEndpointRecordingClient(out var textRequests, out _);
+        var client = dashScopeClient.AsChatClient("qwen-plus");
+        var options = new ChatOptions
+        {
+            AdditionalProperties = new AdditionalPropertiesDictionary
+            {
+                ["raw"] = new TextGenerationParameters { Temperature = 0.1f }
+            },
+            RawRepresentationFactory = _ => new TextGenerationParameters { Temperature = 0.5f }
+        };
+
+        // Act
+        await client.GetResponseAsync([new ChatMessage(ChatRole.User, "你好")], options);
+
+        // Assert
+        var parameters = Assert.IsType<TextGenerationParameters>(Assert.Single(textRequests).Parameters);
+        Assert.Equal(0.5f, parameters.Temperature);
+    }
+
+    [Fact]
+    public async Task ChatClient_RawParametersOfAnotherType_AreLeftOutAsync()
+    {
+        // Arrange
+        var dashScopeClient = CreateEndpointRecordingClient(out var textRequests, out _);
+        var client = dashScopeClient.AsChatClient("qwen-plus");
+        var options = new ChatOptions
+        {
+            Temperature = 0.9f,
+            // the parameters of the multimodal generation endpoint do not fit the text generation endpoint
+            RawRepresentationFactory = _ => new MultimodalParameters { Temperature = 0.1f },
+            AdditionalProperties = new AdditionalPropertiesDictionary
+            {
+                ["raw"] = new MultimodalParameters { TopP = 0.1f }
+            }
+        };
+
+        // Act
+        await client.GetResponseAsync([new ChatMessage(ChatRole.User, "你好")], options);
+
+        // Assert
+        // neither names text generation parameters, the options are mapped onto a new instance
+        var parameters = Assert.IsType<TextGenerationParameters>(Assert.Single(textRequests).Parameters);
+        Assert.Equal(0.9f, parameters.Temperature);
+        Assert.Null(parameters.TopP);
+    }
+
+    [Theory]
+    [InlineData("qwen3.7-plus")]
+    [InlineData("qwen-plus")]
+    public async Task ChatClient_RawMaxTokens_AreNotJoinedByTheMaxOutputTokensOfTheOptionsAsync(string model)
+    {
+        // Arrange
+        var dashScopeClient = CreateEndpointRecordingClient(out var textRequests, out _);
+        // qwen3.7-plus reads max_completion_tokens, qwen-plus reads max_tokens only
+        var client = dashScopeClient.AsChatClient(model, new DashScopeChatClientOptions(UseVl: false));
+        var raw = new TextGenerationParameters { MaxTokens = 100 };
+
+        // Act
+        await client.GetResponseAsync(
+            [new ChatMessage(ChatRole.User, "你好")],
+            new ChatOptions { MaxOutputTokens = 2000, RawRepresentationFactory = _ => raw });
+
+        // Assert
+        // the limit the raw parameters name is the one that counts, the option adds no other form
+        var limit = (IMaxTokenParameter)Assert.Single(textRequests).Parameters!;
+        Assert.Equal(100, limit.MaxTokens);
+        Assert.Null(limit.MaxCompletionTokens);
+    }
+
+    [Fact]
+    public async Task ChatClient_RawMaxCompletionTokens_AreNotJoinedByTheMaxOutputTokensOfTheOptionsAsync()
+    {
+        // Arrange
+        var dashScopeClient = CreateEndpointRecordingClient(out var textRequests, out _);
+        // the option is mapped to max_tokens on qwen-plus
+        var client = dashScopeClient.AsChatClient("qwen-plus");
+        var raw = new TextGenerationParameters { MaxCompletionTokens = 100 };
+
+        // Act
+        await client.GetResponseAsync(
+            [new ChatMessage(ChatRole.User, "你好")],
+            new ChatOptions { MaxOutputTokens = 2000, RawRepresentationFactory = _ => raw });
+
+        // Assert
+        var limit = (IMaxTokenParameter)Assert.Single(textRequests).Parameters!;
+        Assert.Equal(100, limit.MaxCompletionTokens);
+        Assert.Null(limit.MaxTokens);
     }
 
     [Theory]
@@ -3373,4 +3772,102 @@ public class ChatClientTests
                         AIJsonUtilities.DefaultOptions),
                     AIJsonUtilities.DefaultOptions))
         };
+
+    /// <summary>
+    /// An instance of the type carrying a sample value in every member, as deep as it goes.
+    /// </summary>
+    /// <param name="type">The type to build an instance of.</param>
+    /// <returns>The instance, <c>null</c> for a type no sample is made for.</returns>
+    private static object? SampleOf(Type type)
+    {
+        var underlying = Nullable.GetUnderlyingType(type);
+        if (underlying is not null)
+        {
+            return SampleOf(underlying);
+        }
+
+        if (type == typeof(string))
+        {
+            return "value";
+        }
+
+        if (type == typeof(bool))
+        {
+            return true;
+        }
+
+        if (type == typeof(int))
+        {
+            return 7;
+        }
+
+        if (type == typeof(ulong))
+        {
+            return 7ul;
+        }
+
+        if (type == typeof(float))
+        {
+            return 0.5f;
+        }
+
+        if (type == typeof(object))
+        {
+            return JsonSerializer.SerializeToElement(new { type = "object" });
+        }
+
+        // its constructors are overloads of one another
+        if (type == typeof(TextGenerationStop))
+        {
+            return new TextGenerationStop("stop");
+        }
+
+        // its constructors are private
+        if (type == typeof(ToolChoice))
+        {
+            return ToolChoice.FunctionChoice("GetWeather");
+        }
+
+        if (type.IsArray)
+        {
+            var array = Array.CreateInstance(type.GetElementType()!, 1);
+            array.SetValue(SampleOf(type.GetElementType()!), 0);
+            return array;
+        }
+
+        if (type.IsGenericType)
+        {
+            var arguments = type.GetGenericArguments();
+            if (arguments.Length == 1)
+            {
+                // a list or an enumerable of the item type
+                var list = (IList)Activator.CreateInstance(typeof(List<>).MakeGenericType(arguments))!;
+                if (SampleOf(arguments[0]) is { } item)
+                {
+                    list.Add(item);
+                }
+
+                return list;
+            }
+
+            if (type.GetGenericTypeDefinition() == typeof(Dictionary<,>))
+            {
+                var dictionary = (IDictionary)Activator.CreateInstance(typeof(Dictionary<,>).MakeGenericType(arguments))!;
+                dictionary.Add(SampleOf(arguments[0])!, SampleOf(arguments[1]));
+                return dictionary;
+            }
+        }
+
+        // a type of the SDK: through its constructor, then every member that can be set
+        var constructor = type.GetConstructors().OrderBy(c => c.GetParameters().Length).Last();
+        var instance = constructor.GetParameters().Length == 0
+            ? Activator.CreateInstance(type)
+            : constructor.Invoke(constructor.GetParameters().Select(p => SampleOf(p.ParameterType)).ToArray());
+        foreach (var property in type.GetProperties().Where(p => p.CanWrite && p.GetIndexParameters().Length == 0))
+        {
+            property.SetValue(instance, SampleOf(property.PropertyType));
+        }
+
+        return instance;
+    }
 }

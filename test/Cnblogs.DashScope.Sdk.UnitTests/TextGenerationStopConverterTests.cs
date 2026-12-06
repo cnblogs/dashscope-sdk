@@ -59,6 +59,8 @@ public class TextGenerationStopConverterTests
                 new TextGenerationStop(new List<int[]> { new[] { 12, 334 } }.AsReadOnly()),
                 "{\"stop\":[[12,334]]}"
             },
+            // an empty list is written as an empty array, and read back as one
+            { new TextGenerationStop(new List<string>()), "{\"stop\":[]}" },
             { null, "{\"stop\":null}" }
         };
 

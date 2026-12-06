@@ -4,7 +4,6 @@ using System.Text;
 using System.Text.Json;
 using Cnblogs.DashScope.AI.Internals;
 using Cnblogs.DashScope.Core;
-using Cnblogs.DashScope.Sdk;
 using Microsoft.Extensions.AI;
 using ChatMessage = Microsoft.Extensions.AI.ChatMessage;
 
@@ -27,6 +26,16 @@ namespace Cnblogs.DashScope.AI;
 /// is sent as a system message, the DashScope API knows no such role; a message of any other role
 /// throws a <see cref="NotSupportedException" />. The <see cref="ChatMessage.AuthorName" /> of a
 /// message is not sent: the DashScope API has no name for a message.
+/// <para>
+/// The settings the options don't expose (thinking budget, the search options without a
+/// <see cref="HostedWebSearchTool" /> ...) go into a <see cref="TextGenerationParameters" /> (text
+/// generation endpoint) or <see cref="MultimodalParameters" /> (multimodal generation endpoint)
+/// returned by <see cref="ChatOptions.RawRepresentationFactory" /> or passed as the <c>raw</c>
+/// entry of <see cref="ChatOptions.AdditionalProperties" />. The members it leaves unset are
+/// filled from the options, and the instance is never edited in place. On the text generation
+/// endpoint <c>result_format</c> is always sent as <c>message</c>, the format the response is
+/// read in.
+/// </para>
 /// </remarks>
 public sealed partial class DashScopeChatClient : IChatClient
 {
@@ -766,22 +775,14 @@ public sealed partial class DashScopeChatClient : IChatClient
             _ => new ChatRole(role),
         };
 
+    /// <summary>
+    /// Maps the options onto the parameters of the multimodal generation endpoint, see
+    /// <see cref="ToParameters{TParameters}" />.
+    /// </summary>
+    /// <param name="options">The options of the request.</param>
+    /// <returns>The parameters the request is sent with.</returns>
     private MultimodalParameters ToMultimodalParameters(ChatOptions? options)
-    {
-        if (options is null)
-        {
-            return new MultimodalParameters();
-        }
-
-        if (options.AdditionalProperties?.GetValueOrDefault("raw") is MultimodalParameters raw)
-        {
-            return raw;
-        }
-
-        var parameters = new MultimodalParameters();
-        MapChatOptions(parameters, options);
-        return parameters;
-    }
+        => ToParameters<MultimodalParameters>(options);
 
     /// <summary>
     /// Prepends <see cref="ChatOptions.Instructions"/> as a system message, matching how other
@@ -1135,39 +1136,50 @@ public sealed partial class DashScopeChatClient : IChatClient
         }
     }
 
+    /// <summary>
+    /// Maps the options onto the parameters of the text generation endpoint, the way
+    /// <see cref="ToMultimodalParameters" /> does for the multimodal generation endpoint. The
+    /// response is read in the message format, so <see cref="TextGenerationParameters.ResultFormat" />
+    /// is always <c>message</c>, whatever the raw parameters name.
+    /// </summary>
+    /// <param name="options">The options of the request.</param>
+    /// <returns>The parameters the request is sent with.</returns>
     private TextGenerationParameters ToTextGenerationParameters(ChatOptions? options)
     {
-        if (options is null)
-        {
-            // a new instance each time, the streaming response turns IncrementalOutput on in place
-            return new TextGenerationParameters { ResultFormat = "message" };
-        }
-
-        if (options.AdditionalProperties?.GetValueOrDefault("raw") is TextGenerationParameters parameters)
-        {
-            return parameters;
-        }
-
-        parameters = new TextGenerationParameters { ResultFormat = "message" };
-        MapChatOptions(parameters, options);
+        var parameters = ToParameters<TextGenerationParameters>(options);
+        parameters.ResultFormat = "message";
         return parameters;
     }
 
     /// <summary>
-    /// Maps shared <see cref="ChatOptions"/> onto the parameter interfaces implemented by both
-    /// <see cref="TextGenerationParameters"/> and <see cref="MultimodalParameters"/>.
+    /// The parameters of a request. The raw parameters of the options (see <see cref="GetRaw{T}" />)
+    /// are copied first, then the options fill the members the copy leaves unset, the way other
+    /// M.E.AI providers (e.g. OpenAI) do. The copy keeps the settings of the request out of the raw
+    /// instance, so one handed to several requests is never edited in place, not even in the
+    /// objects it references.
     /// </summary>
-    private void MapChatOptions<TParameters>(TParameters parameters, ChatOptions options)
-        where TParameters : IProbabilityParameter,
-        IPenaltyParameter,
-        IMaxTokenParameter,
-        IStopTokenParameter,
-        ISeedParameter,
-        IStructuredOutputParameter,
-        IThinkingParameter,
-        IFunctionCallParameter,
-        IWebSearchParameter
+    /// <param name="options">The options of the request.</param>
+    /// <returns>The parameters the request is sent with.</returns>
+    private TParameters ToParameters<TParameters>(ChatOptions? options)
+        where TParameters : class,
+            IProbabilityParameter,
+            IPenaltyParameter,
+            IMaxTokenParameter,
+            IStopTokenParameter,
+            ISeedParameter,
+            IStructuredOutputParameter,
+            IThinkingParameter,
+            IFunctionCallParameter,
+            IWebSearchParameter,
+            new()
     {
+        var raw = GetRaw<TParameters>(options);
+        var parameters = Copy(raw) ?? new TParameters();
+        if (options is null)
+        {
+            return parameters;
+        }
+
         MapFromChatOptions((IProbabilityParameter)parameters, options);
         MapFromChatOptions((IPenaltyParameter)parameters, options);
         MapFromChatOptions((IMaxTokenParameter)parameters, options);
@@ -1177,7 +1189,33 @@ public sealed partial class DashScopeChatClient : IChatClient
         MapFromChatOptions((IThinkingParameter)parameters, options);
         MapFromChatOptions((IFunctionCallParameter)parameters, options);
         MapFromChatOptions((IWebSearchParameter)parameters, options);
+        return parameters;
     }
+
+    /// <summary>
+    /// The raw parameters of the options: the ones of <see cref="ChatOptions.RawRepresentationFactory" />,
+    /// or the <c>raw</c> entry of <see cref="ChatOptions.AdditionalProperties" />. The parameters
+    /// are typed by the endpoint of the request, so an object of the other type is left out.
+    /// </summary>
+    /// <param name="options">The options of the request.</param>
+    /// <returns>The raw parameters of the endpoint of the request, <c>null</c> when it names none.</returns>
+    private T? GetRaw<T>(ChatOptions? options)
+        where T : class
+        => options?.RawRepresentationFactory?.Invoke(this) as T
+           ?? options?.AdditionalProperties?.GetValueOrDefault("raw") as T;
+
+    /// <summary>
+    /// Copies an object of the SDK through its json form.
+    /// </summary>
+    /// <param name="value">The object to copy.</param>
+    /// <returns>A copy of the object carrying the same json form, <c>null</c> for <c>null</c>.</returns>
+    private static T? Copy<T>(T? value)
+        where T : class
+        => value is null
+            ? null
+            : JsonSerializer.Deserialize<T>(
+                JsonSerializer.Serialize(value, DashScopeDefaults.SerializationOptions),
+                DashScopeDefaults.SerializationOptions);
 
     /// <summary>
     /// Resolves whether <see cref="ChatOptions.MaxOutputTokens"/> is sent as <c>max_completion_tokens</c>.
@@ -1255,21 +1293,29 @@ public sealed partial class DashScopeChatClient : IChatClient
         return JsonSchemaModelPrefixes.Any(prefix => modelId.StartsWith(prefix, StringComparison.OrdinalIgnoreCase));
     }
 
+    // the options fill the members the parameters leave unset, a member the raw parameters set is
+    // sent as it is
     private static void MapFromChatOptions(IProbabilityParameter parameters, ChatOptions options)
     {
-        parameters.Temperature = options.Temperature;
-        parameters.TopP = options.TopP;
-        parameters.TopK = options.TopK;
+        parameters.Temperature ??= options.Temperature;
+        parameters.TopP ??= options.TopP;
+        parameters.TopK ??= options.TopK;
     }
 
     private static void MapFromChatOptions(IPenaltyParameter parameters, ChatOptions options)
     {
-        parameters.RepetitionPenalty = options.FrequencyPenalty;
-        parameters.PresencePenalty = options.PresencePenalty;
+        parameters.RepetitionPenalty ??= options.FrequencyPenalty;
+        parameters.PresencePenalty ??= options.PresencePenalty;
     }
 
     private void MapFromChatOptions(IMaxTokenParameter parameters, ChatOptions options)
     {
+        // the limit the raw parameters name, in either form, is the one that counts
+        if (parameters.MaxTokens is not null || parameters.MaxCompletionTokens is not null)
+        {
+            return;
+        }
+
         // max_completion_tokens limits the reasoning output and the answer together, but only the
         // models of the whitelist read it, the others silently ignore it and read max_tokens only
         if (UseMaxCompletionTokens(options, options.ModelId ?? _modelId))
@@ -1284,29 +1330,29 @@ public sealed partial class DashScopeChatClient : IChatClient
 
     private static void MapFromChatOptions(IStopTokenParameter parameters, ChatOptions options)
     {
-        parameters.Stop = options.StopSequences == null ? null : new TextGenerationStop(options.StopSequences);
+        parameters.Stop ??= options.StopSequences == null ? null : new TextGenerationStop(options.StopSequences);
     }
 
     private static void MapFromChatOptions(ISeedParameter parameters, ChatOptions options)
     {
-        parameters.Seed = (ulong?)options.Seed;
+        parameters.Seed ??= (ulong?)options.Seed;
     }
 
     private void MapFromChatOptions(IStructuredOutputParameter parameters, ChatOptions options)
     {
         var useJsonSchema = UseJsonSchema(options, options.ModelId ?? _modelId);
-        parameters.ResponseFormat = ToDashScopeResponseFormat(options.ResponseFormat, useJsonSchema);
+        parameters.ResponseFormat ??= ToDashScopeResponseFormat(options.ResponseFormat, useJsonSchema);
     }
 
     private static void MapFromChatOptions(IThinkingParameter parameters, ChatOptions options)
     {
-        parameters.EnableThinking = options.Reasoning?.Effort switch
+        parameters.EnableThinking ??= options.Reasoning?.Effort switch
         {
             null => null,
             ReasoningEffort.None => false,
             _ => true
         };
-        parameters.ReasoningEffort = options.Reasoning?.Effort switch
+        parameters.ReasoningEffort ??= options.Reasoning?.Effort switch
         {
             ReasoningEffort.Low => "low",
             ReasoningEffort.Medium => "medium",
@@ -1318,8 +1364,8 @@ public sealed partial class DashScopeChatClient : IChatClient
 
     private static void MapFromChatOptions(IFunctionCallParameter parameters, ChatOptions options)
     {
-        parameters.Tools = options.Tools == null ? null : ToToolDefinitions(options.Tools);
-        parameters.ToolChoice = options.ToolMode switch
+        parameters.Tools ??= options.Tools == null ? null : ToToolDefinitions(options.Tools);
+        parameters.ToolChoice ??= options.ToolMode switch
         {
             AutoChatToolMode => ToolChoice.AutoChoice,
             RequiredChatToolMode required when string.IsNullOrEmpty(required.RequiredFunctionName) == false =>
@@ -1328,7 +1374,7 @@ public sealed partial class DashScopeChatClient : IChatClient
             null => null,
             _ => ToolChoice.AutoChoice
         };
-        parameters.ParallelToolCalls = options.AllowMultipleToolCalls;
+        parameters.ParallelToolCalls ??= options.AllowMultipleToolCalls;
     }
 
     /// <summary>
@@ -1337,7 +1383,9 @@ public sealed partial class DashScopeChatClient : IChatClient
     /// (<c>enable_source</c>) unless the search options turn it off. The "SearchOptions" additional
     /// property of the tool takes a <see cref="SearchOptions"/> to refine the search (strategy,
     /// forced search, citation markers ...), the way other M.E.AI providers (e.g. OpenAI) read the
-    /// settings they add to a hosted tool from its additional properties.
+    /// settings they add to a hosted tool from its additional properties. The search options the
+    /// raw parameters name are sent as they are, the sources are asked for in the ones of the
+    /// tool only.
     /// </summary>
     private static void MapFromChatOptions(IWebSearchParameter parameters, ChatOptions options)
     {
@@ -1347,7 +1395,12 @@ public sealed partial class DashScopeChatClient : IChatClient
             return;
         }
 
-        parameters.EnableSearch = true;
+        parameters.EnableSearch ??= true;
+        if (parameters.SearchOptions is not null)
+        {
+            return;
+        }
+
         var searchOptions =
             webSearch.AdditionalProperties.GetValueOrDefault(nameof(IWebSearchParameter.SearchOptions)) as SearchOptions
             ?? new SearchOptions();

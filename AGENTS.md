@@ -10,8 +10,8 @@
 ## 常用命令
 
 ```bash
-dotnet build Cnblogs.DashScope.Sdk.sln -v q --nologo          # 0 错误才算过
-dotnet test Cnblogs.DashScope.Sdk.sln --no-build --nologo     # Sdk.UnitTests × 3 TFM + AI.UnitTests
+dotnet build Cnblogs.DashScope.Sdk.slnx -v q --nologo         # 0 错误才算过
+dotnet test Cnblogs.DashScope.Sdk.slnx --no-build --nologo    # Sdk.UnitTests × 3 TFM + AI.UnitTests
 ```
 
 - 真机调用需要 `DASHSCOPE_API_KEY` 环境变量（已配置）。
@@ -135,7 +135,7 @@ pwsh scripts/Update-Snapshots.ps1 -Case <name> -RedactAuth            # HTTP
 pwsh scripts/Update-Snapshots.ps1 -Socket -Case <group>               # WebSocket
 # 3. 同步 Snapshots.<Api>.cs 的 ResponseModel（request id/usage/输出等真实值）
 # 4. README 双语
-dotnet build Cnblogs.DashScope.Sdk.sln -v q --nologo
-dotnet test Cnblogs.DashScope.Sdk.sln --no-build --nologo
+dotnet build Cnblogs.DashScope.Sdk.slnx -v q --nologo
+dotnet test Cnblogs.DashScope.Sdk.slnx --no-build --nologo
 git add -A && git commit -m "feat: ... (#issue)"
 ```

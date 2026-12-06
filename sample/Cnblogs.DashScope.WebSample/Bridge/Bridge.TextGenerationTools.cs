@@ -3,7 +3,6 @@ using System.Runtime.InteropServices.JavaScript;
 using System.Text;
 using System.Text.Json;
 using Cnblogs.DashScope.Core;
-using Cnblogs.DashScope.Sdk;
 using Cnblogs.DashScope.WebSample.Models;
 
 namespace Cnblogs.DashScope.WebSample;

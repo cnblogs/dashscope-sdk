@@ -100,6 +100,152 @@ public class EmbeddingClientTests
         Assert.All(response, x => Assert.Equal("text-embedding-v4", x.ModelId));
     }
 
+    [Fact]
+    public async Task EmbeddingClient_RawParametersFromFactory_AreFilledByTheOptionsAsync()
+    {
+        // Arrange
+        // the instruct goes with the query type of a real capture, the dimension is the one asked for
+        var testCase = Snapshots.TextEmbedding.QwenNoSse;
+        var dashScopeClient = CreateRecordingClient(testCase.ResponseModel, out var requests);
+        var client = dashScopeClient.AsEmbeddingGenerator(testCase.RequestModel.Model, 1024);
+        var raw = new TextEmbeddingParameters
+        {
+            TextType = "query",
+            Instruct = "Given a user query, retrieve the most relevant document from the corpus"
+        };
+
+        // Act
+        await client.GenerateAsync(
+            testCase.RequestModel.Input.Texts,
+            new EmbeddingGenerationOptions { Dimensions = 2560, RawRepresentationFactory = _ => raw });
+
+        // Assert
+        var parameters = Assert.IsType<TextEmbeddingParameters>(Assert.Single(requests).Parameters);
+        Assert.Equal("query", parameters.TextType);
+        Assert.Equal(raw.Instruct, parameters.Instruct);
+        Assert.Equal(2560, parameters.Dimension);
+        // the options are filled into a copy, the raw instance is left alone
+        Assert.NotSame(raw, parameters);
+        Assert.Null(raw.Dimension);
+    }
+
+    [Fact]
+    public async Task EmbeddingClient_RawParameters_WinOverTheOptionsAsync()
+    {
+        // Arrange
+        var testCase = Snapshots.TextEmbedding.QwenNoSse;
+        var dashScopeClient = CreateRecordingClient(testCase.ResponseModel, out var requests);
+        var client = dashScopeClient.AsEmbeddingGenerator(testCase.RequestModel.Model, 1024);
+
+        // Act
+        await client.GenerateAsync(
+            testCase.RequestModel.Input.Texts,
+            new EmbeddingGenerationOptions
+            {
+                Dimensions = 1024,
+                AdditionalProperties = new AdditionalPropertiesDictionary { ["TextType"] = "document" },
+                RawRepresentationFactory = _ => new TextEmbeddingParameters { Dimension = 768, TextType = "query" }
+            });
+
+        // Assert
+        // the members the raw parameters set are sent as they are
+        var parameters = Assert.IsType<TextEmbeddingParameters>(Assert.Single(requests).Parameters);
+        Assert.Equal(768, parameters.Dimension);
+        Assert.Equal("query", parameters.TextType);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task EmbeddingClient_WithoutDimensionsInOptions_UsesTheOnesOfTheGeneratorAsync(bool withOptions)
+    {
+        // Arrange
+        var testCase = Snapshots.TextEmbedding.QwenNoSse;
+        var dashScopeClient = CreateRecordingClient(testCase.ResponseModel, out var requests);
+        var client = dashScopeClient.AsEmbeddingGenerator(testCase.RequestModel.Model, 1024);
+        EmbeddingGenerationOptions? options = withOptions ? new() { ModelId = testCase.RequestModel.Model } : null;
+
+        // Act
+        await client.GenerateAsync(testCase.RequestModel.Input.Texts, options);
+
+        // Assert
+        // the dimensions of the generator apply when the options name none
+        Assert.Equal(1024, Assert.IsType<TextEmbeddingParameters>(Assert.Single(requests).Parameters).Dimension);
+    }
+
+    [Fact]
+    public async Task EmbeddingClient_RawParametersFromFactory_WinOverTheRawEntryAsync()
+    {
+        // Arrange
+        var testCase = Snapshots.TextEmbedding.QwenNoSse;
+        var dashScopeClient = CreateRecordingClient(testCase.ResponseModel, out var requests);
+        var client = dashScopeClient.AsEmbeddingGenerator(testCase.RequestModel.Model);
+        var options = new EmbeddingGenerationOptions
+        {
+            AdditionalProperties = new AdditionalPropertiesDictionary
+            {
+                ["raw"] = new TextEmbeddingParameters { TextType = "document" }
+            },
+            RawRepresentationFactory = _ => new TextEmbeddingParameters { TextType = "query" }
+        };
+
+        // Act
+        await client.GenerateAsync(testCase.RequestModel.Input.Texts, options);
+
+        // Assert
+        Assert.Equal("query", Assert.IsType<TextEmbeddingParameters>(Assert.Single(requests).Parameters).TextType);
+    }
+
+    [Fact]
+    public async Task EmbeddingClient_RawParametersInAdditionalProperties_AreFilledByTheOptionsAsync()
+    {
+        // Arrange
+        var testCase = Snapshots.TextEmbedding.QwenNoSse;
+        var dashScopeClient = CreateRecordingClient(testCase.ResponseModel, out var requests);
+        var client = dashScopeClient.AsEmbeddingGenerator(testCase.RequestModel.Model);
+        var raw = new TextEmbeddingParameters
+        {
+            Instruct = "Given a user query, retrieve the most relevant document from the corpus"
+        };
+        var options = new EmbeddingGenerationOptions
+        {
+            Dimensions = 2560,
+            AdditionalProperties = new AdditionalPropertiesDictionary
+            {
+                ["raw"] = raw,
+                ["TextType"] = "query"
+            }
+        };
+
+        // Act
+        await client.GenerateAsync(testCase.RequestModel.Input.Texts, options);
+
+        // Assert
+        var parameters = Assert.IsType<TextEmbeddingParameters>(Assert.Single(requests).Parameters);
+        Assert.Equal(raw.Instruct, parameters.Instruct);
+        Assert.Equal("query", parameters.TextType);
+        Assert.Equal(2560, parameters.Dimension);
+        Assert.NotSame(raw, parameters);
+        Assert.Null(raw.Dimension);
+    }
+
+    /// <summary>
+    /// A client that answers every embedding request with the response and records the requests.
+    /// </summary>
+    private static IDashScopeClient CreateRecordingClient(
+        ModelResponse<TextEmbeddingOutput, TextEmbeddingTokenUsage> response,
+        out List<ModelRequest<TextEmbeddingInput, ITextEmbeddingParameters>> requests)
+    {
+        var dashScopeClient = Substitute.For<IDashScopeClient>();
+        requests = [];
+        dashScopeClient.Configure()
+            .GetEmbeddingsAsync(
+                Arg.Do<ModelRequest<TextEmbeddingInput, ITextEmbeddingParameters>>(requests.Add),
+                Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(response));
+        return dashScopeClient;
+    }
+
     [Theory]
     [InlineData(1024)]
     [InlineData(null)]

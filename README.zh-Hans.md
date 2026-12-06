@@ -103,6 +103,8 @@ var chatClient = dashScopeClient.AsChatClient(
     new DashScopeChatClientOptions(AutoSyncModelList: true));
 ```
 
+`AsEmbeddingGenerator(modelId, dimensions)` 发送 `EmbeddingGenerationOptions.Dimensions`，选项里没有维度时用传给 `AsEmbeddingGenerator()` 的维度。选项没有暴露的参数（文本类型、instruct 系列模型的 `instruct` 等）放在 `RawRepresentationFactory` 返回的或 `AdditionalProperties["raw"]` 传入的 `TextEmbeddingParameters` 里：其中留空的成员由选项填充。
+
 #### 遥测
 
 chat client、embedding generator、语音合成客户端、语音识别客户端、实时对话客户端和图像生成器通过 `ChatClientMetadata` / `EmbeddingGeneratorMetadata` / `TextToSpeechClientMetadata` / `SpeechToTextClientMetadata` / `ChatClientMetadata` / `ImageGeneratorMetadata` 向 M.E.AI 的遥测、日志管道描述自身（实时对话客户端没有专属的元数据类型，它的会话同样可以通过 `GetService<ChatClientMetadata>()` 取到）：provider 名 `dashscope`、客户端的端点地址、默认模型（embedding 还有默认维度），`GetService<ChatClientMetadata>()` / `GetService<EmbeddingGeneratorMetadata>()` / `GetService<TextToSpeechClientMetadata>()` / `GetService<SpeechToTextClientMetadata>()` / `GetService<ImageGeneratorMetadata>()` 也可以直接取到。用 `UseOpenTelemetry()` 搭建的管道会把它们上报为 `gen_ai.provider.name`、`gen_ai.request.model`、`server.address`、`server.port`（embedding 另有 `gen_ai.embeddings.dimension.count`）：
@@ -172,7 +174,7 @@ var options = new ChatOptions
 
 开启 `SearchOptions.EnableCitation` 后，模型会用 `[1]` 或 `[ref_1]`（即搜索结果的 `index`）标注引用了哪条结果的段落，引用的 `AnnotatedRegions` 会指向这些角标。流式模式下，引用随第一个带搜索结果的 update 一起返回；开启 `EnableCitation` 时则改为在最后一个文本 update 之后再单独返回一个 update，因为角标可能被切在两个 update 之间，只有拿到完整回答才能确定它的位置。
 
-设置了 `raw` 参数（见下文）时不会映射 `HostedWebSearchTool` 及其 `SearchOptions`：`raw` 参数会原样发送。
+`raw` 参数之上同样会映射 `HostedWebSearchTool`（见[直接调用 SDK 能力](#直接调用-sdk-能力)）：raw 参数没有设置联网搜索及其选项时，由工具打开搜索并带上它的 `SearchOptions`。
 
 #### 托管文件
 
@@ -398,23 +400,29 @@ var messages = new List<TextChatMessage>()
             "https://help-static-aliyun-doc.aliyuncs.com/file-manage-files/zh-CN/20251107/ztwxzr/%E7%A4%BA%E4%BE%8B%E4%BA%A7%E5%93%81%E6%89%8B%E5%86%8CB.docx"
         ])
 };
-var parameters = new TextGenerationParameters()
-{
-    ResultFormat = "message", IncrementalOutput = true,
-};
 
 var response = client
     .AsChatClient("qwen-doc-turbo")
-    .GetStreamingResponseAsync(
-        messages.Select(x => new ChatMessage() { RawRepresentation = x }),
-        new ChatOptions()
-        {
-            AdditionalProperties = new AdditionalPropertiesDictionary() { { "raw", parameters } }
-        });
+    .GetStreamingResponseAsync(messages.Select(x => new ChatMessage() { RawRepresentation = x }));
 await foreach (var chunk in response)
 {
     Console.Write(chunk.Text);
 }
+```
+
+同样地，要传入 `Microsoft.Extensions.AI` 不支持的参数，可以从 `RawRepresentationFactory` 返回一个 `TextGenerationParameters`（文本接口）或 `MultimodalParameters`（多模态接口），也可以把它作为 `AdditionalProperties` 的 `raw` 条目传入。它是请求的基底，`ChatOptions` 里设置的成员只填充它留空的部分，与其他 M.E.AI provider（如 OpenAI）的做法一致。文本接口固定发送 `result_format: message`（响应按这个格式解析），传入的实例本身不会被修改，可以在多个请求间共享。
+
+```csharp
+// ChatOptions 没有思考预算的属性，温度则有
+var response = await client
+    .AsChatClient("qwen3.7-max")
+    .GetResponseAsync(
+        "How many r's are in the word strawberry?",
+        new ChatOptions
+        {
+            Temperature = 0.7f,
+            RawRepresentationFactory = _ => new TextGenerationParameters { EnableThinking = true, ThinkingBudget = 1024 }
+        });
 ```
 
 同样地，模型输出的特殊结构内容也可以通过返回消息里的 `RawRepresentation` 拿到
