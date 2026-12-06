@@ -49,12 +49,8 @@
                 "input": "public"
               }
             ],
-            "styles": [
-              "src/styles.css"
-            ],
-            "allowedCommonJsDependencies": [
-              "prismjs"
-            ]
+            "styles": ["src/styles.css"],
+            "allowedCommonJsDependencies": ["prismjs", "crypto-js"]
           },
           "configurations": {
             "production": {

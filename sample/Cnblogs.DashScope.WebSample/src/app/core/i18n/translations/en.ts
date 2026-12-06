@@ -149,7 +149,7 @@ export const en: Record<TranslationKey, string> = {
     'Split a text into tokens and return each token id plus the total count. The endpoint serves qwen-plus, qwen-max and qwen-turbo only, which retire on 2027-03-01.',
   'example.happyoyster.title': 'HappyOyster world model',
   'example.happyoyster.description':
-    'Create an interactive world, get a travel credential and fetch the journey video.',
+    'Create an interactive world, get a travel ticket, play it live and fetch the journey video.',
 
   'examplePage.demo': 'Demo',
   'examplePage.code': 'Code',
@@ -165,14 +165,9 @@ export const en: Record<TranslationKey, string> = {
   'examplePage.usage': 'Usage',
   'examplePage.requestId': 'Request id',
 
-  'home.hero': 'Try the Bailian API in your browser',
-  'home.heroDescription':
-    'Angular renders the pages, .NET WebAssembly runs Cnblogs.DashScope.Sdk, and every request goes straight from your browser to DashScope — no middleman server involved. Pick a category to start:',
+  'home.hero': 'Cnblogs.DashScope.Sdk',
+  'home.heroDescription': 'Pick a category to start:',
   'home.securityNote':
     'Security note: this site is a static page without a backend. Your API key never leaves your browser; a temporary key (hourly expiry, capped quota) is recommended.',
   'home.categoryCount': 'samples',
-  'home.framework': 'Tech stack',
-  'home.frameworkDetail': 'Angular + TailwindCSS for the UI, .NET 10 WebAssembly for the SDK.',
-  'home.openSource': 'Open source',
-  'home.openSourceDetail': 'Sample code and the backend live in the cnblogs/DashScopeSDK repo.',
 };

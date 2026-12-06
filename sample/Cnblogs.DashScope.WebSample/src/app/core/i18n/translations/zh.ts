@@ -134,7 +134,8 @@ export const zh = {
   'example.tokenizer.description':
     '把文本切成 token 并返回每个 token 的 id 与总数。分词接口目前只支持 qwen-plus / qwen-max / qwen-turbo，这三个模型将于 2027-03-01 下线。',
   'example.happyoyster.title': 'HappyOyster 世界模型',
-  'example.happyoyster.description': '创建一个交互式世界，领取旅行凭证并生成旅程视频。',
+  'example.happyoyster.description':
+    '创建一个交互式世界，领取旅行凭证并实时游玩，结束后生成旅程视频。',
 
   'examplePage.demo': '演示',
   'examplePage.code': '代码',
@@ -150,16 +151,10 @@ export const zh = {
   'examplePage.usage': '用量',
   'examplePage.requestId': '请求 ID',
 
-  'home.hero': '在浏览器里体验百炼 API',
-  'home.heroDescription':
-    '这个站点由 Angular 负责界面，.NET WebAssembly 负责调用 Cnblogs.DashScope.Sdk，所有请求都从你的浏览器直接发往 DashScope，没有任何中间服务器。选择一个分类开始体验：',
-  'home.securityNote':
-    '安全提示：本站为静态站点，没有后端。你的 API Key 只保存在本地浏览器，建议用临时 Key（额度可控、1 小时过期）。',
+  'home.hero': 'Cnblogs.DashScope.Sdk',
+  'home.heroDescription': '选择一个分类开始体验：',
+  'home.securityNote': '安全提示：本站为静态站点，建议用临时 Key（额度可控、1 小时过期）。',
   'home.categoryCount': '个示例',
-  'home.framework': '技术栈',
-  'home.frameworkDetail': 'Angular + TailwindCSS 渲染界面，.NET 10 WebAssembly 运行 SDK。',
-  'home.openSource': '开源',
-  'home.openSourceDetail': '示例代码与后端实现都在 cnblogs/DashScopeSDK 仓库里。',
 } as const;
 
 export type TranslationKey = keyof typeof zh;
