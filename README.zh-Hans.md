@@ -105,6 +105,15 @@ var chatClient = dashScopeClient.AsChatClient(
 
 `AsEmbeddingGenerator(modelId, dimensions)` 发送 `EmbeddingGenerationOptions.Dimensions`，选项里没有维度时用传给 `AsEmbeddingGenerator()` 的维度。选项没有暴露的参数（文本类型、instruct 系列模型的 `instruct` 等）放在 `RawRepresentationFactory` 返回的或 `AdditionalProperties["raw"]` 传入的 `TextEmbeddingParameters` 里：其中留空的成员由选项填充。
 
+百炼限制了单次请求的文本条数（`text-embedding-v3` / `v4` 为 10 条，qwen3.7 系列为 20 条，`text-embedding-v1` / `v2` 为 25 条），因此 generator 会把一次调用的文本拆成每批最多 10 条的多个请求依次发送。返回的向量与文本顺序一致，用量是各请求之和，`AdditionalProperties["RequestId"]` 是请求的 id；一次调用发出了多个请求时，它是各请求 id 按发送顺序组成的数组。模型允许更多条数时，可以通过 `AsEmbeddingGenerator()` 的 `maxBatchSize` 参数调大批次大小，也可以在单个请求上用 `maxBatchSize` 附加属性覆盖：
+
+```csharp
+var generator = client.AsEmbeddingGenerator("qwen3.7-text-embedding", 1024, maxBatchSize: 20);
+var embeddings = await generator.GenerateAsync(
+    texts,
+    new EmbeddingGenerationOptions { AdditionalProperties = new() { ["maxBatchSize"] = 20 } });
+```
+
 #### 遥测
 
 chat client、embedding generator、语音合成客户端、语音识别客户端、实时对话客户端和图像生成器通过 `ChatClientMetadata` / `EmbeddingGeneratorMetadata` / `TextToSpeechClientMetadata` / `SpeechToTextClientMetadata` / `ChatClientMetadata` / `ImageGeneratorMetadata` 向 M.E.AI 的遥测、日志管道描述自身（实时对话客户端没有专属的元数据类型，它的会话同样可以通过 `GetService<ChatClientMetadata>()` 取到）：provider 名 `dashscope`、客户端的端点地址、默认模型（embedding 还有默认维度），`GetService<ChatClientMetadata>()` / `GetService<EmbeddingGeneratorMetadata>()` / `GetService<TextToSpeechClientMetadata>()` / `GetService<SpeechToTextClientMetadata>()` / `GetService<ImageGeneratorMetadata>()` 也可以直接取到。用 `UseOpenTelemetry()` 搭建的管道会把它们上报为 `gen_ai.provider.name`、`gen_ai.request.model`、`server.address`、`server.port`（embedding 另有 `gen_ai.embeddings.dimension.count`）：

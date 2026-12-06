@@ -38,12 +38,16 @@ public static class DashScopeClientExtensions
     /// <param name="dashScopeClient">The client.</param>
     /// <param name="modelId">The model to use.</param>
     /// <param name="dimensions">The number of dimensions to generate in each embedding.</param>
+    /// <param name="maxBatchSize">The most texts a request carries, more texts are split into several
+    /// requests sent one after another. Defaults to <see cref="DashScopeTextEmbeddingGenerator.DefaultMaxBatchSize"/>,
+    /// the smallest limit of the text embedding API.</param>
     /// <returns>An <see cref="IEmbeddingGenerator{String, Embedding}"/> that can be used to generate embeddings via the <see cref="IDashScopeClient"/>.</returns>
     public static IEmbeddingGenerator<string, Embedding<float>> AsEmbeddingGenerator(
         this IDashScopeClient dashScopeClient,
         string modelId,
-        int? dimensions = null)
-        => new DashScopeTextEmbeddingGenerator(dashScopeClient, modelId, dimensions);
+        int? dimensions = null,
+        int maxBatchSize = DashScopeTextEmbeddingGenerator.DefaultMaxBatchSize)
+        => new DashScopeTextEmbeddingGenerator(dashScopeClient, modelId, dimensions, maxBatchSize);
 
     /// <summary>Gets an <see cref="ITextToSpeechClient"/> for use with this <see cref="IDashScopeClient"/>.</summary>
     /// <param name="dashScopeClient">The client.</param>

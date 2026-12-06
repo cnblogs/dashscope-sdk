@@ -1,4 +1,5 @@
 ﻿using System.Diagnostics;
+using System.Globalization;
 using Cnblogs.DashScope.Core;
 using Cnblogs.DashScope.Tests.Shared.Utils;
 using Microsoft.Extensions.AI;
@@ -229,6 +230,234 @@ public class EmbeddingClientTests
         Assert.Null(raw.Dimension);
     }
 
+    [Fact]
+    public async Task EmbeddingClient_MoreTextsThanTheBatchSize_SendsTenTextsPerRequestAsync()
+    {
+        // Arrange
+        // text-embedding-v3 takes 10 texts per request
+        var testCase = Snapshots.TextEmbedding.EmbeddingClientNoSse;
+        var dashScopeClient = CreateRecordingClient(testCase.ResponseModel, out var requests);
+        var client = dashScopeClient.AsEmbeddingGenerator(testCase.RequestModel.Model, 1024);
+        var texts = NumberedTexts(25);
+
+        // Act
+        await client.GenerateAsync(texts);
+
+        // Assert
+        // the last request carries the texts left, every request carries the same parameters
+        var expected = texts.Chunk(10).Select(batch => new ModelRequest<TextEmbeddingInput, ITextEmbeddingParameters>
+        {
+            Model = testCase.RequestModel.Model,
+            Input = new TextEmbeddingInput { Texts = batch },
+            Parameters = new TextEmbeddingParameters { Dimension = 1024 }
+        }).ToList();
+        Assert.Equal(3, requests.Count);
+        for (var i = 0; i < expected.Count; i++)
+        {
+            Assert.Equivalent(expected[i], requests[i]);
+        }
+    }
+
+    [Fact]
+    public async Task EmbeddingClient_MoreTextsThanTheBatchSize_KeepsTheEmbeddingsWithTheirTextsAsync()
+    {
+        // Arrange
+        // the embedding of a text carries the number of the text
+        var dashScopeClient = CreateEchoClient(withUsage: true);
+        var client = dashScopeClient.AsEmbeddingGenerator("text-embedding-v4", 1024);
+        var texts = NumberedTexts(25);
+
+        // Act
+        var response = await client.GenerateAndZipAsync(texts);
+
+        // Assert
+        Assert.Equal(texts, response.Select(x => x.Value));
+        Assert.Equal(Enumerable.Range(0, 25), response.Select(x => (int)x.Embedding.Vector.Span[0]));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task EmbeddingClient_MoreTextsThanTheBatchSize_SumsTheUsageOfTheRequestsAsync(bool withUsage)
+    {
+        // Arrange
+        var dashScopeClient = CreateEchoClient(withUsage);
+        var client = dashScopeClient.AsEmbeddingGenerator("text-embedding-v4", 1024);
+
+        // Act
+        var response = await client.GenerateAsync(NumberedTexts(25));
+
+        // Assert
+        // 25 texts, one token each
+        if (withUsage)
+        {
+            Assert.Equal(25, response.Usage?.InputTokenCount);
+            Assert.Equal(25, response.Usage?.TotalTokenCount);
+            Assert.Null(response.Usage?.OutputTokenCount);
+        }
+        else
+        {
+            Assert.Null(response.Usage);
+        }
+    }
+
+    [Fact]
+    public async Task EmbeddingClient_OneRequest_ReportsItsRequestIdAsync()
+    {
+        // Arrange
+        var dashScopeClient = CreateEchoClient(withUsage: true);
+        var client = dashScopeClient.AsEmbeddingGenerator("text-embedding-v4", 1024);
+
+        // Act
+        var response = await client.GenerateAsync(NumberedTexts(10));
+
+        // Assert
+        Assert.Equal("request-1", response.AdditionalProperties?["RequestId"]);
+    }
+
+    [Fact]
+    public async Task EmbeddingClient_SeveralRequests_ListsTheRequestIdsAsync()
+    {
+        // Arrange
+        var dashScopeClient = CreateEchoClient(withUsage: true);
+        var client = dashScopeClient.AsEmbeddingGenerator("text-embedding-v4", 1024);
+
+        // Act
+        var response = await client.GenerateAsync(NumberedTexts(25));
+
+        // Assert
+        var requestIds = Assert.IsType<string[]>(response.AdditionalProperties?["RequestId"]);
+        Assert.Equal(["request-1", "request-2", "request-3"], requestIds);
+    }
+
+    [Fact]
+    public async Task EmbeddingClient_WithoutTexts_SendsNoRequestAsync()
+    {
+        // Arrange
+        var testCase = Snapshots.TextEmbedding.EmbeddingClientNoSse;
+        var dashScopeClient = CreateRecordingClient(testCase.ResponseModel, out var requests);
+        var client = dashScopeClient.AsEmbeddingGenerator(testCase.RequestModel.Model, 1024);
+
+        // Act
+        var response = await client.GenerateAsync([]);
+
+        // Assert
+        Assert.Empty(requests);
+        Assert.Empty(response);
+        Assert.Null(response.Usage);
+        Assert.Null(response.AdditionalProperties);
+    }
+
+    [Fact]
+    public async Task EmbeddingClient_MaxBatchSizeOfTheGenerator_SizesTheRequestsAsync()
+    {
+        // Arrange
+        // qwen3.7-text-embedding takes 20 texts per request
+        var testCase = Snapshots.TextEmbedding.QwenNoSse;
+        var dashScopeClient = CreateRecordingClient(testCase.ResponseModel, out var requests);
+        var client = dashScopeClient.AsEmbeddingGenerator(testCase.RequestModel.Model, 1024, maxBatchSize: 20);
+
+        // Act
+        await client.GenerateAsync(NumberedTexts(25));
+
+        // Assert
+        Assert.Equal(new[] { 20, 5 }, requests.Select(r => r.Input.Texts.Count()));
+    }
+
+    [Theory]
+    [InlineData(7)]
+    [InlineData("7")]
+    public async Task EmbeddingClient_MaxBatchSizeInTheOptions_WinsOverTheOneOfTheGeneratorAsync(object maxBatchSize)
+    {
+        // Arrange
+        var testCase = Snapshots.TextEmbedding.QwenNoSse;
+        var dashScopeClient = CreateRecordingClient(testCase.ResponseModel, out var requests);
+        var client = dashScopeClient.AsEmbeddingGenerator(testCase.RequestModel.Model, 1024, maxBatchSize: 20);
+
+        // Act
+        await client.GenerateAsync(
+            NumberedTexts(25),
+            new EmbeddingGenerationOptions
+            {
+                AdditionalProperties = new AdditionalPropertiesDictionary { ["maxBatchSize"] = maxBatchSize }
+            });
+
+        // Assert
+        Assert.Equal(new[] { 7, 7, 7, 4 }, requests.Select(r => r.Input.Texts.Count()));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    [InlineData("many")]
+    [InlineData(null)]
+    public async Task EmbeddingClient_InvalidMaxBatchSizeInTheOptions_UsesTheOneOfTheGeneratorAsync(object? maxBatchSize)
+    {
+        // Arrange
+        var testCase = Snapshots.TextEmbedding.QwenNoSse;
+        var dashScopeClient = CreateRecordingClient(testCase.ResponseModel, out var requests);
+        var client = dashScopeClient.AsEmbeddingGenerator(testCase.RequestModel.Model, 1024, maxBatchSize: 20);
+
+        // Act
+        await client.GenerateAsync(
+            NumberedTexts(25),
+            new EmbeddingGenerationOptions
+            {
+                AdditionalProperties = new AdditionalPropertiesDictionary { ["maxBatchSize"] = maxBatchSize }
+            });
+
+        // Assert
+        Assert.Equal(new[] { 20, 5 }, requests.Select(r => r.Input.Texts.Count()));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public void EmbeddingClient_MaxBatchSizeBelowOne_Throws(int maxBatchSize)
+    {
+        // Arrange
+        var dashScopeClient = Substitute.For<IDashScopeClient>();
+
+        // Act
+        var act = () => dashScopeClient.AsEmbeddingGenerator("text-embedding-v4", 1024, maxBatchSize);
+
+        // Assert
+        Assert.Throws<ArgumentOutOfRangeException>(act);
+    }
+
+    [Fact]
+    public async Task EmbeddingClient_FailingRequest_StopsTheFollowingRequestsAsync()
+    {
+        // Arrange
+        var testCase = Snapshots.TextEmbedding.QwenNoSse;
+        var dashScopeClient = Substitute.For<IDashScopeClient>();
+        dashScopeClient.Configure()
+            .GetEmbeddingsAsync(
+                Arg.Any<ModelRequest<TextEmbeddingInput, ITextEmbeddingParameters>>(),
+                Arg.Any<CancellationToken>())
+            .Returns(
+                Task.FromResult(testCase.ResponseModel),
+                Task.FromException<ModelResponse<TextEmbeddingOutput, TextEmbeddingTokenUsage>>(
+                    new InvalidOperationException("batch size is invalid")));
+        var client = dashScopeClient.AsEmbeddingGenerator(testCase.RequestModel.Model, 1024);
+
+        // Act
+        var act = () => client.GenerateAsync(NumberedTexts(25));
+
+        // Assert
+        // the call fails as a whole, the texts of the third request are not sent
+        await Assert.ThrowsAsync<InvalidOperationException>(act);
+        _ = dashScopeClient.Received(2).GetEmbeddingsAsync(
+            Arg.Any<ModelRequest<TextEmbeddingInput, ITextEmbeddingParameters>>(),
+            Arg.Any<CancellationToken>());
+    }
+
+    /// <summary>
+    /// The texts "0", "1" ... .
+    /// </summary>
+    private static List<string> NumberedTexts(int count)
+        => Enumerable.Range(0, count).Select(i => i.ToString(CultureInfo.InvariantCulture)).ToList();
+
     /// <summary>
     /// A client that answers every embedding request with the response and records the requests.
     /// </summary>
@@ -243,6 +472,39 @@ public class EmbeddingClientTests
                 Arg.Do<ModelRequest<TextEmbeddingInput, ITextEmbeddingParameters>>(requests.Add),
                 Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(response));
+        return dashScopeClient;
+    }
+
+    /// <summary>
+    /// A client that answers each embedding request with one embedding per text, the vector of a
+    /// text carrying the number of the text, a request id of its own and as many tokens as texts,
+    /// and records the requests.
+    /// </summary>
+    private static IDashScopeClient CreateEchoClient(
+        bool withUsage)
+    {
+        var dashScopeClient = Substitute.For<IDashScopeClient>();
+        var requestNumber = 0;
+        List<ModelRequest<TextEmbeddingInput, ITextEmbeddingParameters>> requests = [];
+        dashScopeClient.Configure()
+            .GetEmbeddingsAsync(
+                Arg.Do<ModelRequest<TextEmbeddingInput, ITextEmbeddingParameters>>(requests.Add),
+                Arg.Any<CancellationToken>())
+            .Returns(call =>
+            {
+                requestNumber++;
+                var request = call.ArgAt<ModelRequest<TextEmbeddingInput, ITextEmbeddingParameters>>(0);
+                var items = request.Input.Texts.Select((text, index) => new TextEmbeddingItem(
+                    index,
+                    [float.Parse(text, CultureInfo.InvariantCulture)],
+                    null));
+                return Task.FromResult(new ModelResponse<TextEmbeddingOutput, TextEmbeddingTokenUsage>
+                {
+                    Output = new TextEmbeddingOutput(items.ToList()),
+                    RequestId = $"request-{requestNumber}",
+                    Usage = withUsage ? new TextEmbeddingTokenUsage(request.Input.Texts.Count()) : null
+                });
+            });
         return dashScopeClient;
     }
 

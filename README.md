@@ -108,6 +108,15 @@ var chatClient = dashScopeClient.AsChatClient(
 
 `AsEmbeddingGenerator(modelId, dimensions)` sends `EmbeddingGenerationOptions.Dimensions`, the dimensions of the generator when the options name none. The settings the options don't expose (the type of the text, the instruct of the instruct models ...) go into a `TextEmbeddingParameters` returned by `RawRepresentationFactory` or passed as `AdditionalProperties["raw"]`; the members it leaves unset are filled from the options.
 
+The service limits the texts a request may carry (10 for `text-embedding-v3` / `v4`, 20 for the qwen3.7 series, 25 for `text-embedding-v1` / `v2`), so the generator splits the texts of a call into requests of at most 10 texts and sends them one after another. The embeddings come back in the order of the texts, the usage is the sum of the requests, and `AdditionalProperties["RequestId"]` holds the id of the request, or the ids of all the requests in their order when the call took several. A model that takes more texts gets bigger requests through the `maxBatchSize` argument of `AsEmbeddingGenerator()`, or through the `maxBatchSize` additional property of a single request:
+
+```csharp
+var generator = client.AsEmbeddingGenerator("qwen3.7-text-embedding", 1024, maxBatchSize: 20);
+var embeddings = await generator.GenerateAsync(
+    texts,
+    new EmbeddingGenerationOptions { AdditionalProperties = new() { ["maxBatchSize"] = 20 } });
+```
+
 #### Telemetry
 
 The chat client, the embedding generator, the text-to-speech client, the speech-to-text client, the realtime client and the image generator describe themselves to the M.E.AI telemetry and logging pipelines with a `ChatClientMetadata` / `EmbeddingGeneratorMetadata` / `TextToSpeechClientMetadata` / `SpeechToTextClientMetadata` / `ChatClientMetadata` / `ImageGeneratorMetadata` (the realtime client has no metadata type of its own, its sessions answer `GetService<ChatClientMetadata>()` as well): the provider name `dashscope`, the endpoint of the client, the default model and, for embeddings, the default dimensions. They are also returned by `GetService<ChatClientMetadata>()` / `GetService<EmbeddingGeneratorMetadata>()` / `GetService<TextToSpeechClientMetadata>()` / `GetService<SpeechToTextClientMetadata>()` / `GetService<ImageGeneratorMetadata>()`. A pipeline built with `UseOpenTelemetry()` reports them as `gen_ai.provider.name`, `gen_ai.request.model`, `server.address` and `server.port` (plus `gen_ai.embeddings.dimension.count` for embeddings):
