@@ -248,7 +248,7 @@ PDF 是唯一能被多模态端点内联读取的文档；后者的字节放在�
 
 本地词表两代（`Internals/` 下嵌入资源）：
 
-- `qwen.tiktoken`：Qwen2 世代（覆盖 Qwen2/2.5/3 及商业模型 qwen-plus/max/turbo 的假设基础），151,643 条基础 BPE + 代码里注册的 208 个特殊 token（`<|endoftext|>`/`<|im_start|>`/`<|im_end|>` + `<|extra_0..204|>`，从 151643 起）。pre-tokenizer 正则就是 cl100k 模式。
+- `qwen.tiktoken`：Qwen2 世代（覆盖 Qwen2/2.5/3；商业模型 qwen-plus/max/turbo 已于 2026-12-06 用 `/api/v1/tokenizer` 真机夹具`tokenization-qwen-plus/-qwen-max/-qwen-turbo` 实证与本地词表一致，三个模型对同一 703 字中英文语料返回完全相同的 467 个 id），151,643 条基础 BPE + 代码里注册的 208 个特殊 token（`<|endoftext|>`/`<|im_start|>`/`<|im_end|>` + `<|extra_0..204|>`，从 151643 起）。pre-tokenizer 正则就是 cl100k 模式。分词接口对 messages 输入只对 content 分词（不含模板包装），prompt 输入同理；接口 2027-03-01 下线后这些夹具就是本地词表与商业模型对齐的最后基线。
 - `qwen4.tiktoken`：Qwen3.5+ 世代（Qwen3.5/3.6/3.8/4 同一词表，248,320 槽位），取自 HF `Qwen/Qwen4-35B-A3B` 的 `tiktoken.model`，248,044 条基础 BPE（id 连续 0..248043）。HF 原文件是 CRLF 行尾，入库前已转 LF（ASCII、无 BOM）；仓库里的旧表是 LF。
 - Qwen4 特殊 token 共 33 个 added tokens（id 248044 起）：`<|endoftext|>`、`<|im_start|>`、`<|im_end|>`、`<|object_ref_start|>`、`<|object_ref_end|>`、`<|box_start|>`、`<|box_end|>`、`<|quad_start|>`、`<|quad_end|>`、`<|vision_start|>`、`<|vision_end|>`、`<|vision_pad|>`、`<|image_pad|>`、`<|video_pad|>`、`<tool_call>`、`</tool_call>`、`<|fim_prefix|>`、`<|fim_middle|>`、`<|fim_suffix|>`、`<|fim_pad|>`、`<|repo_name|>`、`<|file_sep|>`、`<tool_response>`、`</tool_response>`、`<think>`、`</think>`、`<|audio_start|>`、`<|audio_end|>`、`<tts_pad>`、`<tts_text_bos>`、`<tts_text_eod>`、`<tts_text_bos_single>`、`<|audio_pad|>`（到 248076）。剩余 243 个保留槽（248077..248319）在 HF 配置里不出现（官方源码用 `<|reserved_token_N|>` 占位）。qwen3.5/3.6/3.8 与 Qwen4 的词表字节级一致（见 2026-12 调研）。
 

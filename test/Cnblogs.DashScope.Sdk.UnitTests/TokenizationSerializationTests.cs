@@ -1,5 +1,5 @@
-﻿using Cnblogs.DashScope.Tests.Shared.Utils;
-
+﻿using Cnblogs.DashScope.Core;
+using Cnblogs.DashScope.Tests.Shared.Utils;
 using NSubstitute;
 
 namespace Cnblogs.DashScope.Sdk.UnitTests;
@@ -22,5 +22,45 @@ public class TokenizationSerializationTests
             Arg.Is<HttpRequestMessage>(m => Checkers.IsJsonEquivalent(m.Content!, testCase.GetRequestJson(sse))),
             Arg.Any<CancellationToken>());
         Assert.Equivalent(testCase.ResponseModel, response);
+        // the fixture is a live capture, the local tokenizer is expected to produce the same ids
+        // while the api is still served by the legacy vocabulary
+        Assert.Equal(
+            testCase.ResponseModel.Output.TokenIds,
+            QWenTokenizer.Encode(Snapshots.Tokenization.TokenizeCorpus));
     }
+
+    [Theory]
+    [MemberData(nameof(PromptNoSseData))]
+    public async Task Tokenization_Prompt_NoSse_SuccessAsync(
+        RequestSnapshot<ModelRequest<TextGenerationInput, ITextGenerationParameters>,
+            ModelResponse<TokenizationOutput, TokenizationUsage>> testCase)
+    {
+        // Arrange
+        const bool sse = false;
+        var (client, handler) = await Sut.GetTestClientAsync(sse, testCase);
+
+        // Act
+        var response = await client.TokenizeAsync(testCase.RequestModel);
+
+        // Assert
+        handler.Received().MockSend(
+            Arg.Is<HttpRequestMessage>(m => Checkers.IsJsonEquivalent(m.Content!, testCase.GetRequestJson(sse))),
+            Arg.Any<CancellationToken>());
+        Assert.Equivalent(testCase.ResponseModel, response);
+        // qwen-plus/max/turbo returned identical ids for the corpus on 2026-12-06 and they match
+        // the embedded vocabulary; this pins the local tokenizer against the live service until
+        // the endpoint goes offline on 2027-03-01
+        Assert.Equal(
+            testCase.ResponseModel.Output.TokenIds,
+            QWenTokenizer.Encode(testCase.RequestModel.Input.Prompt!));
+    }
+
+    public static TheoryData<RequestSnapshot<ModelRequest<TextGenerationInput, ITextGenerationParameters>,
+        ModelResponse<TokenizationOutput, TokenizationUsage>>> PromptNoSseData
+        => new()
+        {
+            Snapshots.Tokenization.QwenPlus,
+            Snapshots.Tokenization.QwenMax,
+            Snapshots.Tokenization.QwenTurbo
+        };
 }
