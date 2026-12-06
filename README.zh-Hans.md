@@ -1338,7 +1338,9 @@ Usage: in(25)/out(7)/total(32)
 
 这个模式下无法开启深度思考。
 
-示例请求
+文本生成 API 和多模态生成 API（qwen3-vl 系列等[支持的模型](https://docs.bailian.console.aliyun.com/zh/model-studio/partial-mode)）都支持前缀续写。
+
+文本生成示例请求
 
 ```csharp
 var messages = new List<TextChatMessage>
@@ -1360,60 +1362,89 @@ new ModelRequest<TextGenerationInput, ITextGenerationParameters>()
 });
 ```
 
+多模态生成示例请求，前缀从图片输入继续生成：
+
+```csharp
+var messages = new List<MultimodalMessage>
+{
+    MultimodalMessage.User(
+    [
+        MultimodalMessageContent.ImageContent(
+            "https://img.alicdn.com/imgextra/i3/O1CN01zFX2Bs1Q0f9pESgPC_!!6000000001914-2-tps-450-450.png"),
+        MultimodalMessageContent.TextContent("我要发社交媒体，请帮我想一下文案。")
+    ]),
+    MultimodalMessage.Assistant(
+        [MultimodalMessageContent.TextContent("今天发现了一家宝藏咖啡馆")],
+        partial: true)
+};
+
+var completion = client.GetMultimodalGenerationStreamAsync(
+new ModelRequest<MultimodalInput, IMultimodalParameters>()
+{
+    Model = "qwen3-vl-plus",
+    Input = new MultimodalInput() { Messages = messages },
+    Parameters = new MultimodalParameters() { IncrementalOutput = true }
+});
+```
+
 完整代码：
 
 ```csharp
-var messages = new List<TextChatMessage>
+var messages = new List<MultimodalMessage>
 {
-    TextChatMessage.User("请补全这个 C# 函数，不要添加其他内容"),
-    TextChatMessage.Assistant("public int Fibonacci(int n)", partial: true)
+    MultimodalMessage.User(
+    [
+        MultimodalMessageContent.ImageContent(
+            "https://img.alicdn.com/imgextra/i3/O1CN01zFX2Bs1Q0f9pESgPC_!!6000000001914-2-tps-450-450.png"),
+        MultimodalMessageContent.TextContent("我要发社交媒体，请帮我想一下文案。")
+    ]),
+    MultimodalMessage.Assistant(
+        [MultimodalMessageContent.TextContent("今天发现了一家宝藏咖啡馆")],
+        partial: true)
 };
-Console.WriteLine($"User > {messages[0].Content}");
-Console.Write($"Assistant > {messages[1].Content}");
-var completion = client.GetTextCompletionStreamAsync(
-    new ModelRequest<TextGenerationInput, ITextGenerationParameters>()
+Console.WriteLine($"User > {messages[0].Content.Last().Text}");
+Console.Write($"Assistant > {messages[1].Content[0].Text}");
+var completion = client.GetMultimodalGenerationStreamAsync(
+    new ModelRequest<MultimodalInput, IMultimodalParameters>()
     {
-        Model = "qwen3.7-max",
-        Input = new TextGenerationInput() { Messages = messages },
-        Parameters = new TextGenerationParameters()
-        {
-            ResultFormat = "message",
-            IncrementalOutput = true
-        }
+        Model = "qwen3-vl-plus",
+        Input = new MultimodalInput() { Messages = messages },
+        Parameters = new MultimodalParameters() { IncrementalOutput = true, EnableThinking = false }
     });
 var reply = new StringBuilder();
-TextGenerationTokenUsage? usage = null;
+MultimodalTokenUsage? usage = null;
 await foreach (var chunk in completion)
 {
-    var choice = chunk.Output.Choices![0];
-    Console.Write(choice.Message.Content);
-    reply.Append(choice.Message.Content);
+    var choice = chunk.Output.Choices[0];
+    if (choice.Message.Content.Count == 0)
+    {
+        continue;
+    }
+
+    Console.Write(choice.Message.Content[0].Text);
+    reply.Append(choice.Message.Content[0].Text);
     usage = chunk.Usage;
 }
 
 Console.WriteLine();
-messages.Add(TextChatMessage.Assistant(reply.ToString()));
+messages.Add(MultimodalMessage.Assistant([MultimodalMessageContent.TextContent(reply.ToString())]));
 if (usage != null)
 {
     Console.WriteLine(
-        $"Usage: in({usage.InputTokens})/out({usage.OutputTokens})/reasoning({usage.OutputTokensDetails?.ReasoningTokens})/total({usage.TotalTokens})");
+        $"Usage: in({usage.InputTokens})/out({usage.OutputTokens})/image({usage.ImageTokens})/total({usage.TotalTokens})");
 }
 
 /*
-User > 请补全这个 C# 函数，不要添加其他内容
-Assistant > public int Fibonacci(int n)
-{
-    if (n <= 1) return n;
-    int a = 0, b = 1;
-    for (int i = 2; i <= n; i++)
-    {
-        int temp = a + b;
-        a = b;
-        b = temp;
-    }
-    return b;
-}
-Usage: in(31)/out(77)/reasoning(0)/total(108)
+User > 我要发社交媒体，请帮我想一下文案。
+Assistant > 今天发现了一家宝藏咖啡馆，他们家的提拉米苏真的绝了！✨
+一口下去——手指饼干的酥脆、马斯卡彭的绵密、咖啡与可可的醇香层层叠叠，温柔又上头～
+配一枝薄荷，撒几颗咖啡豆，连摆盘都在说："请慢用，这是生活的小确幸。"
+
+📍偷偷说：建议搭配一杯冰美式，解腻又提神～
+#提拉米苏天花板 #甜品治愈时刻 #咖啡香里的温柔时光 🍫🍃
+
+（需要更简洁/文艺/搞笑版本也可以告诉我哦～）
+Usage: in(222)/out(145)/image(198)/total(367)
  */
 ```
 

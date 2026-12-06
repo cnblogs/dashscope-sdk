@@ -4,27 +4,29 @@ export const csharpSnippet = /* language=csharp */ `using Cnblogs.DashScope.Core
 var client = new DashScopeClient(apiKey);
 
 // The prefix to continue goes last, as an assistant message with partial = true.
-var messages = new List<TextChatMessage>
+// The multimodal generation API serves the partial mode of the qwen3-vl models.
+var messages = new List<MultimodalMessage>
 {
-    TextChatMessage.User("请补全这个 C# 函数，不要添加其他内容"),
-    TextChatMessage.Assistant("public int Fibonacci(int n)", partial: true)
+    MultimodalMessage.User(
+    [
+        MultimodalMessageContent.TextContent("请补全这个 C# 函数，不要添加其他内容")
+    ]),
+    MultimodalMessage.Assistant(
+        [MultimodalMessageContent.TextContent("public int Fibonacci(int n)")],
+        partial: true)
 };
 
-var completion = client.GetTextCompletionStreamAsync(
-    new ModelRequest<TextGenerationInput, ITextGenerationParameters>()
+var completion = client.GetMultimodalGenerationStreamAsync(
+    new ModelRequest<MultimodalInput, IMultimodalParameters>()
     {
-        Model = "qwen3.7-max",
-        Input = new TextGenerationInput() { Messages = messages },
-        Parameters = new TextGenerationParameters()
-        {
-            ResultFormat = "message",
-            IncrementalOutput = true
-        }
+        Model = "qwen3-vl-plus",
+        Input = new MultimodalInput() { Messages = messages },
+        Parameters = new MultimodalParameters() { IncrementalOutput = true }
     });
 
-Console.Write(messages[1].Content); // show the prefix, then the continuation
+Console.Write(messages[1].Content[0].Text); // show the prefix, then the continuation
 await foreach (var chunk in completion)
 {
-    Console.Write(chunk.Output.Choices![0].Message.Content);
+    Console.Write(chunk.Output.Choices[0].Message.Content.FirstOrDefault()?.Text);
 }
 `;

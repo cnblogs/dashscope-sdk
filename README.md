@@ -1156,6 +1156,10 @@ Place the prefix to complete as an `assistant` message at the end of the `messag
 
 Deep thinking cannot be enabled in this mode.
 
+The text generation API and the multimodal generation API (qwen3-vl series and the other [supported models](https://docs.bailian.console.aliyun.com/zh/model-studio/partial-mode)) both support the prefix completion.
+
+Text generation:
+
 ```cs
 var messages = new List<TextChatMessage>
 {
@@ -1173,6 +1177,31 @@ new ModelRequest<TextGenerationInput, ITextGenerationParameters>()
         ResultFormat = "message",
         IncrementalOutput = true
     }
+});
+```
+
+Multimodal generation, the prefix continues an output from an image input:
+
+```cs
+var messages = new List<MultimodalMessage>
+{
+    MultimodalMessage.User(
+    [
+        MultimodalMessageContent.ImageContent(
+            "https://img.alicdn.com/imgextra/i3/O1CN01zFX2Bs1Q0f9pESgPC_!!6000000001914-2-tps-450-450.png"),
+        MultimodalMessageContent.TextContent("我要发社交媒体，请帮我想一下文案。")
+    ]),
+    MultimodalMessage.Assistant(
+        [MultimodalMessageContent.TextContent("今天发现了一家宝藏咖啡馆")],
+        partial: true)
+};
+
+var completion = client.GetMultimodalGenerationStreamAsync(
+new ModelRequest<MultimodalInput, IMultimodalParameters>()
+{
+    Model = "qwen3-vl-plus",
+    Input = new MultimodalInput() { Messages = messages },
+    Parameters = new MultimodalParameters() { IncrementalOutput = true }
 });
 ```
 

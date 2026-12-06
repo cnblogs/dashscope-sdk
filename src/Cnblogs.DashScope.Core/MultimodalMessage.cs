@@ -12,6 +12,7 @@ namespace Cnblogs.DashScope.Core;
 /// <param name="Annotations">Language annotations from the model.</param>
 /// <param name="ToolCalls">Function call requests from the model.</param>
 /// <param name="ToolCallId">Tool call id for tool message.</param>
+/// <param name="Partial">When set to true on the last message, content of this message would be the prefix of next model output (partial mode, supported by qwen3-vl series and other models).</param>
 public record MultimodalMessage(
     string Role,
     [property: JsonConverter(typeof(MultimodalMessageContentJsonConverter))]
@@ -19,7 +20,8 @@ public record MultimodalMessage(
     string? ReasoningContent = null,
     IReadOnlyList<MultimodalAnnotation>? Annotations = null,
     List<ToolCall>? ToolCalls = null,
-    string? ToolCallId = null)
+    string? ToolCallId = null,
+    bool? Partial = null)
     : IMessage<IReadOnlyList<MultimodalMessageContent>>
 {
     /// <summary>
@@ -48,13 +50,20 @@ public record MultimodalMessage(
     /// <param name="contents">Message contents.</param>
     /// <param name="reasoningContent">Thoughts from the model.</param>
     /// <param name="toolCalls">Tool calls from the model.</param>
+    /// <param name="partial">When set to true, content of this message would be the prefix of next model output (partial mode).</param>
     /// <returns></returns>
     public static MultimodalMessage Assistant(
         IReadOnlyList<MultimodalMessageContent> contents,
         string? reasoningContent = null,
-        List<ToolCall>? toolCalls = null)
+        List<ToolCall>? toolCalls = null,
+        bool? partial = null)
     {
-        return new MultimodalMessage(DashScopeRoleNames.Assistant, contents, reasoningContent, ToolCalls: toolCalls);
+        return new MultimodalMessage(
+            DashScopeRoleNames.Assistant,
+            contents,
+            reasoningContent,
+            ToolCalls: toolCalls,
+            Partial: partial);
     }
 
     /// <summary>

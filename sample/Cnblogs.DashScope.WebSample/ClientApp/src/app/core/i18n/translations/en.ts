@@ -60,7 +60,7 @@ export const en: Record<TranslationKey, string> = {
     'Force JSON output through response_format and parse the answer in the page.',
   'example.prefix-completion.title': 'Prefix continuation',
   'example.prefix-completion.description':
-    'Mark an assistant message as partial and let the model continue it.',
+    'Mark an assistant message as partial and let the model continue it, on the multimodal generation API (qwen3-vl series).',
   'example.tool-calling.title': 'Tool calling',
   'example.tool-calling.description':
     'Function calling: offer mock tools (weather, calculator, time) to the model and watch the call trace and the final answer.',

@@ -3,13 +3,20 @@ using Cnblogs.DashScope.Core;
 namespace Cnblogs.DashScope.WebSample;
 
 // The text pages build one text generation request and stream it through here, whichever endpoint
-// serves its model: the newer qwen models (qwen3.7-plus, qwen3.7-flash, the qwen3.8 and qwen4
-// series) are served by the multimodal generation endpoint only, the text generation endpoint
-// answers them with 400 "url error". The messages and the parameters are moved into the
+// serves its model: the newer qwen models (qwen3.7-plus, qwen3.7-flash, the qwen3.8, qwen4 and
+// qwen3-vl series) are served by the multimodal generation endpoint only, the text generation
+// endpoint answers them with 400 "url error". The messages and the parameters are moved into the
 // multimodal request, the chunks of both endpoints come back in one shape.
 internal static partial class Bridge
 {
-    private static readonly string[] MultimodalModelPrefixes = ["qwen3.7-plus", "qwen3.7-flash", "qwen3.8", "qwen4"];
+    private static readonly string[] MultimodalModelPrefixes =
+    [
+        "qwen3.7-plus",
+        "qwen3.7-flash",
+        "qwen3.8",
+        "qwen4",
+        "qwen3-vl"
+    ];
 
     private static bool IsMultimodalModel(string model)
         => MultimodalModelPrefixes.Any(prefix => model.StartsWith(prefix, StringComparison.OrdinalIgnoreCase));
@@ -71,7 +78,8 @@ internal static partial class Bridge
                         MultimodalTextContents(m.Content.Text),
                         ReasoningContent: m.ReasoningContent,
                         ToolCalls: m.ToolCalls,
-                        ToolCallId: m.ToolCallId))
+                        ToolCallId: m.ToolCallId,
+                        Partial: m.Partial))
                     .ToList()
             },
             Parameters = new MultimodalParameters
