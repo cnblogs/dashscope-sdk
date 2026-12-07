@@ -30,6 +30,96 @@ PDF 是唯一能被多模态端点内联读取的文档；后者的字节放在�
 
 2026-12-01 探测：PDF 放在 **user** 消息里，写成 `{"file_url": ...}` 或 `{"file_data": "data:application/pdf;base64,..."}` 并带 `filename`（文档要求带文件名，服务端不带也接受；data URI 里写什么媒体类型也都不影响），qwen4-max、qwen3.8-max、qwen3.8-flash、kimi-k3.1-pro 都能读取（qwen3.8-27b 和 qwen3.8-max-0902 在文档的支持列表里，未探测）；放在 system 消息里会被拒绝：`400 An incorrect modal `file` was entered ... in the wrong position`；非 PDF 的 URL 返回 `400 Input file must be a valid PDF`；`fileid://` 返回 `400 file_url must be a valid HTTP or HTTPS URL`；临时上传得到的 `oss://` 链接只有带上 `X-DashScope-OssResourceResolve: enable` 时才会被解析，SDK 会在内容里出现这种链接时发送该请求头；已存储文件的签名下载链接（`GetFileAsync`）同样可以作为 URL 传入；解析页数在 `usage.plugins.pdf_page_parser`（`count`、`strategy: normal`）里返回。这个功能的页面在服务端的用户指南里，不在 `docs/bailian/` 快照中（刷新脚本只拉 API 参考那棵树）；把 PDF 塞进 `image` 会被拒绝（`The image format is illegal and cannot be opened`），最初就是这样误判成不支持的。
 
+### 思维链摘要与加密
+
+用例：`multimodal-generation-thinking-display-sse`（第一轮，流式）、`multimodal-generation-thinking-display-multi-turn-nosse`（第二轮，密文回传）。
+
+2026-12-06 探测，qwen4-max，多模态端点（它只在这里服务）。`thinking_display` 的合法值是 `summarized` 和 `full`，文档只写了前者（默认返回完整明文），其他值返回 `400 InvalidParameter: Input should be 'summarized' or 'full': parameters.thinking_display`。非流式响应的 `message` 上同时有 `reasoning_content`（摘要）、`encrypted_content`（密文）和 `content`。流式的顺序是：摘要以 `reasoning_content` 增量流出（`content: []`）→ 密文独立一帧，`content` 是空数组、`reasoning_content` 是空串、`encrypted_content` 一次给齐 → 正文增量 → 结束帧。密文帧的 `finish_reason` 同样是字符串 `"null"`，流里没有 `content: null` 的帧。多轮对话把密文放回历史 assistant 消息的 `encrypted_content` 即可：摘要加密文、只带密文都返回 200 并恢复思考（`input_tokens` 158；不带任何思考内容是 104，只带摘要是 134），摘要可以省略。密文被篡改（改一个字符）时服务端不报错，静默丢弃它（200，`input_tokens` 回到 104），所以多轮用例带着过期的密文重放也不会失败。qwen4-max 不传 `preserve_thinking` 时密文同样生效（用例的请求体里没有它，文档写它对该模型默认开启）。
+
+### 图片 `detail`、`frequency_penalty` 与思考参数的互斥
+
+用例：`multimodal-generation-image-detail-sse`、`multimodal-generation-frequency-penalty-sse`。
+
+2026-12-06 探测，qwen4-max，多模态端点。这三处的约束都由服务端校验，SDK 不做校验：
+
+- `detail` 只接受 `high` / `low` / `auto`，其他值返回 `400 InvalidParameter: Input should be 'high', 'low' or 'auto'`。它确实生效：2048×1365 的图片不传时是 2754 个 image token，`low` 是 2503。qwen3.7-plus 传 `detail: low` 不报错，image token 与不传时一样是 2503，看不出是被忽略，还是它的默认上限（2621440 像素）恰好与 `low` 相同。
+- `frequency_penalty` 的范围是 `[-2.0, 2.0]`（文档没写范围），`5.0` 返回 `400 InvalidParameter: Frequency_penalty should be in [-2.0, 2.0]`。
+- `thinking_budget` 与 `reasoning_effort` 同时设置返回 `400 InvalidParameter: 'reasoning_effort' and 'thinking_budget' cannot be set simultaneously`，与文档一致。
+
+### 显式缓存的有效期
+
+用例：`multimodal-generation-cache-control-ttl-sse`。
+
+2026-12-06 探测，多模态端点，kimi-k3.1-pro 与 qwen4-max：`cache_control.ttl` 只接受 `5m` / `1h`（`2h` 返回 `400 InvalidParameter: Input should be '5m' or '1h'`）。文档写只有 kimi-k3.1-pro、kimi-k3 支持设置有效期，qwen4-max 同样接受 `1h` 并把它记作 1 小时的创建；缓存是否真的保留一小时没有验证。两个模型的响应都在 `usage.prompt_tokens_details` 里带着两个文档没有的字段（DashScope 协议的响应参数里只有 `cache_creation.ephemeral_5m_input_tokens`、`cache_creation_input_tokens` 和 `cache_type`）：创建时 `cache_write_tokens` 与 `cache_creation_input_tokens` 相等，`cache_creation.ephemeral_1h_input_tokens` 是按 1 小时创建的 Token 数（`ephemeral_5m_input_tokens` 为 0）；命中时三者都是 0，`cached_tokens` 是命中数。`cache_write_tokens` 是 #476 里 OpenAI 兼容端点的字段名，这里是 DashScope 协议上的同名字段。qwen-plus 在文本生成端点上的旧抓包（`single-generation-message-with-cache-control-nosse`）里没有这两个字段，kimi-k3.1-pro 即使 `ttl` 是 `5m` 或不传也返回它们（值为 0），所以它们随模型而定。同一前缀在有效期内重复请求会命中（`5m` 和不传 `ttl` 的两次探测都命中了 `1h` 那次创建的缓存），用例的缓存有效期是一小时：一小时内重放时创建相关的值变成 0、`cached_tokens` 变成命中数。
+
+### 历史里的思考内容与 `thinking_display` 的模型范围
+
+用例：`single-generation-message-preserve-thinking-sse`（qwen3.7-max，历史的 assistant 消息带 `reasoning_content`，显式开启 `preserve_thinking`）；密文的回传见上文「思维链摘要与加密」。
+
+2026-12-06 至 12-07 探测，共享域名 + 默认业务空间的 Key。历史的 assistant 消息带一段藏了暗号的 `reasoning_content`，追问暗号，看状态码、`input_tokens` 和回答。`IChatClient` 据此回传 `TextReasoningContent`、只给 `qwen4-max` 发送 `ReasoningOutput.Summary`。
+
+- **没有模型拒绝历史里的 `reasoning_content`**，思考开着、关着都一样，全部 200：qwen3.8-flash、qwen4-max、qwen3.7-plus、kimi-k3.1-pro（多模态端点），qwen3.7-max、deepseek-v4-pro、glm-5.3、qwen-plus、qwen-long、qwen-doc-turbo（文本生成端点）。不读它的模型直接忽略。两个 400 与它无关：glm-5.3 不能关思考（`The value of the enable_thinking parameter is restricted to True`），qwen-mt-plus 只接受一条消息。
+- **是否注入看 `input_tokens`**。让模型说出暗号不可靠（qwen3.7 系列和 kimi 会说，qwen3.8-flash、qwen4-max 看到了也回答「不知道」），同一段历史带与不带 `reasoning_content` 的输入 Token 差才是证据：
+
+  | 模型 | 不带 | 默认 | 显式开关 |
+  |---|---|---|---|
+  | qwen3.8-flash | 106 | 130 | `preserve_thinking: false` → 102 |
+  | qwen4-max | 65 | 88 | `preserve_thinking: false` → 65 |
+  | kimi-k3.1-pro | 150 | 169 | `preserve_thinking: true` → 169 |
+  | qwen3.7-plus、qwen3.7-max | 51 | 51 | `preserve_thinking: true` → 79 |
+  | glm-5.3 | 49 | 73 | `clear_thinking: false` → 73 |
+  | deepseek-v4-pro | 40 | 40 | `preserve_thinking: true` → 40 |
+  | qwen-plus（思考开、关都试了） | 51 | 51 | `preserve_thinking: true` → 51 |
+
+  qwen-long、qwen-doc-turbo 只探测了接受与否（200，`input_tokens` 33），没有量注入。
+- **与文档的出入**：kimi-k3.1-pro 文档写 `preserve_thinking` 默认关闭，实测默认就已计入输入；glm-5.3 文档写默认忽略历史里的思考内容（`clear_thinking` 默认 `true`），实测默认就把它计入输入 Token（模型是否读它从外部判断不了）。
+- **工具调用的轮次**：assistant 消息同时带 `tool_calls` 和 `reasoning_content`，全部 200，回答正常。qwen3.8-flash 426 → 453；qwen3.7-max 显式开启时 375 → 453，**不显式开启也注入**（385 → 489），与纯对话里默认不注入不一样。
+- **`thinking_display` 不是在所有模型上都被忽略**。`summarized` 和 `full` 在 qwen3.8-flash、qwen3.7-plus、qwen3.7-max、qwen-plus、qwen-long、qwen-doc-turbo、deepseek-v4-pro、glm-5.3 上都被接受，只有 qwen4-max 生效并返回 `encrypted_content`；kimi-k3.1-pro 对 `summarized` 返回 `400 InvalidParameter: 'thinking_display=summarized' is not supported by this model`（`full` 接受）。qwen4-max 关闭思考时 `summarized` 被忽略（200，没有思考内容）。所以 `ReasoningOutput.Summary` 只发给白名单里的模型（`ThinkingSummaryModelPrefixes`，目前是 `qwen4-max` 前缀），raw 参数里的 `ThinkingDisplay` 则照发给任何模型。
+
+### `reasoning_effort` 的档位因模型而异
+
+用例：`single-generation-message-reasoning-effort-nosse`（deepseek-v4-pro，`xhigh`）。
+
+2026-12-07 探测，共享域名 + 默认业务空间的 Key。Microsoft.Extensions.AI 的 `ReasoningEffort` 只有 `Low` / `Medium` / `High` / `ExtraHigh`，各模型认识的值却不一样，`IChatClient` 据此按模型映射（`DashScopeChatClient.ModelReasoningEfforts`）：`ExtraHigh` 取模型的最高档（有 `max` 的发 `max`，其余发 `xhigh`），没有 `medium` 的模型（glm-5.3）的 `Medium` 发 `high`，其余照名字发。此前的映射对所有模型都发 `xhigh`：glm-5.3 上 `Medium`、`ExtraHigh` 都会 400，deepseek-v4-pro-0813 / deepseek-v4-flash-0731 上 `ExtraHigh` 被服务端降成 `high`。
+
+**怎么判断档位是否生效**（回答本身看不出区别）：
+
+- 先发一个非法值（`ultra`）：400 说明模型校验这个参数；200 说明不校验（可能忽略，也可能把不认识的值当默认）。
+- **`input_tokens` 是档位的指纹**。服务端按档位给模型换系统提示词，同一个问题在各档位下的输入 Token 数是定值，与思考多长无关，一次请求就能看出落到了哪一档。qwen3.8 系列、qwen4-max、deepseek-v4-pro 系列、kimi-k3 系列有指纹，glm、MiniMax、deepseek-v4.1-flash 没有。
+- 没有指纹的模型比较 `reasoning_tokens`，题目得是**没有唯一答案的开放式问题**（方案、分析类）。有唯一答案的题不行：23 个提示数的数独上，glm-5.3 `low` 想了 29232 个 Token、默认档 18723 个，deepseek-v4.1-flash 各档位都在 13K–24K 之间，看不出差别甚至倒挂。
+- qwen3.8 系列和 qwen4-max 的档位就是 `thinking_budget`，可以直接量出来：数独题上 qwen3.8-flash `low` 的 `reasoning_tokens` 正好 4096、`medium` 正好 16384，qwen4-max `low` 正好 4096（`finish_reason` 都是 `stop`），与文档的换算一致。
+
+| 模型 | 端点 | 校验 | 认识的值 | `input_tokens` 指纹（不传 → 各值） |
+|---|---|---|---|---|
+| qwen4-max | 多模态 | ✓ | minimal、low、medium、high、xhigh、max、none | 33 → low / medium / high 33，xhigh / max 34 |
+| qwen3.8-max / flash / 27b、qwen3.8-omni-flash | 多模态 | ✓ | 同上 | 72 → low / minimal 60，medium 34，high / xhigh / max 72（omni：63 → 51 / 21 / 63） |
+| kimi-k3.1-pro、kimi-k3 | 多模态 | ✗ | low、medium、high、max，不认识的值按默认处理 | 96 → low / medium / high 97，xhigh / max / none / ultra 96 |
+| deepseek-v4-pro | 文本生成 | ✓ | low、medium、high、xhigh、max | 15 → low / medium / high 15，xhigh / max 94 |
+| deepseek-v4-pro-0813、deepseek-v4-flash-0731 | 文本生成 | ✓ | minimal、low、medium、high、xhigh、max、none | 94 → minimal / low 15，medium / high / xhigh 94，max 107 |
+| glm-5.3 | 文本生成 | ✓ | low、high、max | 无（都是 25） |
+| glm-5.2 | 文本生成 | ✓ | minimal、low、medium、high、xhigh、max、none | 无（25；minimal、none 关闭思考 → 19） |
+| MiniMax-M2.5 | 文本生成 | ✓ | low、medium、high、xhigh、max | 无（都是 49） |
+| deepseek-v4.1-flash | 多模态 | ✗ | 文档：low、high、max，ultra 也映射为 max | 无（都是 41） |
+| ZHIPU/GLM-5.3、ZHIPU/GLM-5.3-Flash、ZHIPU/GLM-5.3-FlashX | 文本生成 | ✗ | 未知（文档：low、high、max） | 响应不带 usage |
+| qwen3.7-max（含 2026-06-08 快照）、qwen3.7-plus、qwen3.7-flash、qwen3.6-plus、qwen3.6-flash、qwen3.5-plus、qwen3.5-flash、qwen-plus、qwen-long、glm-5.1、kimi-k2.7-code、kimi-k2.6 | — | ✗ | 忽略（`ultra` 也返回 200，各值的 `reasoning_tokens` 与不传时一样，`none` 也关不掉默认开启的思考） | — |
+
+「校验」指对 `ultra` 是否返回 `400 InvalidParameter: Invalid value for parameter reasoning_effort.`。改完映射后又通过 `DashScopeChatClient` 把 `Low` / `Medium` / `High` / `ExtraHigh` 各发了一遍，全部 200，指纹与上表一致（deepseek-v4-pro-0813 的 `ExtraHigh` 落在 107 而不是 94）。
+
+指纹只说明落到了哪一组，组内的差别和没有指纹的模型要看思考长度：琐碎问题「1+1 等于几」各跑 5 次的 `reasoning_tokens`（均值 [最小..最大]），题目简单，只能看出大体的梯度：
+
+| 模型 | 不传 | low | medium | high | max | 备注 |
+|---|---|---|---|---|---|---|
+| glm-5.3 | 52 [40..57] | 0 [0..1] | — | 1 [0..3] | 66 [52..88] | 开放式问题（团建方案）上跑过一次：low / high / 不传 = 0 / 790 / 9878 |
+| glm-5.2 | 143 [119..155] | 117 [63..155] | 109 [97..135] | 116 [103..138] | 139 [125..146] | xhigh 135 [118..154]，与 max 一组 |
+| kimi-k3.1-pro | 40 [29..55] | 22 [9..35] | 34 [25..43] | 34 [15..52] | 43 [28..65] | xhigh 36 [27..49] |
+| qwen3.8-flash（3 次） | 37 [28..42] | 14 [13..15] | 29 [19..49] | 43 [30..62] | 31 [25..42] | xhigh 40 [23..59] |
+| qwen4-max（3 次） | 10 [7..11] | 17 [5..24] | 13 [8..20] | 15 [11..20] | 30 [20..42] | xhigh 42 [40..46]，题目太简单，只是大体趋势 |
+| MiniMax-M2.5 | 79 [61..125] | 91 [55..132] | 87 [59..116] | 89 [56..123] | 121 [72..155] | xhigh 77 [53..106]，看不出梯度 |
+| deepseek-v4.1-flash | 23 [16..29] | 33 [30..37] | 21 [17..29] | 22 [18..31] | 22 [16..27] | xhigh 22 [12..30]、ultra 27 [24..29]，看不出梯度 |
+
+- **与文档的出入**：qwen3.6-flash 在 OpenAI 兼容文档里属于 xhigh 一组，在 DashScope 端点上忽略这个参数；glm-5.1 文档里与 glm-5.2 同组，实测忽略；kimi-k3 文档只列 low / high / max，`medium` 也被认识（指纹与 low / high 相同）；kimi-k3.1-pro 不拒绝 `xhigh`，而是按默认处理；deepseek-v4-pro 对 `none` 返回 400（文档只写了 qwen4-max 和 qwen3.8 系列的 `none`）。glm-5.2 与文档一致：low / medium / high 三档的思考长度一组，xhigh 与 max 一组，它没有更低的 low。deepseek-v4.1-flash 的档位没能验证：数独题和琐碎问题上各档位的思考长度都没有差别，SDK 按文档（`xhigh` 映射为 `high`）处理。MiniMax-M4 不在账号可用的模型里（两个端点都返回 `url error`），MiniMax 一行的档位顺序来自文档，MiniMax-M2.5 只验证了接受这五个值、拒绝 minimal / none / ultra；`MiniMax/MiniMax-M3.1-Flash`（文本生成端点）什么都接受，响应不带 usage。
+- **月之暗面直供的 `kimi/kimi-k3.1-pro`、`kimi/kimi-k3`**：在多模态端点上服务，但只接受字符串形式的 `content`，数组形式（`[{"text": ...}]`，`IChatClient` 在多模态端点上一律这么发）返回 `400 The requested message type is not supported`；文本生成端点返回 `url error`。它们接受任何 `reasoning_effort`，响应不带 usage。`ZHIPU/GLM-5.4` 返回 `400 SystemError`。
+
 ### base64 data uri 形式的音频、额度校验与端点校验
 
 用例：`multimodal-generation-omni-audio-input-base64-sse`，字节放在用例旁的 `<name>.input.mp3` 里，请求体里是 `data:audio/mpeg;base64,...`。

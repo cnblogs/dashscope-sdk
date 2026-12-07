@@ -27,6 +27,27 @@ namespace Cnblogs.DashScope.AI;
 /// throws a <see cref="NotSupportedException" />. The <see cref="ChatMessage.AuthorName" /> of a
 /// message is not sent: the DashScope API has no name for a message.
 /// <para>
+/// A <see cref="TextReasoningContent" /> of an assistant message is sent back as the reasoning
+/// content of the message, its <see cref="TextReasoningContent.ProtectedData" /> as the encrypted
+/// content, whatever the model: the models that don't read it ignore it. Whether the model goes on
+/// from that thinking is the model's decision, on by default for qwen4-max and the qwen3.8 series
+/// and off for the others until the raw parameters set
+/// <see cref="IThinkingParameter.PreserveThinking" /> (the GLM series ignores it while
+/// <see cref="IThinkingParameter.ClearThinking" /> is on, the default of glm-5.3); where it is read
+/// it counts as input tokens. The reasoning of an answer comes back as a
+/// <see cref="TextReasoningContent" /> too: its text is the thinking, or the summary of it when the
+/// model summarizes its thinking, the ciphertext of the complete thinking is its
+/// <see cref="TextReasoningContent.ProtectedData" />, delivered in one update of its own while
+/// streaming. <see cref="ChatOptions.Reasoning" />: <see cref="ReasoningOptions.Effort" /> turns the
+/// thinking on and off and is sent as the reasoning effort in the vocabulary of the model
+/// (<see cref="ModelReasoningEfforts" />), the extra high effort as the top level of the model,
+/// <see cref="ReasoningOptions.Output" /> equal to <see cref="ReasoningOutput.Summary" /> asks the
+/// models that summarize (<see cref="ThinkingSummaryModelPrefixes" />) for a summary, the other
+/// values are not sent: <see cref="ReasoningOutput.Full" /> is what the service answers by default
+/// and <see cref="ReasoningOutput.None" /> has no counterpart. The thinking budget goes into the
+/// raw parameters.
+/// </para>
+/// <para>
 /// The settings the options don't expose (thinking budget, the search options without a
 /// <see cref="HostedWebSearchTool" /> ...) go into a <see cref="TextGenerationParameters" /> (text
 /// generation endpoint) or <see cref="MultimodalParameters" /> (multimodal generation endpoint)
@@ -229,7 +250,7 @@ public sealed partial class DashScopeChatClient : IChatClient
                 };
 
                 var firstMessage = response.Output.Choices.FirstOrDefault()?.Message;
-                AddReasoningIfAny(update, firstMessage?.ReasoningContent);
+                AddReasoning(update.Contents, firstMessage?.ReasoningContent, firstMessage?.EncryptedContent);
                 AddTextIfAny(update, firstMessage?.Content.FirstOrDefault()?.Text);
                 RecordToolCalls(firstMessage?.ToolCalls);
                 RecordSearchResults(update, response.Output.SearchInfo);
@@ -280,7 +301,7 @@ public sealed partial class DashScopeChatClient : IChatClient
                 };
 
                 var firstMessage = response.Output.Choices?.FirstOrDefault()?.Message;
-                AddReasoningIfAny(update, firstMessage?.ReasoningContent);
+                AddReasoning(update.Contents, firstMessage?.ReasoningContent, firstMessage?.EncryptedContent);
                 AddTextIfAny(update, firstMessage?.Content.ToString());
                 RecordToolCalls(firstMessage?.ToolCalls);
                 RecordSearchResults(update, response.Output.SearchInfo);
@@ -339,16 +360,6 @@ public sealed partial class DashScopeChatClient : IChatClient
         }
 
         yield break;
-
-        void AddReasoningIfAny(ChatResponseUpdate update, string? reasoning)
-        {
-            if (reasoning is null)
-            {
-                return;
-            }
-
-            update.Contents.Add(new TextReasoningContent(reasoning));
-        }
 
         void AddTextIfAny(ChatResponseUpdate update, string? t)
         {
@@ -614,6 +625,27 @@ public sealed partial class DashScopeChatClient : IChatClient
                     json,
                     AIJsonUtilities.DefaultOptions));
 
+    /// <summary>
+    /// Adds the reasoning of an answer as a <see cref="TextReasoningContent" />: the reasoning content
+    /// as its text (a summary when the model summarizes its thinking, see
+    /// <see cref="IThinkingParameter.ThinkingDisplay" />), the ciphertext of the complete thinking as
+    /// its <see cref="TextReasoningContent.ProtectedData" />, to send back with the message. An empty
+    /// reasoning content is left out: it carries nothing, and leaving it out lets
+    /// Microsoft.Extensions.AI coalesce a stream into the message the non-streaming answer gives.
+    /// </summary>
+    /// <param name="contents">The contents of the message or the update of the answer.</param>
+    /// <param name="reasoning">The reasoning content of the answer, <c>null</c> or empty when it carries none.</param>
+    /// <param name="encryptedContent">The encrypted complete thinking, <c>null</c> when the answer carries none.</param>
+    private static void AddReasoning(IList<AIContent> contents, string? reasoning, string? encryptedContent)
+    {
+        if (string.IsNullOrEmpty(reasoning) && encryptedContent is null)
+        {
+            return;
+        }
+
+        contents.Add(new TextReasoningContent(reasoning ?? string.Empty) { ProtectedData = encryptedContent });
+    }
+
     private static ChatMessage ToChatMessage(TextChatMessage message)
     {
         var returnMessage = new ChatMessage
@@ -621,10 +653,7 @@ public sealed partial class DashScopeChatClient : IChatClient
             RawRepresentation = message, Role = ToChatRole(message.Role).Value,
         };
 
-        if (message.ReasoningContent != null)
-        {
-            returnMessage.Contents.Add(new TextReasoningContent(message.ReasoningContent));
-        }
+        AddReasoning(returnMessage.Contents, message.ReasoningContent, message.EncryptedContent);
 
         if (string.IsNullOrEmpty(message.Content) == false)
         {
@@ -654,10 +683,7 @@ public sealed partial class DashScopeChatClient : IChatClient
             RawRepresentation = message, Role = ToChatRole(message.Role).Value,
         };
 
-        if (message.ReasoningContent != null)
-        {
-            returnMessage.Contents.Add(new TextReasoningContent(message.ReasoningContent));
-        }
+        AddReasoning(returnMessage.Contents, message.ReasoningContent, message.EncryptedContent);
 
         foreach (var multimodalMessageContent in message.Content)
         {
@@ -1006,9 +1032,12 @@ public sealed partial class DashScopeChatClient : IChatClient
                     i,
                     new FunctionCall(c.Name, JsonSerializer.Serialize(c.Arguments, AIJsonUtilities.DefaultOptions))))
                 .ToList();
+            var reasoning = ToReasoning(from.Contents);
             yield return MultimodalMessage.Assistant(
                 contents,
-                toolCalls: functionCall.Count > 0 ? functionCall : null);
+                reasoningContent: reasoning.ReasoningContent,
+                toolCalls: functionCall.Count > 0 ? functionCall : null,
+                encryptedContent: reasoning.EncryptedContent);
         }
     }
 
@@ -1132,8 +1161,37 @@ public sealed partial class DashScopeChatClient : IChatClient
 
             // function all array must be null when empty
             // <400> InternalError.Algo.InvalidParameter: Empty tool_calls is not supported in message
-            yield return TextChatMessage.Assistant(from.Text, toolCalls: functionCall.Count > 0 ? functionCall : null);
+            var reasoning = ToReasoning(from.Contents);
+            yield return TextChatMessage.Assistant(
+                from.Text,
+                reasoningContent: reasoning.ReasoningContent,
+                toolCalls: functionCall.Count > 0 ? functionCall : null,
+                encryptedContent: reasoning.EncryptedContent);
         }
+    }
+
+    /// <summary>
+    /// The reasoning of an assistant message of the history, sent back with it: the texts of its
+    /// <see cref="TextReasoningContent" /> joined (the reasoning streams as several updates) and
+    /// the ciphertext of the first one carrying <see cref="TextReasoningContent.ProtectedData" />.
+    /// </summary>
+    /// <param name="contents">The contents of the assistant message.</param>
+    /// <returns>The reasoning content and the encrypted complete thinking, each <c>null</c> when there is none.</returns>
+    private static (string? ReasoningContent, string? EncryptedContent) ToReasoning(IEnumerable<AIContent> contents)
+    {
+        var reasoning = new StringBuilder();
+        string? encryptedContent = null;
+        foreach (var content in contents.OfType<TextReasoningContent>())
+        {
+            if (string.IsNullOrEmpty(content.Text) == false)
+            {
+                reasoning.Append(content.Text);
+            }
+
+            encryptedContent ??= content.ProtectedData;
+        }
+
+        return (reasoning.Length > 0 ? reasoning.ToString() : null, encryptedContent);
     }
 
     /// <summary>
@@ -1293,6 +1351,15 @@ public sealed partial class DashScopeChatClient : IChatClient
         return JsonSchemaModelPrefixes.Any(prefix => modelId.StartsWith(prefix, StringComparison.OrdinalIgnoreCase));
     }
 
+    /// <summary>
+    /// Resolves whether <see cref="ReasoningOutput.Summary" /> asks the model for a summary of its
+    /// thinking (<c>thinking_display: summarized</c>): for the models of the whitelist only, the
+    /// others don't summarize and one of them even refuses the parameter. The raw parameters naming
+    /// a <see cref="IThinkingParameter.ThinkingDisplay" /> are sent as they are.
+    /// </summary>
+    private static bool UseThinkingSummary(string modelId)
+        => ThinkingSummaryModelPrefixes.Any(prefix => modelId.StartsWith(prefix, StringComparison.OrdinalIgnoreCase));
+
     // the options fill the members the parameters leave unset, a member the raw parameters set is
     // sent as it is
     private static void MapFromChatOptions(IProbabilityParameter parameters, ChatOptions options)
@@ -1344,7 +1411,7 @@ public sealed partial class DashScopeChatClient : IChatClient
         parameters.ResponseFormat ??= ToDashScopeResponseFormat(options.ResponseFormat, useJsonSchema);
     }
 
-    private static void MapFromChatOptions(IThinkingParameter parameters, ChatOptions options)
+    private void MapFromChatOptions(IThinkingParameter parameters, ChatOptions options)
     {
         parameters.EnableThinking ??= options.Reasoning?.Effort switch
         {
@@ -1352,14 +1419,51 @@ public sealed partial class DashScopeChatClient : IChatClient
             ReasoningEffort.None => false,
             _ => true
         };
-        parameters.ReasoningEffort ??= options.Reasoning?.Effort switch
+        parameters.ReasoningEffort ??= ToReasoningEffort(options.Reasoning?.Effort, options.ModelId ?? _modelId);
+
+        // Full is what the service answers by default and None has no counterpart, neither is sent
+        parameters.ThinkingDisplay ??= options.Reasoning?.Output switch
+        {
+            ReasoningOutput.Summary when UseThinkingSummary(options.ModelId ?? _modelId) => "summarized",
+            _ => null
+        };
+    }
+
+    /// <summary>
+    /// Maps the effort to a reasoning effort of the model (<see cref="ModelReasoningEfforts" />):
+    /// the effort takes the level of its name or, when the model doesn't have it, the next one up;
+    /// the extra high effort takes the top level of the model, <c>max</c> for the models that have
+    /// it and <c>xhigh</c> for the others. The models outside the table are sent the names of the
+    /// efforts.
+    /// </summary>
+    /// <param name="effort">The effort of the options; <c>null</c> and <see cref="ReasoningEffort.None" />
+    /// name no reasoning effort.</param>
+    /// <param name="modelId">The model of the request.</param>
+    /// <returns>The value of <c>reasoning_effort</c>, <c>null</c> when the effort names none.</returns>
+    private static string? ToReasoningEffort(ReasoningEffort? effort, string modelId)
+    {
+        if (effort is null or ReasoningEffort.None)
+        {
+            return null;
+        }
+
+        var modelEfforts = ModelReasoningEfforts
+            .FirstOrDefault(entry => modelId.StartsWith(entry.Prefix, StringComparison.OrdinalIgnoreCase))
+            .Efforts ?? ["low", "medium", "high", "xhigh"];
+
+        // the level the effort names; nothing is above the extra high effort, which is why it is max
+        var name = effort switch
         {
             ReasoningEffort.Low => "low",
             ReasoningEffort.Medium => "medium",
             ReasoningEffort.High => "high",
-            ReasoningEffort.ExtraHigh => "xhigh",
-            _ => null
+            _ => "max"
         };
+
+        // the level of that name, or the next one up the model has; the top level when there is none
+        var wanted = Array.IndexOf(ReasoningEffortNames, name);
+        return modelEfforts.SkipWhile(level => Array.IndexOf(ReasoningEffortNames, level) < wanted).FirstOrDefault()
+            ?? modelEfforts[^1];
     }
 
     private static void MapFromChatOptions(IFunctionCallParameter parameters, ChatOptions options)

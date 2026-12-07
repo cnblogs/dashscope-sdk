@@ -1791,5 +1791,304 @@ public static partial class Snapshots
                         TotalTokens = 367
                     }
                 });
+
+        /// <summary>
+        /// qwen4-max summarizes its thinking: the summary streams as reasoning deltas, the complete
+        /// thinking comes as ciphertext in one frame of its own, then the answer follows.
+        /// </summary>
+        public static readonly RequestSnapshot<ModelRequest<MultimodalInput, IMultimodalParameters>,
+            ModelResponse<MultimodalOutput, MultimodalTokenUsage>> ThinkingDisplaySse =
+            new(
+                "multimodal-generation-thinking-display",
+                new ModelRequest<MultimodalInput, IMultimodalParameters>
+                {
+                    Model = "qwen4-max",
+                    Input = new MultimodalInput
+                    {
+                        Messages = new List<MultimodalMessage>
+                        {
+                            MultimodalMessage.User(
+                                new List<MultimodalMessageContent>
+                                {
+                                    MultimodalMessageContent.TextContent("请计算 17×23。")
+                                })
+                        }
+                    },
+                    Parameters = new MultimodalParameters
+                    {
+                        EnableThinking = true,
+                        ThinkingDisplay = "summarized",
+                        IncrementalOutput = true
+                    }
+                },
+                new ModelResponse<MultimodalOutput, MultimodalTokenUsage>
+                {
+                    Output = new MultimodalOutput(
+                        new List<MultimodalChoice>
+                        {
+                            new(
+                                "stop",
+                                MultimodalMessage.Assistant(
+                                    new List<MultimodalMessageContent>
+                                    {
+                                        MultimodalMessageContent.TextContent(
+                                            "**17 × 23 = 391**\n\n计算过程:\n- 17 × 20 = 340\n- 17 × 3 = 51\n- 340 + 51 = **391**")
+                                    },
+                                    "我首先需准确理解用户的目标与已有信息。计算 17 * 23：17 * 20 + 17 * 3 = 340 + 51 = 391。",
+                                    encryptedContent: "RFNDMQEAAAAHnWfW-7Kq_rTGPPHykg382yNDeK1wchO3qQASbD9hi-bCxqV1uFN8diijFImmVhDyVj8dvlyH6BhWzVXM8uNCCAtUGsCm68ZDgMpI5bo-t5ww0ekBkpbdrOPQKX3_KTSyiivN9GffwuzszKZDiFmIQEtmhEdAqVRFtgcIOzAgZnef7losz3gOMG70f-Yn7C2HhaavXVULfYCNq8UKaCkShJJOFLj4wtSfrw"))
+                        }),
+                    RequestId = "e9fa0aed-2722-9246-b4c8-24fb42a28fac",
+                    Usage = new MultimodalTokenUsage
+                    {
+                        InputTokens = 31,
+                        InputTokensDetails = new MultimodalInputTokenDetails(TextTokens: 31),
+                        OutputTokens = 110,
+                        OutputTokensDetails = new MultimodalOutputTokenDetails(ReasoningTokens: 49),
+                        PromptTokensDetails = new MultimodalPromptTokenDetails(CachedTokens: 0),
+                        TotalTokens = 141
+                    }
+                });
+
+        /// <summary>
+        /// The second turn of a conversation with the summarized thinking of qwen4-max: the assistant
+        /// message of the history carries the summary and the ciphertext of the first turn, which
+        /// restores its thinking. The first turn is <see cref="ThinkingDisplaySse"/>.
+        /// </summary>
+        public static readonly RequestSnapshot<ModelRequest<MultimodalInput, IMultimodalParameters>,
+            ModelResponse<MultimodalOutput, MultimodalTokenUsage>> ThinkingDisplayMultiTurnNoSse =
+            new(
+                "multimodal-generation-thinking-display-multi-turn",
+                new ModelRequest<MultimodalInput, IMultimodalParameters>
+                {
+                    Model = "qwen4-max",
+                    Input = new MultimodalInput
+                    {
+                        Messages = new List<MultimodalMessage>
+                        {
+                            MultimodalMessage.User(
+                                new List<MultimodalMessageContent>
+                                {
+                                    MultimodalMessageContent.TextContent("请计算 17×23。")
+                                }),
+                            MultimodalMessage.Assistant(
+                                new List<MultimodalMessageContent>
+                                {
+                                    MultimodalMessageContent.TextContent(
+                                        "**17 × 23 = 391**\n\n计算过程:\n- 17 × 20 = 340\n- 17 × 3 = 51\n- 340 + 51 = **391**")
+                                },
+                                "我首先需准确理解用户的目标与已有信息。计算 17 * 23：17 * 20 + 17 * 3 = 340 + 51 = 391。",
+                                encryptedContent: "RFNDMQEAAAAHnWfW-7Kq_rTGPPHykg382yNDeK1wchO3qQASbD9hi-bCxqV1uFN8diijFImmVhDyVj8dvlyH6BhWzVXM8uNCCAtUGsCm68ZDgMpI5bo-t5ww0ekBkpbdrOPQKX3_KTSyiivN9GffwuzszKZDiFmIQEtmhEdAqVRFtgcIOzAgZnef7losz3gOMG70f-Yn7C2HhaavXVULfYCNq8UKaCkShJJOFLj4wtSfrw"),
+                            MultimodalMessage.User(
+                                new List<MultimodalMessageContent>
+                                {
+                                    MultimodalMessageContent.TextContent("再加 9。")
+                                })
+                        }
+                    },
+                    Parameters = new MultimodalParameters
+                    {
+                        EnableThinking = true,
+                        ThinkingDisplay = "summarized",
+                        IncrementalOutput = false
+                    }
+                },
+                new ModelResponse<MultimodalOutput, MultimodalTokenUsage>
+                {
+                    Output = new MultimodalOutput(
+                        new List<MultimodalChoice>
+                        {
+                            new(
+                                "stop",
+                                MultimodalMessage.Assistant(
+                                    new List<MultimodalMessageContent>
+                                    {
+                                        MultimodalMessageContent.TextContent("**391 + 9 = 400**")
+                                    },
+                                    "我需要先理解用户的要求和提供的信息，不随意添加假设或急于作答。我需要计算 17 乘 23 的结果再加 9。",
+                                    encryptedContent: "RFNDMQEAAAAHnWf0aE9LO0gaM8n5N0kNeE4Hd69ghjcif2_8pUhr8aCRjkt4jRjQ0Siu93U2nJmHqNFtqrazIeZxZmReNZAA-NmuxUT45kbb4zS5rfxAGMX2wxxj5h2va3YsZ0peMsT5UeCus7O94xPsm7XS5-UWXmWa1oFoV7yip6Io052Z8NyB1S6gtOyy65NrHXnXbRugmmMH_1-m8Zyi5d08A6zedCJ88nQPwxl4hBfMK8rRUsCOzYzY"))
+                        }),
+                    RequestId = "72dc5538-5617-96e5-8617-65e274fb7e11",
+                    Usage = new MultimodalTokenUsage
+                    {
+                        InputTokens = 155,
+                        InputTokensDetails = new MultimodalInputTokenDetails(TextTokens: 155),
+                        OutputTokens = 45,
+                        OutputTokensDetails = new MultimodalOutputTokenDetails(ReasoningTokens: 30),
+                        PromptTokensDetails = new MultimodalPromptTokenDetails(CachedTokens: 0),
+                        TotalTokens = 200
+                    }
+                });
+
+        /// <summary>
+        /// frequency_penalty is read by qwen4-max.
+        /// </summary>
+        public static readonly RequestSnapshot<ModelRequest<MultimodalInput, IMultimodalParameters>,
+            ModelResponse<MultimodalOutput, MultimodalTokenUsage>> FrequencyPenaltySse =
+            new(
+                "multimodal-generation-frequency-penalty",
+                new ModelRequest<MultimodalInput, IMultimodalParameters>
+                {
+                    Model = "qwen4-max",
+                    Input = new MultimodalInput
+                    {
+                        Messages = new List<MultimodalMessage>
+                        {
+                            MultimodalMessage.User(
+                                new List<MultimodalMessageContent>
+                                {
+                                    MultimodalMessageContent.TextContent(
+                                        "把这句话翻译成中文：This movie is good. The plot is good, the acting is good, the music is good, and overall, the whole movie is just good.")
+                                })
+                        }
+                    },
+                    Parameters = new MultimodalParameters
+                    {
+                        EnableThinking = false,
+                        FrequencyPenalty = 1.5f,
+                        IncrementalOutput = true
+                    }
+                },
+                new ModelResponse<MultimodalOutput, MultimodalTokenUsage>
+                {
+                    Output = new MultimodalOutput(
+                        new List<MultimodalChoice>
+                        {
+                            new(
+                                "stop",
+                                MultimodalMessage.Assistant(
+                                    new List<MultimodalMessageContent>
+                                    {
+                                        MultimodalMessageContent.TextContent("这部电影很好。剧情好，演技好，音乐也好，总的来说整部电影就是好。")
+                                    }))
+                        }),
+                    RequestId = "28a024fa-6400-9af1-9dd8-ab4b743df1ff",
+                    Usage = new MultimodalTokenUsage
+                    {
+                        InputTokens = 58,
+                        InputTokensDetails = new MultimodalInputTokenDetails(TextTokens: 58),
+                        OutputTokens = 19,
+                        OutputTokensDetails = new MultimodalOutputTokenDetails(),
+                        PromptTokensDetails = new MultimodalPromptTokenDetails(CachedTokens: 0),
+                        TotalTokens = 77
+                    }
+                });
+
+        /// <summary>
+        /// detail low caps the 2048 x 1365 pixels of the image at 2621440, which costs 2503 image
+        /// tokens instead of the 2754 of the default detail high.
+        /// </summary>
+        public static readonly RequestSnapshot<ModelRequest<MultimodalInput, IMultimodalParameters>,
+            ModelResponse<MultimodalOutput, MultimodalTokenUsage>> ImageDetailSse =
+            new(
+                "multimodal-generation-image-detail",
+                new ModelRequest<MultimodalInput, IMultimodalParameters>
+                {
+                    Model = "qwen4-max",
+                    Input = new MultimodalInput
+                    {
+                        Messages = new List<MultimodalMessage>
+                        {
+                            MultimodalMessage.User(
+                                new List<MultimodalMessageContent>
+                                {
+                                    MultimodalMessageContent.ImageContent(
+                                        "https://dashscope.oss-cn-beijing.aliyuncs.com/images/dog_and_girl.jpeg",
+                                        detail: "low"),
+                                    MultimodalMessageContent.TextContent("这个图片是哪里，请用简短的语言回答")
+                                })
+                        }
+                    },
+                    Parameters = new MultimodalParameters { EnableThinking = false, IncrementalOutput = true }
+                },
+                new ModelResponse<MultimodalOutput, MultimodalTokenUsage>
+                {
+                    Output = new MultimodalOutput(
+                        new List<MultimodalChoice>
+                        {
+                            new(
+                                "stop",
+                                MultimodalMessage.Assistant(
+                                    new List<MultimodalMessageContent>
+                                    {
+                                        MultimodalMessageContent.TextContent("海边沙滩")
+                                    }))
+                        }),
+                    RequestId = "3d7d3972-fe3e-997d-998a-182eea7e6e52",
+                    Usage = new MultimodalTokenUsage
+                    {
+                        InputTokens = 2535,
+                        ImageTokens = 2503,
+                        InputTokensDetails = new MultimodalInputTokenDetails(ImageTokens: 2503, TextTokens: 32),
+                        OutputTokens = 3,
+                        OutputTokensDetails = new MultimodalOutputTokenDetails(),
+                        PromptTokensDetails = new MultimodalPromptTokenDetails(CachedTokens: 2304),
+                        TotalTokens = 2538
+                    }
+                });
+
+        /// <summary>
+        /// A cache breakpoint with a lifetime of one hour on a system message of 1576 cacheable tokens.
+        /// The creation is reported by lifetime (<c>ephemeral_1h_input_tokens</c>) and, undocumented,
+        /// as <c>cache_write_tokens</c> next to <c>cache_creation_input_tokens</c>.
+        /// </summary>
+        public static readonly RequestSnapshot<ModelRequest<MultimodalInput, IMultimodalParameters>,
+            ModelResponse<MultimodalOutput, MultimodalTokenUsage>> CacheControlTtlSse =
+            new(
+                "multimodal-generation-cache-control-ttl",
+                new ModelRequest<MultimodalInput, IMultimodalParameters>
+                {
+                    Model = "qwen4-max",
+                    Input = new MultimodalInput
+                    {
+                        Messages = new List<MultimodalMessage>
+                        {
+                            MultimodalMessage.System(
+                                new List<MultimodalMessageContent>
+                                {
+                                    MultimodalMessageContent.TextContent(
+                                        string.Concat(
+                                            Enumerable.Repeat(
+                                                "显式缓存通过在消息里标记断点，把从消息开头到该断点的内容缓存下来，再次请求相同前缀时命中缓存，以更低的成本和更快的速度得到回复。",
+                                                40)),
+                                        new CacheControlOptions { Ttl = "1h" })
+                                }),
+                            MultimodalMessage.User(
+                                new List<MultimodalMessageContent>
+                                {
+                                    MultimodalMessageContent.TextContent("用一个词概括系统提示的主题")
+                                })
+                        }
+                    },
+                    Parameters = new MultimodalParameters { EnableThinking = false, IncrementalOutput = true }
+                },
+                new ModelResponse<MultimodalOutput, MultimodalTokenUsage>
+                {
+                    Output = new MultimodalOutput(
+                        new List<MultimodalChoice>
+                        {
+                            new(
+                                "stop",
+                                MultimodalMessage.Assistant(
+                                    new List<MultimodalMessageContent>
+                                    {
+                                        MultimodalMessageContent.TextContent("**缓存**")
+                                    }))
+                        }),
+                    RequestId = "4c2dc250-8a83-941d-84bd-f747b37c7f1c",
+                    Usage = new MultimodalTokenUsage
+                    {
+                        InputTokens = 1594,
+                        InputTokensDetails = new MultimodalInputTokenDetails(TextTokens: 1594),
+                        OutputTokens = 4,
+                        OutputTokensDetails = new MultimodalOutputTokenDetails(),
+                        PromptTokensDetails = new MultimodalPromptTokenDetails(
+                            CachedTokens: 0,
+                            CacheCreation: new CacheCreationDetails(0, 1576),
+                            CacheCreationInputTokens: 1576,
+                            CacheType: "ephemeral",
+                            CacheWriteTokens: 1576),
+                        TotalTokens = 1598
+                    }
+                });
     }
 }

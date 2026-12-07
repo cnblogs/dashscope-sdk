@@ -1,0 +1,23 @@
+{
+  "model": "qwen4-max",
+  "input": {
+    "messages": [
+      {
+        "role": "user",
+        "content": [
+          {
+            "image": "https://dashscope.oss-cn-beijing.aliyuncs.com/images/dog_and_girl.jpeg",
+            "detail": "low"
+          },
+          {
+            "text": "这个图片是哪里，请用简短的语言回答"
+          }
+        ]
+      }
+    ]
+  },
+  "parameters": {
+    "enable_thinking": false,
+    "incremental_output": true
+  }
+}

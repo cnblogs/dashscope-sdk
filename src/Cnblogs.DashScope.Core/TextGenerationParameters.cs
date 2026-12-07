@@ -33,6 +33,9 @@ public class TextGenerationParameters : ITextGenerationParameters
     public float? PresencePenalty { get; set; }
 
     /// <inheritdoc />
+    public float? FrequencyPenalty { get; set; }
+
+    /// <inheritdoc />
     public float? Temperature { get; set; }
 
     /// <inheritdoc />
@@ -61,6 +64,9 @@ public class TextGenerationParameters : ITextGenerationParameters
 
     /// <inheritdoc />
     public string? ReasoningEffort { get; set; }
+
+    /// <inheritdoc />
+    public string? ThinkingDisplay { get; set; }
 
     /// <inheritdoc />
     public bool? Logprobs { get; set; }

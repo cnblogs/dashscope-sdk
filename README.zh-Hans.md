@@ -90,6 +90,7 @@ Console.WriteLine(completion.Text);
 
 - 端点：多模态白名单里的模型（qwen3.5、qwen3.6 系列，qwen3.7-plus / qwen3.7-flash，qwen3.8 及之后的系列，qwen3-vl、qwen3-omni、gui-plus，kimi-k2.5 及之后的 kimi，deepseek-v4.1 及之后的 deepseek）走多模态接口（`MultimodalParameters`），其余模型（如 qwen3.7-max、deepseek-v4-pro、glm-5.3）走文本接口（`TextGenerationParameters`），包括三方直供的模型（如 `xiaomi/mimo-v2.6-pro-ultraspeed`），即使它们支持图片输入。调错端点会返回 400 "url error"，端点和模型版本没有简单的对应规律：qwen3.7-max 是文本模型，qwen3.8-max 是多模态模型。
 - `ChatOptions.MaxOutputTokens`：对支持 `max_completion_tokens` 的模型（qwen3.5 及之后的系列、qwen-mt、tongyi-xiaomi-analysis、deepseek-v4-pro 及之后的 deepseek、glm-5.x、kimi-k2.5 及之后的 kimi、MiniMax-M2.5）发 `max_completion_tokens`，它同时限制思维链和回答；对其余模型（如 qwen-plus、qwen-max、qwen3-vl-plus、gui-plus，前三个将于 2027-03-01 下线）发 `max_tokens`，因为这些模型会忽略 `max_completion_tokens`，而 `max_tokens` 在思考模型上只限制回答。
+- `ChatOptions.Reasoning`：`Effort` 开关思考并发送为 `reasoning_effort`，值按模型认识的档位来：最高档叫 `max` 的模型（GLM 系列、deepseek-v4 系列、kimi-k3、MiniMax）的 `ExtraHigh` 发送为 `max`，其余模型发送为 `xhigh`；glm-5.3 没有 `medium`，`Medium` 发送为 `high`。忽略这个参数的模型（qwen3.7 系列、qwen-plus 等）接受任何值；`Output = Summary` 让会总结思考的模型（qwen4-max）返回摘要（`thinking_display`），`Full` 和 `None` 不发送：full 是服务端的默认行为，none 没有对应的参数。历史里 assistant 消息上的 `TextReasoningContent` 会作为 `reasoning_content` 回传，它的 `ProtectedData` 作为 `encrypted_content`，对任何模型都一样：不读它的模型会忽略。qwen4-max 和 qwen3.8 系列默认就会读，其余模型要在 raw 参数里设置 `PreserveThinking`（GLM 系列是 `ClearThinking = false`），读了就计入输入 Token。把 `response.Messages` 留在历史里就够了，见[思维链摘要（qwen4-max）](#思维链摘要qwen4-max)。
 
 把 `AdditionalProperties["useVl"]` / `AdditionalProperties["useMaxCompletionTokens"]` 设为 `true` / `false` 可以强制指定映射，例如白名单还没更新时出现了新模型。
 
@@ -648,12 +649,15 @@ Console.WriteLine((await chatClient.GetResponseAsync("用一句话介绍博客�
         - [图像与视频理解](#图像与视频理解) - qwen3.7-plus、qwen3.8-flash 等，图像/视频输入与理解，支持推理模式
             - [限制上传速度](#限制上传速度)
             - [传入视频文件](#传入视频文件)
+            - [图片精度（detail）](#图片精度detail)
         - [多轮对话](#多轮对话)
             - [快速开始](#快速开始-1)
             - [思考模型](#思考模型)
             - [流式输出](#流式输出)
+            - [显式上下文缓存](#显式上下文缓存)
         - [深度思考](#深度思考)
             - [限制思考长度](#限制思考长度)
+            - [思维链摘要（qwen4-max）](#思维链摘要qwen4-max)
         - [结构化输出（JSON 输出）](#结构化输出json-输出)
         - [前缀续写](#前缀续写)
         - [工具调用](#工具调用) - Function Calling、联网搜索、代码解释器和 PDF 理解
@@ -768,6 +772,8 @@ var completion = await client.GetTextCompletionAsync(
     });
 Console.WriteLine(completion.Output.Choices![0].Message.Content)
 ```
+
+`TextGenerationParameters` 和 `MultimodalParameters` 按百炼 API 里的名称承载采样参数，例如 `Temperature`、`TopP`、`TopK`、`PresencePenalty` 和 `RepetitionPenalty`；`FrequencyPenalty` 目前只有 `qwen4-max` 读取。
 
 <a id="多模态"></a>
 
@@ -910,6 +916,18 @@ Usage: in(271)/out(823)/image(258)/reasoning(638)/total(1094)
  */
 ```
 
+##### 图片精度（detail）
+
+qwen4-max 读取图片旁的 `detail`：`high`（默认）按原图分辨率处理，上限 16,777,216 像素；`low` 和 `auto` 把上限压到 2,621,440 像素，输入 Token 更少。显式传入的 `max_pixels`（`MaxPixels`）优先于它。
+
+```csharp
+var message = MultimodalMessage.User(
+[
+    MultimodalMessageContent.ImageContent("https://dashscope.oss-cn-beijing.aliyuncs.com/images/dog_and_girl.jpeg", detail: "low"),
+    MultimodalMessageContent.TextContent("这个图片是哪里，请用简短的语言回答")
+]);
+```
+
 ##### 传入视频文件
 
 VL 系列模型支持传入视频文件，通过 Video 参数传入视频文件链接或者图片序列均可。
@@ -978,7 +996,7 @@ while (true)
 
 ##### 思考模型
 
-模型的思考过程会存放在独立的属性 `ReasoningContent` 中，存放到对话历史时要注意忽略它，仅保留模型的回复 `Content`。
+模型的思考过程会存放在独立的属性 `ReasoningContent` 中。存放到对话历史时可以忽略它，仅保留模型的回复 `Content`；把它回传（`TextChatMessage.Assistant(content, reasoningContent: ...)`）则会让读它的模型接着前面的思考继续：qwen4-max 和 qwen3.8 系列默认就会读，其余模型要在 `Parameters` 里设置 `PreserveThinking = true`，读了就计入输入 Token。
 
 有一些模型接受 `EnableThinking` 来设置是否开启深度思考，可以在 `Parameters` 里设置。
 
@@ -1133,6 +1151,30 @@ Usage: in(19)/out(125)/reasoning(112)/total(144)
  */
 ```
 
+##### 显式上下文缓存
+
+在内容块上标记 `CacheControl` 即设置一个缓存断点：服务端把从消息开头到该断点的内容缓存下来，下一次请求的前缀相同时，这部分直接读缓存（`Usage.PromptTokensDetails.CachedTokens`）。它适合被反复使用的长提示词：从 1024 Token 起可缓存，最多 4 个断点生效，缓存默认保留 5 分钟，每次命中都会续期。kimi-k3.1-pro、kimi-k3 和 qwen4-max 还接受 1 小时的有效期（`Ttl = "1h"`），创建缓存的 Token 数按有效期报告在 `Usage.PromptTokensDetails.CacheCreation` 里。
+
+```csharp
+// 一段至少 1024 Token 的系统提示词，例如智能体的人设
+var messages = new List<MultimodalMessage>
+{
+    MultimodalMessage.System(
+        [MultimodalMessageContent.TextContent(systemPrompt, new CacheControlOptions { Ttl = "1h" })]),
+    MultimodalMessage.User([MultimodalMessageContent.TextContent("用一个词概括系统提示的主题")])
+};
+var completion = await client.GetMultimodalGenerationAsync(
+    new ModelRequest<MultimodalInput, IMultimodalParameters>()
+    {
+        Model = "qwen4-max",
+        Input = new MultimodalInput() { Messages = messages }
+    });
+Console.WriteLine($"Cached tokens: {completion.Usage?.PromptTokensDetails?.CachedTokens}");
+Console.WriteLine($"Tokens written into the 1h cache: {completion.Usage?.PromptTokensDetails?.CacheCreation?.Ephemeral1HInputTokens}");
+```
+
+文本生成接口的断点标记方式相同，放在用 `CacheControlOptions` 创建的 `TextChatMessageContent` 上。
+
 #### 深度思考
 
 通过 `EnableThinking` 来控制模型是否开启深度思考。
@@ -1234,6 +1276,58 @@ Assistant > 我是通义千问，是阿里巴巴集团研发的超大规模语�
 Usage: in(21)/out(59)/reasoning(10)/total(80)
  */
 ```
+
+##### 思维链摘要（qwen4-max）
+
+设置 `ThinkingDisplay = "summarized"` 后，模型把思考的摘要放在 `ReasoningContent` 里返回，完整的思考则以密文的形式放在消息的 `EncryptedContent` 里。默认值 `full` 是完整思考的明文。
+
+每一轮请求都要开启它，并把密文随历史里的 assistant 消息传回去，模型就能接着前几轮的思考继续。qwen4-max 的 `PreserveThinking` 默认开启；历史里可以只带密文、省略摘要（`ReasoningContent`）。流式输出时，摘要以 `ReasoningContent` 增量到达，随后密文单独成帧到达一次（这一帧的 `Content` 为空），然后才是正文。
+
+```csharp
+var messages = new List<MultimodalMessage>();
+while (true)
+{
+    Console.Write("User > ");
+    var input = Console.ReadLine();
+    if (string.IsNullOrEmpty(input))
+    {
+        return;
+    }
+
+    messages.Add(MultimodalMessage.User([MultimodalMessageContent.TextContent(input)]));
+    var completion = client.GetMultimodalGenerationStreamAsync(
+        new ModelRequest<MultimodalInput, IMultimodalParameters>()
+        {
+            Model = "qwen4-max",
+            Input = new MultimodalInput() { Messages = messages },
+            Parameters = new MultimodalParameters()
+            {
+                EnableThinking = true,
+                ThinkingDisplay = "summarized",
+                IncrementalOutput = true
+            }
+        });
+    var reply = new StringBuilder();
+    string? encryptedContent = null;
+    await foreach (var chunk in completion)
+    {
+        var message = chunk.Output.Choices[0].Message;
+        Console.Write(message.ReasoningContent);
+        Console.Write(message.Content.FirstOrDefault()?.Text);
+        reply.Append(message.Content.FirstOrDefault()?.Text);
+        // 密文在正文之前，单独成帧到达一次
+        encryptedContent ??= message.EncryptedContent;
+    }
+
+    Console.WriteLine();
+    // 密文用于在后续轮次里恢复本轮的思考
+    messages.Add(MultimodalMessage.Assistant(
+        [MultimodalMessageContent.TextContent(reply.ToString())],
+        encryptedContent: encryptedContent));
+}
+```
+
+密文是不透明的：被修改过的密文会被服务端静默丢弃，对应那一轮的思考也就不会恢复。`sample/Cnblogs.DashScope.Sample/Multimodal/ThinkingSummarySample.cs` 是跑两轮对话的完整示例。
 
 #### 结构化输出（JSON 输出）
 

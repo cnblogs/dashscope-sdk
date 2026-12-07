@@ -1,7 +1,7 @@
 ﻿namespace Cnblogs.DashScope.Core;
 
 /// <summary>
-/// Marks parameter accepts presence_penalty and repetition_penalty  options.
+/// Marks parameter accepts presence_penalty, repetition_penalty and frequency_penalty options.
 /// </summary>
 public interface IPenaltyParameter
 {
@@ -15,4 +15,10 @@ public interface IPenaltyParameter
     /// </summary>
     /// <remarks>Must be in [-2.0, 2.0]. Use higher penalty for batter creativity.</remarks>
     public float? PresencePenalty { get; set; }
+
+    /// <summary>
+    /// Penalize a token by how many times it has already shown up in the generated text, to reduce repeated content.
+    /// </summary>
+    /// <remarks>Must be in [-2.0, 2.0]. Valid for qwen4-max.</remarks>
+    public float? FrequencyPenalty { get; set; }
 }

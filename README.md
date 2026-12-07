@@ -93,6 +93,7 @@ Console.WriteLine(completion.Text);
 
 - Endpoint: the models of the multimodal whitelist (qwen3.5 / qwen3.6 series, qwen3.7-plus / qwen3.7-flash, qwen3.8 and later series, qwen3-vl, qwen3-omni, gui-plus, kimi-k2.5 and later kimi models, deepseek-v4.1 and later deepseek models) are called via the multimodal API (`MultimodalParameters`), all the other models (e.g. qwen3.7-max, deepseek-v4-pro, glm-5.3) via the text API (`TextGenerationParameters`), including the models supplied directly by third parties (e.g. `xiaomi/mimo-v2.6-pro-ultraspeed`) even when they accept images. Calling the wrong one fails with 400 "url error", and the endpoint does not follow the model version: qwen3.7-max is a text model, qwen3.8-max is a multimodal one.
 - `ChatOptions.MaxOutputTokens` is sent as `max_completion_tokens` for the models that read it (qwen3.5 and later series, qwen-mt, tongyi-xiaomi-analysis, deepseek-v4-pro and later deepseek models, glm-5.x, kimi-k2.5 and later kimi models, MiniMax-M2.5), which limits the reasoning output and the answer together. It is sent as `max_tokens` for all the other models (e.g. qwen-plus, qwen-max, qwen3-vl-plus, gui-plus; the first three retire on 2027-03-01), because they silently ignore `max_completion_tokens`; `max_tokens` limits the answer only on thinking models.
+- `ChatOptions.Reasoning`: `Effort` turns the thinking on and off and is sent as `reasoning_effort` in the values the model reads: the models naming their top effort `max` (the GLM series, the deepseek-v4 series, kimi-k3, MiniMax) get `max` for `ExtraHigh`, the others get `xhigh`; glm-5.3 has no `medium` and gets `high` for `Medium`. The models that ignore the parameter (the qwen3.7 series, qwen-plus, ...) accept every value; `Output = Summary` asks the models that summarize their thinking (qwen4-max) for a summary (`thinking_display`), `Full` and `None` are not sent: full is what the service answers by default, none has no counterpart. A `TextReasoningContent` of an assistant message of the history is sent back as `reasoning_content`, its `ProtectedData` as `encrypted_content`, whatever the model: the models that don't read it ignore it. qwen4-max and the qwen3.8 series read it by default, the other models only with `PreserveThinking` in the raw parameters (`ClearThinking = false` for the GLM series), and where it is read it counts as input tokens. Keeping `response.Messages` in the history is all it takes, see [Thinking Summary (qwen4-max)](#thinking-summary-qwen4-max).
 
 Set `AdditionalProperties["useVl"]` / `AdditionalProperties["useMaxCompletionTokens"]` to `true` / `false` to force the mapping, e.g. when a new model appears before the whitelist is updated.
 
@@ -639,11 +640,14 @@ Console.WriteLine((await chatClient.GetResponseAsync("用一句话介绍博客�
       - [Upload file for multimodal usage](#upload-file-for-multimodal-usage)
         - [Limit Upload Speed](#limit-upload-speed)
       - [Image recognition/thinking](#image-recognitionthinking)
+        - [Image detail](#image-detail)
     - [Conversation](#conversation)
       - [Quick Start](#quick-start-1)
+      - [Explicit Context Cache](#explicit-context-cache)
     - [Thinking Models](#thinking-models)
       - [Streaming Output](#streaming-output)
       - [Limiting Thinking Length](#limiting-thinking-length)
+      - [Thinking Summary (qwen4-max)](#thinking-summary-qwen4-max)
     - [Structured Output (JSON Output)](#structured-output-json-output)
     - [Prefix Completion](#prefix-completion)
     - [Tool Calling](#tool-calling) - Function calling, web search, code interpreter and PDF understanding
@@ -756,6 +760,8 @@ var completion = await client.GetTextCompletionAsync(
     });
 Console.WriteLine(completion.Output.Choices![0].Message.Content)
 ```
+
+`TextGenerationParameters` and `MultimodalParameters` carry the sampling options of the API under their names there, e.g. `Temperature`, `TopP`, `TopK`, `PresencePenalty` and `RepetitionPenalty`; `FrequencyPenalty` is read by `qwen4-max` only.
 
 <a id="multimodal"></a>
 
@@ -871,6 +877,18 @@ await foreach (var modelResponse in response)
 }
 ```
 
+###### Image detail
+
+qwen4-max reads `detail` next to the image: `high` (the default) processes it at the original resolution, up to 16,777,216 pixels; `low` and `auto` cap it at 2,621,440 pixels, which costs fewer input tokens. An explicit `max_pixels` (`MaxPixels`) takes precedence over it.
+
+```csharp
+var message = MultimodalMessage.User(
+[
+    MultimodalMessageContent.ImageContent("https://dashscope.oss-cn-beijing.aliyuncs.com/images/dog_and_girl.jpeg", detail: "low"),
+    MultimodalMessageContent.TextContent("这个图片是哪里，请用简短的语言回答")
+]);
+```
+
 #### Conversation
 
 ##### Quick Start
@@ -909,9 +927,33 @@ while (true)
 }
 ```
 
+##### Explicit Context Cache
+
+A `CacheControl` on a content block marks a cache breakpoint: the service caches everything from the start of the messages up to it, and the next request with the same prefix reads that part from the cache (`Usage.PromptTokensDetails.CachedTokens`). It pays off for a long prompt that is reused: it caches from 1024 tokens on, at most 4 breakpoints take effect, and a cache lives 5 minutes, renewed by every hit. kimi-k3.1-pro, kimi-k3 and qwen4-max also read a lifetime of one hour (`Ttl = "1h"`), the tokens that created the cache are reported by lifetime in `Usage.PromptTokensDetails.CacheCreation`.
+
+```csharp
+// a system prompt of at least 1024 tokens, e.g. the instructions of an agent
+var messages = new List<MultimodalMessage>
+{
+    MultimodalMessage.System(
+        [MultimodalMessageContent.TextContent(systemPrompt, new CacheControlOptions { Ttl = "1h" })]),
+    MultimodalMessage.User([MultimodalMessageContent.TextContent("用一个词概括系统提示的主题")])
+};
+var completion = await client.GetMultimodalGenerationAsync(
+    new ModelRequest<MultimodalInput, IMultimodalParameters>()
+    {
+        Model = "qwen4-max",
+        Input = new MultimodalInput() { Messages = messages }
+    });
+Console.WriteLine($"Cached tokens: {completion.Usage?.PromptTokensDetails?.CachedTokens}");
+Console.WriteLine($"Tokens written into the 1h cache: {completion.Usage?.PromptTokensDetails?.CacheCreation?.Ephemeral1HInputTokens}");
+```
+
+The text generation API takes the breakpoint the same way, on a `TextChatMessageContent` created with the `CacheControlOptions`.
+
 #### Thinking Models
 
-The model's thinking process is stored in a separate `ReasoningContent` property. When saving to conversation history, ignore it and only keep the model's reply `Content`.
+The model's thinking process is stored in a separate `ReasoningContent` property. You can leave it out of the conversation history and only keep the model's reply `Content`; passing it back (`TextChatMessage.Assistant(content, reasoningContent: ...)`) lets the models that read it continue from the earlier thinking: qwen4-max and the qwen3.8 series do by default, the other models with `PreserveThinking = true` in `Parameters`, and where it is read it counts as input tokens.
 
 Some models accept `EnableThinking` to control deep thinking, which can be set in `Parameters`.
 
@@ -1113,6 +1155,58 @@ while (true)
     }
 }
 ```
+
+##### Thinking Summary (qwen4-max)
+
+With `ThinkingDisplay = "summarized"` the model returns a summary of its thinking in `ReasoningContent`, and the complete thinking as ciphertext in `EncryptedContent` of the message. The default, `full`, is the complete thinking in plain text.
+
+Turn it on in every request, and put the ciphertext back with the assistant message of the history: the model then continues from the thinking of the earlier turns. `PreserveThinking` is on by default for qwen4-max, and the summary (`ReasoningContent`) may be left out of the history. When streaming, the summary arrives as `ReasoningContent` deltas, then the ciphertext arrives once in a frame of its own with an empty `Content`, then the answer follows.
+
+```csharp
+var messages = new List<MultimodalMessage>();
+while (true)
+{
+    Console.Write("User > ");
+    var input = Console.ReadLine();
+    if (string.IsNullOrEmpty(input))
+    {
+        return;
+    }
+
+    messages.Add(MultimodalMessage.User([MultimodalMessageContent.TextContent(input)]));
+    var completion = client.GetMultimodalGenerationStreamAsync(
+        new ModelRequest<MultimodalInput, IMultimodalParameters>()
+        {
+            Model = "qwen4-max",
+            Input = new MultimodalInput() { Messages = messages },
+            Parameters = new MultimodalParameters()
+            {
+                EnableThinking = true,
+                ThinkingDisplay = "summarized",
+                IncrementalOutput = true
+            }
+        });
+    var reply = new StringBuilder();
+    string? encryptedContent = null;
+    await foreach (var chunk in completion)
+    {
+        var message = chunk.Output.Choices[0].Message;
+        Console.Write(message.ReasoningContent);
+        Console.Write(message.Content.FirstOrDefault()?.Text);
+        reply.Append(message.Content.FirstOrDefault()?.Text);
+        // the ciphertext arrives in one frame, before the answer
+        encryptedContent ??= message.EncryptedContent;
+    }
+
+    Console.WriteLine();
+    // the ciphertext restores the thinking of this turn in the next ones
+    messages.Add(MultimodalMessage.Assistant(
+        [MultimodalMessageContent.TextContent(reply.ToString())],
+        encryptedContent: encryptedContent));
+}
+```
+
+The ciphertext is opaque: the service silently drops a modified one, and the thinking of that turn is then not restored. `sample/Cnblogs.DashScope.Sample/Multimodal/ThinkingSummarySample.cs` runs two turns of it.
 
 #### Structured Output (JSON Output)
 

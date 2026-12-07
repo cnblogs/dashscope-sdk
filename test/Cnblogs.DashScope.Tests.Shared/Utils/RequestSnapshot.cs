@@ -1,5 +1,7 @@
 ﻿using System.Net;
 using System.Text;
+using System.Text.Json;
+using Cnblogs.DashScope.Core;
 
 namespace Cnblogs.DashScope.Tests.Shared.Utils;
 
@@ -103,6 +105,30 @@ public record RequestSnapshot<TResponse>(string Name, TResponse ResponseModel) :
         };
 
         return message;
+    }
+
+    /// <summary>
+    /// The frames of the streaming capture of the case, read the way the SDK reads a stream: the
+    /// <c>data</c> lines of the response body as <typeparamref name="TResponse" />. Lets the mapping
+    /// tests of <c>Cnblogs.DashScope.AI</c> answer with the real frames of a case.
+    /// </summary>
+    public async Task<List<TResponse>> ReadStreamFramesAsync()
+    {
+        var frames = new List<TResponse>();
+        var lines = await File.ReadAllLinesAsync(
+            Path.Combine("RawHttpData", $"{GetSnapshotCaseName(true)}.response.body.txt"));
+        foreach (var line in lines)
+        {
+            if (line.StartsWith("data:") == false)
+            {
+                continue;
+            }
+
+            frames.Add(
+                JsonSerializer.Deserialize<TResponse>(line["data:".Length..], DashScopeDefaults.SerializationOptions)!);
+        }
+
+        return frames;
     }
 }
 

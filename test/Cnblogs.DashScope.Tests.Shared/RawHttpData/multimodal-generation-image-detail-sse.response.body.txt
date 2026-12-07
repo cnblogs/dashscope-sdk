@@ -1,0 +1,15 @@
+id:2
+event:result
+:HTTP_STATUS/200
+data:{"output":{"choices":[{"finish_reason":"null","message":{"role":"assistant","content":[{"text":"海边"}]}}]},"usage":{"input_tokens":2535,"output_tokens":1,"total_tokens":2536,"input_tokens_details":{"text_tokens":32,"image_tokens":2503},"output_tokens_details":{},"image_tokens":2503,"prompt_tokens_details":{"cached_tokens":2304}},"request_id":"3d7d3972-fe3e-997d-998a-182eea7e6e52"}
+
+id:3
+event:result
+:HTTP_STATUS/200
+data:{"output":{"choices":[{"finish_reason":"null","message":{"role":"assistant","content":[{"text":"沙滩"}]}}]},"usage":{"input_tokens":2535,"output_tokens":3,"total_tokens":2538,"input_tokens_details":{"text_tokens":32,"image_tokens":2503},"output_tokens_details":{},"image_tokens":2503,"prompt_tokens_details":{"cached_tokens":2304}},"request_id":"3d7d3972-fe3e-997d-998a-182eea7e6e52"}
+
+id:4
+event:result
+:HTTP_STATUS/200
+data:{"output":{"choices":[{"finish_reason":"stop","message":{"role":"assistant","content":[]}}]},"usage":{"input_tokens":2535,"output_tokens":3,"total_tokens":2538,"input_tokens_details":{"text_tokens":32,"image_tokens":2503},"output_tokens_details":{},"image_tokens":2503,"prompt_tokens_details":{"cached_tokens":2304}},"request_id":"3d7d3972-fe3e-997d-998a-182eea7e6e52"}
+

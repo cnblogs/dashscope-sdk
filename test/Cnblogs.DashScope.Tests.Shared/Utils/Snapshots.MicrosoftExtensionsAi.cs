@@ -505,7 +505,8 @@ public static partial class Snapshots
                                     }),
                                 MultimodalMessage.Assistant(
                                     new List<MultimodalMessageContent>(),
-                                    null,
+                                    // the thinking of the first round goes back with the tool calls
+                                    "用户现在需要先获取杭州和上海现在的天气，才能基于天气编故事。所以第一步要调用get_current_weather工具，分别获取杭州和上海的天气。先处理杭州的，参数location设为“浙江省杭州市”。",
                                     new List<ToolCall>
                                     {
                                         new(
