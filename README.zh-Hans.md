@@ -6130,6 +6130,35 @@ Console.WriteLine($"{answers["severity"].Score:F2}");                 // 概率�
 
 答案包含的字段取决于问题类型：`choice` 答案有 `Choice`、`Confidence` 和 `Probabilities`，`noul` 答案只有 `Noul`，`score` 答案有 `Score`、`Confidence`、`Legend`（等级索引到等级描述的映射）和 `Probabilities`。一次请求最多 16 个问题，`choice` 问题最多 255 个选项，`score` 问题 2-255 个等级。虽然接口位于 `/compatible-mode` 路径下，请求失败时抛出的 `DashScopeException` 带的是 DashScope 常规的错误详情。
 
+正式版 `decision-model` 支持图像输入，通过 `Image`、`Images` 或 `Assets` 传入，三者最多设置一个（显式 `null` 也算设置过）。`Image` 和 `Images` 对请求中的所有问题可见，`Assets` 中的图片按 asset ID 的引用位置决定作用域：引用是 `state`（全题共享）或某题 `instructions` / `criteria` 里恰好等于 asset ID 的完整字符串值。图片通过 `Url` 传入公网可访问的 HTTP/HTTPS 图片地址或 `data:image/...` Base64 Data URL，或通过 `DataBase64` 传入图片字节的纯 Base64（不带 Data URL 前缀），支持 JPEG / PNG / WebP：
+
+```csharp
+var decision = await workspaceClient.OpenAiCompatibleGetSystemOneDecisionAsync(
+    new SystemOneDecisionInput
+    {
+        Model = "decision-model",
+        State = new { ticket_id = "T-1001", content = "用户声称商品已签收，要求核实并放款。" },
+        Assets = new Dictionary<string, SystemOneImage>
+        {
+            // assets 中 type 必填，Image / Images 中可省略
+            ["order_page"] = new() { Type = "image", Url = "https://example.com/order.png" },
+            // Data URL 放在 Url 里，DataBase64 放不带前缀的纯 Base64
+            ["tracking_page"] = new() { Type = "image", Url = "data:image/png;base64,iVBORw0KGgo..." }
+        },
+        Questions = new Dictionary<string, SystemOneQuestion>
+        {
+            // 选项描述恰好等于 asset ID 时，图片绑定到该选项
+            ["order_status"] = SystemOneQuestion.Choice(
+                "根据订单截图判断订单状态。",
+                new Dictionary<string, string> { ["pending_delivery"] = "order_page", ["signed"] = "订单已签收" }),
+            // instructions 恰好等于 asset ID 时，图片绑定到该题
+            ["signed"] = SystemOneQuestion.Noul("tracking_page")
+        }
+    });
+```
+
+每个 asset 至少要被引用一次，否则请求以 `ASSET_UNREFERENCED` 失败，图片不会被静默丢弃。容量限制为每题最多 4 张图、每请求最多 16 张（同一 asset 被多题引用时在每题各计一次）。
+
 ### 全模态翻译（Qwen-MT-Uni）
 
 通过 `GetUniTranslationAsync` 使用全模态翻译模型 `qwen-mt-uni` 翻译文本、文档（pdf、docx、pptx、xlsx、txt、html、md）、图片（png、jpg）或音频（mp3、wav），调用会阻塞直到结果返回。文本通过 `SourceTexts` 传入，文件通过公网可访问的 `FileUrl` 传入，二者必须且只能提供一个。文本输入的结果按源文本的顺序返回在 `TranslatedTexts` 中：

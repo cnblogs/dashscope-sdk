@@ -4367,6 +4367,35 @@ Console.WriteLine($"{answers["severity"].Score:F2}");                 // the pro
 
 The fields of an answer depend on the type of the question: a `choice` answer carries `Choice`, `Confidence` and `Probabilities`, a `noul` answer carries `Noul` only, a `score` answer carries `Score`, `Confidence`, `Legend` (the level index to level description map) and `Probabilities`. A request takes at most 16 questions, a `choice` question at most 255 options and a `score` question 2-255 levels. Although the endpoint lives under `/compatible-mode`, a failed request throws a `DashScopeException` with the usual DashScope error detail.
 
+The formal `decision-model` accepts one image input through `Image`, `Images` or `Assets`, at most one of the three may be set - even an explicit null counts as set. `Image` and `Images` are visible to every question of the request, an `Assets` image is only visible to the questions that reference its asset id: a reference is the asset id as a whole string value inside the `state` (shared by every question) or inside the `instructions` / `criteria` of the question. An image passes either a public HTTP / HTTPS url or a `data:image/...` Base64 data url in `Url`, or the pure Base64 of the image bytes (no data url prefix) in `DataBase64`, JPEG / PNG / WebP:
+
+```csharp
+var decision = await workspaceClient.OpenAiCompatibleGetSystemOneDecisionAsync(
+    new SystemOneDecisionInput
+    {
+        Model = "decision-model",
+        State = new { ticket_id = "T-1001", content = "用户声称商品已签收，要求核实并放款。" },
+        Assets = new Dictionary<string, SystemOneImage>
+        {
+            // the type member is required for an asset, optional for Image / Images
+            ["order_page"] = new() { Type = "image", Url = "https://example.com/order.png" },
+            // a data url goes into Url, DataBase64 takes the pure Base64 without the prefix
+            ["tracking_page"] = new() { Type = "image", Url = "data:image/png;base64,iVBORw0KGgo..." }
+        },
+        Questions = new Dictionary<string, SystemOneQuestion>
+        {
+            // an option description that equals the asset id attaches the image to the option
+            ["order_status"] = SystemOneQuestion.Choice(
+                "根据订单截图判断订单状态。",
+                new Dictionary<string, string> { ["pending_delivery"] = "order_page", ["signed"] = "订单已签收" }),
+            // an instructions string that equals the asset id attaches the image to the question
+            ["signed"] = SystemOneQuestion.Noul("tracking_page")
+        }
+    });
+```
+
+Every asset has to be referenced at least once, otherwise the request fails with `ASSET_UNREFERENCED` - an image is never silently dropped. The limits are 4 images per question and 16 per request (an asset referenced by several questions counts once per question).
+
 ### Omni-Modal Translation (Qwen-MT-Uni)
 
 Translate texts, documents (pdf, docx, pptx, xlsx, txt, html, md), images (png, jpg) or audio (mp3, wav) with the omni-modal translation model `qwen-mt-uni` via `GetUniTranslationAsync`, the call blocks until the result is ready. Pass the texts in `SourceTexts` or a publicly accessible file url in `FileUrl`, exactly one of them. A texts input comes back in `TranslatedTexts`, in the order of the source texts:

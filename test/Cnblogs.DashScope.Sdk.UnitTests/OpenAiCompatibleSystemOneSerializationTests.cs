@@ -33,7 +33,9 @@ public class OpenAiCompatibleSystemOneSerializationTests
         => new()
         {
             Snapshots.OpenAiCompatibleSystemOne.TicketTriageNoSse,
-            Snapshots.OpenAiCompatibleSystemOne.NoulNoSse
+            Snapshots.OpenAiCompatibleSystemOne.NoulNoSse,
+            Snapshots.OpenAiCompatibleSystemOne.ImageNoSse,
+            Snapshots.OpenAiCompatibleSystemOne.AssetsNoSse
         };
 
     [Fact]

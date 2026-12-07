@@ -44,4 +44,29 @@ public class SystemOneDecisionInput
     /// grows with the question count.
     /// </summary>
     public Dictionary<string, SystemOneQuestion> Questions { get; set; } = new();
+
+    /// <summary>
+    /// A single image, visible to every question of the request. At most 4 images per question
+    /// and 16 per request, JPEG / PNG / WebP. Only the formal decision-model accepts images.
+    /// Mutually exclusive with <see cref="Images"/> and <see cref="Assets"/> - at most one of
+    /// the three may be set, even an explicit null counts as set.
+    /// </summary>
+    public SystemOneImage? Image { get; set; }
+
+    /// <summary>
+    /// Multiple images, all of them visible to every question, there is no way to scope a single
+    /// image to a single question. An empty list is rejected. Mutually exclusive with
+    /// <see cref="Image"/> and <see cref="Assets"/>.
+    /// </summary>
+    public List<SystemOneImage>? Images { get; set; }
+
+    /// <summary>
+    /// Images keyed by a caller defined asset id, for per-question visibility: an image is only
+    /// visible to the questions that reference its asset id - a reference is the asset id as a
+    /// whole string value inside the <c>state</c> (shared by every question) or inside the
+    /// <c>instructions</c> / <c>criteria</c> of the question. Every asset must be referenced at
+    /// least once, otherwise the request is rejected with <c>ASSET_UNREFERENCED</c>. Mutually
+    /// exclusive with <see cref="Image"/> and <see cref="Images"/>.
+    /// </summary>
+    public Dictionary<string, SystemOneImage>? Assets { get; set; }
 }

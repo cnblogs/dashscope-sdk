@@ -1,0 +1,1 @@
+{"model":"decision-model","request_id":"a22dbec8-447f-9da2-a21a-752c2e1363b0","answers":{"red":{"type":"noul","noul":0.999988317489624}},"usage":{"input_tokens":170},"latency_ms":115.2}

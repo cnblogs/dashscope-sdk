@@ -1,0 +1,1 @@
+{"model":"decision-model","request_id":"aaefb93b-ed2a-99fb-9cee-3030dcaa23fb","answers":{"order_status":{"type":"choice","choice":"pending_delivery","confidence":0.9917992353439331,"probabilities":{"pending_delivery":0.9958996176719666,"signed":0.004100332036614418}},"signed":{"type":"noul","noul":4.964962136000395E-4}},"usage":{"input_tokens":1440},"latency_ms":450.1}

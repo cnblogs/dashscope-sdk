@@ -121,6 +121,101 @@ public static partial class Snapshots
                     LatencyMs = 386.9
                 });
 
+        // A single image passed through data_base64 (the pure Base64 of a 64x64 red png, no
+        // data url prefix) answers one noul question. The image is visible to every question,
+        // the optional type member of the image object stays omitted.
+        public static readonly RequestSnapshot<SystemOneDecisionInput, SystemOneDecision>
+            ImageNoSse = new(
+                "openai-compatible-system-one-image",
+                new SystemOneDecisionInput
+                {
+                    Model = "decision-model",
+                    State = "请观察这张图片并回答问题。",
+                    Image = new SystemOneImage
+                    {
+                        DataBase64 =
+                            "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAfUlEQVR4nNXOQQkAMAzAwAzi33FhIvooOQX3hjaJkziJkziJkziJkziJkziJkziJkziJkziJkziJkziJkziJkziJkziJkziJkziJkziJkziJkziJkziJkziJkziJkziJkziJkziJkziJkziJkziJkziJkziJkziJkziJkzivA1sf0mwB+99LQWUAAAAASUVORK5CYII="
+                    },
+                    Questions = new Dictionary<string, SystemOneQuestion>
+                    {
+                        ["red"] = SystemOneQuestion.Noul("这张图片的主体颜色是红色吗？")
+                    }
+                },
+                new SystemOneDecision
+                {
+                    Model = "decision-model",
+                    RequestId = "a22dbec8-447f-9da2-a21a-752c2e1363b0",
+                    Answers = new Dictionary<string, SystemOneAnswer>
+                    {
+                        ["red"] = new SystemOneAnswer { Type = "noul", Noul = 0.999988317489624 }
+                    },
+                    Usage = new SystemOneUsage(170),
+                    LatencyMs = 115.2
+                });
+
+        // The two screenshots of the official docs example, bound per question through assets:
+        // the order_status choice references the order_page asset inside an option description,
+        // the signed noul question references the tracking_page asset inside its instructions.
+        // The required type member of an asset image is set.
+        public static readonly RequestSnapshot<SystemOneDecisionInput, SystemOneDecision>
+            AssetsNoSse = new(
+                "openai-compatible-system-one-assets",
+                new SystemOneDecisionInput
+                {
+                    Model = "decision-model",
+                    State = new Dictionary<string, string>
+                    {
+                        ["ticket_id"] = "T-1001",
+                        ["content"] = "用户声称商品已签收，要求核实并放款。"
+                    },
+                    Assets = new Dictionary<string, SystemOneImage>
+                    {
+                        ["order_page"] = new SystemOneImage
+                        {
+                            Type = "image",
+                            Url = "https://g-adoc.alcasset.com/media/maas_docs/sfm-cn/zh/images/6a4b3c2d1e0f96b6.png"
+                        },
+                        ["tracking_page"] = new SystemOneImage
+                        {
+                            Type = "image",
+                            Url = "https://g-adoc.alcasset.com/media/maas_docs/sfm-cn/zh/images/6a4b3c2d1e0f96b5.png"
+                        }
+                    },
+                    Questions = new Dictionary<string, SystemOneQuestion>
+                    {
+                        ["order_status"] = SystemOneQuestion.Choice(
+                            "根据订单截图判断订单状态。",
+                            new Dictionary<string, string>
+                            {
+                                ["pending_delivery"] = "order_page",
+                                ["signed"] = "订单已签收"
+                            }),
+                        ["signed"] = SystemOneQuestion.Noul("tracking_page")
+                    }
+                },
+                new SystemOneDecision
+                {
+                    Model = "decision-model",
+                    RequestId = "aaefb93b-ed2a-99fb-9cee-3030dcaa23fb",
+                    Answers = new Dictionary<string, SystemOneAnswer>
+                    {
+                        ["order_status"] = new SystemOneAnswer
+                        {
+                            Type = "choice",
+                            Choice = "pending_delivery",
+                            Confidence = 0.9917992353439331,
+                            Probabilities = new Dictionary<string, double>
+                            {
+                                ["pending_delivery"] = 0.9958996176719666,
+                                ["signed"] = 0.004100332036614418
+                            }
+                        },
+                        ["signed"] = new SystemOneAnswer { Type = "noul", Noul = 4.964962136000395e-4 }
+                    },
+                    Usage = new SystemOneUsage(1440),
+                    LatencyMs = 450.1
+                });
+
         // An invalid question. The endpoint lives under /compatible-mode, but its errors take
         // the DashScope shape (code / message / request_id) instead of the OpenAI one.
         public static readonly RequestSnapshot<SystemOneDecisionInput, DashScopeError>
