@@ -1,0 +1,13 @@
+{
+  "model": "decision-model",
+  "state": "请观察这张图片并回答问题。",
+  "image": {
+    "data_base64": "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAfUlEQVR4nNXOQQkAMAzAwAzi33FhIvooOQX3hjaJkziJkziJkziJkziJkziJkziJkziJkziJkziJkziJkziJkziJkziJkziJkziJkziJkziJkziJkziJkziJkziJkziJkziJkziJkziJkziJkziJkziJkziJkziJkziJkzivA1sf0mwB+99LQWUAAAAASUVORK5CYII="
+  },
+  "questions": {
+    "red": {
+      "type": "noul",
+      "instructions": "这张图片的主体颜色是红色吗？"
+    }
+  }
+}

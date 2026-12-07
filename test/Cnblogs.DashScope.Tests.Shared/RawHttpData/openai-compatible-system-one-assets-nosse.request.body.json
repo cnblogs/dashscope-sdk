@@ -1,0 +1,31 @@
+{
+  "model": "decision-model",
+  "state": {
+    "ticket_id": "T-1001",
+    "content": "用户声称商品已签收，要求核实并放款。"
+  },
+  "assets": {
+    "order_page": {
+      "type": "image",
+      "url": "https://g-adoc.alcasset.com/media/maas_docs/sfm-cn/zh/images/6a4b3c2d1e0f96b6.png"
+    },
+    "tracking_page": {
+      "type": "image",
+      "url": "https://g-adoc.alcasset.com/media/maas_docs/sfm-cn/zh/images/6a4b3c2d1e0f96b5.png"
+    }
+  },
+  "questions": {
+    "order_status": {
+      "type": "choice",
+      "instructions": "根据订单截图判断订单状态。",
+      "criteria": {
+        "pending_delivery": "order_page",
+        "signed": "订单已签收"
+      }
+    },
+    "signed": {
+      "type": "noul",
+      "instructions": "tracking_page"
+    }
+  }
+}
