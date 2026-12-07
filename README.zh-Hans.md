@@ -186,6 +186,24 @@ var options = new ChatOptions
 
 `raw` 参数之上同样会映射 `HostedWebSearchTool`（见[直接调用 SDK 能力](#直接调用-sdk-能力)）：raw 参数没有设置联网搜索及其选项时，由工具打开搜索并带上它的 `SearchOptions`。
 
+#### 代码解释器
+
+在 `Tools` 里加入 `HostedCodeInterpreterTool` 即可让模型在服务端编写并运行 Python 代码（对应 `enable_code_interpreter` 参数，见[代码解释器](#代码解释器)）。服务端通过响应里的 `tool_info` 回传执行的代码，chat 客户端把每次调用转换成一个 `CodeInterpreterToolCallContent`，代码作为媒体类型为 `text/x-python` 的 `DataContent` 放在它的 inputs 里。执行结果不会单独回传，而是包含在回答中；调用本身没有 id，chat 客户端用请求 id 加调用的序号合成一个：
+
+```csharp
+var options = new ChatOptions { Tools = [new HostedCodeInterpreterTool()] };
+var response = await chatClient.GetResponseAsync("123的21次方是多少？", options);
+foreach (var call in response.Messages[0].Contents.OfType<CodeInterpreterToolCallContent>())
+{
+    foreach (var input in call.Inputs.OfType<DataContent>())
+    {
+        Console.WriteLine(Encoding.UTF8.GetString(input.Data.ToArray()));
+    }
+}
+```
+
+流式模式下，每次调用在第一个带上它代码的 update 中返回（`tool_info` 会在每个 chunk 上重复）。该能力与函数调用互斥，同时请求两者会被服务端拒绝（见[代码解释器](#代码解释器)）；chat 客户端不会阻止这样的请求发出。DashScope 端点上没有对应能力的托管工具（`HostedMcpServerTool`、`HostedFileSearchTool`、`HostedToolSearchTool`、`HostedImageGenerationTool`）会抛出 `NotSupportedException`，而不是被静默忽略。
+
 #### 托管文件
 
 `AsHostedFileClient()` 基于百炼的 OpenAI 兼容文件接口（`/compatible-mode/v1/files`）返回一个 `IHostedFileClient`。`Microsoft.Extensions.AI` 的托管文件客户端还是实验性的，使用前需要消除 `MEAI001` 诊断：
