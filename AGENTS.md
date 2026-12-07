@@ -113,6 +113,7 @@ dotnet test Cnblogs.DashScope.Sdk.slnx --no-build --nologo    # Sdk.UnitTests ×
 - **不要直接改正式夹具去试错**：复制到 `.tmp-probe/` 临时目录，用 `-DataDir .tmp-probe` 回放，结束后删除。
 - 探测常见结论要沉淀到 `docs/probe-notes.md`（CONTRIBUTING 是贡献指南，不记探测结果）：参数格式校验（如 `aigc_propagate_id` 拒绝 UUID、接受数字）、模型支持范围（如 cosyvoice-v2 不支持 instruction）、模型下线（`Model not exist`）。
 - 音频相关参数用 ffprobe 验证：`bit_rate` 对应 bps（96 → 96000）；AIGC 隐性标写入库后 `ffprobe -show_entries format_tags` 能看到 `TAG:AIGC` 里的 `ContentPropagator`/`PropagateID`。
+- 思考类参数（`reasoning_effort`、`thinking_budget`）是否生效，先发一个非法值看状态码（模型是否校验），再看 `input_tokens`：服务端按档位换系统提示词，不同档位的输入 Token 数是定值，可以当指纹。没有指纹的模型用开放式问题（方案、分析类，思考长度随力度变化）多次取样比较 `reasoning_tokens`；有唯一答案的题（数独、计算题）不行，各档位的思考长度落在同一区间甚至倒挂。各模型的结论见 `docs/probe-notes.md`「`reasoning_effort` 的档位因模型而异」。
 - 失败捕获也是资产：跑挂了的 task-failed 会写进夹具，记得同步类型化快照，否则等价断言会挂。
 
 ### 7. 文档

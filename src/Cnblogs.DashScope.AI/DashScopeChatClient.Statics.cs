@@ -48,6 +48,39 @@ public sealed partial class DashScopeChatClient
     private static readonly string[] ThinkingSummaryModelPrefixes = ["qwen4-max"];
 
     /// <summary>
+    /// Every reasoning effort (<c>reasoning_effort</c>) from the lowest to the highest, the order
+    /// <see cref="DashScopeChatClient.ToReasoningEffort" /> walks up in.
+    /// </summary>
+    private static readonly string[] ReasoningEffortNames = ["low", "medium", "high", "xhigh", "max"];
+
+    /// <summary>
+    /// The reasoning efforts (<c>reasoning_effort</c>) the models read, from the lowest to the
+    /// highest, see the <c>reasoning_effort</c> parameter of
+    /// https://docs.bailian.console.aliyun.com/zh/model-studio/qwen-api-via-dashscope. A model
+    /// outside the table is sent <c>low</c>, <c>medium</c>, <c>high</c> and <c>xhigh</c>, the names
+    /// of <see cref="Microsoft.Extensions.AI.ReasoningEffort" />; qwen4-max and the qwen3.8 series
+    /// accept them and map them to their own levels. The other names a model doesn't have are not
+    /// tolerated everywhere, which is why these models are told apart (verified against the real
+    /// service, 2026-12-07, see docs/probe-notes.md): glm-5.3 refuses <c>medium</c> and
+    /// <c>xhigh</c> with 400, deepseek-v4-pro-0813 and deepseek-v4-flash-0731 read <c>xhigh</c> as
+    /// <c>high</c>, one level below their <c>max</c>, and kimi-k3.1-pro and kimi-k3 read
+    /// <c>xhigh</c> as the default, <c>max</c>. deepseek-v4-pro has no <c>low</c> and reads
+    /// <c>high</c> for it. The models that ignore the parameter (the qwen3.7 / qwen3.6 / qwen3.5
+    /// series, qwen-plus, glm-5.1, kimi-k2) are not listed: every name is accepted there. The
+    /// levels of the MiniMax series and of ZHIPU/GLM-5.3 are the ones of the documentation:
+    /// MiniMax-M2.5 accepts them and refuses the other names, ZHIPU/GLM-5.3 accepts every name and
+    /// reports no usage. Verify a new model against the real service before adding it.
+    /// </summary>
+    private static readonly (string Prefix, string[] Efforts)[] ModelReasoningEfforts =
+    [
+        ("deepseek-v4", ["low", "high", "max"]),
+        ("glm-5", ["low", "high", "max"]),
+        ("ZHIPU/GLM", ["low", "high", "max"]),
+        ("kimi-k3", ["low", "medium", "high", "max"]),
+        ("MiniMax-M", ["low", "medium", "high", "xhigh", "max"])
+    ];
+
+    /// <summary>
     /// Model prefixes that are served by the multimodal generation endpoint, the other models are
     /// served by the text generation endpoint, and calling the wrong one fails with 400 "url error".
     /// Add a model here only after verifying it against the real service, the endpoint does not

@@ -39,7 +39,8 @@ namespace Cnblogs.DashScope.AI;
 /// model summarizes its thinking, the ciphertext of the complete thinking is its
 /// <see cref="TextReasoningContent.ProtectedData" />, delivered in one update of its own while
 /// streaming. <see cref="ChatOptions.Reasoning" />: <see cref="ReasoningOptions.Effort" /> turns the
-/// thinking on and off and is sent as the reasoning effort,
+/// thinking on and off and is sent as the reasoning effort in the vocabulary of the model
+/// (<see cref="ModelReasoningEfforts" />), the extra high effort as the top level of the model,
 /// <see cref="ReasoningOptions.Output" /> equal to <see cref="ReasoningOutput.Summary" /> asks the
 /// models that summarize (<see cref="ThinkingSummaryModelPrefixes" />) for a summary, the other
 /// values are not sent: <see cref="ReasoningOutput.Full" /> is what the service answers by default
@@ -1418,14 +1419,7 @@ public sealed partial class DashScopeChatClient : IChatClient
             ReasoningEffort.None => false,
             _ => true
         };
-        parameters.ReasoningEffort ??= options.Reasoning?.Effort switch
-        {
-            ReasoningEffort.Low => "low",
-            ReasoningEffort.Medium => "medium",
-            ReasoningEffort.High => "high",
-            ReasoningEffort.ExtraHigh => "xhigh",
-            _ => null
-        };
+        parameters.ReasoningEffort ??= ToReasoningEffort(options.Reasoning?.Effort, options.ModelId ?? _modelId);
 
         // Full is what the service answers by default and None has no counterpart, neither is sent
         parameters.ThinkingDisplay ??= options.Reasoning?.Output switch
@@ -1433,6 +1427,43 @@ public sealed partial class DashScopeChatClient : IChatClient
             ReasoningOutput.Summary when UseThinkingSummary(options.ModelId ?? _modelId) => "summarized",
             _ => null
         };
+    }
+
+    /// <summary>
+    /// Maps the effort to a reasoning effort of the model (<see cref="ModelReasoningEfforts" />):
+    /// the effort takes the level of its name or, when the model doesn't have it, the next one up;
+    /// the extra high effort takes the top level of the model, <c>max</c> for the models that have
+    /// it and <c>xhigh</c> for the others. The models outside the table are sent the names of the
+    /// efforts.
+    /// </summary>
+    /// <param name="effort">The effort of the options; <c>null</c> and <see cref="ReasoningEffort.None" />
+    /// name no reasoning effort.</param>
+    /// <param name="modelId">The model of the request.</param>
+    /// <returns>The value of <c>reasoning_effort</c>, <c>null</c> when the effort names none.</returns>
+    private static string? ToReasoningEffort(ReasoningEffort? effort, string modelId)
+    {
+        if (effort is null or ReasoningEffort.None)
+        {
+            return null;
+        }
+
+        var modelEfforts = ModelReasoningEfforts
+            .FirstOrDefault(entry => modelId.StartsWith(entry.Prefix, StringComparison.OrdinalIgnoreCase))
+            .Efforts ?? ["low", "medium", "high", "xhigh"];
+
+        // the level the effort names; nothing is above the extra high effort, which is why it is max
+        var name = effort switch
+        {
+            ReasoningEffort.Low => "low",
+            ReasoningEffort.Medium => "medium",
+            ReasoningEffort.High => "high",
+            _ => "max"
+        };
+
+        // the level of that name, or the next one up the model has; the top level when there is none
+        var wanted = Array.IndexOf(ReasoningEffortNames, name);
+        return modelEfforts.SkipWhile(level => Array.IndexOf(ReasoningEffortNames, level) < wanted).FirstOrDefault()
+            ?? modelEfforts[^1];
     }
 
     private static void MapFromChatOptions(IFunctionCallParameter parameters, ChatOptions options)

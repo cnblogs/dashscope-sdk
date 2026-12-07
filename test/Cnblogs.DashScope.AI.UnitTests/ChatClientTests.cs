@@ -373,6 +373,135 @@ public class ChatClientTests
     }
 
     [Theory]
+    [InlineData("qwen3.8-flash", ReasoningEffort.Low, "low")]
+    [InlineData("qwen3.8-flash", ReasoningEffort.Medium, "medium")]
+    [InlineData("qwen3.8-flash", ReasoningEffort.High, "high")]
+    [InlineData("qwen3.8-flash", ReasoningEffort.ExtraHigh, "xhigh")]
+    [InlineData("qwen4-max", ReasoningEffort.Medium, "medium")]
+    [InlineData("qwen4-max", ReasoningEffort.ExtraHigh, "xhigh")]
+    // the models that ignore the parameter and the unknown ones get the names of the efforts
+    [InlineData("qwen3.7-max", ReasoningEffort.ExtraHigh, "xhigh")]
+    [InlineData("qwen-plus", ReasoningEffort.Medium, "medium")]
+    [InlineData("qwen9-max", ReasoningEffort.ExtraHigh, "xhigh")]
+    // glm-5.3 refuses medium and xhigh, its levels are low, high and max
+    [InlineData("glm-5.3", ReasoningEffort.Low, "low")]
+    [InlineData("glm-5.3", ReasoningEffort.Medium, "high")]
+    [InlineData("glm-5.3", ReasoningEffort.High, "high")]
+    [InlineData("glm-5.3", ReasoningEffort.ExtraHigh, "max")]
+    [InlineData("glm-5.2", ReasoningEffort.Medium, "high")]
+    [InlineData("glm-5.2", ReasoningEffort.ExtraHigh, "max")]
+    [InlineData("ZHIPU/GLM-5.3", ReasoningEffort.ExtraHigh, "max")]
+    // deepseek-v4-flash-0731 reads xhigh as high, one level below its max
+    [InlineData("deepseek-v4-pro-0813", ReasoningEffort.Low, "low")]
+    [InlineData("deepseek-v4-pro-0813", ReasoningEffort.Medium, "high")]
+    [InlineData("deepseek-v4-pro-0813", ReasoningEffort.High, "high")]
+    [InlineData("deepseek-v4-pro-0813", ReasoningEffort.ExtraHigh, "max")]
+    // deepseek-v4-pro has no low and reads high for it
+    [InlineData("deepseek-v4-pro", ReasoningEffort.Low, "low")]
+    [InlineData("deepseek-v4-pro", ReasoningEffort.ExtraHigh, "max")]
+    [InlineData("deepseek-v4.1-flash", ReasoningEffort.ExtraHigh, "max")]
+    // kimi-k3.1-pro has a medium level of its own and reads xhigh as its default, max
+    [InlineData("kimi-k3.1-pro", ReasoningEffort.Low, "low")]
+    [InlineData("kimi-k3.1-pro", ReasoningEffort.Medium, "medium")]
+    [InlineData("kimi-k3.1-pro", ReasoningEffort.High, "high")]
+    [InlineData("kimi-k3.1-pro", ReasoningEffort.ExtraHigh, "max")]
+    [InlineData("kimi-k3", ReasoningEffort.ExtraHigh, "max")]
+    [InlineData("MiniMax-M2.5", ReasoningEffort.Medium, "medium")]
+    [InlineData("MiniMax-M2.5", ReasoningEffort.High, "high")]
+    [InlineData("MiniMax-M2.5", ReasoningEffort.ExtraHigh, "max")]
+    public async Task ChatClient_ReasoningEffort_IsSentInTheVocabularyOfTheModelAsync(
+        string model,
+        ReasoningEffort effort,
+        string expected)
+    {
+        // Arrange
+        var dashScopeClient = CreateEndpointRecordingClient(out var textRequests, out var multimodalRequests);
+        var client = dashScopeClient.AsChatClient(model);
+
+        // Act
+        await client.GetResponseAsync(
+            [new ChatMessage(ChatRole.User, "你好")],
+            new ChatOptions { Reasoning = new ReasoningOptions { Effort = effort } });
+
+        // Assert
+        // an effort turns the thinking on and names a level the model reads
+        var parameters = textRequests.Select(r => (IThinkingParameter)r.Parameters!)
+            .Concat(multimodalRequests.Select(r => (IThinkingParameter)r.Parameters!))
+            .Single();
+        Assert.Equal(expected, parameters.ReasoningEffort);
+        Assert.True(parameters.EnableThinking);
+    }
+
+    [Fact]
+    public async Task ChatClient_ReasoningEffort_None_TurnsTheThinkingOffWithoutNamingALevelAsync()
+    {
+        // Arrange
+        var dashScopeClient = CreateEndpointRecordingClient(out var textRequests, out var multimodalRequests);
+        var client = dashScopeClient.AsChatClient("qwen3.8-flash");
+
+        // Act
+        await client.GetResponseAsync(
+            [new ChatMessage(ChatRole.User, "你好")],
+            new ChatOptions { Reasoning = new ReasoningOptions { Effort = ReasoningEffort.None } });
+
+        // Assert
+        // the thinking is switched off with enable_thinking, the value none is not a level of every
+        // model: deepseek-v4-pro and glm-5.3 refuse it
+        var parameters = textRequests.Select(r => (IThinkingParameter)r.Parameters!)
+            .Concat(multimodalRequests.Select(r => (IThinkingParameter)r.Parameters!))
+            .Single();
+        Assert.Null(parameters.ReasoningEffort);
+        Assert.False(parameters.EnableThinking);
+    }
+
+    [Fact]
+    public async Task ChatClient_ReasoningEffort_FollowsTheModelOfTheOptionsAsync()
+    {
+        // Arrange
+        var dashScopeClient = CreateEndpointRecordingClient(out var textRequests, out var multimodalRequests);
+        var client = dashScopeClient.AsChatClient("qwen3.8-flash");
+        var options = new ChatOptions
+        {
+            ModelId = "glm-5.3",
+            Reasoning = new ReasoningOptions { Effort = ReasoningEffort.ExtraHigh }
+        };
+
+        // Act
+        await client.GetResponseAsync([new ChatMessage(ChatRole.User, "你好")], options);
+
+        // Assert
+        // the model of the request decides the vocabulary, not the one of the client
+        var request = Assert.Single(textRequests);
+        Assert.Empty(multimodalRequests);
+        Assert.Equal("max", Assert.IsType<TextGenerationParameters>(request.Parameters).ReasoningEffort);
+    }
+
+    [Fact]
+    public async Task ChatClient_RawReasoningEffort_WinsOverTheReasoningEffortAsync()
+    {
+        // Arrange
+        var dashScopeClient = CreateEndpointRecordingClient(out var textRequests, out _);
+        var client = dashScopeClient.AsChatClient("glm-5.3");
+        var raw = new TextGenerationParameters { ReasoningEffort = "high" };
+
+        // Act
+        await client.GetResponseAsync(
+            [new ChatMessage(ChatRole.User, "你好")],
+            new ChatOptions
+            {
+                Reasoning = new ReasoningOptions { Effort = ReasoningEffort.ExtraHigh },
+                RawRepresentationFactory = _ => raw
+            });
+
+        // Assert
+        // the raw parameters are sent as they are, the effort of the options only turns the thinking on
+        var parameters = Assert.IsType<TextGenerationParameters>(Assert.Single(textRequests).Parameters);
+        Assert.Equal("high", parameters.ReasoningEffort);
+        Assert.True(parameters.EnableThinking);
+        Assert.Null(raw.EnableThinking);
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task ChatClient_AssistantReasoningContents_AreSentBackAsTheReasoningOfTheMessageAsync(bool useVl)
