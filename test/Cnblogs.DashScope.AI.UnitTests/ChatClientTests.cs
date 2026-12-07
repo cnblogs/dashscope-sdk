@@ -1525,6 +1525,198 @@ public class ChatClientTests
         Assert.Null(raw.EnableSearch);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ChatClient_HostedCodeInterpreterTool_TurnsTheCodeInterpreterOnAsync(bool useVl)
+    {
+        // Arrange
+        var dashScopeClient = CreateEndpointRecordingClient(out var textRequests, out var multimodalRequests);
+        var client = dashScopeClient.AsChatClient("qwen-plus", new DashScopeChatClientOptions(UseVl: useVl));
+
+        // Act
+        await client.GetResponseAsync(
+            [new ChatMessage(ChatRole.User, "123的21次方是多少？")],
+            new ChatOptions { Tools = [new HostedCodeInterpreterTool()] });
+
+        // Assert
+        // the tool is a marker only: it has no counterpart in the tools of the parameters
+        if (useVl)
+        {
+            Assert.Equivalent(
+                new MultimodalParameters { EnableCodeInterpreter = true },
+                Assert.Single(multimodalRequests).Parameters);
+        }
+        else
+        {
+            Assert.Equivalent(
+                new TextGenerationParameters { ResultFormat = "message", EnableCodeInterpreter = true },
+                Assert.Single(textRequests).Parameters);
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ChatClient_HostedCodeInterpreterToolWithRawParameters_IsMappedOntoTheUnsetMembersAsync(
+        bool useVl)
+    {
+        // Arrange
+        var dashScopeClient = CreateEndpointRecordingClient(out var textRequests, out var multimodalRequests);
+        var client = dashScopeClient.AsChatClient("qwen-plus", new DashScopeChatClientOptions(UseVl: useVl));
+        ICodeInterpreterParameter raw = useVl
+            ? new MultimodalParameters { EnableCodeInterpreter = false }
+            : new TextGenerationParameters { EnableCodeInterpreter = false, ResultFormat = "message" };
+
+        // Act
+        await client.GetResponseAsync(
+            [new ChatMessage(ChatRole.User, "123的21次方是多少？")],
+            new ChatOptions
+            {
+                Tools = [new HostedCodeInterpreterTool()],
+                RawRepresentationFactory = _ => raw
+            });
+
+        // Assert
+        // the member the raw parameters set is sent as it is
+        var parameters = useVl
+            ? (ICodeInterpreterParameter)Assert.Single(multimodalRequests).Parameters!
+            : Assert.Single(textRequests).Parameters!;
+        Assert.False(parameters.EnableCodeInterpreter);
+        Assert.False(raw.EnableCodeInterpreter);
+    }
+
+    [Fact]
+    public async Task ChatClient_CodeInterpreterReply_IsCodeInterpreterToolCallContentsAsync()
+    {
+        // Arrange
+        // the service reports the calls of the code interpreter in the tool info of the output, one
+        // entry per call, the execution result is part of the answer only; an entry without code
+        // carries no call
+        var dashScopeClient = Substitute.For<IDashScopeClient>();
+        dashScopeClient.Configure()
+            .GetTextCompletionAsync(
+                Arg.Any<ModelRequest<TextGenerationInput, ITextGenerationParameters>>(),
+                Arg.Any<CancellationToken>())
+            .Returns(TextReplyWithToolInfo(
+                "123 的 21 次方计算结果为 77269364466549865653073473388030061522211723。",
+                [CodeInterpreterCall("print(123**21)"), CodeInterpreterCall(string.Empty), CodeInterpreterCall("123**21")]));
+        var client = dashScopeClient.AsChatClient("qwen-plus");
+
+        // Act
+        var response = await client.GetResponseAsync(
+            [new ChatMessage(ChatRole.User, "123的21次方是多少？")],
+            new ChatOptions { Tools = [new HostedCodeInterpreterTool()] });
+
+        // Assert
+        var calls = response.Messages[0].Contents.OfType<CodeInterpreterToolCallContent>().ToList();
+        Assert.Equal(2, calls.Count);
+        Assert.Equal("request-id:0", calls[0].CallId);
+        var code = Assert.IsType<DataContent>(Assert.Single(calls[0].Inputs!));
+        Assert.Equal("text/x-python", code.MediaType);
+        Assert.Equal("print(123**21)", Encoding.UTF8.GetString(code.Data.ToArray()));
+        Assert.Equal("request-id:2", calls[1].CallId);
+        Assert.Equal("123**21", Encoding.UTF8.GetString(Assert.IsType<DataContent>(Assert.Single(calls[1].Inputs!)).Data.ToArray()));
+    }
+
+    [Fact]
+    public async Task ChatClient_CodeInterpreterStream_EveryCallOnceAsync()
+    {
+        // Arrange
+        // every chunk repeats the tool info reported before it and a call about to be reported
+        // carries no code yet: the calls come back once each, when their code first shows up
+        var frames = new List<ModelResponse<TextGenerationOutput, TextGenerationTokenUsage>>
+        {
+            TextStreamChunkWithToolInfo([CodeInterpreterCall("print(123**21)")]),
+            TextStreamChunkWithToolInfo([CodeInterpreterCall("print(123**21)"), CodeInterpreterCall(string.Empty)]),
+            TextStreamChunkWithToolInfo(
+                [CodeInterpreterCall("print(123**21)"), CodeInterpreterCall("123**21")]),
+            TextStreamChunkWithToolInfo(
+                [
+                    CodeInterpreterCall("print(123**21)"),
+                    CodeInterpreterCall("123**21"),
+                    CodeInterpreterCall("print(123**21)")
+                ],
+                "stop")
+        };
+        var dashScopeClient = Substitute.For<IDashScopeClient>();
+        dashScopeClient.Configure()
+            .GetTextCompletionStreamAsync(
+                Arg.Any<ModelRequest<TextGenerationInput, ITextGenerationParameters>>(),
+                Arg.Any<CancellationToken>())
+            .Returns(frames.ToAsyncEnumerable());
+        var client = dashScopeClient.AsChatClient("qwen-plus");
+
+        // Act
+        var updates = await client.GetStreamingResponseAsync(
+            [new ChatMessage(ChatRole.User, "123的21次方是多少？")],
+            new ChatOptions { Tools = [new HostedCodeInterpreterTool()] }).ToListAsync();
+
+        // Assert
+        var calls = updates.SelectMany(u => u.Contents.OfType<CodeInterpreterToolCallContent>()).ToList();
+        Assert.Equal(3, calls.Count);
+        Assert.All(calls, c => Assert.StartsWith("request-id:", c.CallId));
+        Assert.Equal(
+            ["print(123**21)", "123**21", "print(123**21)"],
+            calls.Select(c => Encoding.UTF8.GetString(
+                Assert.IsType<DataContent>(Assert.Single(c.Inputs!)).Data.ToArray())));
+        // the chunk the call first shows up on is the one carrying it
+        Assert.Single(updates[0].Contents.OfType<CodeInterpreterToolCallContent>());
+        Assert.Empty(updates[1].Contents.OfType<CodeInterpreterToolCallContent>());
+        Assert.Single(updates[2].Contents.OfType<CodeInterpreterToolCallContent>());
+        Assert.Single(updates[3].Contents.OfType<CodeInterpreterToolCallContent>());
+    }
+
+    [Fact]
+    public async Task ChatClient_MultimodalCodeInterpreterReply_IsCodeInterpreterToolCallContentsAsync()
+    {
+        // Arrange
+        var dashScopeClient = Substitute.For<IDashScopeClient>();
+        dashScopeClient.Configure()
+            .GetMultimodalGenerationAsync(
+                Arg.Any<ModelRequest<MultimodalInput, IMultimodalParameters>>(),
+                Arg.Any<CancellationToken>())
+            .Returns(MultimodalReplyWithToolInfo([CodeInterpreterCall("print(123**21)")]));
+        var client = dashScopeClient.AsChatClient("qwen3.8-flash");
+
+        // Act
+        var response = await client.GetResponseAsync(
+            [new ChatMessage(ChatRole.User, "123的21次方是多少？")],
+            new ChatOptions { Tools = [new HostedCodeInterpreterTool()] });
+
+        // Assert
+        var call = Assert.Single(response.Messages[0].Contents.OfType<CodeInterpreterToolCallContent>());
+        Assert.Equal("request-id:0", call.CallId);
+        Assert.Equal(
+            "print(123**21)",
+            Encoding.UTF8.GetString(Assert.IsType<DataContent>(Assert.Single(call.Inputs!)).Data.ToArray()));
+    }
+
+    public static TheoryData<AITool> UnsupportedTools => new()
+    {
+        new HostedMcpServerTool("mcp", new Uri("https://mcp.example.com")),
+        new HostedFileSearchTool(),
+        new HostedToolSearchTool(),
+        new HostedImageGenerationTool()
+    };
+
+    [Theory]
+    [MemberData(nameof(UnsupportedTools))]
+    public async Task ChatClient_UnsupportedHostedTool_ThrowsAsync(AITool tool)
+    {
+        // Arrange
+        var dashScopeClient = CreateEndpointRecordingClient(out _, out _);
+        var client = dashScopeClient.AsChatClient("qwen-plus");
+
+        // Act
+        var exception = await Assert.ThrowsAsync<NotSupportedException>(() => client.GetResponseAsync(
+            [new ChatMessage(ChatRole.User, "test")],
+            new ChatOptions { Tools = [tool] }));
+
+        // Assert
+        Assert.Contains(tool.GetType().Name, exception.Message);
+    }
+
     [Fact]
     public async Task ChatClient_RawParametersFromFactory_KeepTheSetMembersAsync()
     {
@@ -4097,6 +4289,49 @@ public class ChatClientTests
             {
                 Choices = [new() { FinishReason = finishReason, Message = message }]
             }
+        };
+
+    private static ModelResponse<TextGenerationOutput, TextGenerationTokenUsage> TextReplyWithToolInfo(
+        string text,
+        List<ToolInfoOutput>? toolInfo)
+        => new()
+        {
+            Output = new TextGenerationOutput
+            {
+                Choices = [new() { FinishReason = "stop", Message = TextChatMessage.Assistant(text) }],
+                ToolInfo = toolInfo
+            },
+            RequestId = "request-id"
+        };
+
+    private static ModelResponse<TextGenerationOutput, TextGenerationTokenUsage> TextStreamChunkWithToolInfo(
+        List<ToolInfoOutput>? toolInfo,
+        string finishReason = "null")
+        => new()
+        {
+            Output = new TextGenerationOutput
+            {
+                Choices = [new() { FinishReason = finishReason, Message = TextChatMessage.Assistant(string.Empty) }],
+                ToolInfo = toolInfo
+            },
+            RequestId = "request-id"
+        };
+
+    private static ModelResponse<MultimodalOutput, MultimodalTokenUsage> MultimodalReplyWithToolInfo(
+        List<ToolInfoOutput>? toolInfo)
+        => new()
+        {
+            Output = new MultimodalOutput(
+                [new MultimodalChoice("stop", MultimodalMessage.Assistant([]))],
+                ToolInfo: toolInfo),
+            RequestId = "request-id"
+        };
+
+    private static ToolInfoOutput CodeInterpreterCall(string code)
+        => new()
+        {
+            Type = "code_interpreter",
+            CodeInterpreter = new ToolInfoCodeInterpreterOutput { Code = code }
         };
 
     /// <summary>

@@ -180,6 +180,24 @@ With `SearchOptions.EnableCitation` on, the model marks the passages it draws fr
 
 `HostedWebSearchTool` is mapped on top of the `raw` parameters as well (see [Fallback to raw messages](#fallback-to-raw-messages)): it turns the search on and brings its `SearchOptions`, unless the raw parameters set them.
 
+#### Code interpreter
+
+Add a `HostedCodeInterpreterTool` to `Tools` to let the model write and run Python code on the service (the `enable_code_interpreter` parameter, see [Code Interpreter](#code-interpreter)). The service reports the code it ran through the `tool_info` of the response, which the chat client turns into one `CodeInterpreterToolCallContent` per call, the code a `DataContent` of the media type `text/x-python` among its inputs. The execution results are not reported, the answer carries them; the calls have no id of their own, the chat client names them after the request id and the position of the call:
+
+```csharp
+var options = new ChatOptions { Tools = [new HostedCodeInterpreterTool()] };
+var response = await chatClient.GetResponseAsync("123的21次方是多少？", options);
+foreach (var call in response.Messages[0].Contents.OfType<CodeInterpreterToolCallContent>())
+{
+    foreach (var input in call.Inputs.OfType<DataContent>())
+    {
+        Console.WriteLine(Encoding.UTF8.GetString(input.Data.ToArray()));
+    }
+}
+```
+
+While streaming, each call arrives on the update that first carries its code (the tool info repeats on every chunk). The capability is mutually exclusive with function calling, the service refuses a request that asks for both (see [Code Interpreter](#code-interpreter)); the chat client sends it either way. The hosted tools without a counterpart on the DashScope endpoints (`HostedMcpServerTool`, `HostedFileSearchTool`, `HostedToolSearchTool`, `HostedImageGenerationTool`) throw a `NotSupportedException` instead of being ignored.
+
 #### Hosted files
 
 `AsHostedFileClient()` returns an `IHostedFileClient` over the OpenAI compatible file API of DashScope (`/compatible-mode/v1/files`). The hosted file client of `Microsoft.Extensions.AI` is experimental, suppress the `MEAI001` diagnostic to use it:

@@ -27,6 +27,16 @@ namespace Cnblogs.DashScope.AI;
 /// throws a <see cref="NotSupportedException" />. The <see cref="ChatMessage.AuthorName" /> of a
 /// message is not sent: the DashScope API has no name for a message.
 /// <para>
+/// The tools of the options: a function (<see cref="AIFunctionDeclaration" />, e.g. an
+/// <see cref="AIFunction" />) is sent as a function tool, a <see cref="HostedWebSearchTool" /> turns
+/// the web search on and a <see cref="HostedCodeInterpreterTool" /> turns the code interpreter on,
+/// the code the model had it run coming back as a <see cref="CodeInterpreterToolCallContent" /> whose
+/// inputs carry the code as a <see cref="DataContent" /> of the media type text/x-python. Any other
+/// hosted tool (<see cref="HostedMcpServerTool" />, <see cref="HostedFileSearchTool" />,
+/// <see cref="HostedToolSearchTool" />, <see cref="HostedImageGenerationTool" />) has no counterpart
+/// on the endpoints of DashScope and throws a <see cref="NotSupportedException" />.
+/// </para>
+/// <para>
 /// A <see cref="TextReasoningContent" /> of an assistant message is sent back as the reasoning
 /// content of the message, its <see cref="TextReasoningContent.ProtectedData" /> as the encrypted
 /// content, whatever the model: the models that don't read it ignore it. Whether the model goes on
@@ -149,6 +159,7 @@ public sealed partial class DashScopeChatClient : IChatClient
 
             var returnMessage = ToChatMessage(response.Output.Choices[0].Message);
             AddCitations(returnMessage, response.Output.SearchInfo, parameters.SearchOptions);
+            AddCodeInterpreterCalls(returnMessage.Contents, response.Output.ToolInfo, response.RequestId);
             var completion = new ChatResponse(returnMessage)
             {
                 RawRepresentation = response,
@@ -179,6 +190,7 @@ public sealed partial class DashScopeChatClient : IChatClient
                 cancellationToken);
             var returnMessage = ToChatMessage(response.Output.Choices![0].Message);
             AddCitations(returnMessage, response.Output.SearchInfo, parameters.SearchOptions);
+            AddCodeInterpreterCalls(returnMessage.Contents, response.Output.ToolInfo, response.RequestId);
             var completion = new ChatResponse(returnMessage)
             {
                 RawRepresentation = response,
@@ -211,6 +223,9 @@ public sealed partial class DashScopeChatClient : IChatClient
         // DashScope reports the search results on every chunk (on the first one only with
         // search_options.prepend_search_result), each result is cited once
         List<DashScopeWebSearchResult>? searchResults = null;
+        // every chunk repeats the tool info reported before it, a code interpreter call is surfaced
+        // once, when the code it runs first shows up
+        var reportedCodeInterpreterCalls = 0;
 
         // the answer while it streams when the citation markers are on: a marker may be split across
         // chunks, so the citations wait for the complete answer and point at its markers
@@ -254,6 +269,7 @@ public sealed partial class DashScopeChatClient : IChatClient
                 AddTextIfAny(update, firstMessage?.Content.FirstOrDefault()?.Text);
                 RecordToolCalls(firstMessage?.ToolCalls);
                 RecordSearchResults(update, response.Output.SearchInfo);
+                RecordCodeInterpreterCalls(update, response.Output.ToolInfo, response.RequestId);
 
                 // DashScope reports cumulative usage on every chunk, surface it only on the
                 // final chunk so downstream aggregators (UsageDetails.Add) don't double count.
@@ -305,6 +321,7 @@ public sealed partial class DashScopeChatClient : IChatClient
                 AddTextIfAny(update, firstMessage?.Content.ToString());
                 RecordToolCalls(firstMessage?.ToolCalls);
                 RecordSearchResults(update, response.Output.SearchInfo);
+                RecordCodeInterpreterCalls(update, response.Output.ToolInfo, response.RequestId);
 
                 // DashScope reports cumulative usage on every chunk, surface it only on the
                 // final chunk so downstream aggregators (UsageDetails.Add) don't double count.
@@ -389,6 +406,30 @@ public sealed partial class DashScopeChatClient : IChatClient
             if (answer is null)
             {
                 AddCitations(GetCitationContent(update.Contents), newResults, null);
+            }
+        }
+
+        // every chunk carries the tool info reported before it again (the calls of a conversation
+        // with several of them too), a call counts as new once its code is in
+        void RecordCodeInterpreterCalls(ChatResponseUpdate update, List<ToolInfoOutput>? toolInfo, string requestId)
+        {
+            if (toolInfo is null)
+            {
+                return;
+            }
+
+            for (var i = reportedCodeInterpreterCalls; i < toolInfo.Count; i++)
+            {
+                // a call the service just started to report carries no code yet, its code follows
+                // on a later chunk
+                if (toolInfo[i].CodeInterpreter is not { } interpreter
+                    || string.IsNullOrEmpty(interpreter.Code))
+                {
+                    continue;
+                }
+
+                update.Contents.Add(ToCodeInterpreterCall($"{requestId}:{i}", toolInfo[i]));
+                reportedCodeInterpreterCalls = i + 1;
             }
         }
 
@@ -624,6 +665,44 @@ public sealed partial class DashScopeChatClient : IChatClient
                 static json => JsonSerializer.Deserialize<IDictionary<string, object?>>(
                     json,
                     AIJsonUtilities.DefaultOptions));
+
+    /// <summary>
+    /// The code the model had the code interpreter run, a <see cref="CodeInterpreterToolCallContent" />
+    /// whose inputs carry the code as a <see cref="DataContent" /> of the media type
+    /// <c>text/x-python</c>. The service reports the code only, its execution result is part of the
+    /// answer, so there is no <see cref="CodeInterpreterToolResultContent" /> to pair with; it names
+    /// no call id either, one is made of the request id and the position of the call.
+    /// </summary>
+    private static CodeInterpreterToolCallContent ToCodeInterpreterCall(string callId, ToolInfoOutput toolInfo)
+        => new(callId)
+        {
+            Inputs = [new DataContent(Encoding.UTF8.GetBytes(toolInfo.CodeInterpreter?.Code ?? string.Empty), "text/x-python")],
+            RawRepresentation = toolInfo
+        };
+
+    /// <summary>
+    /// Adds the code the model had the code interpreter run (see <see cref="ToCodeInterpreterCall" />):
+    /// one content per entry of the tool info that carries code, the call named after the request id
+    /// and the position of the entry.
+    /// </summary>
+    private static void AddCodeInterpreterCalls(
+        IList<AIContent> contents,
+        List<ToolInfoOutput>? toolInfo,
+        string requestId)
+    {
+        if (toolInfo is null)
+        {
+            return;
+        }
+
+        for (var i = 0; i < toolInfo.Count; i++)
+        {
+            if (string.IsNullOrEmpty(toolInfo[i].CodeInterpreter?.Code) == false)
+            {
+                contents.Add(ToCodeInterpreterCall($"{requestId}:{i}", toolInfo[i]));
+            }
+        }
+    }
 
     /// <summary>
     /// Adds the reasoning of an answer as a <see cref="TextReasoningContent" />: the reasoning content
@@ -1229,6 +1308,7 @@ public sealed partial class DashScopeChatClient : IChatClient
             IThinkingParameter,
             IFunctionCallParameter,
             IWebSearchParameter,
+            ICodeInterpreterParameter,
             new()
     {
         var raw = GetRaw<TParameters>(options);
@@ -1247,6 +1327,7 @@ public sealed partial class DashScopeChatClient : IChatClient
         MapFromChatOptions((IThinkingParameter)parameters, options);
         MapFromChatOptions((IFunctionCallParameter)parameters, options);
         MapFromChatOptions((IWebSearchParameter)parameters, options);
+        MapFromChatOptions((ICodeInterpreterParameter)parameters, options);
         return parameters;
     }
 
@@ -1512,6 +1593,25 @@ public sealed partial class DashScopeChatClient : IChatClient
         parameters.SearchOptions = searchOptions;
     }
 
+    /// <summary>
+    /// A <see cref="HostedCodeInterpreterTool" /> turns the code interpreter of DashScope on: the
+    /// model writes and runs Python code on the service (see <see cref="ICodeInterpreterParameter.EnableCodeInterpreter" />).
+    /// The tool is a marker only, its name and inputs are not sent: the DashScope API takes no
+    /// input for the code interpreter, the code to run is the model's alone. The service refuses a
+    /// request that turns the code interpreter on along with function tools (see
+    /// <see cref="IFunctionCallParameter.Tools" />), this client sends it either way.
+    /// </summary>
+    private static void MapFromChatOptions(ICodeInterpreterParameter parameters, ChatOptions options)
+    {
+        var codeInterpreter = options.Tools?.OfType<HostedCodeInterpreterTool>().FirstOrDefault();
+        if (codeInterpreter is null)
+        {
+            return;
+        }
+
+        parameters.EnableCodeInterpreter ??= true;
+    }
+
     private static DashScopeResponseFormat? ToDashScopeResponseFormat(ChatResponseFormat? format, bool useJsonSchema)
     {
         // SchemaName defaults to "response" since DashScope requires a name while MSEAI allows null;
@@ -1529,8 +1629,9 @@ public sealed partial class DashScopeChatClient : IChatClient
 
     private static IEnumerable<ToolDefinition>? ToToolDefinitions(IList<AITool>? tools)
     {
-        // the other tools (e.g. HostedWebSearchTool) are mapped to parameters instead, an empty
-        // list is not sent
+        EnsureSupportedTools(tools);
+        // the hosted tools (e.g. HostedWebSearchTool, HostedCodeInterpreterTool) are mapped to
+        // parameters instead, an empty list is not sent
         var functions = tools?.OfType<AIFunctionDeclaration>().Select(f => new ToolDefinition(
             "function",
             new FunctionDefinition(
@@ -1538,5 +1639,28 @@ public sealed partial class DashScopeChatClient : IChatClient
                 f.Description,
                 f.JsonSchema))).ToList();
         return functions is { Count: > 0 } ? functions : null;
+    }
+
+    /// <summary>
+    /// Rejects the hosted tools the chat client has no counterpart for instead of dropping them
+    /// silently, the way <see cref="EnsureSupportedRole" /> rejects unknown roles. A function the
+    /// client itself runs (an <see cref="AIFunctionDeclaration" />) and the hosted tools mapped to
+    /// parameters (<see cref="HostedWebSearchTool" />, <see cref="HostedCodeInterpreterTool" />) are
+    /// the supported ones.
+    /// </summary>
+    /// <exception cref="NotSupportedException">Throws when a tool is neither a function declaration
+    /// nor one of the hosted tools the DashScope API serves.</exception>
+    private static void EnsureSupportedTools(IList<AITool>? tools)
+    {
+        var unsupported = tools?.Where(t => t is not AIFunctionDeclaration
+            and not HostedWebSearchTool
+            and not HostedCodeInterpreterTool).ToList();
+        if (unsupported is { Count: > 0 })
+        {
+            throw new NotSupportedException(
+                $"The tool '{unsupported[0].GetType().Name}' is not supported: the chat client sends function tools"
+                + $" (AIFunctionDeclaration) and takes {nameof(HostedWebSearchTool)} and {nameof(HostedCodeInterpreterTool)}"
+                + " as signals to turn the hosted tools of DashScope on.");
+        }
     }
 }
