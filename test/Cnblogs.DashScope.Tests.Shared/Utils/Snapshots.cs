@@ -1429,6 +1429,48 @@ public static partial class Snapshots
                     },
                     RequestId = "1ea55b21-fc67-9f7f-afc6-70f88ec1daf3"
                 });
+
+        public static readonly
+            RequestSnapshot<ModelRequest<ImageGenerationInput, IMultimodalParameters>,
+                ModelResponse<ImageGenerationOutput, MultimodalTokenUsage>> ViduI25EditTaskNoSse = new(
+                "image-generation-vidu-i25-edit-task",
+                new ModelRequest<ImageGenerationInput, IMultimodalParameters>
+                {
+                    Model = "vidu/vidu-i2.5-solis_reference2image",
+                    Input = new ImageGenerationInput
+                    {
+                        Messages = new List<MultimodalMessage>
+                        {
+                            MultimodalMessage.User(
+                                new List<MultimodalMessageContent>
+                                {
+                                    MultimodalMessageContent.TextContent("把陶瓷兔子改成一只陶瓷猫"),
+                                    MultimodalMessageContent.ImageContent(
+                                        "http://wanx.alicdn.com/material/20250318/description_edit_with_mask_1.jpeg")
+                                })
+                        }
+                    },
+                    Parameters = new MultimodalParameters
+                    {
+                        Size = "2048*2048",
+                        Quality = "Ultra",
+                        Background = "transparent",
+                        OutputFormat = "png",
+                        Mask = new MultimodalMaskOptions
+                        {
+                            Image = "http://wanx.alicdn.com/material/20250318/description_edit_with_mask_1_mask.png"
+                        }
+                    }
+                },
+                new ModelResponse<ImageGenerationOutput, MultimodalTokenUsage>
+                {
+                    Output = new ImageGenerationOutput
+                    {
+                        TaskId = "4d9327bf-9afd-4fec-b917-219418f62f53",
+                        TaskStatus = DashScopeTaskStatus.Pending
+                    },
+                    RequestId = "21a2b894-0ba7-9001-8c3d-f23884a3d1e6"
+                });
     }
 
     public static class BackgroundGeneration

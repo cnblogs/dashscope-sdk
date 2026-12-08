@@ -53,6 +53,7 @@ public class ImageGenerationSerializationTests
         {
             Snapshots.ImageGeneration.KlingT2iTaskNoSse,
             Snapshots.ImageGeneration.KlingOmniSeriesTaskNoSse,
-            Snapshots.ImageGeneration.ViduR2iTaskNoSse
+            Snapshots.ImageGeneration.ViduR2iTaskNoSse,
+            Snapshots.ImageGeneration.ViduI25EditTaskNoSse
         };
 }

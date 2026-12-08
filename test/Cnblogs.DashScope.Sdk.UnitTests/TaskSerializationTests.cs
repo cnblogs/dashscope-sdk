@@ -107,7 +107,8 @@ public class TaskSerializationTests
         {
             Snapshots.Tasks.KlingT2iSuccess,
             Snapshots.Tasks.KlingOmniSeriesSuccess,
-            Snapshots.Tasks.ViduR2iSuccess
+            Snapshots.Tasks.ViduR2iSuccess,
+            Snapshots.Tasks.ViduI25EditSuccess
         };
 
     [Fact]

@@ -1186,6 +1186,42 @@ public static partial class Snapshots
                     },
                     new MultimodalTokenUsage { ImageCount = 1, Size = "2048*2048", SR = "2K" },
                     Model: "vidu/vidu-image_reference2image"));
+        public static readonly RequestSnapshot<DashScopeTask<ImageGenerationOutput, MultimodalTokenUsage>>
+            ViduI25EditSuccess = new(
+                "get-task-vidu-i25-edit",
+                new DashScopeTask<ImageGenerationOutput, MultimodalTokenUsage>(
+                    "d6bebc7e-eff2-9de7-9999-e2f54e65fcd0",
+                    new ImageGenerationOutput
+                    {
+                        TaskId = "37ac7e68-2c19-4ae1-89e3-c591537f46e3",
+                        TaskStatus = DashScopeTaskStatus.Succeeded,
+                        SubmitTime = new DateTime(2026, 12, 8, 0, 42, 29, 575),
+                        ScheduledTime = new DateTime(2026, 12, 8, 0, 42, 29, 650),
+                        EndTime = new DateTime(2026, 12, 8, 0, 42, 52, 2),
+                        Choices = new List<MultimodalChoice>
+                        {
+                            new(
+                                "stop",
+                                MultimodalMessage.Assistant(
+                                    new List<MultimodalMessageContent>
+                                    {
+                                        MultimodalMessageContent.ImageContent("https://prod-ss-vidu.s3.oss-cn-beijing.aliyuncs.com/infer_88/tasks/26/1207/16/1027563521610661888/creation-01/image.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=LTAI5t9xHYL6v13bP5g9cTgH%2F20261207%2Fcn-beijing%2Fs3%2Faws4_request&X-Amz-Date=20261207T164251Z&X-Amz-Expires=86400&X-Amz-SignedHeaders=host&response-cache-control=max-age%3D86400&response-content-disposition=attachment%3Bfilename%3D-1-2026-12-07T16%253A42%253A51Z.png&x-id=GetObject&X-Amz-Signature=87f28675c5704081aef7df7919e152c88cc6c0ab8c958c4b59fd15e9d9152581") with { Type = "image" }
+                                    }))
+                        }
+                    },
+                    new MultimodalTokenUsage
+                    {
+                        ImageCount = 1,
+                        Size = "2048*2048",
+                        SR = "2K",
+                        InputTokens = 1054,
+                        OutputTokens = 14272,
+                        TotalTokens = 15326,
+                        InputTokensDetails = new MultimodalInputTokenDetails(ImageTokens: 1024, TextTokens: 30),
+                        OutputTokensDetails = new MultimodalOutputTokenDetails(ImageTokens: 14272, TextTokens: 0),
+                        CreditsConsumed = 93.15
+                    },
+                    Model: "vidu/vidu-i2.5-solis_reference2image"));
         public static readonly RequestSnapshot<DashScopeTask<Image2ImageSynthesisOutput, ImageSynthesisUsage>>
             SketchToImageSuccess = new(
                 "get-task-sketch-to-image",

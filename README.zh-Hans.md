@@ -4608,12 +4608,6 @@ do
 } while (waited < timeout);
 ```
 
-`CreateImageSynthesisTaskAsync` / `GetImageSynthesisTaskAsync` 配合 `ImageSynthesisInput`（`Prompt`、`NegativePrompt`）和 `ImageSynthesisParameters` 是万相文生图模型的旧协议（`wanx2.0-t2i-turbo`、`wanx2.1-t2i-*`、`wan2.2-t2i-plus`、`wan2.5-t2i-preview`，以及已于 2026-10-10 下线的 `qwen-image-plus`）；这些万相模型将于 2027-03-01 下线。
-
-旧版 wanx 风格重绘模型（2027-03-01 下线）在同一个 `ImageGenerationInput` 上改填 `ImageUrl` + `StyleIndex`，而不是 `Messages`。
-
-可灵（`kling/kling-v3-image-generation`、`kling/kling-v3-omni-image-generation`）与 Vidu（`vidu/vidu-image_reference2image`、`vidu/vidu-image-pro_reference2image`、`vidu/vidu-image-lite_reference2image`、`vidu/viduq3-fast_reference2image`、`vidu/viduq2-pro_reference2image`、`vidu/viduq2-fast_reference2image`）图像模型运行在同一个任务 API 上，消息内容中可附参考图。可灵用 `AspectRatio`（16:9 / 9:16 / 1:1）加 `Resolution`（1k / 2k，omni 支持 4k）替代 `Size`；`kling-v3-omni` 额外支持 `ResultType = "series"` + `SeriesAmount`（2-9）生成保持叙事连续性的分镜组图，并可通过 input 上的 `ElementList` 传入可灵主体列表中的主体。Vidu 使用 `Size` / `Seed`，固定输出 1 张图（`N = 1`）。
-
 ```csharp
 var response = await client.CreateImageGenerationTaskAsync(
     new ModelRequest<ImageGenerationInput, IMultimodalParameters>()
