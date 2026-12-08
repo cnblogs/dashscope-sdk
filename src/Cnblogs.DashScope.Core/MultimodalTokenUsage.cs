@@ -63,6 +63,12 @@ public class MultimodalTokenUsage
     public int? ImageCount { get; set; }
 
     /// <summary>
+    /// The credits consumed by the task, calculated from the token usage and rounded up
+    /// to two decimal places. Returned by vidu-i2.5 image models.
+    /// </summary>
+    public double? CreditsConsumed { get; set; }
+
+    /// <summary>
     /// The width of the final output image. Returned by qwen-image-3.0 series
     /// in place of <see cref="Width"/>.
     /// </summary>

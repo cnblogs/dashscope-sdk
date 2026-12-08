@@ -1,0 +1,10 @@
+HTTP/1.1 200 OK
+Server: istio-envoy
+Date: Mon, 07 Dec 2026 16:46:47 GMT
+Vary: Accept-Encoding
+req-cost-time: 57
+req-arrive-time: 1796662006950
+resp-start-time: 1796662007008
+x-envoy-upstream-service-time: 50
+Transfer-Encoding: chunked
+Content-Type: application/json; charset=UTF-8

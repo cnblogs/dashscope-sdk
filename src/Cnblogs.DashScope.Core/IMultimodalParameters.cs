@@ -152,4 +152,31 @@ public interface IMultimodalParameters
     /// Only effective when <see cref="ResultType"/> is series.
     /// </summary>
     int? SeriesAmount { get; set; }
+
+    /// <summary>
+    /// The quality tier of the generated image for vidu-i2.5 image models: auto (default),
+    /// Lite, Std, Pro, Prime or Ultra. Case-insensitive.
+    /// </summary>
+    string? Quality { get; set; }
+
+    /// <summary>
+    /// The transparency of the generated image background for vidu-i2.5 image models:
+    /// auto (default, decided by the model), opaque or transparent. Case-insensitive.
+    /// When transparent, prefer <see cref="OutputFormat"/> of png or webp since jpeg has no
+    /// alpha channel. Only controls background transparency — describe the background
+    /// color/scene/content in the prompt.
+    /// </summary>
+    string? Background { get; set; }
+
+    /// <summary>
+    /// The format of the generated images for vidu-i2.5 image models:
+    /// png (default), jpeg or webp.
+    /// </summary>
+    string? OutputFormat { get; set; }
+
+    /// <summary>
+    /// Mask configuration for vidu-i2.5 image editing tasks (a reference image in the message
+    /// content makes the task an editing one), which marks the region of the reference image to edit.
+    /// </summary>
+    MultimodalMaskOptions? Mask { get; set; }
 }

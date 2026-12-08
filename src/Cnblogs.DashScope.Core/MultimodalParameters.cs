@@ -138,6 +138,18 @@ public class MultimodalParameters : IMultimodalParameters
     public int? SeriesAmount { get; set; }
 
     /// <inheritdoc />
+    public string? Quality { get; set; }
+
+    /// <inheritdoc />
+    public string? Background { get; set; }
+
+    /// <inheritdoc />
+    public string? OutputFormat { get; set; }
+
+    /// <inheritdoc />
+    public MultimodalMaskOptions? Mask { get; set; }
+
+    /// <inheritdoc />
     public IEnumerable<ToolDefinition>? Tools { get; set; }
 
     /// <inheritdoc />

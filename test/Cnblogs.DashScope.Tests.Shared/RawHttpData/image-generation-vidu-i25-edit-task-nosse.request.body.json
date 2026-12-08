@@ -1,0 +1,27 @@
+{
+  "model": "vidu/vidu-i2.5-solis_reference2image",
+  "input": {
+    "messages": [
+      {
+        "role": "user",
+        "content": [
+          {
+            "text": "把陶瓷兔子改成一只陶瓷猫"
+          },
+          {
+            "image": "http://wanx.alicdn.com/material/20250318/description_edit_with_mask_1.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  "parameters": {
+    "size": "2048*2048",
+    "quality": "Ultra",
+    "background": "transparent",
+    "output_format": "png",
+    "mask": {
+      "image": "http://wanx.alicdn.com/material/20250318/description_edit_with_mask_1_mask.png"
+    }
+  }
+}
