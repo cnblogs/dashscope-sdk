@@ -37,6 +37,12 @@ public class AudioChatSession
     public string? Voice { get; set; }
 
     /// <summary>
+    /// The speech rate of the synthesized audio, range [0.5, 2.0], defaults to 1.0. Lower values
+    /// slow the speech down, higher values speed it up.
+    /// </summary>
+    public float? SpeechRate { get; set; }
+
+    /// <summary>
     /// Whether to enhance the emotion of the synthesized audio, defaults to true.
     /// </summary>
     public bool? EnableSpeechEmotion { get; set; }
@@ -59,12 +65,14 @@ public class AudioChatSession
     public string? OutputAudioFormat { get; set; }
 
     /// <summary>
-    /// The input audio transcription configuration. qwen-audio-3.1-realtime-plus only.
+    /// The input audio transcription configuration: the hotwords of
+    /// <see cref="AudioChatTranscription.Corpus"/> apply to the qwen-audio-3.x-realtime models,
+    /// <see cref="AudioChatTranscription.Language"/> to the 3.1 ones.
     /// </summary>
     public AudioChatTranscription? InputAudioTranscription { get; set; }
 
     /// <summary>
-    /// The output audio configuration. qwen-audio-3.1-realtime-plus only.
+    /// The output audio configuration. qwen-audio-3.1-realtime-plus / flash only.
     /// </summary>
     public AudioChatOutputAudio? OutputAudio { get; set; }
 
@@ -75,7 +83,7 @@ public class AudioChatSession
     public int? MaxHistoryTurns { get; set; }
 
     /// <summary>
-    /// Whether to enable web search, defaults to false. Cannot be enabled together with
+    /// Whether to enable web search, defaults to false. Can be enabled together with
     /// <see cref="Tools"/>.
     /// </summary>
     public bool? EnableSearch { get; set; }
@@ -86,7 +94,7 @@ public class AudioChatSession
     public AudioChatSearchOptions? SearchOptions { get; set; }
 
     /// <summary>
-    /// The function calling tools the model may call. Cannot be enabled together with
+    /// The function calling tools the model may call. Can be enabled together with
     /// <see cref="EnableSearch"/>.
     /// </summary>
     public List<ToolDefinition>? Tools { get; set; }
@@ -95,7 +103,7 @@ public class AudioChatSession
     /// The turn detection configuration, modifiable only before the first audio is sent. Defaults
     /// to <see cref="AudioChatTurnDetection.Omit"/>: the member is left out and the server keeps
     /// the turn detection (server_vad) it starts a session with. A configuration enables
-    /// server_vad or smart_turn with the given settings; null is sent as an explicit
+    /// server_vad, smart_turn or smart_turn_v2 with the given settings; null is sent as an explicit
     /// <c>turn_detection</c> null and switches to the push-to-talk mode, where the client submits
     /// the audio (input_audio_buffer.commit) and triggers the inference (response.create)
     /// manually. Null in the sessions of the server events as well, which lack the member when

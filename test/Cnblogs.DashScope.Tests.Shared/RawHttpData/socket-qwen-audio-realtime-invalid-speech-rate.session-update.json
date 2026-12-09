@@ -1,0 +1,7 @@
+{
+  "event_id": "event_session_update",
+  "type": "session.update",
+  "session": {
+    "speech_rate": 2.5
+  }
+}

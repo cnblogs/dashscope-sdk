@@ -3622,12 +3622,23 @@ await chat.UpdateSessionAsync(
     new AudioChatSession
     {
         Voice = "longanqian", // longanqian_v3.1 on 3.1 plus
+        SpeechRate = 1.2f, // the output speech rate, [0.5, 2.0], defaults to 1.0
         Instructions = "You are a helpful assistant.", // system prompt of the session
+        InputAudioTranscription = new AudioChatTranscription
+        {
+            // instant hotwords of the ASR (word -> weight 1-5, 50 marks a super hotword);
+            // sending a new vocabulary overwrites it, an empty one clears it
+            Corpus = new AudioChatTranscriptionCorpus
+            {
+                Vocabulary = new Dictionary<string, int> { ["博客园"] = 5, ["代码改变世界"] = 50 }
+            }
+        },
         TurnDetection = new AudioChatTurnDetection
         {
-            Type = "server_vad", // or "smart_turn": meaningless sounds ("um") do not trigger a turn
-            Threshold = 0.5f,
-            SilenceDurationMs = 500
+            Type = "server_vad", // or "smart_turn" / "smart_turn_v2": meaningless sounds ("um") do not trigger a turn,
+                                 // smart_turn_v2 understands the dialogue context better and fits multi-speaker scenarios
+            Threshold = 0.5f, // applies to server_vad, smart_turn and smart_turn_v2
+            SilenceDurationMs = 500 // server_vad only
         }
         // set TurnDetection = null instead for the push-to-talk mode: commit the audio with
         // CommitAudioAsync() and trigger the inference with CreateResponseAsync()
@@ -3664,7 +3675,7 @@ await foreach (var b in chat.GetAudioAsync())
 }
 ```
 
-Beyond the audio loop the session also supports text input and history injection (`CreateItemAsync` with message items), function calling (`Tools` in the session config, execute the call and write the result back with a `function_call_output` item, then trigger the next turn with `CreateResponseAsync`), interrupting the model (`CancelResponseAsync`), and managing the conversation (`RetrieveItemAsync` / `DeleteItemAsync`). The 3.1 plus model additionally takes `InputAudioTranscription.Language` / `OutputAudio.Language` (both directions of translation-like control) and `MaxHistoryTurns`; smart_turn accepts `VoiceprintAudioUrls` for speaker enhancement. The session ends when it is disposed — there is no session.finish.
+Note: With smart_turn or smart_turn_v2 keep appending audio after the speech — a live microphone stream does, while the recording sent by the code above does not: the server ends a turn only on the audio it receives following the speech, so when the appends stop right after the speech the turn never ends (4 seconds of appended silence are enough). The server_vad mode is not affected.
 
 ### Embedding and Rerank
 

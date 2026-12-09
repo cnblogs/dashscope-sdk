@@ -1,0 +1,1 @@
+{"event_id":"event_DDGTOpxisg1Zb8WqEGgWZ","type":"error","error":{"type":"invalid_request_error","code":"invalid_value","message":"speech_rate must be between 0.5 and 2.0, got 2.5.","param":"session.update"}}

@@ -103,6 +103,10 @@ public sealed class AudioChatSocketSession : IDisposable
     /// <summary>
     /// Append audio to the input buffer, sent as base64 encoded chunks inside
     /// input_audio_buffer.append events. The server sends no acknowledgement for them.
+    /// In the smart_turn / smart_turn_v2 modes keep appending audio after the speech, silence is
+    /// fine: the server ends the turn only on the audio it receives following the speech, so a
+    /// stream that stops right after the speech never triggers the inference (4 seconds of
+    /// appended silence were enough in practice). The server_vad mode does not need this.
     /// </summary>
     /// <param name="audio">The audio chunk (16kHz 16bit mono pcm).</param>
     /// <param name="cancellationToken">The cancellation token to use.</param>
