@@ -172,6 +172,21 @@ public class TaskSerializationTests
     }
 
     [Fact]
+    public async Task GetTask_Wan3PrimeT2v_SuccessAsync()
+    {
+        // Arrange
+        const bool sse = false;
+        var testCase = Snapshots.Tasks.Wan3PrimeT2vSuccess;
+        var (client, _) = await Sut.GetTestClientAsync(sse, testCase);
+
+        // Act
+        var task = await client.GetVideoSynthesisTaskAsync(testCase.ResponseModel.Output.TaskId);
+
+        // Assert
+        Assert.Equivalent(testCase.ResponseModel, task);
+    }
+
+    [Fact]
     public async Task GetTask_Wan27T2v_SuccessAsync()
     {
         // Arrange
@@ -536,6 +551,21 @@ public class TaskSerializationTests
         // Arrange
         const bool sse = false;
         var testCase = Snapshots.Tasks.KlingT2vSuccess;
+        var (client, _) = await Sut.GetTestClientAsync(sse, testCase);
+
+        // Act
+        var task = await client.GetVideoSynthesisTaskAsync(testCase.ResponseModel.Output.TaskId);
+
+        // Assert
+        Assert.Equivalent(testCase.ResponseModel, task);
+    }
+
+    [Fact]
+    public async Task GetTask_KlingV4T2v_SuccessAsync()
+    {
+        // Arrange
+        const bool sse = false;
+        var testCase = Snapshots.Tasks.KlingV4T2vSuccess;
         var (client, _) = await Sut.GetTestClientAsync(sse, testCase);
 
         // Act

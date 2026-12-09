@@ -1,0 +1,26 @@
+{
+  "model": "kling/kling-v4-video-generation",
+  "input": {
+    "prompt": "<<<voice_1>>>女孩和她的柯基犬在樱花公园里散步，她转头对镜头微笑并轻声说：「快看，小狗跑过来了。」，镜头缓缓推近",
+    "media": [
+      {
+        "type": "first_frame",
+        "url": "https://dashscope.oss-cn-beijing.aliyuncs.com/images/dog_and_girl.jpeg"
+      },
+      {
+        "type": "middle_frame",
+        "url": "https://help-static-aliyun-doc.aliyuncs.com/file-manage-files/zh-CN/20260408/sjuytr/wan-r2v-object-girl.jpg"
+      }
+    ],
+    "voice_list": [
+      {
+        "voice_id": "829826751244537879"
+      }
+    ]
+  },
+  "parameters": {
+    "mode": "std",
+    "duration": 5,
+    "watermark": false
+  }
+}

@@ -78,6 +78,24 @@ public class VideoSynthesisSerializationTests
     }
 
     [Fact]
+    public async Task VideoSynthesis_CreateWan3PrimeT2vTask_SuccessAsync()
+    {
+        // Arrange
+        const bool sse = false;
+        var testCase = Snapshots.VideoSynthesis.CreateWan3PrimeT2vTask;
+        var (client, handler) = await Sut.GetTestClientAsync(sse, testCase);
+
+        // Act
+        var response = await client.CreateVideoSynthesisTaskAsync(testCase.RequestModel);
+
+        // Assert
+        handler.Received().MockSend(
+            Arg.Is<HttpRequestMessage>(m => Checkers.IsJsonEquivalent(m.Content!, testCase.GetRequestJson(sse))),
+            Arg.Any<CancellationToken>());
+        Assert.Equivalent(testCase.ResponseModel, response);
+    }
+
+    [Fact]
     public async Task VideoSynthesis_CreateWan27T2vTask_SuccessAsync()
     {
         // Arrange
@@ -371,6 +389,24 @@ public class VideoSynthesisSerializationTests
         // Arrange
         const bool sse = false;
         var testCase = Snapshots.VideoSynthesis.CreateKlingT2vTask;
+        var (client, handler) = await Sut.GetTestClientAsync(sse, testCase);
+
+        // Act
+        var response = await client.CreateVideoSynthesisTaskAsync(testCase.RequestModel);
+
+        // Assert
+        handler.Received().MockSend(
+            Arg.Is<HttpRequestMessage>(m => Checkers.IsJsonEquivalent(m.Content!, testCase.GetRequestJson(sse))),
+            Arg.Any<CancellationToken>());
+        Assert.Equivalent(testCase.ResponseModel, response);
+    }
+
+    [Fact]
+    public async Task VideoSynthesis_CreateKlingV4T2vTask_SuccessAsync()
+    {
+        // Arrange
+        const bool sse = false;
+        var testCase = Snapshots.VideoSynthesis.CreateKlingV4T2vTask;
         var (client, handler) = await Sut.GetTestClientAsync(sse, testCase);
 
         // Act

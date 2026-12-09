@@ -316,6 +316,33 @@ public static partial class Snapshots
 
         public static readonly RequestSnapshot<ModelRequest<VideoSynthesisInput, IVideoSynthesisParameters>,
                 ModelResponse<VideoSynthesisOutput, VideoSynthesisUsage>>
+            CreateWan3PrimeT2vTask = new(
+                "video-synthesis-wan3-prime-t2v",
+                new ModelRequest<VideoSynthesisInput, IVideoSynthesisParameters>()
+                {
+                    Model = "wan3.0-video-prime",
+                    Input = new VideoSynthesisInput { Prompt = "一只小猫在月光下的屋顶上奔跑，城市的霓虹灯在远处闪烁，电影级画质，流畅运镜。" },
+                    Parameters = new VideoSynthesisParameters
+                    {
+                        Resolution = "480P",
+                        Duration = 5,
+                        Audio = false,
+                        PromptExtend = false,
+                        Watermark = false
+                    }
+                },
+                new ModelResponse<VideoSynthesisOutput, VideoSynthesisUsage>
+                {
+                    Output = new VideoSynthesisOutput
+                    {
+                        TaskId = "f2721563-bc59-4133-ae6e-43c838cc2e3a",
+                        TaskStatus = DashScopeTaskStatus.Pending
+                    },
+                    RequestId = "d632e453-1ff3-9c0f-bf1a-3ff7fd37ae09"
+                });
+
+        public static readonly RequestSnapshot<ModelRequest<VideoSynthesisInput, IVideoSynthesisParameters>,
+                ModelResponse<VideoSynthesisOutput, VideoSynthesisUsage>>
             CreateWan27T2vTask = new(
                 "video-synthesis-wan27-t2v",
                 new ModelRequest<VideoSynthesisInput, IVideoSynthesisParameters>()
@@ -950,6 +977,42 @@ public static partial class Snapshots
                         TaskStatus = DashScopeTaskStatus.Pending
                     },
                     RequestId = "27f84875-210c-9fe4-bfb8-a9ec88f95e92"
+                });
+
+        public static readonly RequestSnapshot<ModelRequest<VideoSynthesisInput, IVideoSynthesisParameters>,
+                ModelResponse<VideoSynthesisOutput, VideoSynthesisUsage>>
+            CreateKlingV4T2vTask = new(
+                "video-synthesis-kling-v4-t2v",
+                new ModelRequest<VideoSynthesisInput, IVideoSynthesisParameters>()
+                {
+                    Model = "kling/kling-v4-video-generation",
+                    Input = new VideoSynthesisInput
+                    {
+                        Prompt = "<<<voice_1>>>女孩和她的柯基犬在樱花公园里散步，她转头对镜头微笑并轻声说：「快看，小狗跑过来了。」，镜头缓缓推近",
+                        Media = new List<VideoSynthesisMedia>
+                        {
+                            new(
+                                "first_frame",
+                                "https://dashscope.oss-cn-beijing.aliyuncs.com/images/dog_and_girl.jpeg"),
+                            new(
+                                "middle_frame",
+                                "https://help-static-aliyun-doc.aliyuncs.com/file-manage-files/zh-CN/20260408/sjuytr/wan-r2v-object-girl.jpg")
+                        },
+                        VoiceList = new List<VideoSynthesisVoice>
+                        {
+                            new("829826751244537879")
+                        }
+                    },
+                    Parameters = new VideoSynthesisParameters { Mode = "std", Duration = 5, Watermark = false }
+                },
+                new ModelResponse<VideoSynthesisOutput, VideoSynthesisUsage>
+                {
+                    Output = new VideoSynthesisOutput
+                    {
+                        TaskId = "d4b8c5f0-5a4c-4803-915e-d2d1e2e78b88",
+                        TaskStatus = DashScopeTaskStatus.Pending
+                    },
+                    RequestId = "0ee2f958-1054-9eaf-9845-7bdaf5af555f"
                 });
 
         public static readonly RequestSnapshot<ModelRequest<VideoSynthesisInput, IVideoSynthesisParameters>,

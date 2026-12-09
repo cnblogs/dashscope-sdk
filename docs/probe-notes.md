@@ -179,6 +179,15 @@ PDF 是唯一能被多模态端点内联读取的文档；后者的字节放在�
 - **z-image 会把提示词一起返回**：`content` 里除了 `image` 还有一个 `text`，映射时只取带 `image` 的内容。
 - 2026-12-03 用 qwen-image-3.0 和 wanx2.1-t2i-turbo 真机验证 `IImageGenerator`：文生图（`size: 1024*1024`）由同步接口一次返回；用返回的签名 URL 作为原图做编辑可用，不需要先下载；**编辑时不传 `size`，模型自己选了 2048\*2048**（5.5 MB，按像素面积落在 2K 计费档），要控制价格就显式传 `ImageSize`。wanx2.1-t2i-turbo 带 `input.negative_prompt` 的任务被接受并成功出图。查询间隔默认 5 秒（文档建议 10 秒左右，查询接口默认 20 RPS）。
 
+## 视频生成
+
+2026-12-09 的探测（#472），用例 `video-synthesis-kling-v4-t2v-nosse` / `get-task-*`（kling/kling-v4-video-generation）和 `video-synthesis-wan3-prime-t2v-nosse` / `get-task-*`（wan3.0-video-prime）：
+
+- **可灵 4.0 的 `voice_list` 在 `input` 层**，不在 `parameters`：每项只有必填的 `voice_id`（官方音色库）。非 Omni 的 `kling/kling-v4-video-generation` 也接受 prompt 里的 `<<<voice_1>>>` 引用——文档把该标记写在 Omni 模型的引用格式小节里，但 voice_list 的说明（同样只标注「4.0 模型」）明确 prompt 可按顺序引用。
+- **可灵 4.0 固定生成有声视频并按积分计费**：`usage` 带 `credits_consumed`（5 秒 720P 实测 5，整数），百炼视频文档快照没有该字段（可灵图像 / Vidu 图像的文档里有，且有两位小数），`VideoSynthesisUsage.CreditsConsumed` 用 `double` 承接。帧图输入时不传 `aspect_ratio`，`size` 实测 `1164*776`（跟随首帧比例），`SR` 是字符串 `"720"`、`audio` 恒为 `true`、无 `orig_prompt`。
+- **wan3 Prime 的 `served_model`**：`wan3.0-video-prime` 任务成功后 `usage.served_model` 回 `"wan3.0-video-prime"`（未降级）。非 Prime 的 `wan3.0-video` 抓包（2026-11-18）不带该字段，而 wan3 文档示例里普通模型也写了它——以真机为准，它是 Prime 请求的标志；降级时按 issue 说法回 `"wan3.0-video"` 并按此计费（未实测降级）。
+- `wan3.0-video-prime` 接受 `resolution: 480P` + `duration: 5` + `audio: false`，实测 27 秒完成（普通版同参数 61 秒）。
+
 ## 限流与配额
 
 - 调优路由：一秒内连发 7 个请求，第 7 个被返回 429 `Throttling.RateQuota`（已留存为 `create-fine-tune-rate-limited-nosse`），约两分钟后同一请求正常通过。

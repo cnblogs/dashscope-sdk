@@ -227,6 +227,32 @@ public static partial class Snapshots
                     Model: "wan3.0-video"));
 
         public static readonly RequestSnapshot<DashScopeTask<VideoSynthesisOutput, VideoSynthesisUsage>>
+            Wan3PrimeT2vSuccess = new(
+                "get-task-video-synthesis-wan3-prime-t2v",
+                new DashScopeTask<VideoSynthesisOutput, VideoSynthesisUsage>(
+                    "670dd6de-8464-932f-b508-e4067925c05c",
+                    new VideoSynthesisOutput
+                    {
+                        TaskId = "f2721563-bc59-4133-ae6e-43c838cc2e3a",
+                        TaskStatus = DashScopeTaskStatus.Succeeded,
+                        SubmitTime = new DateTime(2026, 12, 9, 23, 45, 11, 701),
+                        ScheduledTime = new DateTime(2026, 12, 9, 23, 45, 11, 940),
+                        EndTime = new DateTime(2026, 12, 9, 23, 45, 38, 865),
+                        OrigPrompt = "一只小猫在月光下的屋顶上奔跑，城市的霓虹灯在远处闪烁，电影级画质，流畅运镜。",
+                        VideoUrl = "https://dashscope-a717.oss-accelerate.aliyuncs.com/1d/7b/20261209/cf99eaa7/960d26098b474ed7ba0f29e877b549fe-metadata_6zufxUjD_0dafc6166ee9.mp4?Expires=1796917538&OSSAccessKeyId=LTAI5tPxpiCM2hjmWrFXrym1&Signature=UbPctJ42Yk%2B%2FXxOEwD%2Fx9PG166Q%3D"
+                    },
+                    new VideoSynthesisUsage(
+                        Duration: 5,
+                        InputVideoDuration: 0,
+                        OutputVideoDuration: 5,
+                        VideoCount: 1,
+                        SR: "480",
+                        Ratio: "16:9",
+                        Fps: 30,
+                        ServedModel: "wan3.0-video-prime"),
+                    Model: "wan3.0-video-prime"));
+
+        public static readonly RequestSnapshot<DashScopeTask<VideoSynthesisOutput, VideoSynthesisUsage>>
             Wan27T2vSuccess = new(
                 "get-task-video-synthesis-wan27-t2v",
                 new DashScopeTask<VideoSynthesisOutput, VideoSynthesisUsage>(
@@ -506,6 +532,32 @@ public static partial class Snapshots
                         Audio: false,
                         SR: "720"),
                     Model: "kling/kling-v3-video-generation"));
+
+        public static readonly RequestSnapshot<DashScopeTask<VideoSynthesisOutput, VideoSynthesisUsage>>
+            KlingV4T2vSuccess = new(
+                "get-task-video-synthesis-kling-v4-t2v",
+                new DashScopeTask<VideoSynthesisOutput, VideoSynthesisUsage>(
+                    "69f380a5-da81-91ec-8b48-0f92ac6dcad4",
+                    new VideoSynthesisOutput
+                    {
+                        TaskId = "d4b8c5f0-5a4c-4803-915e-d2d1e2e78b88",
+                        TaskStatus = DashScopeTaskStatus.Succeeded,
+                        SubmitTime = new DateTime(2026, 12, 9, 23, 45, 0, 288),
+                        ScheduledTime = new DateTime(2026, 12, 9, 23, 45, 0, 357),
+                        EndTime = new DateTime(2026, 12, 9, 23, 47, 24, 661),
+                        VideoUrl = "https://v4-fdl.kechuangai.com/ksc2/HHAA_TEZklCk5Ntsnwgv5i0qtsLH8FwXRXOad8k7PpDcSH4GHsB8YEtu4vTl4PY_1jCUXX6gNu4tUqGUrid_uubm0CdNFNG8OXKyKpXFI2bLPAQR2vQE9sO5XFXAZ-vw9OA4BBahPGR9RRppUWw6cUzKuUHAYrW_00WsOGFmQ2nba7ZhtCsIR4yOV_FYfoXx8xiruoQUyutRDKvI9gPkjw.mp4?cacheKey=ChtzZWN1cml0eS5rbGluZy5tZXRhX2VuY3J5cHQSsAGugXfY8bW-HOG7rJitsm47TY8eBcLiQrbU98bDtFg6zYN2vfyd2FoyBgDPIDgw8UVbRWKT5-74bz-g9SvIib-dTVAQ2dscoVtm2RNlsN7smIAF5As1jo7zy4I6SUKwrBVt19jVHEIv-8nGAezk-cCHGZ4f1ZDNkAtwUCMxqAukzgbEIX-1C1RX8bDR4O2xby7u2LQmxq7m57OSp2P8gOg6g9p9Jqt74cXWUB6dpprAURoSS2Y9drB8Z4ednHxTIh7XZcnaIiCiycoBZjrjR-0dPICTc4XwO83vKJ-HiUkebcR4sR__VCgFMAE&x-kcdn-pid=112757&pkey=AAWy1eMaznH99PsWgrE34XhkOkSCkUeDKPSYG5IC9ucd2qoO2x7o8DyecASbUVuYX29GGp6dcXPwGPI4bkJLHAubvxdyFAp1_G0_0ALJXaWG_RaVNE6V4Q3jm7AhXD7SaoM"
+                    },
+                    new VideoSynthesisUsage(
+                        Duration: 5,
+                        InputVideoDuration: 0,
+                        OutputVideoDuration: 5,
+                        VideoCount: 1,
+                        SR: "720",
+                        Size: "1164*776",
+                        Fps: 24,
+                        Audio: true,
+                        CreditsConsumed: 5),
+                    Model: "kling/kling-v4-video-generation"));
 
         public static readonly RequestSnapshot<DashScopeTask<VideoSynthesisOutput, VideoSynthesisUsage>>
             KlingR2vSuccess = new(
