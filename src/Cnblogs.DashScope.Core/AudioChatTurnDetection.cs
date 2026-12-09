@@ -2,9 +2,13 @@ namespace Cnblogs.DashScope.Core;
 
 /// <summary>
 /// The turn detection configuration of an audio chat session. A non-null value enables the
-/// automatic turn detection: <c>server_vad</c> (acoustic only) or <c>smart_turn</c> (acoustic
-/// plus semantic, meaningless sounds such as "um" do not trigger a turn); a null
-/// <see cref="AudioChatSession.TurnDetection"/> switches to the push-to-talk mode.
+/// automatic turn detection: <c>server_vad</c> (acoustic only), <c>smart_turn</c> (acoustic
+/// plus semantic, meaningless sounds such as "um" do not trigger a turn) or
+/// <c>smart_turn_v2</c> (smart_turn plus a better understanding of the dialogue context, less
+/// false replies and interruptions from other speakers, recommended); a null
+/// <see cref="AudioChatSession.TurnDetection"/> switches to the push-to-talk mode. The smart_turn
+/// and smart_turn_v2 modes end a turn only on the audio arriving after the speech, see
+/// <see cref="AudioChatSocketSession.AppendAudioAsync(ReadOnlyMemory{byte}, CancellationToken)"/>.
 /// </summary>
 public class AudioChatTurnDetection
 {
@@ -16,13 +20,14 @@ public class AudioChatTurnDetection
     public static readonly AudioChatTurnDetection Omit = new();
 
     /// <summary>
-    /// The type of the turn detection: server_vad (default) or smart_turn.
+    /// The type of the turn detection: server_vad (default), smart_turn, or smart_turn_v2
+    /// (recommended for the multi-speaker scenarios).
     /// </summary>
     public string? Type { get; set; }
 
     /// <summary>
     /// The sensitivity of the VAD, range [-1.0, 1.0], defaults to 0.5. Lower values are more
-    /// sensitive. server_vad only.
+    /// sensitive. Applies to server_vad, smart_turn and smart_turn_v2.
     /// </summary>
     public float? Threshold { get; set; }
 
@@ -35,7 +40,7 @@ public class AudioChatTurnDetection
     /// <summary>
     /// The urls of the pre-recorded audio of the target speaker (16kHz pcm or wav, at most 5),
     /// used for speaker enhancement: the model locks onto the target speaker and ignores other
-    /// voices. smart_turn only, and only the first session.update takes effect.
+    /// voices. smart_turn / smart_turn_v2 only, and only the first session.update takes effect.
     /// </summary>
     public List<string>? VoiceprintAudioUrls { get; set; }
 }

@@ -5363,12 +5363,22 @@ await chat.UpdateSessionAsync(
     new AudioChatSession
     {
         Voice = "longanqian", // 3.1 plus 默认 longanqian_v3.1
+        SpeechRate = 1.2f, // 输出语速，[0.5, 2.0]，默认 1.0
         Instructions = "你是一个乐于助人的助手。", // 会话级系统提示词
+        InputAudioTranscription = new AudioChatTranscription
+        {
+            // ASR 即时热词（词 -> 权重 1-5，50 为超级热词）；重新传入即整体覆盖，传空清空
+            Corpus = new AudioChatTranscriptionCorpus
+            {
+                Vocabulary = new Dictionary<string, int> { ["博客园"] = 5, ["代码改变世界"] = 50 }
+            }
+        },
         TurnDetection = new AudioChatTurnDetection
         {
-            Type = "server_vad", // 或 "smart_turn"：无语义的声音（"嗯"、"啊"）不会触发对话轮
-            Threshold = 0.5f,
-            SilenceDurationMs = 500
+            Type = "server_vad", // 或 "smart_turn" / "smart_turn_v2"：无语义的声音（"嗯"、"啊"）不会触发对话轮，
+                                 // smart_turn_v2 对对话上下文理解更好，适合多人场景
+            Threshold = 0.5f, // server_vad、smart_turn、smart_turn_v2 均生效
+            SilenceDurationMs = 500 // 仅 server_vad 生效
         }
         // 改设 TurnDetection = null 进入 push-to-talk 模式：用 CommitAudioAsync() 提交音频，
         // 再用 CreateResponseAsync() 手动触发推理
@@ -5405,7 +5415,7 @@ await foreach (var b in chat.GetAudioAsync())
 }
 ```
 
-音频循环之外，会话还支持文本输入与历史注入（`CreateItemAsync` 发送 message 项）、函数调用（会话配置 `Tools`，收到调用后执行并用 `function_call_output` 项写回结果，再 `CreateResponseAsync` 触发下一轮）、打断模型（`CancelResponseAsync`）以及对话管理（`RetrieveItemAsync` / `DeleteItemAsync`）。3.1 plus 模型额外支持 `InputAudioTranscription.Language` / `OutputAudio.Language`（双向语种控制）和 `MaxHistoryTurns`；smart_turn 支持 `VoiceprintAudioUrls` 做说话人增强。会话随 Dispose 结束 —— 没有 session.finish。
+注意：使用 smart_turn 或 smart_turn_v2 时，语音结束后要继续追加音频 —— 实时麦克风流天然如此，而上面代码发送的录音则不然：服务端只根据语音之后收到的音频来判断一轮结束，所以追加在语音结束后就停止的话，这一轮永远不会结束（追加 4 秒静音即可）。server_vad 模式不受影响。
 
 ### 向量与重排序
 

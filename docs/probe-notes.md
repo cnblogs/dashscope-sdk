@@ -235,6 +235,23 @@ PDF 是唯一能被多模态端点内联读取的文档；后者的字节放在�
 - 文档要求 `qwen3.8-omni-flash-realtime` 使用业务空间专属域名，实测共享域名 + 默认业务空间的 Key 也能完成一轮对话（2026-12-05）。
 - 非法的 `session.update` 取值（如 `modalities: ["audio"]`、未知事件类型）返回的是协议里的 `error` 事件；发非 JSON 文本时连接被以 1009 关闭。
 
+## Qwen-Audio 实时对话
+
+2026-12-09 对 `wss://dashscope.aliyuncs.com/api-ws/v1/realtime` 的探测。`qwen-audio-3.1-realtime-plus` / `flash`、`qwen-audio-3.0-realtime-plus` / `flash` 四个模型行为一致（校验矩阵只在 3.0-flash、3.0-plus、3.1-plus 上跑过）。
+
+- **回显**：`speech_rate`、`input_audio_transcription.corpus.vocabulary` 和 `turn_detection.type: smart_turn_v2` 都被接受，并在 `session.updated` 里原样回显。`turn_detection.silence_duration_ms` 的回显由类型决定：发 `smart_turn` 回显 2000，发 `smart_turn_v2` 回显 3000（3.0-flash 上给 `smart_turn` 显式传 500 也回显 2000）；`threshold` 按发送值回显。
+- **校验**：非法值以协议里的 `error` 事件拒绝，形状是 `{"type":"invalid_request_error","code":"invalid_value","message":"…","param":"session.update"}`。
+  - `speech_rate` 必须是 [0.5, 2.0] 内的数字，如 `speech_rate must be between 0.5 and 2.0, got 2.5.`。
+  - `vocabulary` 的权重必须是 1–5 的整数或 50（6、0、49、51、5.5、`"5"` 都被拒绝），权重 50 的词条最多 50 个，词条最多 2000 个。传 `{}` 被接受，回显为 `"corpus":{}`（没有 `vocabulary` 成员）。
+  - 未知的 `turn_detection.type` 被拒绝，报错里列出受支持的值：`Supported values: server_vad, smart_turn, smart_turn_v2. Use turn_detection: null for push-to-talk mode.`
+  - `threshold`（传 5）和 `silence_duration_ms`（传 100）超出文档范围时不校验，server_vad 原样回显。
+  - 模型范围也不校验：`input_audio_transcription.language`、`output_audio.language`、`max_history_turns` 在 3.0-flash、3.0-plus、3.1-flash 上都被接受并原样回显。文档只把前两者列给 3.1 的两个模型（`max_history_turns` 没有限制），它们在其他模型上是否生效没有验证。
+  - 被拒绝的 `session.update` 不会断开连接，改正后重发会被接受。这一点与 Omni 实时对话相反，那边服务端拒绝后立即关闭连接。
+- **smart_turn 只看语音之后的音频**：服务端根据语音之后收到的音频判断一轮结束，语音发完就停止追加的回放拿不到轮次。一次性突发追加时连 `input_audio_buffer.speech_started` 都不触发（3.0-flash、3.1-flash、3.1-plus 上都复现）；按说话节奏（每 100 ms 一个 3200 字节分块）追加时有 `speech_started` 和转写，但等不到 `speech_stopped`。在语音后追加 4 秒静音，突发和实时节奏都能跑完整流程，server_vad 不需要这样做。实时节奏下 `speech_stopped.audio_end_ms` 是 4700，而 server_vad 对同一段语音报 3620，语义判断把结束点往后推了约 1.1 秒；突发追加时 `audio_end_ms` 是整段追加音频的末尾。
+- **声纹注册**：带 `voiceprint_audio_urls` 的 `session.update` 先由 `voiceprint_audio_list.in_progress`（`item_id` 形如 `vp_…`）应答，然后才是 `session.updated`，最后是同一 `item_id` 的 `voiceprint_audio_list.completed`。在 `session.updated` 到达时就开始追加音频（早于 `completed`）可以正常对话。`qwen-audio-realtime-smart-turn-v2` 组用录音文件识别文档的示例音频 `https://g-adoc.alcasset.com/media/maas_docs/sfm-cn/zh/audios/6a4b3c2d1e0f9093.wav`（16kHz 单声道 pcm wav）同时作声纹和输入音频（同一个说话人），输入音频在录音之后追加了 4 秒静音。声纹与输入不是同一个说话人时是否被忽略，没有验证。
+- **热词效果验证不出来**：`qwen-audio-realtime-params` 组带着 `{"博客园": 5, "代码改变世界": 50}`，最终转写是「博客园成立于2004年，代码改变世界。」，与不带热词的 `qwen-audio-realtime` 组相同，中间结果的 stash 两边都出现过「代码改编世界」。要验证热词，得换成容易识别错的词。
+- **用例**：`qwen-audio-realtime-params`（server_vad + `speech_rate` + 热词，3.0-flash）、`qwen-audio-realtime-smart-turn-v2`（smart_turn_v2 + 声纹，3.1-plus）、`qwen-audio-realtime-invalid-speech-rate`（`speech_rate: 2.5` 被拒绝，只产出 `session.created` 和 `error` 两个事件；该组的 `input.pcm` 是占位文件，回放脚本要求它存在，但不会发送）。转写 delta 事件不带 `emotion`（旧夹具里也没有），SDK 类型无需改动。
+
 ## HappyOyster
 
 - 创建 Adventure World 时 `firstFrameImage` 和 `perspective` 都是必填：首帧须为横版图片（宽高比 1.5–2.0，小于 6 MB），缺 `perspective` 返回 `400000`。

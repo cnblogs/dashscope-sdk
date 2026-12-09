@@ -1,0 +1,5 @@
+{
+  "event_id": "event_ItA4FDIb9ttHjcKv6fyuG",
+  "type": "session.created",
+  "session": {"voice":"longanqian_v3.1","modalities":["text","audio"],"turn_detection":{"type":"server_vad","silence_duration_ms":800,"threshold":0.5},"model":"qwen-audio-3.1-realtime-plus","object":"realtime.session","input_audio_transcription":{"model":"fun-asr"},"id":"sess_UduugbsK98pGwu4wSDrna"}
+}

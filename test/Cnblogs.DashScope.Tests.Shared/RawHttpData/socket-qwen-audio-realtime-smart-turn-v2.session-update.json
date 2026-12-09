@@ -1,0 +1,18 @@
+{
+  "event_id": "event_session_update",
+  "type": "session.update",
+  "session": {
+    "modalities": [
+      "text",
+      "audio"
+    ],
+    "voice": "longanqian_v3.1",
+    "turn_detection": {
+      "type": "smart_turn_v2",
+      "threshold": 0.5,
+      "voiceprint_audio_urls": [
+        "https://g-adoc.alcasset.com/media/maas_docs/sfm-cn/zh/audios/6a4b3c2d1e0f9093.wav"
+      ]
+    }
+  }
+}
