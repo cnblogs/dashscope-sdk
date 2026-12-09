@@ -24,6 +24,8 @@ namespace Cnblogs.DashScope.Core;
 /// <param name="InputSeconds">The total duration of the input reference videos in seconds. MiniMax-H3 only.</param>
 /// <param name="OutputSeconds">The duration of the output video in seconds. MiniMax-H3 only.</param>
 /// <param name="TotalSeconds">The total billed duration in seconds (input plus output). MiniMax-H3 only.</param>
+/// <param name="CreditsConsumed">The credits consumed by the task, Kling 4.0 models bill in credits (other Kling models bill per second).</param>
+/// <param name="ServedModel">The model that actually served the task, always present for wan3.0-video-prime requests: wan3.0-video-prime (not downgraded) or wan3.0-video (downgraded due to insufficient capacity), the billing follows this field.</param>
 public record VideoSynthesisUsage(
     double? Duration = null,
     double? InputVideoDuration = null,
@@ -43,4 +45,6 @@ public record VideoSynthesisUsage(
     int? ImageCount = null,
     int? InputSeconds = null,
     int? OutputSeconds = null,
-    int? TotalSeconds = null);
+    int? TotalSeconds = null,
+    double? CreditsConsumed = null,
+    string? ServedModel = null);

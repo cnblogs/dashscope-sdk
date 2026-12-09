@@ -15,6 +15,8 @@ public class VideoSynthesisInput
     /// PixVerse reference-to-video uses it to reference media items by their ref_name ("@ref_name").
     /// Kling omni reference-to-video references media items in the media array order
     /// ("&lt;&lt;&lt;image_1&gt;&gt;&gt;" / "&lt;&lt;&lt;video_1&gt;&gt;&gt;" / "&lt;&lt;&lt;element_1&gt;&gt;&gt;").
+    /// Kling 4.0 models additionally reference the voices of <see cref="VoiceList"/>
+    /// ("&lt;&lt;&lt;voice_1&gt;&gt;&gt;" etc.), numbered by the voice list order.
     /// </summary>
     public string? Prompt { get; set; }
 
@@ -34,6 +36,8 @@ public class VideoSynthesisInput
     /// The media inputs, the supported types depend on the model:
     /// first_frame (image-to-video, reference-to-video and video editing; exactly one first frame
     /// and one last frame for PixVerse keyframe-to-video), last_frame (wan2.7/wan3.0 image-to-video),
+    /// middle_frame (Kling 4.0 keyframe-to-video, multiple allowed, any combination of first/middle/last
+    /// frames with up to 10 frame images in total),
     /// image_url (PixVerse image-to-video / reference-to-video / motion control, wan2.6
     /// reference-to-video and MiniMax multimodal reference), video_url (PixVerse reference-to-video
     /// omni / lipsync / motion control / upscale), audio_url and lip_sync_tts_speaker_id /
@@ -71,6 +75,14 @@ public class VideoSynthesisInput
     /// Kling models only, not supported by kling-v3-turbo.
     /// </summary>
     public List<VideoSynthesisElement>? ElementList { get; set; }
+
+    /// <summary>
+    /// The voices of the speaking characters, up to 3 (subjects with a bound voice do not count).
+    /// Each voice id must come from the official voice library of Kling, voice customization is
+    /// not supported. Referenced in <see cref="Prompt"/> as "&lt;&lt;&lt;voice_1&gt;&gt;&gt;" etc.,
+    /// numbered by the list order. Kling 4.0 models only.
+    /// </summary>
+    public List<VideoSynthesisVoice>? VoiceList { get; set; }
 
     /// <summary>
     /// The url of the first frame image, required by legacy wan2.1-2.6 image-to-video.
