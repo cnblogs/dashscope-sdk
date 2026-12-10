@@ -46,6 +46,30 @@ public static partial class Snapshots
 
         public static readonly RequestSnapshot<ModelRequest<SpeechTranscriptionInput, SpeechTranscriptionParameters>,
                 ModelResponse<SpeechTranscriptionOutput, SpeechTranscriptionUsage>>
+            CaptionerCreateTask = new(
+                "speech-transcription-captioner",
+                new ModelRequest<SpeechTranscriptionInput, SpeechTranscriptionParameters>
+                {
+                    Model = "qwen-audio-3.1-captioner",
+                    Input = new SpeechTranscriptionInput
+                    {
+                        FileUrl = "https://g-adoc.alcasset.com/media/maas_docs/sfm-cn/zh/audios/6a4b3c2d1e0f9093.wav"
+                    },
+                    Parameters = new SpeechTranscriptionParameters
+                    {
+                        ChannelId = new List<int> { 0 },
+                        AudioSeparationEnabled = true,
+                        AudioSeparationMaxSpk = 3
+                    }
+                },
+                new ModelResponse<SpeechTranscriptionOutput, SpeechTranscriptionUsage>
+                {
+                    RequestId = "e8a9ede4-4511-9289-acae-bf72e16a7be6",
+                    Output = new SpeechTranscriptionOutput(null) { TaskId = "7514b508-6dd8-4212-b3f4-57aa7db48f30", TaskStatus = DashScopeTaskStatus.Pending }
+                });
+
+        public static readonly RequestSnapshot<ModelRequest<SpeechTranscriptionInput, SpeechTranscriptionParameters>,
+                ModelResponse<SpeechTranscriptionOutput, SpeechTranscriptionUsage>>
             QwenAudioFiletransCreateTask = new(
                 "speech-transcription-qwen-audio-filetrans",
                 new ModelRequest<SpeechTranscriptionInput, SpeechTranscriptionParameters>
@@ -142,6 +166,9 @@ public static partial class Snapshots
                         SubmitTime = new DateTime(2026, 11, 22, 21, 56, 1, 772),
                         ScheduledTime = new DateTime(2026, 11, 22, 21, 56, 1, 808),
                         EndTime = new DateTime(2026, 11, 22, 21, 56, 2, 661),
+                        FileUrl = "https://help-static-aliyun-doc.aliyuncs.com/file-manage-files/zh-CN/20250923/hbiayh/%E4%BB%8E%E5%86%9B%E8%A1%8C.mp3",
+                        SubTaskStatus = "SUCCEEDED",
+                        TranscriptionUrl = "https://dashscope-result-bj.oss-cn-beijing.aliyuncs.com/prod/qwen-audio-3.1-asr-flash-filetrans/20261122/21%3A56/6fc73751-4137-4b0d-a975-9590ab7c0add.json?Expires=1795442162&OSSAccessKeyId=LTAI5tGzqbGcEmE58b221XQy&Signature=A0SiYkC1Wrj78ySbbWklcK%2BPU%2Fk%3D&response-content-disposition=attachment%3Bfilename%3D6fc73751-4137-4b0d-a975-9590ab7c0add.json",
                     },
                     new SpeechTranscriptionUsage
                     {
@@ -207,5 +234,30 @@ public static partial class Snapshots
                         Duration = 9,
                     },
                     Model: "paraformer-v2"));
+
+        public static readonly RequestSnapshot<DashScopeTask<SpeechTranscriptionOutput, SpeechTranscriptionUsage>>
+            CaptionerGetTaskSuccess = new(
+                "get-task-speech-transcription-captioner-success",
+                new DashScopeTask<SpeechTranscriptionOutput, SpeechTranscriptionUsage>(
+                    "dbbbfb0f-ea55-94b9-9987-68cfd6de95b8",
+                    new SpeechTranscriptionOutput(null)
+                    {
+                        TaskId = "7514b508-6dd8-4212-b3f4-57aa7db48f30",
+                        TaskStatus = DashScopeTaskStatus.Succeeded,
+                        SubmitTime = new DateTime(2026, 12, 10, 22, 21, 14, 148),
+                        ScheduledTime = new DateTime(2026, 12, 10, 22, 21, 14, 207),
+                        EndTime = new DateTime(2026, 12, 10, 22, 21, 17, 806),
+                        FileUrl = "https://g-adoc.alcasset.com/media/maas_docs/sfm-cn/zh/audios/6a4b3c2d1e0f9093.wav",
+                        SubTaskStatus = "SUCCEEDED",
+                        TranscriptionUrl = "https://dashscope-result-bj.oss-cn-beijing.aliyuncs.com/prod/qwen-audio-3.1-captioner/20261210/22%3A21/0b8db7ca-14a6-490d-a638-1f31b1922703.json?Expires=1796998877&OSSAccessKeyId=LTAI5tGzqbGcEmE58b221XQy&Signature=KXTRIFsnn92nCuiU6tK61C%2FCIro%3D&response-content-disposition=attachment%3Bfilename%3D0b8db7ca-14a6-490d-a638-1f31b1922703.json",
+                    },
+                    new SpeechTranscriptionUsage
+                    {
+                        Duration = 6,
+                        InputTokens = 39,
+                        OutputTokens = 401,
+                        TotalTokens = 440,
+                    },
+                    Model: "qwen-audio-3.1-captioner"));
     }
 }

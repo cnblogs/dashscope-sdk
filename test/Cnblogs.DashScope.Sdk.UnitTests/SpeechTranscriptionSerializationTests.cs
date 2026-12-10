@@ -49,6 +49,7 @@ public class SpeechTranscriptionSerializationTests
         => new()
         {
             Snapshots.SpeechTranscription.CreateTask,
+            Snapshots.SpeechTranscription.CaptionerCreateTask,
             Snapshots.SpeechTranscription.QwenAudioFiletransCreateTask,
             Snapshots.SpeechTranscription.FunAsrCreateTask,
             Snapshots.SpeechTranscription.ParaformerCreateTask
@@ -58,6 +59,7 @@ public class SpeechTranscriptionSerializationTests
         => new()
         {
             Snapshots.SpeechTranscription.GetTaskSuccess,
+            Snapshots.SpeechTranscription.CaptionerGetTaskSuccess,
             Snapshots.SpeechTranscription.QwenAudioFiletransGetTaskSuccess,
             Snapshots.SpeechTranscription.FunAsrGetTaskSuccess,
             Snapshots.SpeechTranscription.ParaformerGetTaskSuccess

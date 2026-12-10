@@ -33,9 +33,25 @@ public class SpeechTranscriptionParameters
     /// <summary>
     /// The channel indexes of the audio file to transcribe, starting from 0, e.g.
     /// <c>[0]</c> for the first track, <c>[0, 1]</c> for the first two tracks. Defaults to
-    /// <c>[0]</c>. Each track is billed independently.
+    /// <c>[0]</c>. Each track is billed independently. Audio separation only processes
+    /// channel 0. qwen-audio-3.1-captioner accepts this member as well.
     /// </summary>
     public List<int>? ChannelId { get; set; }
+
+    /// <summary>
+    /// Whether to separate the voice of the speakers (or singers) from the background audio,
+    /// defaults to false, which only returns the annotation. Mono input (channel 0) only, the
+    /// download urls of the separated tracks are listed in the <c>audio_files</c> member of
+    /// the result file. qwen-audio-3.1-captioner only.
+    /// </summary>
+    public bool? AudioSeparationEnabled { get; set; }
+
+    /// <summary>
+    /// The maximum speaker count <see cref="AudioSeparationEnabled"/> allows, e.g. 3. Set it to
+    /// the expected speaker count or a bit higher; when more speakers are detected, the server
+    /// skips the separation and still returns the annotation. qwen-audio-3.1-captioner only.
+    /// </summary>
+    public int? AudioSeparationMaxSpk { get; set; }
 
     /// <summary>
     /// Whether to keep dialect expressions in the result, defaults to false, which transcribes
