@@ -1,0 +1,2 @@
+GET https://dashscope.aliyuncs.com/api/v1/tasks/7d42d573-9398-47eb-8d1e-d3cd9bd2d3f7
+Authorization: Bearer <redacted>

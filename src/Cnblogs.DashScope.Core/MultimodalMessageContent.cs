@@ -32,6 +32,14 @@
 /// original resolution, up to 16,777,216 pixels; <c>low</c> and <c>auto</c> cap it at 2,621,440 pixels, which costs fewer input
 /// tokens. Read by the Max, Plus and Flash models since Qwen4. An explicit <paramref name="MaxPixels"/> takes precedence over
 /// it.</param>
+/// <param name="ImageType">The type of the <paramref name="Image"/> reference for the webpage skill of
+/// kling-v4-long-image-generation: <c>style</c> (visual and layout style reference) or <c>subject</c> (keep the
+/// subject of the image and design around it). Required for every reference image when the skill is webpage,
+/// at most one image of each type; do not set it for the ecommerce skill nor for kling-v4-image-generation,
+/// which answers <c>InvalidParameter</c> when it is present.</param>
+/// <param name="WatermarkImage">The url of the watermarked version of <paramref name="Image"/>, only present
+/// in the response of kling-v4 image and long image generation when the watermark was enabled and the
+/// resource was generated.</param>
 public record MultimodalMessageContent(
     string? Image = null,
     string? Text = null,
@@ -51,7 +59,9 @@ public record MultimodalMessageContent(
     string? FileUrl = null,
     string? FileData = null,
     string? Filename = null,
-    string? Detail = null)
+    string? Detail = null,
+    string? ImageType = null,
+    string? WatermarkImage = null)
 {
     private const string OssSchema = "oss://";
 
@@ -63,20 +73,24 @@ public record MultimodalMessageContent(
     /// <param name="maxPixels">For the OCR models only (qwen3.5-ocr). Maximum pixels for ocr task.</param>
     /// <param name="enableRotate">For OCR models only. Auto rotate images before OCR.</param>
     /// <param name="detail">The precision the model processes the image with, see <see cref="Detail"/>.</param>
+    /// <param name="imageType">The reference type of the image for the webpage skill of
+    /// kling-v4-long-image-generation, see <see cref="ImageType"/>.</param>
     /// <returns></returns>
     public static MultimodalMessageContent ImageContent(
         string url,
         int? minPixels = null,
         int? maxPixels = null,
         bool? enableRotate = null,
-        string? detail = null)
+        string? detail = null,
+        string? imageType = null)
     {
         return new MultimodalMessageContent(
             url,
             MinPixels: minPixels,
             MaxPixels: maxPixels,
             EnableRotate: enableRotate,
-            Detail: detail);
+            Detail: detail,
+            ImageType: imageType);
     }
 
     /// <summary>
@@ -88,6 +102,8 @@ public record MultimodalMessageContent(
     /// <param name="maxPixels">For the OCR models only (qwen3.5-ocr). Maximum pixels for ocr task.</param>
     /// <param name="enableRotate">For OCR models only. Auto rotate images before OCR.</param>
     /// <param name="detail">The precision the model processes the image with, see <see cref="Detail"/>.</param>
+    /// <param name="imageType">The reference type of the image for the webpage skill of
+    /// kling-v4-long-image-generation, see <see cref="ImageType"/>.</param>
     /// <returns></returns>
     public static MultimodalMessageContent ImageContent(
         ReadOnlySpan<byte> bytes,
@@ -95,14 +111,16 @@ public record MultimodalMessageContent(
         int? minPixels = null,
         int? maxPixels = null,
         bool? enableRotate = null,
-        string? detail = null)
+        string? detail = null,
+        string? imageType = null)
     {
         return ImageContent(
             $"data:{mediaType};base64,{Convert.ToBase64String(bytes)}",
             minPixels,
             maxPixels,
             enableRotate,
-            detail);
+            detail,
+            imageType);
     }
 
     /// <summary>

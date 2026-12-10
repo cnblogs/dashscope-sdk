@@ -4606,6 +4606,38 @@ var urls = task.Output.Choices?[0].Message.Content.Select(c => c.Image).ToList()
 Console.WriteLine($"Usage: count({task.Usage?.ImageCount}) size({task.Usage?.Size}) tier({task.Usage?.SR})");
 ```
 
+`kling/kling-v4-image-generation` 走同一个任务接口：`Resolution` 取 2k（默认）/4k/8k，`AspectRatio` 在常见比例外增加 `auto` 等取值；组图模式下 `SeriesAmount` 取 2～10，或 `MultimodalSeriesAmount.Auto`（即 `"auto"`，提交任务时由模型在 2～9 张中确定数量）。开启 `Watermark` 时每张图片会在同一内容项的 `WatermarkImage` 返回含水印版本，用量返回 `Usage.CreditsConsumed`（积分）。注意 v4 的参考图条目不能传 `ImageType`（返回 `InvalidParameter`），主体只支持官方多图主体。
+
+可灵长图生成（`kling/kling-v4-long-image-generation`）一次生成一张长图，通过 `Skill` 选择 `ecommerce`（电商详情页）或 `webpage`（网页设计），电商场景可用 `Length` 指定 `short`/`medium`（默认）/`long`。电商详情页必须提供 1～3 张商品参考图；网页设计最多一张 `style` 风格参考图和一张 `subject` 主体参考图，用图片内容项上的 `ImageType` 标记，并在提示词里以 `<<<image_1>>>` 等引用。`resolution` 取 1k（默认）/2k，`n` 固定为 1，长图尺寸由模型决定；用量在 `Usage.Skill` 返回场景、电商场景在 `Usage.Length` 返回长度，并附带 `Usage.CreditsConsumed`：
+```csharp
+var response = await client.CreateImageGenerationTaskAsync(
+    new ModelRequest<ImageGenerationInput, IMultimodalParameters>()
+    {
+        Model = "kling/kling-v4-long-image-generation",
+        Input = new ImageGenerationInput()
+        {
+            Messages = new List<MultimodalMessage>()
+            {
+                MultimodalMessage.User(
+                    new List<MultimodalMessageContent>()
+                    {
+                        MultimodalMessageContent.TextContent("为<<<image_1>>>中的商品制作电商详情页，展示商品外观、功能细节和使用场景"),
+                        MultimodalMessageContent.ImageContent("<商品图-url>")
+                    })
+            }
+        },
+        Parameters = new MultimodalParameters()
+        {
+            Skill = "ecommerce",
+            Length = "long",
+            Resolution = "1k"
+        }
+    });
+var task = await client.GetImageGenerationTaskAsync(response.Output.TaskId);
+var url = task.Output.Choices?[0].Message.Content[0].Image;
+Console.WriteLine($"Usage: size({task.Usage?.Size}) tier({task.Usage?.SR}) skill({task.Usage?.Skill}) credits({task.Usage?.CreditsConsumed})");
+```
+
 ##### 图像翻译
 
 在保留原图排版的基础上翻译图片中的文字。`qwen-mt-image-2.0` 支持通过 `GetImage2ImageSynthesisAsync` **同步调用**——阻塞直到译文图片生成完毕；该模型无语种限制（55 种语言任意组合互译）。

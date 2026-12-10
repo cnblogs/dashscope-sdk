@@ -1457,6 +1457,160 @@ public static partial class Snapshots
 
         public static readonly
             RequestSnapshot<ModelRequest<ImageGenerationInput, IMultimodalParameters>,
+                ModelResponse<ImageGenerationOutput, MultimodalTokenUsage>> KlingV4TaskNoSse = new(
+                "image-generation-kling-v4-task",
+                new ModelRequest<ImageGenerationInput, IMultimodalParameters>
+                {
+                    Model = "kling/kling-v4-image-generation",
+                    Input = new ImageGenerationInput
+                    {
+                        Messages = new List<MultimodalMessage>
+                        {
+                            MultimodalMessage.User(
+                                new List<MultimodalMessageContent>
+                                {
+                                    MultimodalMessageContent.TextContent("参考 <<<image_1>>> 中的城市建筑，生成夜晚暖色灯光下的城市景观"),
+                                    MultimodalMessageContent.ImageContent(
+                                        "https://help-static-aliyun-doc.aliyuncs.com/file-manage-files/zh-CN/20260310/rdsgaa/image+%2815%29.png")
+                                })
+                        }
+                    },
+                    Parameters = new MultimodalParameters
+                    {
+                        ResultType = "single",
+                        N = 1,
+                        AspectRatio = "1:1",
+                        Resolution = "2k",
+                        Watermark = true
+                    }
+                },
+                new ModelResponse<ImageGenerationOutput, MultimodalTokenUsage>
+                {
+                    Output = new ImageGenerationOutput
+                    {
+                        TaskId = "7d42d573-9398-47eb-8d1e-d3cd9bd2d3f7",
+                        TaskStatus = DashScopeTaskStatus.Pending
+                    },
+                    RequestId = "86edede0-8db1-9ca9-bed7-c9b7f750ec74"
+                });
+
+        public static readonly
+            RequestSnapshot<ModelRequest<ImageGenerationInput, IMultimodalParameters>,
+                ModelResponse<ImageGenerationOutput, MultimodalTokenUsage>> KlingLongEcommerceTaskNoSse = new(
+                "image-generation-kling-long-ecommerce-task",
+                new ModelRequest<ImageGenerationInput, IMultimodalParameters>
+                {
+                    Model = "kling/kling-v4-long-image-generation",
+                    Input = new ImageGenerationInput
+                    {
+                        Messages = new List<MultimodalMessage>
+                        {
+                            MultimodalMessage.User(
+                                new List<MultimodalMessageContent>
+                                {
+                                    MultimodalMessageContent.TextContent("为<<<image_1>>>中的商品制作电商详情页，展示商品外观、功能细节和使用场景"),
+                                    MultimodalMessageContent.ImageContent(
+                                        "https://wanx.alicdn.com/material/20250318/description_edit_with_mask_3.jpeg")
+                                })
+                        }
+                    },
+                    Parameters = new MultimodalParameters
+                    {
+                        Skill = "ecommerce",
+                        Length = "short",
+                        Resolution = "1k",
+                        Watermark = false
+                    }
+                },
+                new ModelResponse<ImageGenerationOutput, MultimodalTokenUsage>
+                {
+                    Output = new ImageGenerationOutput
+                    {
+                        TaskId = "6171adbc-1540-4a0b-9676-bd07619d4581",
+                        TaskStatus = DashScopeTaskStatus.Pending
+                    },
+                    RequestId = "00972ee9-61cb-92b0-8f7e-64a53b728d6b"
+                });
+
+        public static readonly
+            RequestSnapshot<ModelRequest<ImageGenerationInput, IMultimodalParameters>,
+                ModelResponse<ImageGenerationOutput, MultimodalTokenUsage>> KlingLongWebpageTaskNoSse = new(
+                "image-generation-kling-long-webpage-task",
+                new ModelRequest<ImageGenerationInput, IMultimodalParameters>
+                {
+                    Model = "kling/kling-v4-long-image-generation",
+                    Input = new ImageGenerationInput
+                    {
+                        Messages = new List<MultimodalMessage>
+                        {
+                            MultimodalMessage.User(
+                                new List<MultimodalMessageContent>
+                                {
+                                    MultimodalMessageContent.TextContent("参考<<<image_1>>>中的建筑线条与冷色调，设计陶瓷摆件品牌官网首页，商品主体参考<<<image_2>>>"),
+                                    MultimodalMessageContent.ImageContent(
+                                        "https://help-static-aliyun-doc.aliyuncs.com/file-manage-files/zh-CN/20260310/rdsgaa/image+%2815%29.png",
+                                        imageType: "style"),
+                                    MultimodalMessageContent.ImageContent(
+                                        "https://wanx.alicdn.com/material/20250318/description_edit_with_mask_3.jpeg",
+                                        imageType: "subject")
+                                })
+                        }
+                    },
+                    Parameters = new MultimodalParameters
+                    {
+                        Skill = "webpage",
+                        Resolution = "1k",
+                        Watermark = false
+                    }
+                },
+                new ModelResponse<ImageGenerationOutput, MultimodalTokenUsage>
+                {
+                    Output = new ImageGenerationOutput
+                    {
+                        TaskId = "19d859f0-a268-4d17-a5e6-b1ce41934caf",
+                        TaskStatus = DashScopeTaskStatus.Pending
+                    },
+                    RequestId = "70cfc7ea-7a4c-9cc8-86bc-c7b2957a9af6"
+                });
+
+        public static readonly
+            RequestSnapshot<ModelRequest<ImageGenerationInput, IMultimodalParameters>,
+                ModelResponse<ImageGenerationOutput, MultimodalTokenUsage>> KlingV4SeriesAutoTaskNoSse = new(
+                "image-generation-kling-v4-series-auto-task",
+                new ModelRequest<ImageGenerationInput, IMultimodalParameters>
+                {
+                    Model = "kling/kling-v4-image-generation",
+                    Input = new ImageGenerationInput
+                    {
+                        Messages = new List<MultimodalMessage>
+                        {
+                            MultimodalMessage.User(
+                                new List<MultimodalMessageContent>
+                                {
+                                    MultimodalMessageContent.TextContent("一只橘猫在花园里的一天：清晨伸懒腰、正午晒太阳、傍晚追蝴蝶、夜晚蜷缩入睡，保持角色和场景的连续性")
+                                })
+                        }
+                    },
+                    Parameters = new MultimodalParameters
+                    {
+                        ResultType = "series",
+                        SeriesAmount = "auto",
+                        AspectRatio = "16:9",
+                        Resolution = "2k"
+                    }
+                },
+                new ModelResponse<ImageGenerationOutput, MultimodalTokenUsage>
+                {
+                    Output = new ImageGenerationOutput
+                    {
+                        TaskId = "72e48778-5e4e-4213-b138-a2b886eec46e",
+                        TaskStatus = DashScopeTaskStatus.Pending
+                    },
+                    RequestId = "930a9d41-8cb5-97bd-adb5-712e0d2be487"
+                });
+
+        public static readonly
+            RequestSnapshot<ModelRequest<ImageGenerationInput, IMultimodalParameters>,
                 ModelResponse<ImageGenerationOutput, MultimodalTokenUsage>> ViduR2iTaskNoSse = new(
                 "image-generation-vidu-r2i-task",
                 new ModelRequest<ImageGenerationInput, IMultimodalParameters>

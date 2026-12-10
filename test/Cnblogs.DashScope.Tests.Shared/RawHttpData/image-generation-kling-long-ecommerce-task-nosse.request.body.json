@@ -1,0 +1,24 @@
+{
+  "model": "kling/kling-v4-long-image-generation",
+  "input": {
+    "messages": [
+      {
+        "role": "user",
+        "content": [
+          {
+            "text": "为<<<image_1>>>中的商品制作电商详情页，展示商品外观、功能细节和使用场景"
+          },
+          {
+            "image": "https://wanx.alicdn.com/material/20250318/description_edit_with_mask_3.jpeg"
+          }
+        ]
+      }
+    ]
+  },
+  "parameters": {
+    "skill": "ecommerce",
+    "length": "short",
+    "resolution": "1k",
+    "watermark": false
+  }
+}

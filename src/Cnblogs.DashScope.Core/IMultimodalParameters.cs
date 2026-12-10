@@ -137,21 +137,39 @@ public interface IMultimodalParameters
 
     /// <summary>
     /// The resolution tier of the generated image: 1k (default), 2k or 4k (kling-v3-omni only).
-    /// Kling image models only.
+    /// kling-v4-image-generation takes 2k (default), 4k or 8k; kling-v4-long-image-generation
+    /// takes 1k (default) or 2k. Kling image models only.
     /// </summary>
     string? Resolution { get; set; }
 
     /// <summary>
-    /// The type of generated images for kling-v3-omni: single (default, independent images)
-    /// or series (a storyboard series that keeps character/scene/narrative continuity).
+    /// The type of generated images for kling-v3-omni and kling-v4: single (default, independent
+    /// images) or series (images that keep character/scene/narrative continuity).
     /// </summary>
     string? ResultType { get; set; }
 
     /// <summary>
-    /// The number of images in series mode for kling-v3-omni, 2-9, defaults to 4.
-    /// Only effective when <see cref="ResultType"/> is series.
+    /// The number of images in series mode, 2-9 for kling-v3-omni and 2-10 for kling-v4,
+    /// defaults to 4. kling-v4 also takes <see cref="MultimodalSeriesAmount.Auto"/>, then the
+    /// model picks a number from 2-9 when the task is submitted. Only effective when
+    /// <see cref="ResultType"/> is series.
     /// </summary>
-    int? SeriesAmount { get; set; }
+    MultimodalSeriesAmount? SeriesAmount { get; set; }
+
+    /// <summary>
+    /// The scene of the long image for kling-v4-long-image-generation: ecommerce (a product
+    /// detail page, requires 1-3 product reference images in the message content) or webpage
+    /// (a webpage design long image, reference images optional). Required for
+    /// kling-v4-long-image-generation.
+    /// </summary>
+    string? Skill { get; set; }
+
+    /// <summary>
+    /// The length of the product detail page for kling-v4-long-image-generation:
+    /// short (about 2-5 content modules), medium (default, about 6-10) or long (about 11-18).
+    /// Only effective when <see cref="Skill"/> is ecommerce.
+    /// </summary>
+    string? Length { get; set; }
 
     /// <summary>
     /// The quality tier of the generated image for vidu-i2.5 image models: auto (default),
