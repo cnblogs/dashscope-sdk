@@ -673,6 +673,7 @@ Console.WriteLine((await chatClient.GetResponseAsync("用一句话介绍博客�
         - [qwen3-asr-flash](#qwen3-asr-flash)
         - [Fun-ASR-Flash / Qwen-Audio-3.x-ASR-Flash](#fun-asr-flash--qwen-audio-3x-asr-flash)
         - [Long audio files (file transcription)](#long-audio-files-file-transcription)
+        - [Audio captioning (qwen-audio-3.1-captioner)](#audio-captioning-qwen-audio-31-captioner)
       - [Custom Hotword Vocabularies](#custom-hotword-vocabularies)
     - [Text-to-Speech](#text-to-speech) - CosyVoice, Sambert, etc. For TTS applications
       - [Voice Cloning and Designing](#voice-cloning-and-designing)
@@ -3354,6 +3355,40 @@ foreach (var file in result.Output.Results!)
     Console.WriteLine($"{file.FileUrl}: {file.SubTaskStatus} -> {file.TranscriptionUrl}");
 }
 ```
+
+###### Audio captioning (qwen-audio-3.1-captioner)
+
+The audio captioning model annotates a recorded audio or video file: per segment descriptions of speech, sound effects and background audio, plus an overall scene and emotion description of the whole recording. It is submitted through the same asynchronous endpoint as the file transcription models (`CreateSpeechTranscriptionTaskAsync` + `GetSpeechTranscriptionTaskAsync`), takes a single `FileUrl`, and answers with the flat `Output.TranscriptionUrl` (valid for 24 hours). Set `AudioSeparationEnabled` to also separate the speaker voices from the background audio into stems (mono input, channel 0 only); when the detected speaker count exceeds `AudioSeparationMaxSpk`, the server skips the separation and still returns the annotation.
+
+```csharp
+var task = await dashScopeClient.CreateSpeechTranscriptionTaskAsync(
+    new ModelRequest<SpeechTranscriptionInput, SpeechTranscriptionParameters>()
+    {
+        Model = "qwen-audio-3.1-captioner",
+        Input = new SpeechTranscriptionInput() { FileUrl = audioUrl },
+        Parameters = new SpeechTranscriptionParameters()
+        {
+            ChannelId = [0], // separation only processes channel 0
+            AudioSeparationEnabled = true, // separate the voices from the background audio
+            AudioSeparationMaxSpk = 3 // skip the separation when more speakers are detected
+        }
+    });
+
+// poll the task as above, then download the result file from
+// result.Output.TranscriptionUrl (valid for 24 hours) and deserialize it with
+// DashScopeDefaults.SerializationOptions
+var caption = JsonSerializer.Deserialize<SpeechTranscriptionResultFile>(
+    await new HttpClient().GetStringAsync(result.Output.TranscriptionUrl!),
+    DashScopeDefaults.SerializationOptions)!;
+
+// caption.Transcripts — the per-channel annotation, Text carries the annotation JSON
+// encoded as a string, Sentences the timestamped segments of the channel
+// caption.AudioFiles — download urls of the separated tracks (one multi-channel wav
+// file, one stem per channel), only present when the separation ran
+// caption.Usage — the token usage of the task
+```
+
+The result file maps to `SpeechTranscriptionResultFile` (`FileUrl`, `Properties`, `Transcripts`, `AudioFiles`, `Usage`). The annotation inside `Transcripts[].Text` (speech / sound / background segments, speakers, scene) and the separation summary inside it (`stems_wav`, `assignment`, `n_stems`, `n_speakers`) are documented in the [audio captioning docs](https://docs.bailian.console.aliyun.com/zh/model-studio/qwen-audio-asr-captioner-http-api); deserialize that string separately when needed.
 
 ##### Custom Hotword Vocabularies
 

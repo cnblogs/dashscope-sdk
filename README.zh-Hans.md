@@ -686,6 +686,7 @@ Console.WriteLine((await chatClient.GetResponseAsync("用一句话介绍博客�
                 - [qwen3-asr-flash](#qwen3-asr-flash)
                 - [Fun-ASR-Flash / Qwen-Audio-3.x-ASR-Flash](#fun-asr-flash--qwen-audio-3x-asr-flash)
                 - [长音频文件（文件转写）](#长音频文件文件转写)
+                - [音频打标（qwen-audio-3.1-captioner）](#音频打标qwen-audio-31-captioner)
             - [定制热词](#定制热词)
         - [语音合成](#语音合成) - CosyVoice，Sambert 等，支持 TTS 等应用场景
             - [声音复刻与声音设计](#声音复刻与声音设计)
@@ -5147,6 +5148,37 @@ foreach (var file in result.Output.Results!)
     Console.WriteLine($"{file.FileUrl}: {file.SubTaskStatus} -> {file.TranscriptionUrl}");
 }
 ```
+
+###### 音频打标（qwen-audio-3.1-captioner）
+
+音频打标模型为录音（或视频）文件生成标注：按时间段标注语音、音效和背景声，并给出整段录音的场景与情绪描述。它与文件转写模型共用异步端点（`CreateSpeechTranscriptionTaskAsync` + `GetSpeechTranscriptionTaskAsync`），输入使用单个 `FileUrl`，结果由扁平的 `Output.TranscriptionUrl` 返回（24 小时内有效）。设置 `AudioSeparationEnabled` 可以额外把说话人（或歌唱）人声与背景音分离成音轨（仅支持单声道、声道 0）；当检测到的说话人数超过 `AudioSeparationMaxSpk` 时，服务跳过分离，仍返回标注。
+
+```csharp
+var task = await dashScopeClient.CreateSpeechTranscriptionTaskAsync(
+    new ModelRequest<SpeechTranscriptionInput, SpeechTranscriptionParameters>()
+    {
+        Model = "qwen-audio-3.1-captioner",
+        Input = new SpeechTranscriptionInput() { FileUrl = audioUrl },
+        Parameters = new SpeechTranscriptionParameters()
+        {
+            ChannelId = [0], // 分离仅处理声道 0
+            AudioSeparationEnabled = true, // 把人声与背景音分离
+            AudioSeparationMaxSpk = 3 // 检测到的说话人数超过此值时跳过分离
+        }
+    });
+
+// 按上文方式轮询任务，成功后从 result.Output.TranscriptionUrl（24 小时内有效）下载
+// 结果文件，并用 DashScopeDefaults.SerializationOptions 反序列化
+var caption = JsonSerializer.Deserialize<SpeechTranscriptionResultFile>(
+    await new HttpClient().GetStringAsync(result.Output.TranscriptionUrl!),
+    DashScopeDefaults.SerializationOptions)!;
+
+// caption.Transcripts —— 按声道的标注，Text 为标注结果 JSON 字符串，Sentences 为带时间戳的分段
+// caption.AudioFiles —— 分离音轨的下载地址（单个多声道 wav，每个声道一条音轨），仅分离时返回
+// caption.Usage —— 任务 Token 用量
+```
+
+结果文件映射为 `SpeechTranscriptionResultFile`（`FileUrl`、`Properties`、`Transcripts`、`AudioFiles`、`Usage`）。`Transcripts[].Text` 里的标注内容（语音/音效/背景声分段、说话人、场景）以及其中的音轨分离信息（`stems_wav`、`assignment`、`n_stems`、`n_speakers`）见[音频打标文档](https://docs.bailian.console.aliyun.com/zh/model-studio/qwen-audio-asr-captioner-http-api)，需要时对该字符串单独反序列化。
 
 ##### 定制热词
 

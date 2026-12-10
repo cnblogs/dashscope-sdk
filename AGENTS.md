@@ -62,7 +62,7 @@ dotnet test Cnblogs.DashScope.Sdk.slnx --no-build --nologo    # Sdk.UnitTests ×
 | `CreateTtsRealtimeSocketSessionAsync` 及其会话、事件类型 | qwen3-tts-flash-realtime | 2027-03-01 |
 | `SpeechSynthesizerSocketSession.SynthesizeAsync` 的一次性调用模式、`PhonemeTimestampEnabled` | sambert-*-v1 | 2027-03-01 |
 | `MultimodalParameters.AsrOptions`（录音文件识别的旧输入形状）、`MultimodalTokenUsage.Seconds` | qwen3-asr-flash | 2027-03-01 |
-| `SpeechTranscriptionInput.FileUrl`、`SpeechTranscriptionOutput.Result` 的单文件分支 | qwen3-asr-flash-filetrans | 2027-03-01 |
+| `SpeechTranscriptionOutput.Result`（`SpeechTranscriptionInput.FileUrl` 和 `SpeechTranscriptionOutput` 的扁平 `FileUrl`/`SubTaskStatus`/`TranscriptionUrl` 成员在 #483 之后还被 qwen-audio-3.1-captioner 使用，保留） | qwen3-asr-flash-filetrans | 2027-03-01 |
 | `qwen3-livetranslate-flash` 的文件翻译调用（OpenAI 兼容端点 + `OpenAiCompatibleTranslationOptions`） | qwen3-livetranslate-flash（`OpenAiCompatibleTranslationOptions` 是否 3.8 也读取需到期前确认） | 2027-03-01 |
 | 多模态端点上 qwen3-tts 的调用方式（`MultimodalInput.Text` / `Voice` / `LanguageType`、`MultimodalOutput.Audio`；MiniMax 语音合成也用 `MultimodalInput`，类型本身不删） | qwen3-tts-flash | 2027-03-01 |
 | `CreateImageSynthesisTaskAsync` / `ImageSynthesisInput` / `ImageSynthesisParameters`（旧 wanx 协议） | wanx2.0 / wan2.1 / wan2.2 / wan2.5 文生图 | 2027-03-01 |
