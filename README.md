@@ -2784,7 +2784,7 @@ do
 
 For the legacy wanx style repaint models (they retire on 2027-03-01) the same `ImageGenerationInput` takes `ImageUrl` + `StyleIndex` instead of the `Messages`.
 
-Kling (`kling/kling-v3-image-generation`, `kling/kling-v3-omni-image-generation`) and Vidu (`vidu/vidu-image_reference2image`, `vidu/vidu-image-pro_reference2image`, `vidu/vidu-image-lite_reference2image`, `vidu/viduq3-fast_reference2image`, `vidu/viduq3.1-fast_reference2image`, `vidu/viduq2-pro_reference2image`, `vidu/viduq2-fast_reference2image`, `vidu/vidu-i2.5-fos_reference2image`, `vidu/vidu-i2.5-solis_reference2image`) image models run on the same task API with optional reference images in the message content. Kling takes `AspectRatio` (16:9 / 9:16 / 1:1) with `Resolution` (1k / 2k, 4k on omni) instead of `Size`; `kling-v3-omni` additionally generates a storyboard series with `ResultType = "series"` + `SeriesAmount` (2-9) and can keep subjects from the Kling subject list via `ElementList` on the input. Vidu takes `Size` / `Seed` and returns one image (`N = 1`), except `viduq3.1-fast`, which pairs `Resolution` (1K / 2K / 4K) with `AspectRatio` (14 values, from 1:8 to 8:1) instead of `Size`, and the vidu-i2.5 models, which generate up to 10 images (`N`, default 1) and additionally take `Quality` (auto / Lite / Std / Pro / Prime / Ultra, default auto), `Background` (auto / opaque / transparent, default auto — when transparent, prefer an `OutputFormat` of png / webp since jpeg has no alpha channel), `OutputFormat` (png / jpeg / webp, default png) and, when a reference image makes the task an image editing one, `Mask` to mark the region of the reference image to edit; their usage reports `CreditsConsumed`.
+Kling (`kling/kling-v3-image-generation`, `kling/kling-v3-omni-image-generation`, `kling/kling-v4-image-generation`) and Vidu (`vidu/vidu-image_reference2image`, `vidu/vidu-image-pro_reference2image`, `vidu/vidu-image-lite_reference2image`, `vidu/viduq3-fast_reference2image`, `vidu/viduq3.1-fast_reference2image`, `vidu/viduq2-pro_reference2image`, `vidu/viduq2-fast_reference2image`, `vidu/vidu-i2.5-fos_reference2image`, `vidu/vidu-i2.5-solis_reference2image`) image models run on the same task API with optional reference images in the message content. Kling takes `AspectRatio` (16:9 / 9:16 / 1:1; v4 adds `auto` / 2:3 / 3:4 / 4:3 / 3:2 / 21:9) with `Resolution` (1k / 2k, 4k on omni, 2k default plus 4k / 8k on v4) instead of `Size`; `kling-v3-omni` and `kling-v4` additionally generate a storyboard series with `ResultType = "series"` + `SeriesAmount` (2-9 on omni; 2-10 on v4, which also takes `"auto"` / `MultimodalSeriesAmount.Auto` to let the model pick 2-9 images when the task is submitted) and can keep subjects from the Kling subject list via `ElementList` on the input (v4 takes official multi-image subjects only and answers `InvalidParameter` when a reference image carries `ImageType`). When `Watermark` is enabled, `kling-v4` returns a watermarked copy of every image in `WatermarkImage` of the same content item. Vidu takes `Size` / `Seed` and returns one image (`N = 1`), except `viduq3.1-fast`, which pairs `Resolution` (1K / 2K / 4K) with `AspectRatio` (14 values, from 1:8 to 8:1) instead of `Size`, and the vidu-i2.5 models, which generate up to 10 images (`N`, default 1) and additionally take `Quality` (auto / Lite / Std / Pro / Prime / Ultra, default auto), `Background` (auto / opaque / transparent, default auto — when transparent, prefer an `OutputFormat` of png / webp since jpeg has no alpha channel), `OutputFormat` (png / jpeg / webp, default png) and, when a reference image makes the task an image editing one, `Mask` to mark the region of the reference image to edit; the vidu-i2.5 and kling-v4 models report `CreditsConsumed` in the usage.
 ```csharp
 var response = await client.CreateImageGenerationTaskAsync(
     new ModelRequest<ImageGenerationInput, IMultimodalParameters>()
@@ -2816,6 +2816,36 @@ var task = await client.GetImageGenerationTaskAsync(response.Output.TaskId);
 // series mode returns all images in the content of the single choice
 var urls = task.Output.Choices?[0].Message.Content.Select(c => c.Image).ToList();
 Console.WriteLine($"Usage: count({task.Usage?.ImageCount}) size({task.Usage?.Size}) tier({task.Usage?.SR})");
+```
+
+Kling long image generation (`kling/kling-v4-long-image-generation`) renders one tall image — an e-commerce product detail page or a webpage design — and is selected with `Skill` (`ecommerce` / `webpage`), optionally with `Length` (`short` / `medium` (default) / `long`, ecommerce only). Ecommerce requires 1-3 product reference images; webpage takes at most one `style` and one `subject` reference image, marked with `ImageType` on the image content and referenced in the prompt as `<<<image_1>>>` etc. `Resolution` takes 1k (default) or 2k, `n` is fixed to 1, the size of the long image is decided by the model, and the usage reports the scene (`Skill`), the length for ecommerce (`Length`) and `CreditsConsumed`:
+```csharp
+var response = await client.CreateImageGenerationTaskAsync(
+    new ModelRequest<ImageGenerationInput, IMultimodalParameters>()
+    {
+        Model = "kling/kling-v4-long-image-generation",
+        Input = new ImageGenerationInput()
+        {
+            Messages = new List<MultimodalMessage>()
+            {
+                MultimodalMessage.User(
+                    new List<MultimodalMessageContent>()
+                    {
+                        MultimodalMessageContent.TextContent("为<<<image_1>>>中的商品制作电商详情页，展示商品外观、功能细节和使用场景"),
+                        MultimodalMessageContent.ImageContent("<product-image-url>")
+                    })
+            }
+        },
+        Parameters = new MultimodalParameters()
+        {
+            Skill = "ecommerce",
+            Length = "long",
+            Resolution = "1k"
+        }
+    });
+var task = await client.GetImageGenerationTaskAsync(response.Output.TaskId);
+var url = task.Output.Choices?[0].Message.Content[0].Image;
+Console.WriteLine($"Usage: size({task.Usage?.Size}) tier({task.Usage?.SR}) skill({task.Usage?.Skill}) credits({task.Usage?.CreditsConsumed})");
 ```
 
 ##### Image Translation

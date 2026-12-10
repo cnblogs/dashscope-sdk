@@ -1,0 +1,21 @@
+{
+  "model": "kling/kling-v4-image-generation",
+  "input": {
+    "messages": [
+      {
+        "role": "user",
+        "content": [
+          {
+            "text": "一只橘猫在花园里的一天：清晨伸懒腰、正午晒太阳、傍晚追蝴蝶、夜晚蜷缩入睡，保持角色和场景的连续性"
+          }
+        ]
+      }
+    ]
+  },
+  "parameters": {
+    "result_type": "series",
+    "series_amount": "auto",
+    "aspect_ratio": "16:9",
+    "resolution": "2k"
+  }
+}

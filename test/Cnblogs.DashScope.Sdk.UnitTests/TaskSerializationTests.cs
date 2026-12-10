@@ -107,6 +107,10 @@ public class TaskSerializationTests
         {
             Snapshots.Tasks.KlingT2iSuccess,
             Snapshots.Tasks.KlingOmniSeriesSuccess,
+            Snapshots.Tasks.KlingV4Success,
+            Snapshots.Tasks.KlingLongEcommerceSuccess,
+            Snapshots.Tasks.KlingLongWebpageSuccess,
+            Snapshots.Tasks.KlingV4SeriesAutoSuccess,
             Snapshots.Tasks.ViduR2iSuccess,
             Snapshots.Tasks.ViduI25EditSuccess
         };

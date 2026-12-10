@@ -135,7 +135,13 @@ public class MultimodalParameters : IMultimodalParameters
     public string? ResultType { get; set; }
 
     /// <inheritdoc />
-    public int? SeriesAmount { get; set; }
+    public MultimodalSeriesAmount? SeriesAmount { get; set; }
+
+    /// <inheritdoc />
+    public string? Skill { get; set; }
+
+    /// <inheritdoc />
+    public string? Length { get; set; }
 
     /// <inheritdoc />
     public string? Quality { get; set; }

@@ -53,6 +53,10 @@ public class ImageGenerationSerializationTests
         {
             Snapshots.ImageGeneration.KlingT2iTaskNoSse,
             Snapshots.ImageGeneration.KlingOmniSeriesTaskNoSse,
+            Snapshots.ImageGeneration.KlingV4TaskNoSse,
+            Snapshots.ImageGeneration.KlingLongEcommerceTaskNoSse,
+            Snapshots.ImageGeneration.KlingLongWebpageTaskNoSse,
+            Snapshots.ImageGeneration.KlingV4SeriesAutoTaskNoSse,
             Snapshots.ImageGeneration.ViduR2iTaskNoSse,
             Snapshots.ImageGeneration.ViduI25EditTaskNoSse
         };

@@ -4458,6 +4458,12 @@ public class ChatClientTests
             return new TextGenerationStop("stop");
         }
 
+        // its constructors are overloads of one another
+        if (type == typeof(MultimodalSeriesAmount))
+        {
+            return MultimodalSeriesAmount.Auto;
+        }
+
         // its constructors are private
         if (type == typeof(ToolChoice))
         {

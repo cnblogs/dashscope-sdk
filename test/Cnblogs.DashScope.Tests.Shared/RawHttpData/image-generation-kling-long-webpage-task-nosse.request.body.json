@@ -1,0 +1,28 @@
+{
+  "model": "kling/kling-v4-long-image-generation",
+  "input": {
+    "messages": [
+      {
+        "role": "user",
+        "content": [
+          {
+            "text": "参考<<<image_1>>>中的建筑线条与冷色调，设计陶瓷摆件品牌官网首页，商品主体参考<<<image_2>>>"
+          },
+          {
+            "image": "https://help-static-aliyun-doc.aliyuncs.com/file-manage-files/zh-CN/20260310/rdsgaa/image+%2815%29.png",
+            "image_type": "style"
+          },
+          {
+            "image": "https://wanx.alicdn.com/material/20250318/description_edit_with_mask_3.jpeg",
+            "image_type": "subject"
+          }
+        ]
+      }
+    ]
+  },
+  "parameters": {
+    "skill": "webpage",
+    "resolution": "1k",
+    "watermark": false
+  }
+}

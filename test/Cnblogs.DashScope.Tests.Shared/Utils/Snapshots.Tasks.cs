@@ -1214,6 +1214,144 @@ public static partial class Snapshots
                     Model: "kling/kling-v3-omni-image-generation"));
 
         public static readonly RequestSnapshot<DashScopeTask<ImageGenerationOutput, MultimodalTokenUsage>>
+            KlingV4Success = new(
+                "get-task-kling-v4",
+                new DashScopeTask<ImageGenerationOutput, MultimodalTokenUsage>(
+                    "ccaadcd2-34e2-9697-a5a7-bb5982385b0a",
+                    new ImageGenerationOutput
+                    {
+                        TaskId = "7d42d573-9398-47eb-8d1e-d3cd9bd2d3f7",
+                        TaskStatus = DashScopeTaskStatus.Succeeded,
+                        SubmitTime = new DateTime(2026, 12, 10, 2, 41, 46, 875),
+                        ScheduledTime = new DateTime(2026, 12, 10, 2, 41, 46, 929),
+                        EndTime = new DateTime(2026, 12, 10, 2, 42, 27, 265),
+                        Choices = new List<MultimodalChoice>
+                        {
+                            new(
+                                "stop",
+                                MultimodalMessage.Assistant(
+                                    new List<MultimodalMessageContent>
+                                    {
+                                        MultimodalMessageContent.ImageContent("https://p4-fdl.klingai.com/ksc2/2-6kn0_oc39umtayGMVl3NQKsHyKH4P6gOyzvI5J5xMPfXecW5cNz4Je5hda8v1yUC617RULorU3y54C02CSdiOTWWLVOeVeeqjJHDJ15azCvnq2GogP0etJu5mfwXzQdz7J4VfUsFbL-VgxiQzs7G-fiSuxuDnw2McK1MM3ZAzgLgpQeTeq_RzPxk7GOSY0IqMEKK16fAmrfKuyGs6XbQ.png?cacheKey=ChtzZWN1cml0eS5rbGluZy5tZXRhX2VuY3J5cHQSsAFQeaRuCjJvcFogdZkkA_P09Bq4WiHvxMAE8vjdgRUfDdZkICtem314e7D4g7yLy9NbcUccCGahJt5m6am9WZ1qYF4bh7qBqqEpjZAmCDxu4kpWXoaeqbboiTpilDgl5gzsiJSRKdaO4dgaSURM2HHw6RpdR5eom9X93-XJgm6veOKig0xQHPmkVFdSmtyWquxk5hpfcLjwjrODpB6eFfghDepinG9dLtjd9kLkqCBY9hoSf6vJMx190TgGD4GP2nZFxCPDIiCcM8B_O0D7tQwVZiByo0ve6YxXtwVbelirJrWGhq-epygFMAE&x-kcdn-pid=112757&pkey=AAXExX3u654WrxmD45IwXzoXII9tAWnArPzNGMxWQsJsnaZ5_ZGWov74wk0JemGUeve9ENYFSOoewf2inpBbxCfNnwmcmKaE3i5CVYwuJ08xNMiMp_kjxQUZkq852iQCuX0") with { Type = "image", WatermarkImage = "https://p2-fdl.klingai.com/ksc2/INlP2jdLnSWyp_bSkBCh9Ux4iKfvoDpJtZDL3E367oaTkFrh0cs9OAJs6wb3FCi9j90fSvaZk3bL6PB__xtaaxF7VsBuITDf35ZC_fdsSxjq4OrSHAdqYzm2bL5f0vaj?cacheKey=ChtzZWN1cml0eS5rbGluZy5tZXRhX2VuY3J5cHQScKHcVtr95J-R5DY2a0fYVbX2nnkiwkvt1mllOzR-Y_VnqL92lDUx_RQxeQ4XQjr7cYOrMleZLZPy51et1GYz_sWJEd-TWVhNy_gPvME5gcwjKIMfoC8Wku_02TDeO_nTSgDMD-cpxg0qDzKoy6MFoqMaEoivkosk0Ltsr7vK07jMa_LzmiIgOOhupvb1kyWhpS3mDVykcdHlbLH7wE-qBK9d5x_U6-YoBTAB&x-kcdn-pid=112757&pkey=AAU5T6rQYkt4kVS-5hRgieCpMrGHGvGjAzH5uZn_LvcFyoUhzYKaQPH6YjCvPzhKz3ZY68Y-yCvehBk3rRlM3ZAsOrfjBrU5be-UpelAou75jlAob38IpwBl-bltB6m3E4Q" }
+                                    }))
+                        }
+                    },
+                    new MultimodalTokenUsage
+                    {
+                        ImageCount = 1,
+                        SR = "2k",
+                        Size = "2048*2048",
+                        InputImageCount = 1,
+                        CreditsConsumed = 16.8
+                    },
+                    Model: "kling/kling-v4-image-generation"));
+
+        public static readonly RequestSnapshot<DashScopeTask<ImageGenerationOutput, MultimodalTokenUsage>>
+            KlingLongEcommerceSuccess = new(
+                "get-task-kling-long-ecommerce",
+                new DashScopeTask<ImageGenerationOutput, MultimodalTokenUsage>(
+                    "6e430236-baea-9b87-8cfa-35cc5beefee6",
+                    new ImageGenerationOutput
+                    {
+                        TaskId = "6171adbc-1540-4a0b-9676-bd07619d4581",
+                        TaskStatus = DashScopeTaskStatus.Succeeded,
+                        SubmitTime = new DateTime(2026, 12, 10, 2, 41, 47, 89),
+                        ScheduledTime = new DateTime(2026, 12, 10, 2, 41, 47, 153),
+                        EndTime = new DateTime(2026, 12, 10, 2, 43, 49, 420),
+                        Choices = new List<MultimodalChoice>
+                        {
+                            new(
+                                "stop",
+                                MultimodalMessage.Assistant(
+                                    new List<MultimodalMessageContent>
+                                    {
+                                        MultimodalMessageContent.ImageContent("https://p2-fdl.klingai.com/ksc2/kqox9CSTdo3ZR355cxTES4qdWDnluhCh3uRMYPZMn5tM42vJ0cVjrOcwmB7wIsiiBycBL-ksdOprIjfjQGsyi65b4zyxlqjiY6L3CwKUEMov1NIIfPvyq7Q1DXSnqeWVbJl12h1NN323YBUQPHsF3U-UD93SqJQi1qXhuYyqkkDxf-E1vXmpRPCqNO8CDqgWDJhoIapf4ARXZAm8fWXljQ.png?cacheKey=ChtzZWN1cml0eS5rbGluZy5tZXRhX2VuY3J5cHQSsAG1O3da-hc1j2mqkAVfAQO784WMN3GrMJ5cZMzoGXFNrdYcXL74iOmmlZwlZbQMVxUpywj9xAnEbHggcmciCRVFL3jvbdkzy8qPBFQohif-MmOh5Kpi54edBsamIXIZ4hZmzqHfZ3GY8Ip9WILO1Cd127f__42vRQAAHCbNAtgqiguhc1WxBX33VCsg2emJv9KeLksy5-FUNdujPrWfXvH_czwlpHTaCtwDGwd_2aQt1RoS0dDQ6WvEt8pqXaoyQyeDsp12IiCfa26ZerV8eCME7wsMuRzj4QO0FjY4p5okjGj4dtzcrygFMAE&x-kcdn-pid=112757&pkey=AAWYR-Xp8y2eW4F0jlmeGf7Trqf0toHZsEPO9ZUM3vmwWW6DStncUv2oV9wHh0o1TFLxpEGU9-O_HpNRNtOtHS65mXz3KtsX7AZvv4UvH_Brhyej-ogXGaaftyJ4o_E8gBM") with { Type = "image" }
+                                    }))
+                        }
+                    },
+                    new MultimodalTokenUsage
+                    {
+                        ImageCount = 1,
+                        SR = "1k",
+                        Size = "1024*6876",
+                        InputImageCount = 1,
+                        Skill = "ecommerce",
+                        Length = "short",
+                        CreditsConsumed = 60.8
+                    },
+                    Model: "kling/kling-v4-long-image-generation"));
+
+        public static readonly RequestSnapshot<DashScopeTask<ImageGenerationOutput, MultimodalTokenUsage>>
+            KlingLongWebpageSuccess = new(
+                "get-task-kling-long-webpage",
+                new DashScopeTask<ImageGenerationOutput, MultimodalTokenUsage>(
+                    "22354cfe-38b6-96e2-8d9f-59e235cb70d4",
+                    new ImageGenerationOutput
+                    {
+                        TaskId = "19d859f0-a268-4d17-a5e6-b1ce41934caf",
+                        TaskStatus = DashScopeTaskStatus.Succeeded,
+                        SubmitTime = new DateTime(2026, 12, 10, 2, 41, 47, 219),
+                        ScheduledTime = new DateTime(2026, 12, 10, 2, 41, 47, 276),
+                        EndTime = new DateTime(2026, 12, 10, 2, 43, 44, 557),
+                        Choices = new List<MultimodalChoice>
+                        {
+                            new(
+                                "stop",
+                                MultimodalMessage.Assistant(
+                                    new List<MultimodalMessageContent>
+                                    {
+                                        MultimodalMessageContent.ImageContent("https://p4-fdl.klingai.com/ksc2/3vqcuwdFbz0qyqavQphtVNvq3V33t4usah1cwNNQ3SCQd7DipBP7_TsmEMAWYAp1PhFLdoA0vKG5AoWiYRKkXGB2JR_DREZh9PUuYFdGdKNz1_SyJHQgaVOACQ5qplbun4usJOW6sLpvbM3TtZWYxPxyWvJQ72gEQ_3BmF-VQmR95Z1CxjX5ufqxHpDhgehCNb_juZLnEzCwmCnQ7DqZ3A.png?cacheKey=ChtzZWN1cml0eS5rbGluZy5tZXRhX2VuY3J5cHQSsAGeM2IqzXA9kGapw6dBuMnZ5TXsHp-GV8R5nBnCIZE1khpcLnfCrTmg-pf6S6GO54J_sU9H1sUNmFe9DdcJDbBdoHcEVxTnPDryPpXyE_4jtcpab0BHIQbOEjGd7FqZI8qApsynLew9UpChceFRq-siTbZ6h9i4n5UHFuwphA5DMknVW4RORPMKrSUObf0dxpEVAcdm3M5RNWrdqz9q24lsOofoDNAlrd1MMaore-cbABoS0TR4h_eyjkvDOmDeFijUb3cSIiA_JSHnnpjoSRG-iM4APh4_rVHFPQ4xAKt6MjWgzcEolCgFMAE&x-kcdn-pid=112757&pkey=AAU_2LFyLavR3C30TEDgkm3k_MC5LqRoBexLTq27gyRgoM2JEt632ODolpZxqUtCOrtdjxWRj60g6sByRO2zSBGXTEFfeAZpMIwx8CtqJLWYStJ3G_cE9266foUNmPIorIE") with { Type = "image" }
+                                    }))
+                        }
+                    },
+                    new MultimodalTokenUsage
+                    {
+                        ImageCount = 1,
+                        SR = "1k",
+                        Size = "1024*8342",
+                        InputImageCount = 2,
+                        Skill = "webpage",
+                        CreditsConsumed = 141.6
+                    },
+                    Model: "kling/kling-v4-long-image-generation"));
+
+        public static readonly RequestSnapshot<DashScopeTask<ImageGenerationOutput, MultimodalTokenUsage>>
+            KlingV4SeriesAutoSuccess = new(
+                "get-task-kling-v4-series-auto",
+                new DashScopeTask<ImageGenerationOutput, MultimodalTokenUsage>(
+                    "88716680-9637-9074-b5e3-40f98e5600d6",
+                    new ImageGenerationOutput
+                    {
+                        TaskId = "72e48778-5e4e-4213-b138-a2b886eec46e",
+                        TaskStatus = DashScopeTaskStatus.Succeeded,
+                        SubmitTime = new DateTime(2026, 12, 10, 11, 12, 17, 931),
+                        ScheduledTime = new DateTime(2026, 12, 10, 11, 12, 17, 988),
+                        EndTime = new DateTime(2026, 12, 10, 11, 16, 10, 465),
+                        Choices = new List<MultimodalChoice>
+                        {
+                            new(
+                                "stop",
+                                MultimodalMessage.Assistant(
+                                    new List<MultimodalMessageContent>
+                                    {
+                                        MultimodalMessageContent.ImageContent("https://p2-fdl.klingai.com/ksc2/b-ZY-jjOzPkzZIcLbFcqhUo43MCZAYMv5nma8dwARnTZYwVPOV6hf-ItqrOAw1Zgucd9Y1S5zRsp2e8aVlFVQIiJV1XC33HqDtmXDzgwpwg9be5LlPwyCyxaLtm5TJZbETZECJht3Y9OjpawtzivD8_gOUd98IfyM8VzMNbsI9OAV4e1bSJV6WeL29pfvSk3oT1-W3S0EDw1i4fox_Eflg.png?cacheKey=ChtzZWN1cml0eS5rbGluZy5tZXRhX2VuY3J5cHQSsAED5DIjjOqtv7VnJtcIqIQkN1nXYsASpUDJ2smofA_gPRfbf9v1G2MyoOFf2AyJ9hU0YqLXF7soC7XP0ezL1F-xbVkRK4ub6LiW4moF5KDUiVvLm1VkO6p10aOgGcFKbnzRhF0FDMaSFhigDuvOOfKkdSQCt4U713Dq8IbJsAqetZnbaZGD9-7pZ_8HDMC787-OYQD1K-Xm181xfQO2amQac5mg_yHImoi8W1prrN-3xRoSMiIwzDkRLkXJDo0Gm30rVg5KIiCCe2ClhcDyACckS_gXq5C5rURYQ23CQO4UrG91e1GaCCgFMAE&x-kcdn-pid=112757&pkey=AAWkbGLSrZj3iv_5TQCRcJLwejRcXBSKADc6K-yZeDOAMiNgEo9MFDPaNg2m1hfpH4QfOYLWMVMuv6E_iSbtMEtcV3NH6Q4u1qD2sklATdTl_OuDlXDvZpb-nPbPoJzaG9s") with { Type = "image" },
+                                        MultimodalMessageContent.ImageContent("https://p4-fdl.klingai.com/ksc2/0yEppH4tLfwnrJkB8ux0F6FAPh5q7Qobq6aD-Cpl8BmcERGUbUeoGulsn7WE1NPab2wKEvn0KTB05w9KpASWL0DRQjouaY9pD_AcaYdvuRRzbpsxzwGIF6HbrXDFv73EzlGoOXqKXvM9OWlWH8zf1tlgWDuaMAUTTfYjB03OyWHSkFtc99WW-WA-UZdmYycLZU2MXbzJ9nB9XCLJbycVPg.png?cacheKey=ChtzZWN1cml0eS5rbGluZy5tZXRhX2VuY3J5cHQSsAHf2a2VhpAdR5ntoZs6cO94DpraBb15QGzNa0vfLkKAQqHN_t_0VWwAuLqeHuCi3zBWw5nPlmLR8XsX4spIMEpINvAIv7EjzxvESGMRZcOnBPX3eqIDzMjveNPBncGZfMvyE78OGXNEh-flqyEpt9gCCWZedEqw94vgTay5A__f1Vn4eF1QCLtfrBCRIQBptpGugGapCsDn5DKQCTJZ3bxTTofomdKPfOngw4GMOdkKqhoSYF8ADrg3uvuiuzhTSVrQUvw0IiBeW8tdzuBrcITckK17KcPDUvKgD5pTeHa8_ZKdNzGzyygFMAE&x-kcdn-pid=112757&pkey=AAX0xGgBnng0yA1QGENex7_oBmy1gV09RsMfXvqf4ADXW_JwK1QFkSDqBIQpP9ppq60jB-qxx1xYyS2O1tER2WOrG_BUPh4x3OCj3K5Xt-1m77c6F1Jwb3j-bmvbukQR3lA") with { Type = "image" },
+                                        MultimodalMessageContent.ImageContent("https://p4-fdl.klingai.com/ksc2/i47QPqcVtHVj1eudtY0K6XBMIJU5hUt1SdDLk0IQ9gkXNwk4D4e56i2l9T8WEYfSb-3gP1ItfNEpVDetYNe10VwkV9KNuwyNAqYB_VaIWmjKgd8aqi1h2mtaVoqKbC2qV_TPQBkycoquZsZ_Kxgu8yalb6hyoj8nc-h5omxownKYkCrFltX7rUpcD096KRpG6SDb5DCdQo0Q8BvgBD3rUw.png?cacheKey=ChtzZWN1cml0eS5rbGluZy5tZXRhX2VuY3J5cHQSsAFZcjiTlXqzW3vkXGwAyHHIfW0rAxzzcM0c2u-o9PAWwHGGpO_zPePych25l60FEC1md6MuqlRmg5PculrcnBPTnXloYIL21q6Y4RLOlNa8ZYUVZ2vjJcdF2Wqiy7nlI90pOX4IWxdr9L_8ZlfM3osGmNM2l-atrlkZ9yvVgxrvOVvEZNEpeWtyr1L2nZyXde6WLlKA1K0L9TjxYeCut7GPewvS7nQReXySaOxVrB8pYBoSqwnSbF-azU9cbKSOb8doGVG2IiDhqs6Ln9h7LTeE3orHGlpQu6lwQv2xZuC4XRtdA_D69igFMAE&x-kcdn-pid=112757&pkey=AAXuday2dycOdNu04XWvY2BmF1H1AUdG7B-MXYZYYQL4LbBStkbJWsF0zmfpzu7f4GYQCbboPPXYBTRQ0DK7NqtRyhWldGnsTXco1m99YVWNDlqhXAFjgH0w_m0BRrTI1e0") with { Type = "image" },
+                                        MultimodalMessageContent.ImageContent("https://p4-fdl.klingai.com/ksc2/Kb3lFEJzNywPK0OZthQ3aMHIyTMsDbw6Xuw8W0J4dkHzec24LMfGUau3YPkEvNbeA__7GxznDQ0PuF5NC_NTxPzV_y9xHgztigyXUZjTiPMb6L5BZGN3fYSikl7ALsFeHYJKjYGxzdHYPpSjrMRnB-6NPRg8c0-q2MZW5NUv1res2ugcFVKOJroBSzB0tEjo241ssZrAdgU1aZ3fgg42Cw.png?cacheKey=ChtzZWN1cml0eS5rbGluZy5tZXRhX2VuY3J5cHQSsAE8Evgo4-YvvYGhQS6jdSba-jpztvx3bsNINEBPVtsC6yPB_TK9HbU3D92iIpLSAeVsZq18RNDSyGHyzXqxIaW58VsPhIUKccZ6MtRh8ZLST8-JdJGas1f8Jvs2L3dUeEKKcppGtdfOMUoApDNJ1VR9R09sfOthQbYLnNeRavlyKV4__fdNC34h5oG7m1K4Fk-CIHqwmjOpnyRynhG_h9g0Mh7afoQOuiomVmuIAaHkQBoSqwnSbF-azU9cbKSOb8doGVG2IiD_C3ywNI53LteeX2xdadz6lzvm89QRLMNjOwvhLLFWrCgFMAE&x-kcdn-pid=112757&pkey=AAV6rmZEJDT36QQK5XKKd2FNnOTb_YpKnyngSJePI3GFuaH_ajYtK2X8HO1Be8ad9vUo2-LMej6Er2W4zERBShiZzhQH0bdZMTViOiBXYiCWAUB2PZeT9zHtOOF1_NFrR2Y") with { Type = "image" }
+                                    }))
+                        }
+                    },
+                    new MultimodalTokenUsage
+                    {
+                        ImageCount = 4,
+                        SR = "2k",
+                        Size = "2720*1536",
+                        InputImageCount = 0,
+                        CreditsConsumed = 64
+                    },
+                    Model: "kling/kling-v4-image-generation"));
+
+        public static readonly RequestSnapshot<DashScopeTask<ImageGenerationOutput, MultimodalTokenUsage>>
             ViduR2iSuccess = new(
                 "get-task-vidu-r2i",
                 new DashScopeTask<ImageGenerationOutput, MultimodalTokenUsage>(

@@ -1,0 +1,25 @@
+{
+  "model": "kling/kling-v4-image-generation",
+  "input": {
+    "messages": [
+      {
+        "role": "user",
+        "content": [
+          {
+            "text": "参考 <<<image_1>>> 中的城市建筑，生成夜晚暖色灯光下的城市景观"
+          },
+          {
+            "image": "https://help-static-aliyun-doc.aliyuncs.com/file-manage-files/zh-CN/20260310/rdsgaa/image+%2815%29.png"
+          }
+        ]
+      }
+    ]
+  },
+  "parameters": {
+    "result_type": "single",
+    "n": 1,
+    "aspect_ratio": "1:1",
+    "resolution": "2k",
+    "watermark": true
+  }
+}

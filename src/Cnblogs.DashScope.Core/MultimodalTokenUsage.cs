@@ -64,7 +64,8 @@ public class MultimodalTokenUsage
 
     /// <summary>
     /// The credits consumed by the task, calculated from the token usage and rounded up
-    /// to two decimal places. Returned by vidu-i2.5 image models.
+    /// to two decimal places. Returned by vidu-i2.5 image models; kling-v4 image and long
+    /// image generation report the same name with up to three decimal places.
     /// </summary>
     public double? CreditsConsumed { get; set; }
 
@@ -81,7 +82,8 @@ public class MultimodalTokenUsage
     public int? OutputHeight { get; set; }
 
     /// <summary>
-    /// The count of the input images, 0 for text-to-image. Returned by qwen-image-3.0 series.
+    /// The count of the input images, 0 for text-to-image. Returned by qwen-image-3.0 series
+    /// and kling-v4 image / long image generation.
     /// </summary>
     public int? InputImageCount { get; set; }
 
@@ -117,6 +119,18 @@ public class MultimodalTokenUsage
     /// </summary>
     [JsonPropertyName("SR")]
     public string? SR { get; set; }
+
+    /// <summary>
+    /// The scene of the long image, ecommerce or webpage. Returned by
+    /// kling-v4-long-image-generation tasks.
+    /// </summary>
+    public string? Skill { get; set; }
+
+    /// <summary>
+    /// The length of the product detail page (short, medium or long). Returned by
+    /// kling-v4-long-image-generation tasks with the ecommerce skill.
+    /// </summary>
+    public string? Length { get; set; }
 
     /// <summary>
     /// The details of input token usage.
