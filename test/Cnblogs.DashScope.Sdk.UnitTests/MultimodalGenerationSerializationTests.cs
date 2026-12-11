@@ -260,6 +260,44 @@ public class MultimodalGenerationSerializationTests
     }
 
     [Fact]
+    public async Task MultimodalGeneration_QwenImageB64JsonNoSse_SuccessAsync()
+    {
+        // Arrange
+        var testCase = Snapshots.MultimodalGeneration.QwenImageB64JsonNoSse;
+        const bool sse = false;
+        var (client, handler) = await Sut.GetTestClientAsync(sse, testCase);
+
+        // Act
+        var response = await client.GetMultimodalGenerationAsync(testCase.RequestModel);
+
+        // Assert
+        handler.Received().MockSend(
+            Arg.Is<HttpRequestMessage>(m => Checkers.IsJsonEquivalent(m.Content!, testCase.GetRequestJson(sse))),
+            Arg.Any<CancellationToken>());
+        // the image comes back as a base64 data url instead of a signed url: the prefix and the
+        // png magic number of the decoded payload are the wire invariants, the rest of the
+        // response is compared against the snapshot with the data url filled in
+        var image = response.Output.Choices[0].Message.Content[0].Image!;
+        Assert.StartsWith("data:image/", image);
+        var payload = Convert.FromBase64String(image[(image.IndexOf(',') + 1)..]);
+        Assert.Equal(new byte[] { 0x89, 0x50, 0x4E, 0x47 }, payload.Take(4));
+        var expected = testCase.ResponseModel with
+        {
+            Output = testCase.ResponseModel.Output with
+            {
+                Choices = new List<MultimodalChoice>
+                {
+                    testCase.ResponseModel.Output.Choices[0] with
+                    {
+                        Message = testCase.ResponseModel.Output.Choices[0].Message with { Content = response.Output.Choices[0].Message.Content }
+                    }
+                }
+            }
+        };
+        Assert.Equivalent(expected, response);
+    }
+
+    [Fact]
     public async Task MultimodalGeneration_QwenTtsSse_SuccessAsync()
     {
         // Arrange

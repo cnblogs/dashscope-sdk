@@ -2529,7 +2529,15 @@ var url = response.Output.Choices[0].Message.Content[0].Image;
 Console.WriteLine($"Generated image url: {url}");
 ```
 
-`wan2.6-t2i` worked the same way with a free image size (total pixels in [1280*1280, 1440*1440], aspect ratio in [1:4, 4:1]); it and the older wan text-to-image models (`wan2.5-t2i-preview` and below, async task API only) retire on 2027-03-01, `wan2.7-image` is the current wan text-to-image model.
+Set `ResponseFormat` to `DashScopeResponseFormat.B64Json` to receive the generated image as a base64 data url (`data:image/png;base64,...`) in `Content[0].Image` instead of the temporary signed url:
+```csharp
+Parameters = new MultimodalParameters()
+{
+    ResponseFormat = DashScopeResponseFormat.B64Json,
+    Size = "1024*1024"
+}
+```
+Only the sync calls of `qwen-image-3.0`, `qwen-image-3.0-pro`, `qwen-image-2.1-pro` and `qwen-image-2.1-turbo` read this value, async tasks fail with `InvalidParameter` when it is set.
 
 The `wan2.7-image` / `wan2.7-image-pro` models add thinking mode (`ThinkingMode`), color palette control (`ColorPalette`, ratios sum up to 100.00%), sequential image group generation (`EnableSequential`, `n` becomes the max count 1-12) and interactive editing with bounding boxes (`BboxList`, one list of `[x1, y1, x2, y2]` boxes per input image). `wan2.7-image-pro` supports 4K output for text-to-image (2K for editing and groups).
 ```csharp
