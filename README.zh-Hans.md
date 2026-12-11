@@ -4312,7 +4312,17 @@ var url = response.Output.Choices[0].Message.Content[0].Image;
 Console.WriteLine($"Generated image url: {url}");
 ```
 
-`wan2.6-t2i` 的用法相同，尺寸可在总像素 [1280*1280, 1440*1440]、宽高比 [1:4, 4:1] 的约束内自由选择；它和更早的万相文生图模型（`wan2.5-t2i-preview` 及以下版本，仅支持异步任务）将于 2027-03-01 下线，现行的万相文生图模型是 `wan2.7-image`。
+将 `ResponseFormat` 设置为 `DashScopeResponseFormat.B64Json`，可以在 `Content[0].Image` 里收到 Base64 Data URL（`data:image/png;base64,...`）而不是临时签名 URL：
+
+```csharp
+Parameters = new MultimodalParameters()
+{
+    ResponseFormat = DashScopeResponseFormat.B64Json,
+    Size = "1024*1024"
+}
+```
+
+只有 `qwen-image-3.0`、`qwen-image-3.0-pro`、`qwen-image-2.1-pro` 和 `qwen-image-2.1-turbo` 的同步调用支持该取值，异步调用设置它会导致任务失败（错误码 `InvalidParameter`）。
 
 `wan2.7-image` / `wan2.7-image-pro` 在此基础上增加了思考模式（`ThinkingMode`）、色板控制（`ColorPalette`，ratio 合计须为 100.00%）、组图生成（`EnableSequential`，此时 `n` 表示最大张数 1-12）以及框选交互式编辑（`BboxList`，每张输入图一组 `[x1, y1, x2, y2]` 框）。`wan2.7-image-pro` 文生图支持 4K 输出（编辑与组图最高 2K）。
 

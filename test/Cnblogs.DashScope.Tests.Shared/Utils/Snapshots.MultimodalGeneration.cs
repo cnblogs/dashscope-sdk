@@ -1205,6 +1205,62 @@ public static partial class Snapshots
                     }
                 });
 
+        public static readonly
+            RequestSnapshot<ModelRequest<MultimodalInput, IMultimodalParameters>,
+                ModelResponse<MultimodalOutput, MultimodalTokenUsage>> QwenImageB64JsonNoSse = new(
+                "multimodal-generation-image-b64-json",
+                new ModelRequest<MultimodalInput, IMultimodalParameters>()
+                {
+                    Model = "qwen-image-3.0",
+                    Input = new MultimodalInput()
+                    {
+                        Messages = new List<MultimodalMessage>()
+                        {
+                            MultimodalMessage.User(
+                                new List<MultimodalMessageContent>()
+                                {
+                                    MultimodalMessageContent.TextContent(
+                                        "冬日北京的都市街景，青灰瓦顶、朱红色外墙的两间相邻中式商铺比肩而立，檐下悬挂印有剪纸马的暖光灯笼。")
+                                })
+                        }
+                    },
+                    Parameters = new MultimodalParameters()
+                    {
+                        N = 1,
+                        PromptExtend = false,
+                        Watermark = false,
+                        Size = "1024*1024",
+                        ResponseFormat = DashScopeResponseFormat.B64Json
+                    }
+                },
+                // Content[].Image holds a ~1.5 MB base64 data url on the wire
+                // (data:image/png;base64,..., 1024*1024); the placeholder keeps the payload out
+                // of source control, the test asserts the data url prefix and decodes it instead.
+                new ModelResponse<MultimodalOutput, MultimodalTokenUsage>()
+                {
+                    Output = new MultimodalOutput(
+                        new List<MultimodalChoice>()
+                        {
+                            new(
+                                "stop",
+                                MultimodalMessage.Assistant(
+                                    new List<MultimodalMessageContent>()
+                                    {
+                                        MultimodalMessageContent.ImageContent("<data-url>") with { Type = "image" }
+                                    }))
+                        }),
+                    RequestId = "c7d36c1c-2438-9326-89b1-a7e898ac53a6",
+                    Usage = new MultimodalTokenUsage()
+                    {
+                        InputImageCount = 0,
+                        InputImageType = "qima_input_1k",
+                        OutputImageCount = 1,
+                        OutputImageType = "qima_output_1k",
+                        OutputWidth = 1024,
+                        OutputHeight = 1024
+                    }
+                });
+
         public static readonly RequestSnapshot<ModelRequest<MultimodalInput, IMultimodalParameters>,
             ModelResponse<MultimodalOutput, MultimodalTokenUsage>> QwenImageEditNoSse = new(
                 "multimodal-generation-image-edit",

@@ -1,0 +1,22 @@
+{
+  "model": "qwen-image-3.0",
+  "input": {
+    "messages": [
+      {
+        "role": "user",
+        "content": [
+          {
+            "text": "冬日北京的都市街景，青灰瓦顶、朱红色外墙的两间相邻中式商铺比肩而立，檐下悬挂印有剪纸马的暖光灯笼。"
+          }
+        ]
+      }
+    ]
+  },
+  "parameters": {
+    "n": 1,
+    "prompt_extend": false,
+    "watermark": false,
+    "size": "1024*1024",
+    "response_format": "b64_json"
+  }
+}
