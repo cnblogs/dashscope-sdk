@@ -1289,6 +1289,35 @@ public interface IDashScopeClient
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Create a Qwen-Audio-Live session (qwen-audio-3.1-live) for a live voice agent: talk with
+    /// <see cref="AudioLiveSocketSession.AppendAudioAsync(ReadOnlyMemory{byte}, CancellationToken)"/>
+    /// (16 kHz mono PCM16LE), the replies
+    /// come back as 24 kHz audio and transcripts, delegated tasks arrive as
+    /// session.delegation.created events to drive with the AppendThinking /
+    /// AppendInstruction / AppendCommentary methods, and frontend function calls arrive as
+    /// session.event events to answer with
+    /// <see cref="AudioLiveSocketSession.CreateItemAsync"/>. End the session with
+    /// <see cref="AudioLiveSocketSession.CloseAsync"/>. The endpoint only exists on the
+    /// workspace domain of cn-beijing: configure <see cref="DashScopeOptions.WorkspaceId"/> to
+    /// route the connection there, with an api key of that workspace.
+    /// </summary>
+    /// <param name="modelId">The model to use, qwen-audio-3.1-live (the entry point in the
+    /// model query parameter - the frontend speech model is chosen by the session configuration,
+    /// see <see cref="AudioLiveSession.Model"/>).</param>
+    /// <param name="dataInspection">Data inspection configuration for the connection handshake,
+    /// null to follow the client level configuration. See <see cref="DataInspectionOptions"/> for available values.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns></returns>
+    /// <exception cref="DashScopeException">The gateway does not serve the model, an unknown or a
+    /// retired name: it answers "InvalidParameter: Model not exist." instead of the session.created
+    /// event. A retired model gets its session.created event still, the methods of the session
+    /// waiting for the confirmation of its events throw the exception then.</exception>
+    Task<AudioLiveSocketSession> CreateAudioLiveSocketSessionAsync(
+        string modelId,
+        DataInspectionOptions? dataInspection = null,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Get a temporary upload grant for <paramref name="modelId"/> to access.
     /// </summary>
     /// <param name="modelId">The name of the model.</param>

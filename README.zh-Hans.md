@@ -691,6 +691,7 @@ Console.WriteLine((await chatClient.GetResponseAsync("用一句话介绍博客�
         - [语音合成](#语音合成) - CosyVoice，Sambert 等，支持 TTS 等应用场景
             - [声音复刻与声音设计](#声音复刻与声音设计)
         - [实时语音对话（Qwen-Audio-Realtime）](#实时语音对话qwen-audio-realtime)
+        - [实时语音智能体（Qwen-Audio-Live）](#实时语音智能体qwen-audio-live)
     - [向量与重排序](#向量与重排序) - 文本和多模态向量化，以及对向量召回的文档重排序
         - [文本向量](#文本向量)
         - [多模态向量](#多模态向量) - tongyi-embedding-vision-plus/flash、qwen3-vl-embedding、qwen2.5-vl-embedding、multimodal-embedding-v1（后两个将于 2027-03-01 下线），把文本、图片和视频向量化到同一向量空间
@@ -5491,6 +5492,76 @@ await foreach (var b in chat.GetAudioAsync())
 ```
 
 注意：使用 smart_turn 或 smart_turn_v2 时，语音结束后要继续追加音频 —— 实时麦克风流天然如此，而上面代码发送的录音则不然：服务端只根据语音之后收到的音频来判断一轮结束，所以追加在语音结束后就停止的话，这一轮永远不会结束（追加 4 秒静音即可）。server_vad 模式不受影响。
+
+#### 实时语音智能体（Qwen-Audio-Live）
+
+qwen-audio-3.1-live 是实时语音智能体入口：支撑全双工语音对话（qwen-audio-4.0-realtime-preview 搭配 `turn_detection.type = duplex`，或 qwen-audio-3.1-realtime-flash 走 server_vad），转写听到的和说出的内容，把任务委派给应用（`session.delegation.created` 事件交付任务，应用通过 thinking / instruction / commentary 事件回传进度与结果）或后台 Responses 模型，并通过 `session.event` 事件请求函数调用。它连接 `/api-ws/v1/live` 端点，该端点只存在于 cn-beijing 的业务空间专属域名上——需要配置 `WorkspaceId`（以及对应业务空间的 API Key）来路由连接：
+
+```csharp
+using var live = await dashScopeClient.CreateAudioLiveSocketSessionAsync("qwen-audio-3.1-live");
+await live.UpdateSessionAsync(
+    new AudioLiveSession
+    {
+        Model = "qwen-audio-4.0-realtime-preview",
+        Instructions = "你是一个乐于助人的语音助手。", // 覆盖内置提示词
+        TurnDetection = new AudioLiveTurnDetection { Type = "duplex" },
+        Delegation = new AudioLiveDelegation { Type = "client" }, // 或 "responses" 并配置后台模型
+        Tools = new List<AudioLiveTool> // 前台函数，经 session.event 事件请求调用
+        {
+            new("function", "get_weather", "查询当前天气。",
+                new { type = "object", properties = new { city = new { type = "string" } }, required = new[] { "city" } })
+        }
+    });
+
+// 回复音频（24 kHz 16 bit 单声道 pcm）和转写字幕在各自的流上到达
+var consuming = Task.Run(async () =>
+{
+    // ReSharper disable once AccessToDisposedClosure
+    await foreach (var e in live.GetEventsAsync())
+    {
+        switch (e.Type)
+        {
+            case "session.input_transcript.delta":
+                Console.WriteLine($"听到：{e.Delta}");
+                break;
+            case "session.output_transcript.delta":
+                Console.WriteLine($"说：{e.Delta}");
+                break;
+            case "session.event" when e.Event?.Item is not null:
+                // 前台模型请求函数调用，用相同的 call_id 回传结果
+                var call = e.Event.Item;
+                await live.CreateItemAsync(new AudioLiveItem
+                {
+                    Type = "function_call_output",
+                    CallId = call.CallId,
+                    Output = "{\"weather\":\"晴\"}"
+                });
+                break;
+            case "session.delegation.created":
+                Console.WriteLine($"任务已委派：{e.Summary}（{e.DelegationId}）");
+                break;
+        }
+    }
+});
+
+// live 端点按实时消费音频：像麦克风那样流式发送，
+// 并用静音保持流的延续，让 server_vad 能结束对话轮
+await using var audio = File.OpenRead("speech.pcm"); // 裸 pcm，16 kHz 16 bit 单声道
+await live.AppendAudioAsync(audio);
+await live.AppendAudioAsync(new byte[32000]); // 一秒静音
+
+await using var file = File.Create("response.pcm");
+await foreach (var b in live.GetAudioAsync())
+{
+    file.WriteByte(b);
+}
+
+// 结束会话，服务端以 session.closed 回应（最终用量随事件返回）
+var closed = await live.CloseAsync();
+Console.WriteLine($"会话已结束，用时 {closed.Usage?.Seconds} 秒，原因：{closed.Reason}");
+```
+
+输入可以静音和恢复（`MuteInputAudioAsync` / `UnmuteInputAudioAsync`，各自等待回执），文本经 `CreateItemAsync` 输入（用户消息，server_vad 会话会回应它），委派任务的进度、追问和结果经 `AppendThinkingAsync` / `AppendInstructionAsync` / `AppendCommentaryAsync` 发出，显式启动后台生成用 `CreateResponseItemAsync` 加 `CreateResponseAsync`（其流式事件经 `response.event` 到达，内层 `response.completed` 表示生成结束——`CreateResponseAsync` 等待的就是那一条）。
 
 ### 向量与重排序
 

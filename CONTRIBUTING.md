@@ -298,6 +298,20 @@ The realtime replay modes mirror the handshake of the SDK's realtime sessions: n
 pwsh scripts/Update-Snapshots.ps1 -RealtimeOmni -Model no-such-model -Case qwen-omni-realtime-unknown-model
 ```
 
+Qwen-Audio-Live groups (qwen-audio-3.1-live) are replayed with `-RealtimeLive -Model qwen-audio-3.1-live`. The endpoint only exists on the workspace domain of cn-beijing (`/api-ws/v1/live`), so `DASHSCOPE_WORKSPACE_ID` (or `-WorkspaceId`) is required. The hand-maintained files of a group drive one session:
+
+- `socket-<group>.session-update.json` (required) is sent on `session.created`.
+- `socket-<group>.item-create.json` (optional) is sent once the session was updated, a message item to talk in text (a server_vad session answers it, a duplex one does not).
+- `socket-<group>.mute-unmute.json` is a jsonl file (one client event per line), each event is sent and its acknowledgement is received right away: a session closed without them arriving flushed none of the pending acknowledgements out, so they have to be read before the close goes out.
+- `socket-<group>.input.pcm` is sent as base64 chunks of 3200 bytes at real time pace - the server consumes the stream in real time and a burst is dropped - followed by two seconds of silence, which lets a server_vad finish the turn. No receive runs while the audio goes out: a cancelled `ReceiveAsync` aborts the connection, the events of the window queue up in the socket buffer instead.
+- `socket-<group>.session-close.json` (optional) is sent after a ten second answer window; without it the connection is dropped instead. The session answers the close with `session.closed` (a session that carries no active reply may drop the connection without it - that is what the immediate acknowledgement reads above work around).
+
+The session runs at most four minutes (the overall cts), the reply audio is decoded into `socket-<group>.audio.pcm`, the repeated delta streams and the five second usage updates are trimmed to their first and last occurrences; afterwards sync the typed `SocketMessageSnapshot<AudioLiveServerEvent>` models in `Snapshots.AudioLive.cs` with the captured values. A rejected `session.update` is answered with an error event while the connection stays up (and keeps the usage heartbeat going), the capture ends right there (`qwen-audio-live-error` was captured with an invalid `turn_detection.type`, which the server validates immediately; the backend model of a responses delegation is not validated at update time).
+
+```bash
+pwsh scripts/Update-Snapshots.ps1 -RealtimeLive -Model qwen-audio-3.1-live -Case qwen-audio-live,qwen-audio-live-mute
+```
+
 # Syncing upstream Bailian API docs
 
 The Markdown source of the Bailian (Model Studio) API docs is tracked under `docs/bailian/` so upstream API changes can be reviewed with plain `git diff`. Requires PowerShell 7+ (`pwsh`) and `curl.exe`.
@@ -337,6 +351,20 @@ pwsh scripts/Update-Snapshots.ps1 -RealtimeOmni -Model qwen3.8-omni-flash-realti
 
 ```bash
 pwsh scripts/Update-Snapshots.ps1 -RealtimeOmni -Model no-such-model -Case qwen-omni-realtime-unknown-model
+```
+
+Qwen-Audio-Live 组（qwen-audio-3.1-live）用 `-RealtimeLive -Model qwen-audio-3.1-live` 回放。端点只存在于 cn-beijing 的业务空间专属域名（`/api-ws/v1/live`），因此必须设置 `DASHSCOPE_WORKSPACE_ID`（或 `-WorkspaceId`）。一组的这些手工维护的文件驱动一次会话：
+
+- `socket-<group>.session-update.json`（必需），在 `session.created` 时发送。
+- `socket-<group>.item-create.json`（可选），会话更新完成后发送，是文本输入的消息项（server_vad 会话会回应它，duplex 不会）。
+- `socket-<group>.mute-unmute.json` 是 jsonl 文件（每行一个客户端事件），每个事件发送后立即接收对应回执：没有收到回执就关闭会话时，服务端不会把待发的回执刷出来，所以必须在 close 之前读走。
+- `socket-<group>.input.pcm` 按 3200 字节的 base64 分块以实时节奏发送——服务端按实时消费音频流，一次性突发会被丢弃——随后追加两秒静音，让 server_vad 结束这一轮。音频发送期间不做任何接收：取消 `ReceiveAsync` 会中止连接，这一窗口的事件会堆积在 socket 缓冲区里。
+- `socket-<group>.session-close.json`（可选）在十秒的应答窗口之后发送；没有这个文件时直接断开连接。会话用 `session.closed` 回应 close（没有活跃回复的会话可能不回就断开连接——上面的立即读回执就是在规避这一点）。
+
+会话整体最多运行四分钟（全局 cts），回复音频解码后写入 `socket-<group>.audio.pcm`，重复的 delta 流和五秒一次的用量事件修剪为首尾两个；之后把 `Snapshots.AudioLive.cs` 中类型化的 `SocketMessageSnapshot<AudioLiveServerEvent>` 模型与捕获值同步。被拒绝的 `session.update` 会收到 error 事件且连接保持（用量心跳继续），捕获就地结束（`qwen-audio-live-error` 用的是非法的 `turn_detection.type`，服务端会立即校验它；responses 委托的后台模型在 update 时不会被校验）。
+
+```bash
+pwsh scripts/Update-Snapshots.ps1 -RealtimeLive -Model qwen-audio-3.1-live -Case qwen-audio-live,qwen-audio-live-mute
 ```
 
 # 同步百炼官方文档

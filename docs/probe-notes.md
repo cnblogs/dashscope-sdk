@@ -269,6 +269,17 @@ PDF 是唯一能被多模态端点内联读取的文档；后者的字节放在�
 - **热词效果验证不出来**：`qwen-audio-realtime-params` 组带着 `{"博客园": 5, "代码改变世界": 50}`，最终转写是「博客园成立于2004年，代码改变世界。」，与不带热词的 `qwen-audio-realtime` 组相同，中间结果的 stash 两边都出现过「代码改编世界」。要验证热词，得换成容易识别错的词。
 - **用例**：`qwen-audio-realtime-params`（server_vad + `speech_rate` + 热词，3.0-flash）、`qwen-audio-realtime-smart-turn-v2`（smart_turn_v2 + 声纹，3.1-plus）、`qwen-audio-realtime-invalid-speech-rate`（`speech_rate: 2.5` 被拒绝，只产出 `session.created` 和 `error` 两个事件；该组的 `input.pcm` 是占位文件，回放脚本要求它存在，但不会发送）。转写 delta 事件不带 `emotion`（旧夹具里也没有），SDK 类型无需改动。
 
+## Qwen-Audio-Live 实时交互
+
+2026-12-12 对 `wss://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api-ws/v1/live` 的探测（默认业务空间的 Key 可用）。入口模型 `qwen-audio-3.1-live`，前台模型经 `session.update.session.model` 切换（`qwen-audio-4.0-realtime-preview` / `qwen-audio-3.1-realtime-flash` 都实测）。
+
+- **回显与默认值**：`session.created` 的默认配置是 `input_audio_format`/`output_audio_format` = `pcm16`、`turn_detection.type` = `duplex`、`voice` = `yunshu`（文档写 created 默认 `server_vad`，实测是 `duplex`）。`session.updated` 会额外回显文档未列的 `instructions`（空串）、`tts`（空对象）、`tools`（空数组）、`transport`（`{"type":"websocket"}`）和 `revision`；发什么模型回显什么模型，`turn_detection` 没发就不回显。`session.closed` 的会话快照带 `debug_stats`、`audio_processing`（uplink_buffer / downlink / prewarm）等未文档化的字段，`status` 仍为 `active`（以事件判断关闭）。
+- **音频必须实时节奏**：一次性突发追加（burst）会被服务端丢弃——duplex 模式下模型要么沉默要么只回静音帧，server_vad 连 `session.input_transcript.delta` 都不触发。按实时节奏（每 100 ms 一个 3200 字节分块，模拟麦克风）追加后 duplex 正常回复语音。与 Qwen-Audio 实时对话一样，server_vad 判停需要语音之后的持续音频流：语音后追加 2 秒静音帧（而非空转等待）才能拿到转写和回复。
+- **转写**：flash + server_vad 下 `session.input_transcript.delta` / `session.output_transcript.delta` 各整段一条（不是逐句多条）。duplex（4.0-preview）下实测模型说了话（输出音频有真实波形）但没有 transcript 事件，且 burst 模式下模型可能只回静音；`session.item.create` 的文本消息在 duplex 下不触发回复，flash + server_vad 下会触发（字幕 + 音频回复）。
+- **回执与 close**：`session.input_audio.mute`/`unmute` 的回执（`muted`/`unmuted`）即时到达，带 `client_event_id`。`session.usage.updated` 每 5 秒一条（连接建立后取 3 秒与实际时长的较大值起跳）。`session.close` 的回执 `session.closed` 带 `reason=close_requested`、最终 `usage.seconds` 和 `client_event_id`。**注意：没有活跃回复的会话（例如静音后直接 close），服务端可能直接断开连接且不 flush 待发的回执**——回执必须在 close 之前读走。
+- **校验**：非法的 `turn_detection.type` 立即被协议内 `error` 事件拒绝（`invalid_request_error` / `invalid_value`，带请求的 `event_id`），连接保持、用量心跳继续。`delegation.type=responses` 缺 `responses` 对象、或后台模型名不存在，在 `session.update` 时都不校验（照常 `session.updated`）；搁置不管的会话在约 3 分钟后收到 `InternalError: An internal error has occurred`，随后断开。
+- **用例**：`qwen-audio-live`（flash + server_vad，语音完整往返）、`qwen-audio-live-duplex`（4.0 duplex）、`qwen-audio-live-mute`（mute/unmute 回执）、`qwen-audio-live-text`（文本输入，flash）、`qwen-audio-live-error`（非法 `turn_detection.type`）。捕获流程 `-RealtimeLive` 的注意事项（实时节奏、禁用短超时取消 receive、close 前读走回执）见 CONTRIBUTING「刷新 RawHttpData 快照」。
+
 ## HappyOyster
 
 - 创建 Adventure World 时 `firstFrameImage` 和 `perspective` 都是必填：首帧须为横版图片（宽高比 1.5–2.0，小于 6 MB），缺 `perspective` 返回 `400000`。

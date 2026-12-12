@@ -111,6 +111,23 @@
     starts. The session ends at the response.done that needed no follow-up. Repeated delta
     events are trimmed to their first and last occurrences. Requires -Model.
 
+.PARAMETER RealtimeLive
+    Replay Qwen-Audio-Live (qwen-audio-3.1-live) socket groups instead of HTTP cases. The
+    endpoint lives on the workspace domain of cn-beijing (/api-ws/v1/live), so -WorkspaceId is
+    required. The hand-maintained client events drive one live session:
+    socket-<group>.session-update.json (required, sent on session.created),
+    socket-<group>.item-create.json (optional, sent on session.updated, a message item to talk
+    in text), the input audio socket-<group>.input.pcm (sent as base64 chunks of 3200 bytes in
+    real time pace - the server consumes the stream in real time, a burst is dropped - followed
+    by two seconds of silence so a server_vad turn detection can finish the turn),
+    socket-<group>.mute-unmute.json (optional, sent on session.updated) and
+    socket-<group>.session-close.json (optional, sent after five idle seconds; without it the
+    connection is dropped instead). The session ends at session.closed or after five idle
+    seconds once session.close was sent. The base64 payloads of the session.output_audio.delta
+    events are decoded into socket-<group>.audio.pcm, the repeated delta streams (the
+    transcripts, the audio, the five second usage updates) are trimmed to their first and last
+    occurrences. Requires -Model.
+
 .PARAMETER Model
     The model name for the ?model= query parameter, required with -RealtimeTts,
     -RealtimeAsr, -RealtimeAudio and -RealtimeOmni, e.g. qwen3-tts-flash-realtime.
@@ -176,6 +193,8 @@ param(
     [switch]$RealtimeAudio,
 
     [switch]$RealtimeOmni,
+
+    [switch]$RealtimeLive,
 
     [string]$Model,
 
@@ -539,7 +558,8 @@ function Write-GroupEvents {
     $clientMessages = @(
         'run-task', 'continue-task', 'finish-task',
         'session-update', 'append-text', 'commit-text', 'commit-audio', 'finish-session', 'response-create',
-        'item-create', 'mcp-approval-response', 'response-create-after-mcp', 'response-cancel'
+        'item-create', 'mcp-approval-response', 'response-create-after-mcp', 'response-cancel',
+        'mute-unmute', 'session-close'
     )
     $prefix = "socket-$Group."
     Get-ChildItem -LiteralPath $DataDir -Filter "$prefix*.json" -File |
@@ -1328,6 +1348,218 @@ function Invoke-RefreshRealtimeOmniGroup {
     }
 }
 
+function Invoke-RefreshRealtimeLiveGroup {
+    param([string]$Group)
+
+    $sessionUpdatePath = Join-Path $DataDir "socket-$Group.session-update.json"
+    if (-not (Test-Path $sessionUpdatePath)) {
+        Write-Host "  [skip] $Group : no socket-$Group.session-update.json" -ForegroundColor Yellow
+        return
+    }
+    if (-not $Model) {
+        throw '-Model is required with -RealtimeLive (the ?model= query parameter of the live endpoint).'
+    }
+    if (-not $WorkspaceId) {
+        throw '-WorkspaceId (or $env:DASHSCOPE_WORKSPACE_ID) is required with -RealtimeLive: the live endpoint only exists on the workspace domain of cn-beijing.'
+    }
+    $itemCreatePath = Join-Path $DataDir "socket-$Group.item-create.json"
+    $muteUnmutePath = Join-Path $DataDir "socket-$Group.mute-unmute.json"
+    $sessionClosePath = Join-Path $DataDir "socket-$Group.session-close.json"
+    $inputAudio = Get-ChildItem -LiteralPath $DataDir -Filter "socket-$Group.input.*" -File |
+        Select-Object -First 1
+    if ($SocketUri -eq 'wss://dashscope.aliyuncs.com/api-ws/v1/inference/') {
+        $SocketUri = "wss://$WorkspaceId.$Region.maas.aliyuncs.com/api-ws/v1/live"
+    }
+    $uri = "$($SocketUri.TrimEnd('/'))?model=$([uri]::EscapeDataString($Model))"
+
+    function Write-GroupResult {
+        # the deltas and the five second usage updates repeat; keep the first and last
+        # occurrence of each stream to cover both ends of the flow
+        $deltaStreams = @('session.input_transcript.delta', 'session.output_transcript.delta',
+            'session.output_audio.delta', 'session.usage.updated')
+        foreach ($name in @($events.Keys)) {
+            if ($deltaStreams -contains $name -and $events[$name].Count -gt 2) {
+                Write-Host "    trimmed $name from $($events[$name].Count) to the first and last occurrences" -ForegroundColor DarkGray
+                $events[$name] = [System.Collections.Generic.List[string]]@(
+                    $events[$name][0]
+                    $events[$name][$events[$name].Count - 1]
+                )
+            }
+        }
+
+        Write-GroupEvents -Group $Group -Events $events
+        if ($audio.Length -gt 0) {
+            [System.IO.File]::WriteAllBytes((Join-Path $DataDir "socket-$Group.audio.pcm"), $audio.ToArray())
+            Write-Host "    wrote socket-$Group.audio.pcm ($($audio.Length) bytes)" -ForegroundColor DarkGray
+        }
+
+        $mark = if ($failed) { '✗' } else { '✓' }
+        $color = if ($failed) { 'Red' } else { 'Green' }
+        Write-Host ("  {0} {1}" -f $mark, $Group) -ForegroundColor $color
+    }
+
+    # Receive server events until one of the stop types arrives. Never cancels a receive in
+    # flight - a cancelled ClientWebSocket.ReceiveAsync aborts the connection, so the pacing of
+    # the session is driven by sleeps and the events queue up in the socket buffer instead.
+    # Returns what stopped it: target, finished (session.closed), error, closed (close frame or
+    # a dead connection) or timeout (the overall 4 minute cts gave up).
+    function Receive-LiveUntil {
+        param([string[]]$StopTypes)
+
+        while ($ws.State -eq [System.Net.WebSockets.WebSocketState]::Open) {
+            try {
+                $msg = Receive-SocketMessage -Ws $ws -BinarySink $audio -Token $cts.Token
+            }
+            catch [System.OperationCanceledException] {
+                return 'timeout'
+            }
+            catch {
+                Write-Host ("    receive stopped: {0}: {1}" -f $_.Exception.GetType().Name, $_.Exception.Message) -ForegroundColor Yellow
+                return 'closed' # WebSocketException / InvalidOperationException (aborted)
+            }
+            if ($msg.Type -eq 'close') { return 'closed' }
+            if ($msg.Type -eq 'binary') { continue }
+
+            $obj = $msg.Text | ConvertFrom-Json
+            $type = Get-RealtimeEventType -Message $obj
+            Write-Host "    <- $type"
+            if (-not $events.Contains($type)) {
+                $events[$type] = [System.Collections.Generic.List[string]]::new()
+            }
+            $events[$type].Add($msg.Text)
+            if ($type -eq 'session.output_audio.delta' -and $obj.delta) {
+                $bytes = [Convert]::FromBase64String($obj.delta)
+                $audio.Write($bytes, 0, $bytes.Length)
+            }
+            if ($type -in $StopTypes) { return 'target' }
+            if ($type -eq 'session.closed') { return 'finished' }
+            if ($type -eq 'error') {
+                Write-Host ("    {0}: {1}" -f $obj.error.code, $obj.error.message) -ForegroundColor Red
+                return 'error'
+            }
+            if ($type -eq 'gateway-error') {
+                Write-Host ("    {0}: {1}" -f $obj.code, $obj.message) -ForegroundColor Red
+                return 'error'
+            }
+        }
+        return 'closed'
+    }
+
+    $ws = [System.Net.WebSockets.ClientWebSocket]::new()
+    Set-RealtimeHandshake -Ws $ws
+    $cts = [System.Threading.CancellationTokenSource]::new([TimeSpan]::FromMinutes(4))
+    $audio = [System.IO.MemoryStream]::new()
+    $failed = $false
+    $events = [ordered]@{}
+
+    try {
+        $null = $ws.ConnectAsync([Uri]$uri, $cts.Token).GetAwaiter().GetResult()
+        Write-Host "  connected, model=$Model" -ForegroundColor DarkGray
+
+        # session.created (or the answer of the gateway to a model it does not serve)
+        $status = Receive-LiveUntil @('session.created')
+        if ($status -notin 'target', 'finished') {
+            $failed = $status -eq 'error'
+            Write-Host '    no session.created arrived, giving up' -ForegroundColor Yellow
+            Close-SocketGracefully -Ws $ws
+            Write-GroupResult
+            return
+        }
+
+        Send-SocketText -Ws $ws -Json (Get-Content -LiteralPath $sessionUpdatePath -Raw)
+        Write-Host '    -> session-update' -ForegroundColor DarkGray
+        # the session.updated confirmation may take a couple of seconds, a usage update passes
+        # by in between; the receive records and skips it
+        $status = Receive-LiveUntil @('session.updated')
+        $updated = $status -eq 'target'
+        if ($status -eq 'error') {
+            # the session.update was rejected; the connection stays up (and keeps the usage
+            # heartbeat going), stop right here instead of waiting out the session
+            $failed = $true
+            Close-SocketGracefully -Ws $ws
+            Write-GroupResult
+            return
+        }
+
+        if ($updated) {
+            if (Test-Path $itemCreatePath) {
+                Send-SocketText -Ws $ws -Json (Get-Content -LiteralPath $itemCreatePath -Raw)
+                Write-Host '    -> item-create' -ForegroundColor DarkGray
+            }
+            if (Test-Path $muteUnmutePath) {
+                # a jsonl file: one client event per line. The acknowledgement of each one is
+                # received right away: a session closed without them arriving flushed none of
+                # the pending acknowledgements out, so the session-close below would lose them
+                foreach ($line in (Get-Content -LiteralPath $muteUnmutePath)) {
+                    if ([string]::IsNullOrWhiteSpace($line)) { continue }
+                    Send-SocketText -Ws $ws -Json $line
+                    $ack = ($line | ConvertFrom-Json).type -replace '\.mute$', '.muted' -replace '\.unmute$', '.unmuted'
+                    $null = Receive-LiveUntil @($ack)
+                }
+                Write-Host '    -> mute-unmute' -ForegroundColor DarkGray
+            }
+            if ($inputAudio) {
+                # the live endpoint consumes the audio in real time: a burst is dropped, so the
+                # frames go out at their natural pace (3200 bytes = 100 ms of 16 kHz pcm). The
+                # events answering while the stream is going pile up in the socket buffer and
+                # are received afterwards, a cancelled receive would abort the connection.
+                $bytes = [System.IO.File]::ReadAllBytes($inputAudio.FullName)
+                $stopwatch = [System.Diagnostics.Stopwatch]::StartNew()
+                for ($offset = 0; $offset -lt $bytes.Length; $offset += 3200) {
+                    $size = [Math]::Min(3200, $bytes.Length - $offset)
+                    $chunk = [byte[]]::new($size)
+                    [Array]::Copy($bytes, $offset, $chunk, 0, $size)
+                    $append = @{
+                        event_id = [Guid]::NewGuid().ToString()
+                        type = 'session.input_audio.append'
+                        audio = [Convert]::ToBase64String($chunk)
+                    } | ConvertTo-Json -Compress
+                    Send-SocketText -Ws $ws -Json $append
+                    $target = [int]($offset / 32) # ms of audio sent so far
+                    while ($stopwatch.ElapsedMilliseconds -lt $target) {
+                        Start-Sleep -Milliseconds 5
+                    }
+                }
+                Write-Host "    -> $($bytes.Length) bytes of input audio at real time pace" -ForegroundColor DarkGray
+                # a server_vad only detects the end of the speech while the stream keeps
+                # flowing: two seconds of silence end the turn
+                $silent = [byte[]]::new(3200)
+                $silenceJson = @{
+                    event_id = [Guid]::NewGuid().ToString()
+                    type = 'session.input_audio.append'
+                    audio = [Convert]::ToBase64String($silent)
+                } | ConvertTo-Json -Compress
+                for ($i = 0; $i -lt 20; $i++) {
+                    Send-SocketText -Ws $ws -Json $silenceJson
+                    Start-Sleep -Milliseconds 100
+                }
+                Write-Host '    -> 2 s of silence' -ForegroundColor DarkGray
+            }
+
+            # give the session ten seconds to answer before the close goes out; the events of
+            # that window arrive during the final receive below
+            Start-Sleep -Seconds 10
+        }
+
+        if (Test-Path $sessionClosePath) {
+            Send-SocketText -Ws $ws -Json (Get-Content -LiteralPath $sessionClosePath -Raw)
+            Write-Host '    -> session-close' -ForegroundColor DarkGray
+        }
+
+        # everything until the session.closed confirmation (or the error of a rejected capture)
+        $status = Receive-LiveUntil @()
+        $failed = $status -in 'error', 'timeout'
+
+        Close-SocketGracefully -Ws $ws
+        Write-GroupResult
+    }
+    finally {
+        $ws.Dispose()
+        $cts.Dispose()
+        $audio.Dispose()
+    }
+}
+
 # ---------- HttpClient with gzip/deflate auto-decompression ----------
 Add-Type -AssemblyName System.Net.Http -ErrorAction SilentlyContinue
 $handler = [System.Net.Http.HttpClientHandler]::new()
@@ -1390,6 +1622,13 @@ try {
         }
         Write-Host "Replaying $($Case.Count) omni realtime group(s) against live DashScope API..." -ForegroundColor Cyan
         foreach ($g in $Case) { Invoke-RefreshRealtimeOmniGroup -Group $g }
+    }
+    elseif ($RealtimeLive) {
+        if (-not $Case -or -not $Case.Count) {
+            throw 'Pass explicit group names with -Case when using -RealtimeLive (e.g. -Case qwen-audio-live).'
+        }
+        Write-Host "Replaying $($Case.Count) Qwen-Audio-Live group(s) against the live workspace endpoint..." -ForegroundColor Cyan
+        foreach ($g in $Case) { Invoke-RefreshRealtimeLiveGroup -Group $g }
     }
     elseif ($Socket) {
         $groups = Resolve-SocketCases

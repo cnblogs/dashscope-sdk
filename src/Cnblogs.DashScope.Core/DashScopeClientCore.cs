@@ -797,6 +797,21 @@ public partial class DashScopeClientCore : IDashScopeClient
         return await StartSessionAsync(session, session.StartAsync, cancellationToken);
     }
 
+    /// <inheritdoc />
+    public async Task<AudioLiveSocketSession> CreateAudioLiveSocketSessionAsync(
+        string modelId,
+        DataInspectionOptions? dataInspection = null,
+        CancellationToken cancellationToken = default)
+    {
+        var socket = await _socketPool.CreateRealtimeSocketAsync(
+            modelId,
+            dataInspection,
+            cancellationToken,
+            "live");
+        var session = new AudioLiveSocketSession(socket);
+        return await StartSessionAsync(session, session.StartAsync, cancellationToken);
+    }
+
     /// <summary>
     /// Starts a session of the realtime api and hands it out. A session that does not start is
     /// disposed: the caller never gets it, its connection would stay behind undisposed.

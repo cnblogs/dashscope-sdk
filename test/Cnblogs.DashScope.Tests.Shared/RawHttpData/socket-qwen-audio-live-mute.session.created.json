@@ -1,0 +1,5 @@
+{
+  "event_id": "event_LfXnaHYLXxP1fvkNXZVSu",
+  "type": "session.created",
+  "session": {"voice":"yunshu","object":"realtime.session","id":"sess_PWgEX8uRuyBUlSq9YbGrI","turn_detection":{"type":"duplex"},"modalities":["text","audio"],"model":"qwen-audio-3.1-live","input_audio_format":"pcm16","output_audio_format":"pcm16"}
+}

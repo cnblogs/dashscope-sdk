@@ -1,0 +1,10 @@
+{
+  "type": "session.update",
+  "event_id": "evt_live_text_update",
+  "session": {
+    "model": "qwen-audio-3.1-realtime-flash",
+    "delegation": {
+      "type": "client"
+    }
+  }
+}

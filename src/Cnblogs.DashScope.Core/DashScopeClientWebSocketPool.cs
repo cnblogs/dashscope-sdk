@@ -130,14 +130,16 @@ public sealed class DashScopeClientWebSocketPool : IDisposable
 
     /// <summary>
     /// Create and connect a websocket for the session-based realtime APIs (/api-ws/v1/realtime,
-    /// e.g. qwen3-tts-*-realtime and qwen-*-omni-*-realtime models), the model is passed as the
-    /// <c>model</c> query parameter. Unlike <see cref="RentSocketAsync"/> the connection is not
-    /// pooled - the server closes it when the session ends, so every call gets a fresh connection.
+    /// e.g. qwen3-tts-*-realtime and qwen-*-omni-*-realtime models, or /api-ws/v1/live for the
+    /// qwen-audio-3.1-live model), the model is passed as the <c>model</c> query parameter.
+    /// Unlike <see cref="RentSocketAsync"/> the connection is not pooled - the server closes it
+    /// when the session ends, so every call gets a fresh connection.
     /// </summary>
     /// <param name="modelId">The model to use, passed as the model query parameter.</param>
     /// <param name="dataInspection">Data inspection configuration for the connection handshake,
     /// null to follow the client level configuration. See <see cref="DataInspectionOptions"/> for available values.</param>
     /// <param name="cancellationToken">A cancellation token to cancel the operation.</param>
+    /// <param name="apiPath">The path of the websocket api, realtime by default.</param>
     /// <returns>The connected websocket.</returns>
     /// <exception cref="PlatformNotSupportedException">
     /// Data compliance inspection was requested for the connection in a browser (WebAssembly),
@@ -146,7 +148,8 @@ public sealed class DashScopeClientWebSocketPool : IDisposable
     internal async Task<IClientWebSocket> CreateRealtimeSocketAsync(
         string modelId,
         DataInspectionOptions? dataInspection = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        string apiPath = "realtime")
     {
         var requestInspectionEnabled = dataInspection is null
             ? IsPoolInspectionEnabled
@@ -154,7 +157,7 @@ public sealed class DashScopeClientWebSocketPool : IDisposable
         var socket = _realtimeSocketFactory?.Invoke(_options.ApiKey, _options.WorkspaceId, requestInspectionEnabled)
             ?? WebSocketHandshake.CreateSocket(_options.ApiKey, _options.WorkspaceId, requestInspectionEnabled);
         var uri = WebSocketHandshake.WithBrowserAuth(
-            new Uri($"{_options.SelectBaseWssAddress().TrimEnd('/')}/api-ws/v1/realtime?model={Uri.EscapeDataString(modelId)}"),
+            new Uri($"{_options.SelectBaseWssAddress().TrimEnd('/')}/api-ws/v1/{apiPath}?model={Uri.EscapeDataString(modelId)}"),
             _options.ApiKey);
         await socket.ConnectAsync(uri, cancellationToken);
         return socket;

@@ -679,6 +679,7 @@ Console.WriteLine((await chatClient.GetResponseAsync("用一句话介绍博客�
       - [Voice Cloning and Designing](#voice-cloning-and-designing)
     - [Audio Understanding](#audio-understanding)
     - [Real-Time Voice Conversation (Qwen-Audio-Realtime)](#real-time-voice-conversation-qwen-audio-realtime)
+    - [Live Voice Agent (Qwen-Audio-Live)](#live-voice-agent-qwen-audio-live)
   - [Embedding and Rerank](#embedding-and-rerank) - Vectorize texts, images and videos, and rerank the documents a vector search recalled
     - [Text Embeddings](#text-embeddings)
     - [Multimodal Embedding](#multimodal-embedding) - tongyi-embedding-vision-plus/flash, qwen3-vl-embedding, qwen2.5-vl-embedding, multimodal-embedding-v1 (the last two retire on 2027-03-01). For embedding texts, images and videos into one vector space
@@ -3750,6 +3751,76 @@ await foreach (var b in chat.GetAudioAsync())
 ```
 
 Note: With smart_turn or smart_turn_v2 keep appending audio after the speech — a live microphone stream does, while the recording sent by the code above does not: the server ends a turn only on the audio it receives following the speech, so when the appends stop right after the speech the turn never ends (4 seconds of appended silence are enough). The server_vad mode is not affected.
+
+#### Live Voice Agent (Qwen-Audio-Live)
+
+The qwen-audio-3.1-live model is a live voice agent entry: it serves a full duplex speech dialogue (qwen-audio-4.0-realtime-preview with `turn_detection.type = duplex` or a server_vad turn with qwen-audio-3.1-realtime-flash), transcribes what it hears and what it says, delegates tasks to the app (a `session.delegation.created` event hands a task over, the app reports back through thinking / instruction / commentary events) or to a backend Responses model, and asks for function calls through `session.event` events. It talks to the `/api-ws/v1/live` endpoint, which only exists on the workspace domain of cn-beijing - configure `WorkspaceId` (with an api key of that workspace) to route the connection there:
+
+```csharp
+using var live = await dashScopeClient.CreateAudioLiveSocketSessionAsync("qwen-audio-3.1-live");
+await live.UpdateSessionAsync(
+    new AudioLiveSession
+    {
+        Model = "qwen-audio-4.0-realtime-preview",
+        Instructions = "You are a helpful voice assistant.", // overrides the built in prompt
+        TurnDetection = new AudioLiveTurnDetection { Type = "duplex" },
+        Delegation = new AudioLiveDelegation { Type = "client" }, // or "responses" with its backend model
+        Tools = new List<AudioLiveTool> // frontend functions, asked for through session.event events
+        {
+            new("function", "get_weather", "Look up the current weather.",
+                new { type = "object", properties = new { city = new { type = "string" } }, required = new[] { "city" } })
+        }
+    });
+
+// the reply audio (24 kHz 16 bit mono pcm) and the transcripts arrive on their streams
+var consuming = Task.Run(async () =>
+{
+    // ReSharper disable once AccessToDisposedClosure
+    await foreach (var e in live.GetEventsAsync())
+    {
+        switch (e.Type)
+        {
+            case "session.input_transcript.delta":
+                Console.WriteLine($"Heard: {e.Delta}");
+                break;
+            case "session.output_transcript.delta":
+                Console.WriteLine($"Said: {e.Delta}");
+                break;
+            case "session.event" when e.Event?.Item is not null:
+                // the frontend model asks for a function, answer it with the same call_id
+                var call = e.Event.Item;
+                await live.CreateItemAsync(new AudioLiveItem
+                {
+                    Type = "function_call_output",
+                    CallId = call.CallId,
+                    Output = "{\"weather\":\"sunny\"}"
+                });
+                break;
+            case "session.delegation.created":
+                Console.WriteLine($"Task delegated: {e.Summary} ({e.DelegationId})");
+                break;
+        }
+    }
+});
+
+// the live endpoint consumes the audio in real time: stream it the way a microphone does,
+// and keep the stream going with silence so a server_vad can finish the turn
+await using var audio = File.OpenRead("speech.pcm"); // raw pcm, 16 kHz 16 bit mono
+await live.AppendAudioAsync(audio);
+await live.AppendAudioAsync(new byte[32000]); // a second of silence
+
+await using var file = File.Create("response.pcm");
+await foreach (var b in live.GetAudioAsync())
+{
+    file.WriteByte(b);
+}
+
+// end the session, the server answers with session.closed (the final usage travels with it)
+var closed = await live.CloseAsync();
+Console.WriteLine($"closed after {closed.Usage?.Seconds}s, reason: {closed.Reason}");
+```
+
+The input can be muted and unmuted (`MuteInputAudioAsync` / `UnmuteInputAudioAsync`, each waits for its acknowledgement), text goes in through `CreateItemAsync` (a user message - a server_vad session answers it), the progress, the questions and the results of a delegated task go out through `AppendThinkingAsync` / `AppendInstructionAsync` / `AppendCommentaryAsync`, and an explicit backend generation starts with `CreateResponseItemAsync` plus `CreateResponseAsync` (the streaming events of it arrive as `response.event`, one with the inner `response.completed` type ending it - `CreateResponseAsync` waits for that one).
 
 ### Embedding and Rerank
 

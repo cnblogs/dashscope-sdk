@@ -1,0 +1,13 @@
+{
+  "type": "session.update",
+  "event_id": "evt_live_duplex_update",
+  "session": {
+    "model": "qwen-audio-4.0-realtime-preview",
+    "turn_detection": {
+      "type": "duplex"
+    },
+    "delegation": {
+      "type": "client"
+    }
+  }
+}
