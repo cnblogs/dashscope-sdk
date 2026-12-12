@@ -206,6 +206,10 @@ PDF 是唯一能被多模态端点内联读取的文档；后者的字节放在�
 
 模型单元部署的生命周期用例（`get-deployment-mu-*`、`list-deployments-mu-nosse`、`update-deployment-*-mu-nosse`、`scale-deployment-mu-*`、`stop-deployment-mu-nosse`、`start-deployment-mu-nosse`、`delete-deployment-mu-nosse`）依赖一个已创建的部署，要在部署创建后按这个顺序回放：查询、更新限流、扩缩容（是否被接受取决于地域库存）、停止、已停止查询、启动、重新运行查询、删除。
 
+智能路由（`plan=mr`，`*-mr-nosse` 用例）的回放顺序与模型单元不同：versions 列举独立，创建后的服务立即 `RUNNING`，详情、`plan=mr` 列举、编辑、删除按这个顺序回放即可，删除可以从 `RUNNING` 直接做。编辑请求体的 `candidate_model_ids` 顺序要和 `Snapshots.Deployments.cs` 里的 `MrRoutingConfig` 一致（请求等价断言对数组顺序敏感，服务端回显的顺序无路由含义，不保证与提交一致）。
+
+创建智能路由时带 `"model_name": ""` 服务端也接受（2026-12-12 探测，创建成功），但文档约定 `plan=mr` 不传该字段，所以 `DashScopeCreateDeploymentRequest.ModelName` 为此改成了可空（v2.0.0 破坏性变更）；抓取时不要带它。
+
 ## 吞吐预留
 
 已停止预留的第一次删除可能不会完成（代码又带着零容量运行），这时先停止代码再删除一次。

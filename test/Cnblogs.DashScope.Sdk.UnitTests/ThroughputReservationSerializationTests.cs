@@ -96,7 +96,7 @@ public class ThroughputReservationSerializationTests
         var (client, handler) = await Sut.GetTestClientAsync(sse, testCase);
 
         // Act
-        var page = await client.ListDeploymentsAsync(new DeploymentsQuery { PageNo = 1, PageSize = 10, Plan = "ptu" });
+        var page = await client.ListDeploymentsAsync(pageNo: 1, pageSize: 10, plan: "ptu");
 
         // Assert
         handler.Received().MockSend(
@@ -116,7 +116,7 @@ public class ThroughputReservationSerializationTests
         var (client, handler) = await Sut.GetTestClientAsync(sse, testCase);
 
         // Act
-        var page = await client.ListCapacityInstancesAsync(Code, new CapacityInstancesQuery { PageNo = 1, PageSize = 20 });
+        var page = await client.ListCapacityInstancesAsync(Code, pageNo: 1, pageSize: 20);
 
         // Assert
         handler.Received().MockSend(

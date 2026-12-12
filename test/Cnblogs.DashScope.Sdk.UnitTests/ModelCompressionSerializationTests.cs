@@ -171,14 +171,14 @@ public class ModelCompressionSerializationTests
     [MemberData(nameof(ListNoSseData))]
     public async Task ListModelCompressionJobs_NoSse_SuccessAsync(
         RequestSnapshot<DashScopeModelCompressionJobList> testCase,
-        ModelCompressionJobsQuery query)
+        Func<IDashScopeClient, Task<DashScopeModelCompressionJobList>> act)
     {
         // Arrange
         const bool sse = false;
         var (client, handler) = await Sut.GetTestClientAsync(sse, testCase);
 
         // Act
-        var list = await client.ListModelCompressionJobsAsync(query);
+        var list = await act(client);
 
         // Assert
         // the request equivalence also tells that only the set filters go to the query
@@ -190,11 +190,15 @@ public class ModelCompressionSerializationTests
         Assert.Equivalent(testCase.ResponseModel, list);
     }
 
-    public static TheoryData<RequestSnapshot<DashScopeModelCompressionJobList>, ModelCompressionJobsQuery> ListNoSseData
+    public static TheoryData<RequestSnapshot<DashScopeModelCompressionJobList>, Func<IDashScopeClient, Task<DashScopeModelCompressionJobList>>>
+        ListNoSseData
         => new()
         {
-            { Snapshots.ModelCompression.ListAllNoSse, new ModelCompressionJobsQuery { PageNo = 1, PageSize = 20 } },
-            { Snapshots.ModelCompression.ListSucceededNoSse, new ModelCompressionJobsQuery { Status = "SUCCEEDED", PageSize = 20 } }
+            { Snapshots.ModelCompression.ListAllNoSse, client => client.ListModelCompressionJobsAsync(pageNo: 1, pageSize: 20) },
+            {
+                Snapshots.ModelCompression.ListSucceededNoSse,
+                client => client.ListModelCompressionJobsAsync(status: "SUCCEEDED", pageSize: 20)
+            }
         };
 
     [Theory]

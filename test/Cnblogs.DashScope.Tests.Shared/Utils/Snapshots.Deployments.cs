@@ -10,6 +10,8 @@ public static partial class Snapshots
         private const string LoRaDeployment = "qwen3-8b-d387a33bff5c";
         private const string MuDeployment = "text-embedding-v4-068d46098c9b-1129";
         private const string UnknownDeployment = "nonexistent-deployment";
+        private const string MrDeployment = "auto-model-3452d090";
+        private const string RoutingVersion = "model-router-20261210";
 
         // The first page of the base model catalog with a page size of six: the two flagship
         // models are PTU v2 only, the third is a model unit model whose single template is
@@ -480,6 +482,128 @@ public static partial class Snapshots
                     RequestId = "c8c3de91-d51f-9ac1-a3c6-7c51e66f5376"
                 });
 
+        // The routing model versions the account may route with: the latest one and its
+        // predecessor, both serving both strategies, none of their candidates offline.
+        public static readonly RequestSnapshot<DashScopeRoutingModelVersionList> RoutingModelVersionsNoSse = new(
+            "list-routing-model-versions",
+            new DashScopeRoutingModelVersionList(
+                "11e3ed9c-afc6-9036-b2d4-ee647c1e9eb0",
+                new DashScopeRoutingModelVersionPage(
+                    1,
+                    50,
+                    2,
+                    1,
+                    new List<DashScopeRoutingModelVersion>
+                    {
+                        new(
+                            "model-router-20261210",
+                            new List<string> { "EFFECT_FIRST", "COST_FIRST" },
+                            new List<string>
+                            {
+                                "qwen4-max",
+                                "qwen3.8-flash",
+                                "deepseek-v4-pro-0813",
+                                "deepseek-v4.1-flash-1017",
+                                "glm-5.3",
+                                "kimi-k3.1-pro"
+                            },
+                            new List<string>()),
+                        new(
+                            "model-router-20260908",
+                            new List<string> { "EFFECT_FIRST", "COST_FIRST" },
+                            new List<string>
+                            {
+                                "qwen3.8-max",
+                                "qwen3.8-flash",
+                                "qwen3.7-plus",
+                                "qwen3.7-flash",
+                                "qwen3.7-max",
+                                "deepseek-v4-pro-0813",
+                                "deepseek-v4-flash-0731",
+                                "kimi-k3",
+                                "glm-5.2"
+                            },
+                            new List<string>())
+                    })));
+
+        // The model routing service of the captures: two candidates on the latest routing model
+        // version, post-paid. It runs at once, the times carry milliseconds here, the lookup
+        // rounds them to seconds.
+        public static readonly RequestSnapshot<DashScopeCreateDeploymentRequest, DashScopeDeployment>
+            CreateMrNoSse = new(
+                "create-deployment-mr",
+                new DashScopeCreateDeploymentRequest
+                {
+                    Name = "sdk-model-router",
+                    Plan = "mr",
+                    ChargeType = "post_paid",
+                    RoutingConfig = MrRoutingConfig("EFFECT_FIRST")
+                },
+                new DashScopeDeployment(
+                    "95aa2e94-f07e-9255-ac0c-98c3cf675786",
+                    MrDeploymentOutput(
+                        "RUNNING",
+                        "EFFECT_FIRST",
+                        new DateTime(2026, 12, 12, 13, 35, 18, 907),
+                        new DateTime(2026, 12, 12, 13, 35, 18, 907))));
+
+        // The lookup of the routing service: the offline models of the routing version are
+        // answered in the routing config, an empty list while there is none.
+        public static readonly RequestSnapshot<DashScopeDeployment> GetMrNoSse = new(
+            "get-deployment-mr",
+            new DashScopeDeployment(
+                "502f22d8-a87a-9752-9a70-72a9921be58e",
+                MrDeploymentOutput(
+                    "RUNNING",
+                    "EFFECT_FIRST",
+                    new DateTime(2026, 12, 12, 13, 35, 19),
+                    new DateTime(2026, 12, 12, 13, 35, 19),
+                    offline: true)));
+
+        // The list filtered by the mr plan: the routing config comes without the offline models.
+        public static readonly RequestSnapshot<DashScopeDeploymentList> ListMrNoSse = new(
+            "list-deployments-mr",
+            new DashScopeDeploymentList(
+                "a73afd92-78c1-970b-93eb-625dccaecda8",
+                new DashScopeDeploymentPage(
+                    1,
+                    10,
+                    1,
+                    new List<DashScopeDeploymentOutput>
+                    {
+                        MrDeploymentOutput(
+                            "RUNNING",
+                            "EFFECT_FIRST",
+                            new DateTime(2026, 12, 12, 13, 35, 19),
+                            new DateTime(2026, 12, 12, 13, 35, 19))
+                    })));
+
+        // The routing config is replaced as a whole: the strategy switched to cost first, the
+        // answer is the deployment with the new config. The modified time stayed the same here.
+        public static readonly RequestSnapshot<DashScopeUpdateDeploymentRequest, DashScopeDeployment>
+            UpdateMrNoSse = new(
+                "update-deployment-mr",
+                new DashScopeUpdateDeploymentRequest { RoutingConfig = MrRoutingConfig("COST_FIRST") },
+                new DashScopeDeployment(
+                    "ea3d66a2-d90c-9e8b-884e-39cd69224b96",
+                    MrDeploymentOutput(
+                        "RUNNING",
+                        "COST_FIRST",
+                        new DateTime(2026, 12, 12, 13, 35, 19),
+                        new DateTime(2026, 12, 12, 13, 35, 19))));
+
+        // The routing service is deleted right from the running status, answered with the
+        // deployment in the deleted status.
+        public static readonly RequestSnapshot<DashScopeDeployment> DeleteMrNoSse = new(
+            "delete-deployment-mr",
+            new DashScopeDeployment(
+                "ebb1b378-411c-9f3a-98b1-3e5e52817a99",
+                MrDeploymentOutput(
+                    "DELETED",
+                    "COST_FIRST",
+                    new DateTime(2026, 12, 12, 13, 35, 19),
+                    new DateTime(2026, 12, 12, 13, 35, 50))));
+
         // A PD separated system template: eight resource units per instance on both nodes, named
         // by the date it was created instead of a model unit type.
         private static DashScopeDeploymentTemplate PdSeparatedMu3Template(string chargeType)
@@ -632,6 +756,47 @@ public static partial class Snapshots
                 },
                 GmtCreate = new DateTime(2026, 11, 29, 20, 57, 12),
                 GmtModified = new DateTime(2026, 11, 29, 20, 57, 12)
+            };
+        }
+
+        // The routing config of the captures: the two candidate models of the created service on
+        // the routing model version it was created with. The offline models are answered by the
+        // lookup only.
+        private static DashScopeRoutingConfig MrRoutingConfig(string strategy, bool offline = false)
+        {
+            return new DashScopeRoutingConfig
+            {
+                RouteModelVersion = RoutingVersion,
+                Strategy = strategy,
+                CandidateModelIds = new List<string> { "qwen3.8-flash", "glm-5.3" },
+                OfflineModelIds = offline ? new List<string>() : null
+            };
+        }
+
+        // The model routing service of the captures. It holds neither a model nor capacity or
+        // limits: the model name is the fixed auto-model, the code is what is called. The
+        // offline models are answered by the lookup only.
+        private static DashScopeDeploymentOutput MrDeploymentOutput(
+            string status,
+            string strategy,
+            DateTime gmtCreate,
+            DateTime gmtModified,
+            bool offline = false)
+        {
+            return new DashScopeDeploymentOutput
+            {
+                Name = "sdk-model-router",
+                DeployedModel = MrDeployment,
+                ModelName = "auto-model",
+                Status = status,
+                WorkspaceId = "llm-lposod7dkhzvfgmy",
+                ChargeType = "post_paid",
+                Creator = "1493478651020171",
+                Modifier = "1493478651020171",
+                Plan = "mr",
+                RoutingConfig = MrRoutingConfig(strategy, offline),
+                GmtCreate = gmtCreate,
+                GmtModified = gmtModified
             };
         }
     }

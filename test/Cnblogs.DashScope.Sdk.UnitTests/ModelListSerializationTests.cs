@@ -10,14 +10,14 @@ public class ModelListSerializationTests
     [MemberData(nameof(NoSseData))]
     public async Task ListModels_NoSse_SuccessAsync(
         RequestSnapshot<DashScopeModelList> testCase,
-        ModelListQuery query)
+        Func<IDashScopeClient, Task<DashScopeModelList>> act)
     {
         // Arrange
         const bool sse = false;
         var (client, handler) = await Sut.GetTestClientAsync(sse, testCase);
 
         // Act
-        var list = await client.ListModelsAsync(query);
+        var list = await act(client);
 
         // Assert
         // the request equivalence also tells that only the set filters go to the query
@@ -29,42 +29,39 @@ public class ModelListSerializationTests
         Assert.Equivalent(testCase.ResponseModel, list);
     }
 
-    public static TheoryData<RequestSnapshot<DashScopeModelList>, ModelListQuery> NoSseData
+    public static TheoryData<RequestSnapshot<DashScopeModelList>, Func<IDashScopeClient, Task<DashScopeModelList>>>
+        NoSseData
         => new()
         {
-            { Snapshots.ModelList.FirstNoSse, new ModelListQuery { PageSize = 1 } },
-            { Snapshots.ModelList.PageNoSse, new ModelListQuery { PageNo = 2, PageSize = 2 } },
+            { Snapshots.ModelList.FirstNoSse, client => client.ListModelsAsync(pageSize: 1) },
+            { Snapshots.ModelList.PageNoSse, client => client.ListModelsAsync(pageNo: 2, pageSize: 2) },
             {
                 Snapshots.ModelList.ByModelNoSse,
-                new ModelListQuery { Model = "qwen3.7-max", PageNo = 1, PageSize = 20 }
+                client => client.ListModelsAsync(model: "qwen3.7-max", pageNo: 1, pageSize: 20)
             },
             {
                 Snapshots.ModelList.FilteredNoSse,
-                new ModelListQuery
-                {
-                    Name = "flash",
-                    Language = "en-US",
-                    PageNo = 1,
-                    PageSize = 2,
-                    Providers = new List<string> { "deepseek" },
-                    InferenceProviders = new List<string> { "aliyun-bailian" },
-                    Capabilities = new List<string> { "TG", "Reasoning" },
-                    Features = new List<string> { "function-calling" },
-                    ContextWindow = 2000000
-                }
+                client => client.ListModelsAsync(
+                    name: "flash",
+                    language: "en-US",
+                    pageNo: 1,
+                    pageSize: 2,
+                    providers: new List<string> { "deepseek" },
+                    inferenceProviders: new List<string> { "aliyun-bailian" },
+                    capabilities: new List<string> { "TG", "Reasoning" },
+                    features: new List<string> { "function-calling" },
+                    contextWindow: 2000000)
             },
             {
                 Snapshots.ModelList.EmptyNoSse,
-                new ModelListQuery
-                {
-                    PageNo = 1,
-                    PageSize = 2,
-                    Providers = new List<string> { "deepseek" },
-                    ServiceSite = "international",
-                    Supports = new List<string> { "deploy" },
-                    DeploymentMethods = new List<string> { "ptu" },
-                    DeploymentPtuServiceTiers = new List<string> { "default" }
-                }
+                client => client.ListModelsAsync(
+                    pageNo: 1,
+                    pageSize: 2,
+                    providers: new List<string> { "deepseek" },
+                    serviceSite: "international",
+                    supports: new List<string> { "deploy" },
+                    deploymentMethods: new List<string> { "ptu" },
+                    deploymentPtuServiceTiers: new List<string> { "default" })
             }
         };
 
@@ -95,7 +92,7 @@ public class ModelListSerializationTests
         var (client, _) = await Sut.GetTestClientAsync(sse, testCase);
 
         // Act
-        var act = async () => await client.ListModelsAsync(new ModelListQuery { PageNo = 0 });
+        var act = async () => await client.ListModelsAsync(pageNo: 0);
 
         // Assert
         // the service answers with status 200 and success false, the client has to turn it into
@@ -114,7 +111,7 @@ public class ModelListSerializationTests
         var (client, _) = await Sut.GetTestClientAsync(sse, testCase);
 
         // Act
-        var act = async () => await client.ListModelsAsync(new ModelListQuery { PageSize = 1 });
+        var act = async () => await client.ListModelsAsync(pageSize: 1);
 
         // Assert
         var ex = await Assert.ThrowsAsync<DashScopeException>(act);

@@ -130,14 +130,14 @@ public class ModelImportSerializationTests
     [MemberData(nameof(ListNoSseData))]
     public async Task ListModelImportJobs_NoSse_SuccessAsync(
         RequestSnapshot<DashScopeModelImportJobList> testCase,
-        ModelImportJobsQuery query)
+        Func<IDashScopeClient, Task<DashScopeModelImportJobList>> act)
     {
         // Arrange
         const bool sse = false;
         var (client, handler) = await Sut.GetTestClientAsync(sse, testCase);
 
         // Act
-        var list = await client.ListModelImportJobsAsync(query);
+        var list = await act(client);
 
         // Assert
         // the request equivalence also tells that only the set filters go to the query
@@ -149,16 +149,20 @@ public class ModelImportSerializationTests
         Assert.Equivalent(testCase.ResponseModel, list);
     }
 
-    public static TheoryData<RequestSnapshot<DashScopeModelImportJobList>, ModelImportJobsQuery> ListNoSseData
+    public static TheoryData<RequestSnapshot<DashScopeModelImportJobList>, Func<IDashScopeClient, Task<DashScopeModelImportJobList>>>
+        ListNoSseData
         => new()
         {
-            { Snapshots.ModelImport.ListNoSse, new ModelImportJobsQuery { PageNo = 1, PageSize = 10 } },
+            { Snapshots.ModelImport.ListNoSse, client => client.ListModelImportJobsAsync(pageNo: 1, pageSize: 10) },
             // the status filter
-            { Snapshots.ModelImport.ListSucceededNoSse, new ModelImportJobsQuery { Status = "SUCCESSED" } },
+            { Snapshots.ModelImport.ListSucceededNoSse, client => client.ListModelImportJobsAsync(status: "SUCCESSED") },
             // the exact, system generated model id of a job
-            { Snapshots.ModelImport.ListByModelNoSse, new ModelImportJobsQuery { ModelName = Snapshots.ModelImport.SucceededModelId } },
+            {
+                Snapshots.ModelImport.ListByModelNoSse,
+                client => client.ListModelImportJobsAsync(modelName: Snapshots.ModelImport.SucceededModelId)
+            },
             // the workspace holds no import job
-            { Snapshots.ModelImport.ListEmptyNoSse, new ModelImportJobsQuery { PageNo = 1, PageSize = 10 } }
+            { Snapshots.ModelImport.ListEmptyNoSse, client => client.ListModelImportJobsAsync(pageNo: 1, pageSize: 10) }
         };
 
     [Fact]

@@ -1,0 +1,7 @@
+{
+  "routing_config": {
+    "route_model_version": "model-router-20261210",
+    "strategy": "COST_FIRST",
+    "candidate_model_ids": ["qwen3.8-flash", "glm-5.3"]
+  }
+}

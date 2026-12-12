@@ -10,14 +10,14 @@ public class ModelLimitsSerializationTests
     [MemberData(nameof(NoSseData))]
     public async Task ListModelLimits_NoSse_SuccessAsync(
         RequestSnapshot<DashScopeModelLimitList> testCase,
-        ModelLimitsQuery query)
+        Func<IDashScopeClient, Task<DashScopeModelLimitList>> act)
     {
         // Arrange
         const bool sse = false;
         var (client, handler) = await Sut.GetTestClientAsync(sse, testCase);
 
         // Act
-        var list = await client.ListModelLimitsAsync(query);
+        var list = await act(client);
 
         // Assert
         // the request equivalence also tells that only the set filters go to the query
@@ -29,16 +29,17 @@ public class ModelLimitsSerializationTests
         Assert.Equivalent(testCase.ResponseModel, list);
     }
 
-    public static TheoryData<RequestSnapshot<DashScopeModelLimitList>, ModelLimitsQuery> NoSseData
+    public static TheoryData<RequestSnapshot<DashScopeModelLimitList>, Func<IDashScopeClient, Task<DashScopeModelLimitList>>>
+        NoSseData
         => new()
         {
-            { Snapshots.ModelLimits.FirstNoSse, new ModelLimitsQuery { PageNo = 1, PageSize = 2 } },
-            { Snapshots.ModelLimits.ByModelNoSse, new ModelLimitsQuery { Model = "wan2.6-i2v-flash" } },
+            { Snapshots.ModelLimits.FirstNoSse, client => client.ListModelLimitsAsync(pageNo: 1, pageSize: 2) },
+            { Snapshots.ModelLimits.ByModelNoSse, client => client.ListModelLimitsAsync(model: "wan2.6-i2v-flash") },
             {
                 Snapshots.ModelLimits.FilteredNoSse,
-                new ModelLimitsQuery { Name = "flash", PageNo = 1, PageSize = 2 }
+                client => client.ListModelLimitsAsync(name: "flash", pageNo: 1, pageSize: 2)
             },
-            { Snapshots.ModelLimits.WithWorkspaceLimitNoSse, new ModelLimitsQuery { Model = "qwen-plus" } }
+            { Snapshots.ModelLimits.WithWorkspaceLimitNoSse, client => client.ListModelLimitsAsync(model: "qwen-plus") }
         };
 
     [Fact]
