@@ -3207,7 +3207,7 @@ public class ChatClientTests
         // the defaults: the endpoint follows the whitelist and no model is looked up
         Assert.Single(textRequests);
         Assert.Single(multimodalRequests);
-        _ = dashScopeClient.DidNotReceive().ListModelsAsync(Arg.Any<ModelListQuery?>(), Arg.Any<CancellationToken>());
+        _ = dashScopeClient.DidNotReceive().ListModelsAsync(Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<int?>(), Arg.Any<string?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<int?>(), Arg.Any<int?>(), Arg.Any<CancellationToken>());
     }
 
     [Theory]
@@ -3326,9 +3326,7 @@ public class ChatClientTests
         Assert.Equal(multimodal ? 0 : 2, textRequests.Count);
         Assert.Equal(multimodal ? 2 : 0, multimodalRequests.Count);
         // the model is looked up once, then it comes from the cache
-        _ = dashScopeClient.Received(1).ListModelsAsync(
-            Arg.Is<ModelListQuery?>(q => q!.Model == model),
-            Arg.Any<CancellationToken>());
+        _ = dashScopeClient.Received(1).ListModelsAsync(Arg.Any<string?>(), Arg.Is<string?>(m => m == model), Arg.Any<string?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<int?>(), Arg.Any<string?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<int?>(), Arg.Any<int?>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -3354,7 +3352,7 @@ public class ChatClientTests
         // Arrange
         var dashScopeClient = CreateEndpointRecordingClient(out var textRequests, out var multimodalRequests);
         dashScopeClient.Configure()
-            .ListModelsAsync(Arg.Any<ModelListQuery?>(), Arg.Any<CancellationToken>())
+            .ListModelsAsync(Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<int?>(), Arg.Any<string?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<int?>(), Arg.Any<int?>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromException<DashScopeModelList>(new HttpRequestException("the model list is down")));
         var client = CreateAutoSyncClient(dashScopeClient, "qwen3.7-plus");
 
@@ -3379,7 +3377,7 @@ public class ChatClientTests
         await client.GetResponseAsync("hello");
 
         // Assert
-        _ = dashScopeClient.DidNotReceive().ListModelsAsync(Arg.Any<ModelListQuery?>(), Arg.Any<CancellationToken>());
+        _ = dashScopeClient.DidNotReceive().ListModelsAsync(Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<int?>(), Arg.Any<string?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<int?>(), Arg.Any<int?>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -3403,13 +3401,9 @@ public class ChatClientTests
         // Assert
         Assert.Equal(2, textRequests.Count);
         Assert.Equal(2, multimodalRequests.Count);
-        _ = dashScopeClient.Received(1).ListModelsAsync(
-            Arg.Is<ModelListQuery?>(q => q!.Model == "qwen3.7-plus"),
-            Arg.Any<CancellationToken>());
-        _ = dashScopeClient.Received(1).ListModelsAsync(
-            Arg.Is<ModelListQuery?>(q => q!.Model == "qwen9-omni"),
-            Arg.Any<CancellationToken>());
-        _ = dashScopeClient.Received(2).ListModelsAsync(Arg.Any<ModelListQuery?>(), Arg.Any<CancellationToken>());
+        _ = dashScopeClient.Received(1).ListModelsAsync(Arg.Any<string?>(), Arg.Is<string?>(m => m == "qwen3.7-plus"), Arg.Any<string?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<int?>(), Arg.Any<string?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<int?>(), Arg.Any<int?>(), Arg.Any<CancellationToken>());
+        _ = dashScopeClient.Received(1).ListModelsAsync(Arg.Any<string?>(), Arg.Is<string?>(m => m == "qwen9-omni"), Arg.Any<string?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<int?>(), Arg.Any<string?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<int?>(), Arg.Any<int?>(), Arg.Any<CancellationToken>());
+        _ = dashScopeClient.Received(2).ListModelsAsync(Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<int?>(), Arg.Any<string?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<int?>(), Arg.Any<int?>(), Arg.Any<CancellationToken>());
     }
 
     [Theory]
@@ -3445,7 +3439,7 @@ public class ChatClientTests
         Assert.Equal(multimodal ? 0 : 1, textRequests.Count);
         Assert.Equal(multimodal ? 1 : 0, multimodalRequests.Count);
         // the endpoint is already decided, no model is looked up
-        _ = dashScopeClient.DidNotReceive().ListModelsAsync(Arg.Any<ModelListQuery?>(), Arg.Any<CancellationToken>());
+        _ = dashScopeClient.DidNotReceive().ListModelsAsync(Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<int?>(), Arg.Any<string?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<int?>(), Arg.Any<int?>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -3463,7 +3457,7 @@ public class ChatClientTests
         // Assert
         Assert.Empty(textRequests);
         Assert.Single(multimodalRequests);
-        _ = dashScopeClient.DidNotReceive().ListModelsAsync(Arg.Any<ModelListQuery?>(), Arg.Any<CancellationToken>());
+        _ = dashScopeClient.DidNotReceive().ListModelsAsync(Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<int?>(), Arg.Any<string?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<int?>(), Arg.Any<int?>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -3485,8 +3479,8 @@ public class ChatClientTests
         // both requests take the endpoint of the first lookup
         Assert.Single(firstMultimodalRequests);
         Assert.Single(secondMultimodalRequests);
-        _ = first.Received(1).ListModelsAsync(Arg.Any<ModelListQuery?>(), Arg.Any<CancellationToken>());
-        _ = second.DidNotReceive().ListModelsAsync(Arg.Any<ModelListQuery?>(), Arg.Any<CancellationToken>());
+        _ = first.Received(1).ListModelsAsync(Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<int?>(), Arg.Any<string?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<int?>(), Arg.Any<int?>(), Arg.Any<CancellationToken>());
+        _ = second.DidNotReceive().ListModelsAsync(Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<int?>(), Arg.Any<string?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<int?>(), Arg.Any<int?>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -3992,7 +3986,7 @@ public class ChatClientTests
     /// </summary>
     private static void ConfigureModelList(IDashScopeClient dashScopeClient, params DashScopeModel[] models)
         => dashScopeClient.Configure()
-            .ListModelsAsync(Arg.Any<ModelListQuery?>(), Arg.Any<CancellationToken>())
+            .ListModelsAsync(Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<int?>(), Arg.Any<string?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<int?>(), Arg.Any<int?>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(CreateModelList(models)));
 
     /// <summary>

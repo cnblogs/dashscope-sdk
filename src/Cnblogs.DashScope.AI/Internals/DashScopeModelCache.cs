@@ -120,7 +120,7 @@ internal sealed class DashScopeModelCache
             // the lookup is shared by the requests waiting for it, so it is bound to its own timeout
             // instead of the cancellation token of the request that started it
             using var timeout = new CancellationTokenSource(LookupTimeout, _timeProvider);
-            var list = await dashScopeClient.ListModelsAsync(new ModelListQuery { Model = modelId }, timeout.Token);
+            var list = await dashScopeClient.ListModelsAsync(model: modelId, cancellationToken: timeout.Token);
 
             // the service matches the id exactly today, do not depend on it: pick the model out of
             // the page instead of taking the first one

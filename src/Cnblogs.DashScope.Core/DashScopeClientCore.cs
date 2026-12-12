@@ -402,34 +402,40 @@ public partial class DashScopeClientCore : IDashScopeClient
 
     /// <inheritdoc />
     public async Task<DashScopeModelCompressionJobList> ListModelCompressionJobsAsync(
-        ModelCompressionJobsQuery? query = null,
+        string? status = null,
+        string? model = null,
+        string? templateId = null,
+        string? quantSpec = null,
+        string? quantMethod = null,
+        string? startTime = null,
+        string? endTime = null,
+        string? jobName = null,
+        string? jobId = null,
+        string? searchKey = null,
+        string? selectKey = null,
+        string? sortBy = null,
+        string? sortOrder = null,
+        int? pageNo = null,
+        int? pageSize = null,
         CancellationToken cancellationToken = default)
     {
-        string? queryString;
-        if (query == null)
-        {
-            queryString = string.Empty;
-        }
-        else
-        {
-            queryString = new QueryStringBuilder()
-                .Add(query.Status, "status")
-                .Add(query.Model, "model")
-                .Add(query.TemplateId, "template_id")
-                .Add(query.QuantSpec, "quant_spec")
-                .Add(query.QuantMethod, "quant_method")
-                .Add(query.StartTime, "start_time")
-                .Add(query.EndTime, "end_time")
-                .Add(query.JobName, "job_name")
-                .Add(query.JobId, "job_id")
-                .Add(query.SearchKey, "search_key")
-                .Add(query.SelectKey, "select_key")
-                .Add(query.SortBy, "sort_by")
-                .Add(query.SortOrder, "sort_order")
-                .Add(query.PageNo, "page_no")
-                .Add(query.PageSize, "page_size")
-                .Build();
-        }
+        var queryString = new QueryStringBuilder()
+            .Add(status)
+            .Add(model)
+            .Add(templateId, "template_id")
+            .Add(quantSpec, "quant_spec")
+            .Add(quantMethod, "quant_method")
+            .Add(startTime, "start_time")
+            .Add(endTime, "end_time")
+            .Add(jobName, "job_name")
+            .Add(jobId, "job_id")
+            .Add(searchKey, "search_key")
+            .Add(selectKey, "select_key")
+            .Add(sortBy, "sort_by")
+            .Add(sortOrder, "sort_order")
+            .Add(pageNo, "page_no")
+            .Add(pageSize, "page_size")
+            .Build();
 
         var request = BuildRequest(HttpMethod.Get, ApiLinks.ModelCompression + "/jobs" + queryString);
         return (await SendAsync<DashScopeModelCompressionJobList>(request, cancellationToken))!;
@@ -494,22 +500,16 @@ public partial class DashScopeClientCore : IDashScopeClient
 
     /// <inheritdoc />
     public async Task<DashScopeFineTuneJobList> ListFineTuneJobsAsync(
-        FineTuneJobsQuery? query = null,
+        string? model = null,
+        int? pageNo = null,
+        int? pageSize = null,
         CancellationToken cancellationToken = default)
     {
-        string? queryString;
-        if (query == null)
-        {
-            queryString = string.Empty;
-        }
-        else
-        {
-            queryString = new QueryStringBuilder()
-                .Add(query.Model, "model")
-                .Add(query.PageNo, "page_no")
-                .Add(query.PageSize, "page_size")
-                .Build();
-        }
+        var queryString = new QueryStringBuilder()
+            .Add(model)
+            .Add(pageNo, "page_no")
+            .Add(pageSize, "page_size")
+            .Build();
 
         var request = BuildRequest(HttpMethod.Get, ApiLinks.FineTunes + queryString);
         return (await SendAsync<DashScopeFineTuneJobList>(request, cancellationToken))!;
@@ -858,23 +858,18 @@ public partial class DashScopeClientCore : IDashScopeClient
 
     /// <inheritdoc />
     public async Task<DashScopeModelImportJobList> ListModelImportJobsAsync(
-        ModelImportJobsQuery? query = null,
+        string? status = null,
+        string? modelName = null,
+        int? pageNo = null,
+        int? pageSize = null,
         CancellationToken cancellationToken = default)
     {
-        string? queryString;
-        if (query == null)
-        {
-            queryString = string.Empty;
-        }
-        else
-        {
-            queryString = new QueryStringBuilder()
-                .Add(query.PageNo, "page_no")
-                .Add(query.PageSize, "page_size")
-                .Add(query.Status, "status")
-                .Add(query.ModelName, "model_name")
-                .Build();
-        }
+        var queryString = new QueryStringBuilder()
+            .Add(pageNo, "page_no")
+            .Add(pageSize, "page_size")
+            .Add(status)
+            .Add(modelName, "model_name")
+            .Build();
 
         var request = BuildRequest(HttpMethod.Get, ApiLinks.CustomModelImports + queryString);
         return (await SendAsync<DashScopeModelImportJobList>(request, cancellationToken))!;
@@ -891,23 +886,18 @@ public partial class DashScopeClientCore : IDashScopeClient
 
     /// <inheritdoc />
     public async Task<DashScopeModelLimitList> ListModelLimitsAsync(
-        ModelLimitsQuery? query = null,
+        string? name = null,
+        string? model = null,
+        int? pageNo = null,
+        int? pageSize = null,
         CancellationToken cancellationToken = default)
     {
-        string? queryString;
-        if (query == null)
-        {
-            queryString = string.Empty;
-        }
-        else
-        {
-            queryString = new QueryStringBuilder()
-                .Add(query.Name, "name")
-                .Add(query.Model, "model")
-                .Add(query.PageNo, "page_no")
-                .Add(query.PageSize, "page_size")
-                .Build();
-        }
+        var queryString = new QueryStringBuilder()
+            .Add(name)
+            .Add(model)
+            .Add(pageNo, "page_no")
+            .Add(pageSize, "page_size")
+            .Build();
 
         var request = BuildRequest(HttpMethod.Get, ApiLinks.ModelLimits + queryString);
         var envelope = await SendModelManagementAsync<DashScopeModelQuotaPage>(
@@ -934,25 +924,22 @@ public partial class DashScopeClientCore : IDashScopeClient
 
     /// <inheritdoc />
     public async Task<DashScopeModelPermissionList> ListModelPermissionsAsync(
-        ModelPermissionsQuery? query = null,
+        string? name = null,
+        string? model = null,
+        string? authorizationScope = null,
+        string? action = null,
+        int? pageNo = null,
+        int? pageSize = null,
         CancellationToken cancellationToken = default)
     {
-        string? queryString;
-        if (query == null)
-        {
-            queryString = string.Empty;
-        }
-        else
-        {
-            queryString = new QueryStringBuilder()
-                .Add(query.Name, "name")
-                .Add(query.Model, "model")
-                .Add(query.PageNo, "page_no")
-                .Add(query.PageSize, "page_size")
-                .Add(query.AuthorizationScope, "authorization_scope")
-                .Add(query.Action, "action")
-                .Build();
-        }
+        var queryString = new QueryStringBuilder()
+            .Add(name)
+            .Add(model)
+            .Add(pageNo, "page_no")
+            .Add(pageSize, "page_size")
+            .Add(authorizationScope, "authorization_scope")
+            .Add(action)
+            .Build();
 
         var request = BuildRequest(HttpMethod.Get, ApiLinks.ModelPermissions + queryString);
         var envelope = await SendModelManagementAsync<DashScopeModelPermissionPage>(
@@ -983,24 +970,20 @@ public partial class DashScopeClientCore : IDashScopeClient
 
     /// <inheritdoc />
     public async Task<DashScopeDeployableModelList> ListDeployableModelsAsync(
-        DeployableModelsQuery? query = null,
+        string? modelSource = null,
+        string? version = null,
+        string? plan = null,
+        int? pageNo = null,
+        int? pageSize = null,
         CancellationToken cancellationToken = default)
     {
-        string? queryString;
-        if (query == null)
-        {
-            queryString = string.Empty;
-        }
-        else
-        {
-            queryString = new QueryStringBuilder()
-                .Add(query.PageNo, "page_no")
-                .Add(query.PageSize, "page_size")
-                .Add(query.ModelSource, "model_source")
-                .Add(query.Version, "version")
-                .Add(query.Plan, "plan")
-                .Build();
-        }
+        var queryString = new QueryStringBuilder()
+            .Add(pageNo, "page_no")
+            .Add(pageSize, "page_size")
+            .Add(modelSource, "model_source")
+            .Add(version)
+            .Add(plan)
+            .Build();
 
         var request = BuildRequest(HttpMethod.Get, ApiLinks.Deployments + "/models" + queryString);
         return (await SendAsync<DashScopeDeployableModelList>(request, cancellationToken))!;
@@ -1026,25 +1009,34 @@ public partial class DashScopeClientCore : IDashScopeClient
 
     /// <inheritdoc />
     public async Task<DashScopeDeploymentList> ListDeploymentsAsync(
-        DeploymentsQuery? query = null,
+        string? plan = null,
+        int? pageNo = null,
+        int? pageSize = null,
         CancellationToken cancellationToken = default)
     {
-        string? queryString;
-        if (query == null)
-        {
-            queryString = string.Empty;
-        }
-        else
-        {
-            queryString = new QueryStringBuilder()
-                .Add(query.PageNo, "page_no")
-                .Add(query.PageSize, "page_size")
-                .Add(query.Plan, "plan")
-                .Build();
-        }
+        var queryString = new QueryStringBuilder()
+            .Add(pageNo, "page_no")
+            .Add(pageSize, "page_size")
+            .Add(plan)
+            .Build();
 
         var request = BuildRequest(HttpMethod.Get, ApiLinks.Deployments + queryString);
         return (await SendAsync<DashScopeDeploymentList>(request, cancellationToken))!;
+    }
+
+    /// <inheritdoc />
+    public async Task<DashScopeRoutingModelVersionList> ListRoutingModelVersionsAsync(
+        int? pageNo = null,
+        int? pageSize = null,
+        CancellationToken cancellationToken = default)
+    {
+        var queryString = new QueryStringBuilder()
+            .Add(pageNo, "page_no")
+            .Add(pageSize, "page_size")
+            .Build();
+
+        var request = BuildRequest(HttpMethod.Get, ApiLinks.Deployments + "/model-routing/versions" + queryString);
+        return (await SendAsync<DashScopeRoutingModelVersionList>(request, cancellationToken))!;
     }
 
     /// <inheritdoc />
@@ -1120,25 +1112,21 @@ public partial class DashScopeClientCore : IDashScopeClient
     /// <inheritdoc />
     public async Task<DashScopeCapacityInstanceList> ListCapacityInstancesAsync(
         string deployedModel,
-        CapacityInstancesQuery? query = null,
+        bool? includeDeleted = null,
+        IReadOnlyList<string>? statuses = null,
+        IReadOnlyList<string>? chargeTypes = null,
+        int? pageNo = null,
+        int? pageSize = null,
         CancellationToken cancellationToken = default)
     {
-        string? queryString;
-        if (query == null)
-        {
-            queryString = string.Empty;
-        }
-        else
-        {
-            // the status and the charge type filters are comma separated lists
-            queryString = new QueryStringBuilder()
-                .Add(query.PageNo, "page_no")
-                .Add(query.PageSize, "page_size")
-                .Add(query.IncludeDeleted, "include_deleted")
-                .Add(query.Statuses == null ? null : string.Join(",", query.Statuses), "statuses")
-                .Add(query.ChargeTypes == null ? null : string.Join(",", query.ChargeTypes), "charge_types")
-                .Build();
-        }
+        // the status and the charge type filters are comma separated lists
+        var queryString = new QueryStringBuilder()
+            .Add(pageNo, "page_no")
+            .Add(pageSize, "page_size")
+            .Add(includeDeleted, "include_deleted")
+            .Add(statuses == null ? null : string.Join(",", statuses), "statuses")
+            .Add(chargeTypes == null ? null : string.Join(",", chargeTypes), "charge_types")
+            .Build();
 
         var request = BuildRequest(
             HttpMethod.Get,
@@ -1459,33 +1447,38 @@ public partial class DashScopeClientCore : IDashScopeClient
 
     /// <inheritdoc />
     public async Task<DashScopeModelList> ListModelsAsync(
-        ModelListQuery? query = null,
+        string? name = null,
+        string? model = null,
+        string? language = null,
+        IReadOnlyList<string>? providers = null,
+        IReadOnlyList<string>? inferenceProviders = null,
+        IReadOnlyList<string>? capabilities = null,
+        IReadOnlyList<string>? features = null,
+        int? contextWindow = null,
+        string? serviceSite = null,
+        IReadOnlyList<string>? supports = null,
+        IReadOnlyList<string>? deploymentMethods = null,
+        IReadOnlyList<string>? deploymentPtuServiceTiers = null,
+        int? pageNo = null,
+        int? pageSize = null,
         CancellationToken cancellationToken = default)
     {
-        string? queryString;
-        if (query == null)
-        {
-            queryString = string.Empty;
-        }
-        else
-        {
-            queryString = new QueryStringBuilder()
-                .Add(query.Name, "name")
-                .Add(query.Model, "model")
-                .Add(query.Language, "language")
-                .Add(query.PageNo, "page_no")
-                .Add(query.PageSize, "page_size")
-                .AddValues("providers", query.Providers)
-                .AddValues("inference_providers", query.InferenceProviders)
-                .AddValues("capabilities", query.Capabilities)
-                .AddValues("features", query.Features)
-                .Add(query.ContextWindow, "context_window")
-                .Add(query.ServiceSite, "service_site")
-                .AddValues("supports", query.Supports)
-                .AddValues("deployment_methods", query.DeploymentMethods)
-                .AddValues("deployment_ptu_service_tiers", query.DeploymentPtuServiceTiers)
-                .Build();
-        }
+        var queryString = new QueryStringBuilder()
+            .Add(name)
+            .Add(model)
+            .Add(language)
+            .Add(pageNo, "page_no")
+            .Add(pageSize, "page_size")
+            .AddValues("providers", providers)
+            .AddValues("inference_providers", inferenceProviders)
+            .AddValues("capabilities", capabilities)
+            .AddValues("features", features)
+            .Add(contextWindow, "context_window")
+            .Add(serviceSite, "service_site")
+            .AddValues("supports", supports)
+            .AddValues("deployment_methods", deploymentMethods)
+            .AddValues("deployment_ptu_service_tiers", deploymentPtuServiceTiers)
+            .Build();
 
         var request = BuildRequest(HttpMethod.Get, ApiLinks.Models + queryString);
         var response = await SendAsync<ModelListEnvelope>(request, cancellationToken);

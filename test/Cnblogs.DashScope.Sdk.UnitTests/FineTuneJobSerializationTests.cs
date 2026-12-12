@@ -48,14 +48,14 @@ public class FineTuneJobSerializationTests
     [MemberData(nameof(ListNoSseData))]
     public async Task ListFineTuneJobs_NoSse_SuccessAsync(
         RequestSnapshot<DashScopeFineTuneJobList> testCase,
-        FineTuneJobsQuery query)
+        Func<IDashScopeClient, Task<DashScopeFineTuneJobList>> act)
     {
         // Arrange
         const bool sse = false;
         var (client, handler) = await Sut.GetTestClientAsync(sse, testCase);
 
         // Act
-        var list = await client.ListFineTuneJobsAsync(query);
+        var list = await act(client);
 
         // Assert
         // the request equivalence also tells that only the set filters go to the query
@@ -67,11 +67,12 @@ public class FineTuneJobSerializationTests
         Assert.Equivalent(testCase.ResponseModel, list);
     }
 
-    public static TheoryData<RequestSnapshot<DashScopeFineTuneJobList>, FineTuneJobsQuery> ListNoSseData
+    public static TheoryData<RequestSnapshot<DashScopeFineTuneJobList>, Func<IDashScopeClient, Task<DashScopeFineTuneJobList>>>
+        ListNoSseData
         => new()
         {
-            { Snapshots.FineTunes.FirstNoSse, new FineTuneJobsQuery { PageNo = 1, PageSize = 1 } },
-            { Snapshots.FineTunes.ByModelNoSse, new FineTuneJobsQuery { Model = "facechain-finetune" } }
+            { Snapshots.FineTunes.FirstNoSse, client => client.ListFineTuneJobsAsync(pageNo: 1, pageSize: 1) },
+            { Snapshots.FineTunes.ByModelNoSse, client => client.ListFineTuneJobsAsync(model: "facechain-finetune") }
         };
 
     [Fact]
@@ -363,7 +364,7 @@ public class FineTuneJobSerializationTests
         var (client, handler) = await Sut.GetTestClientAsync(sse, testCase);
 
         // Act
-        var list = await client.ListFineTuneJobsAsync(new FineTuneJobsQuery { PageNo = 1, PageSize = 20 });
+        var list = await client.ListFineTuneJobsAsync(pageNo: 1, pageSize: 20);
 
         // Assert
         handler.Received().MockSend(

@@ -1,0 +1,2 @@
+GET https://dashscope.aliyuncs.com/api/v1/deployments?page_no=1&page_size=10&plan=mr
+Authorization: Bearer <redacted>

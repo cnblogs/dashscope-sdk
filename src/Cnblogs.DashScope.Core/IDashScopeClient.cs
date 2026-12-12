@@ -474,20 +474,58 @@ public interface IDashScopeClient
     /// List the model compression jobs of the workspace via
     /// <c>GET /api/v1/fine-tunes/compress/jobs</c>, one page per call. The request needs the
     /// workspace header, see <see cref="ListModelCompressionTemplatesAsync"/>.
+    /// Every parameter is optional and not sent when it is null: the service answers the first
+    /// page of 10 jobs then, the newest first.
     /// </summary>
-    /// <param name="query">The filters, the order and the page to return, every member is
-    /// optional. When it is null the first page of 10 jobs is returned, the newest first.</param>
+    /// <param name="status">Only the jobs in this status are listed, e.g. <c>RUNNING</c> or
+    /// <c>SUCCEEDED</c>.</param>
+    /// <param name="model">Only the jobs of this source model are listed.</param>
+    /// <param name="templateId">Only the jobs of this compression template are listed.</param>
+    /// <param name="quantSpec">Only the jobs of this quantization specification are listed, e.g.
+    /// <c>w4a16</c>.</param>
+    /// <param name="quantMethod">Only the jobs of this quantization algorithm are listed, e.g.
+    /// <c>gptq</c>.</param>
+    /// <param name="startTime">Only the jobs that started no earlier than this time are listed,
+    /// e.g. <c>2026-04-01</c> or <c>2026-04-01 08:00:00</c>.</param>
+    /// <param name="endTime">Only the jobs that ended no later than this time are listed, in the
+    /// same formats as <paramref name="startTime"/>.</param>
+    /// <param name="jobName">Only the jobs whose name contains this text are listed.</param>
+    /// <param name="jobId">Only the jobs whose id contains this text are listed.</param>
+    /// <param name="searchKey">The keyword to search for. Without <paramref name="selectKey"/> it
+    /// matches the job id and the job name, with it the selected field only.</param>
+    /// <param name="selectKey">The field <paramref name="searchKey"/> matches: <c>job_id</c> or
+    /// <c>job_name</c>.</param>
+    /// <param name="sortBy">The field to order by, <c>create_time</c> only.</param>
+    /// <param name="sortOrder">The order direction: <c>asc</c> or <c>desc</c> (the default).</param>
+    /// <param name="pageNo">The page to return, starting from 1. Defaults to 1 when it is
+    /// null.</param>
+    /// <param name="pageSize">The number of jobs per page, at most 100. Defaults to 10 when it is
+    /// null.</param>
     /// <param name="cancellationToken">The <see cref="CancellationToken"/> to use.</param>
     /// <returns>The page: the total number of matching jobs, the page index and the jobs.</returns>
     /// <exception cref="DashScopeException">Throws when the request fails, e.g. a filter or a
     /// paging parameter is rejected.</exception>
     /// <example>
     /// <code>
-    /// var page = await client.ListModelCompressionJobsAsync(new ModelCompressionJobsQuery { Status = "SUCCEEDED" });
+    /// var page = await client.ListModelCompressionJobsAsync(status: "SUCCEEDED", pageSize: 20);
     /// </code>
     /// </example>
     Task<DashScopeModelCompressionJobList> ListModelCompressionJobsAsync(
-        ModelCompressionJobsQuery? query = null,
+        string? status = null,
+        string? model = null,
+        string? templateId = null,
+        string? quantSpec = null,
+        string? quantMethod = null,
+        string? startTime = null,
+        string? endTime = null,
+        string? jobName = null,
+        string? jobId = null,
+        string? searchKey = null,
+        string? selectKey = null,
+        string? sortBy = null,
+        string? sortOrder = null,
+        int? pageNo = null,
+        int? pageSize = null,
         CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -629,21 +667,29 @@ public interface IDashScopeClient
     /// <summary>
     /// List the fine-tune jobs of the account via <c>GET /api/v1/fine-tunes</c>, one page per
     /// call, see https://docs.bailian.console.aliyun.com/zh/model-studio/get-fine-tuning-job-api.
+    /// Every parameter is optional and not sent when it is null: the service answers the first
+    /// page of 10 jobs then.
     /// </summary>
-    /// <param name="query">The filter and the page to return, every member is optional. When it is
-    /// null the first page of 10 jobs is returned.</param>
+    /// <param name="model">The id of the base model, only the jobs tuning this model are listed
+    /// when it is set, e.g. <c>qwen3-8b</c>. The match is exact.</param>
+    /// <param name="pageNo">The page to return, starting from 1. Defaults to 1 when it is
+    /// null.</param>
+    /// <param name="pageSize">The number of jobs per page, at most 1000. Defaults to 10 when it
+    /// is null.</param>
     /// <param name="cancellationToken">The <see cref="CancellationToken"/> to use.</param>
     /// <returns>The page: the total number of matching jobs, the page index and the jobs.</returns>
     /// <exception cref="DashScopeException">Throws when the request fails, e.g. a paging parameter
     /// is rejected.</exception>
     /// <example>
     /// <code>
-    /// var page = await client.ListFineTuneJobsAsync(new FineTuneJobsQuery { Model = "qwen3-8b" });
+    /// var page = await client.ListFineTuneJobsAsync(model: "qwen3-8b");
     /// var job = page.Output.Jobs[0];
     /// </code>
     /// </example>
     Task<DashScopeFineTuneJobList> ListFineTuneJobsAsync(
-        FineTuneJobsQuery? query = null,
+        string? model = null,
+        int? pageNo = null,
+        int? pageSize = null,
         CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -1451,9 +1497,37 @@ public interface IDashScopeClient
     /// carries its capabilities (text generation, reasoning, visual understanding, ...), the input
     /// and output modalities, the features, the prices and the token limits, see
     /// https://docs.bailian.console.aliyun.com/zh/model-studio/list-models.
+    /// Every parameter is optional and not sent when it is null: the service answers the first
+    /// page of 20 models then. A model is returned when it matches every filter.
     /// </summary>
-    /// <param name="query">The filters and the page to return, every member is optional. When it is
-    /// null the first page of 20 models is returned.</param>
+    /// <param name="name">The model name to search for, e.g. <c>qwen</c>. The match is fuzzy.</param>
+    /// <param name="model">The model id to look up, e.g. <c>qwen3.8-max</c>. The match is
+    /// exact.</param>
+    /// <param name="language">The language of the model names, descriptions and price names:
+    /// <c>zh-CN</c> (default) or <c>en-US</c>.</param>
+    /// <param name="providers">The model authors to return, e.g. <c>qwen</c>, <c>deepseek</c>,
+    /// <c>moonshot-ai</c>.</param>
+    /// <param name="inferenceProviders">The inference service providers to return, e.g.
+    /// <c>aliyun-bailian</c> for the models hosted by Bailian, or the third party supplying a
+    /// model directly (e.g. <c>zhipu-ai</c>).</param>
+    /// <param name="capabilities">The capabilities to return, a model is returned when it supports
+    /// any of them, e.g. <c>TG</c> (text generation), <c>Reasoning</c>, <c>VU</c> (visual
+    /// understanding), <c>IG</c> (image generation).</param>
+    /// <param name="features">The features to return, e.g. <c>function-calling</c>,
+    /// <c>structured-outputs</c>, <c>web-search</c>.</param>
+    /// <param name="contextWindow">Return the models whose context window is smaller than this
+    /// value.</param>
+    /// <param name="serviceSite">The service site to return, e.g. <c>global</c>,
+    /// <c>international</c>, <c>asia-pacific-china</c>.</param>
+    /// <param name="supports">The use cases the models must support: <c>inference</c> (the
+    /// default) or <c>deploy</c>.</param>
+    /// <param name="deploymentMethods">The deployment methods to return, e.g. <c>ptu</c>.</param>
+    /// <param name="deploymentPtuServiceTiers">The PTU service tiers to return, requires
+    /// <c>ptu</c> in <paramref name="deploymentMethods"/>.</param>
+    /// <param name="pageNo">The page to return, starting from 1. Defaults to 1 when it is
+    /// null.</param>
+    /// <param name="pageSize">The number of models per page, at most 200. Defaults to 20 when it
+    /// is null.</param>
     /// <param name="cancellationToken">The <see cref="CancellationToken"/> to use.</param>
     /// <returns>The page: the total number of matching models, the page index and the models.</returns>
     /// <exception cref="DashScopeException">Throws when the request fails, e.g. a paging parameter
@@ -1461,12 +1535,25 @@ public interface IDashScopeClient
     /// detail is in <see cref="DashScopeException.Error"/>.</exception>
     /// <example>
     /// <code>
-    /// var page = await client.ListModelsAsync(new ModelListQuery { Model = "qwen3.8-max" });
+    /// var page = await client.ListModelsAsync(model: "qwen3.8-max");
     /// var model = page.Output.Models[0];
     /// </code>
     /// </example>
     Task<DashScopeModelList> ListModelsAsync(
-        ModelListQuery? query = null,
+        string? name = null,
+        string? model = null,
+        string? language = null,
+        IReadOnlyList<string>? providers = null,
+        IReadOnlyList<string>? inferenceProviders = null,
+        IReadOnlyList<string>? capabilities = null,
+        IReadOnlyList<string>? features = null,
+        int? contextWindow = null,
+        string? serviceSite = null,
+        IReadOnlyList<string>? supports = null,
+        IReadOnlyList<string>? deploymentMethods = null,
+        IReadOnlyList<string>? deploymentPtuServiceTiers = null,
+        int? pageNo = null,
+        int? pageSize = null,
         CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -1551,21 +1638,33 @@ public interface IDashScopeClient
 
     /// <summary>
     /// List the model import jobs of the workspace via <c>GET /api/v1/custom_models/import</c>,
-    /// one page per call.
+    /// one page per call. Every parameter is optional and not sent when it is null: the service
+    /// answers the first page of 10 jobs then.
     /// </summary>
-    /// <param name="query">The filter and the page to return, every member is optional. When it is
-    /// null the first page of 10 jobs is returned.</param>
+    /// <param name="status">Only the jobs in this status are listed, e.g. <c>SUCCESSED</c> (the
+    /// service spells it this way, <c>SUCCEEDED</c> matches no job). A value the service does not
+    /// know is not rejected, it matches no job.</param>
+    /// <param name="modelName">Only the job of this model is listed. It is the exact, system
+    /// generated model id of the response (<see cref="DashScopeModelImportJobOutput.ModelName"/>),
+    /// not the display name.</param>
+    /// <param name="pageNo">The page to return, starting from 1. Defaults to 1 when it is null, a
+    /// smaller page number is answered with the first page.</param>
+    /// <param name="pageSize">The number of jobs per page, at most 100 (a larger one is rejected).
+    /// Defaults to 10 when it is null.</param>
     /// <param name="cancellationToken">The <see cref="CancellationToken"/> to use.</param>
     /// <returns>The page: the total number of matching jobs, the page index and the jobs.</returns>
     /// <exception cref="DashScopeException">Throws when the request fails, e.g. a filter or a
     /// paging parameter is rejected.</exception>
     /// <example>
     /// <code>
-    /// var page = await client.ListModelImportJobsAsync(new ModelImportJobsQuery { Status = "SUCCESSED" });
+    /// var page = await client.ListModelImportJobsAsync(status: "SUCCESSED");
     /// </code>
     /// </example>
     Task<DashScopeModelImportJobList> ListModelImportJobsAsync(
-        ModelImportJobsQuery? query = null,
+        string? status = null,
+        string? modelName = null,
+        int? pageNo = null,
+        int? pageSize = null,
         CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -1592,7 +1691,9 @@ public interface IDashScopeClient
     /// call. Every row carries the account level limit of the model (<c>model_limit</c>, the upper
     /// bound shared by every workspace of the account) and its workspace level limit
     /// (<c>workspace_limit</c>, null when none was set), see
-    /// https://docs.bailian.console.aliyun.com/zh/model-studio/list-quotas.
+    /// https://docs.bailian.console.aliyun.com/zh/model-studio/list-quotas. Every parameter is
+    /// optional and not sent when it is null: the service answers the first page of 20 quotas
+    /// then.
     /// </summary>
     /// <remarks>
     /// The quotas are the ones of the workspace the API key belongs to. Neither the workspace
@@ -1600,8 +1701,12 @@ public interface IDashScopeClient
     /// header switches the workspace for this API, use a key that was created in the workspace
     /// to read its quotas.
     /// </remarks>
-    /// <param name="query">The filters and the page to return, every member is optional. When it is
-    /// null the first page of 20 quotas is returned.</param>
+    /// <param name="name">The model name to search for, e.g. <c>qwen</c>. The match is fuzzy.</param>
+    /// <param name="model">The model id to look up, e.g. <c>qwen3.8-max</c>. The match is
+    /// exact.</param>
+    /// <param name="pageNo">The page to return, starting from 1. Defaults to 1 when it is
+    /// null.</param>
+    /// <param name="pageSize">The number of models per page. Defaults to 20 when it is null.</param>
     /// <param name="cancellationToken">The <see cref="CancellationToken"/> to use.</param>
     /// <returns>The page: the total number of matching models, the page index and the quotas.</returns>
     /// <exception cref="DashScopeException">Throws when the request fails, e.g. a paging parameter
@@ -1609,12 +1714,15 @@ public interface IDashScopeClient
     /// detail is in <see cref="DashScopeException.Error"/>.</exception>
     /// <example>
     /// <code>
-    /// var page = await client.ListModelLimitsAsync(new ModelLimitsQuery { Model = "qwen-plus" });
+    /// var page = await client.ListModelLimitsAsync(model: "qwen-plus");
     /// var quota = page.Output.Quotas[0];
     /// </code>
     /// </example>
     Task<DashScopeModelLimitList> ListModelLimitsAsync(
-        ModelLimitsQuery? query = null,
+        string? name = null,
+        string? model = null,
+        int? pageNo = null,
+        int? pageSize = null,
         CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -1645,7 +1753,7 @@ public interface IDashScopeClient
     /// <code>
     /// await client.UpdateModelLimitsAsync(
     ///     [new DashScopeUpdateModelLimit("qwen-plus", RequestLimit: 60, UsageLimit: 100000)]);
-    /// var limits = await client.ListModelLimitsAsync(new ModelLimitsQuery { Model = "qwen-plus" });
+    /// var limits = await client.ListModelLimitsAsync(model: "qwen-plus");
     /// </code>
     /// </example>
     Task<DashScopeModelLimitsUpdateResult> UpdateModelLimitsAsync(
@@ -1655,7 +1763,9 @@ public interface IDashScopeClient
     /// <summary>
     /// List the model authorizations of the workspace via <c>GET /api/v1/models/permissions</c>,
     /// one page per call, see
-    /// https://docs.bailian.console.aliyun.com/zh/model-studio/list-model-permissions.
+    /// https://docs.bailian.console.aliyun.com/zh/model-studio/list-model-permissions. Every
+    /// parameter is optional and not sent when it is null: the service answers the first page of
+    /// 20 authorizable models then.
     /// </summary>
     /// <remarks>
     /// The workspace is the one the API key belongs to, and it has to be a sub workspace: the
@@ -1664,8 +1774,20 @@ public interface IDashScopeClient
     /// (<see cref="DashScopeOptions.WorkspaceId"/>) nor the <c>X-DashScope-WorkSpace</c> header
     /// switches the workspace for this API.
     /// </remarks>
-    /// <param name="query">The filters and the page to return, every member is optional. When it
-    /// is null the first page of 20 authorizable models is returned.</param>
+    /// <param name="name">The text to search for in the model names and ids, e.g. <c>qwen</c>.
+    /// The match is fuzzy.</param>
+    /// <param name="model">The model id to look up, e.g. <c>qwen-plus</c>. The match is
+    /// exact.</param>
+    /// <param name="authorizationScope">The scope of the list: <c>AUTHORIZABLE</c> (the default)
+    /// lists every model the workspace may authorize, <c>AUTHORIZED</c> only the ones it is
+    /// authorized for.</param>
+    /// <param name="action">The permission the authorized scope filters by, <c>INFERENCE</c> (the
+    /// only supported value) is the default. It is only used together with the authorized
+    /// scope.</param>
+    /// <param name="pageNo">The page to return, starting from 1. Defaults to 1 when it is
+    /// null.</param>
+    /// <param name="pageSize">The number of models per page, at most 200. Defaults to 20 when it
+    /// is null.</param>
     /// <param name="cancellationToken">The <see cref="CancellationToken"/> to use.</param>
     /// <returns>The page: the total number of matching models, the page index and the authorizations.</returns>
     /// <exception cref="DashScopeException">Throws when the request fails, e.g. a filter value is
@@ -1674,13 +1796,17 @@ public interface IDashScopeClient
     /// <see cref="DashScopeException.Error"/>.</exception>
     /// <example>
     /// <code>
-    /// var page = await client.ListModelPermissionsAsync(
-    ///     new ModelPermissionsQuery { AuthorizationScope = "AUTHORIZED" });
+    /// var page = await client.ListModelPermissionsAsync(authorizationScope: "AUTHORIZED");
     /// var authorized = page.Output.Permissions.Select(p => p.Model);
     /// </code>
     /// </example>
     Task<DashScopeModelPermissionList> ListModelPermissionsAsync(
-        ModelPermissionsQuery? query = null,
+        string? name = null,
+        string? model = null,
+        string? authorizationScope = null,
+        string? action = null,
+        int? pageNo = null,
+        int? pageSize = null,
         CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -1728,27 +1854,40 @@ public interface IDashScopeClient
     /// List the models a deployment can be created from via
     /// <c>GET /api/v1/deployments/models</c>, one page per call, see
     /// https://docs.bailian.console.aliyun.com/zh/model-studio/model-deployment-api-reference.
+    /// Every parameter is optional and not sent when it is null: the service answers the first
+    /// page of 50 base models without their plans then.
     /// </summary>
     /// <remarks>
     /// Ask for version <c>v1.0</c> to get the plans of every model with their deployment
     /// templates. The catalog changes over time. With <c>plan=dtu</c> the DTU purchase templates
     /// of the models are answered instead of the catalog.
     /// </remarks>
-    /// <param name="query">The filters and the page to return, every member is optional. When it
-    /// is null the first page of 50 base models without their plans is returned.</param>
+    /// <param name="modelSource"><c>base</c> (the default) for the system models, <c>custom</c>
+    /// for the fine-tuned models.</param>
+    /// <param name="version"><c>v1.0</c> answers every plan of a model with its deployment
+    /// templates and model unit types, they are left out when it is null.</param>
+    /// <param name="plan"><c>dtu</c> answers the DTU purchase templates of the models instead of
+    /// the catalog, <paramref name="version"/> is of no use then.</param>
+    /// <param name="pageNo">The page to return, starting from 1. Defaults to 1 when it is
+    /// null.</param>
+    /// <param name="pageSize">The number of models per page, at most 100. Defaults to 50 when it
+    /// is null.</param>
     /// <param name="cancellationToken">The <see cref="CancellationToken"/> to use.</param>
     /// <returns>The page: the models with their plans and templates, and the paging.</returns>
     /// <exception cref="DashScopeException">Throws when the request fails, e.g. a parameter is
     /// rejected.</exception>
     /// <example>
     /// <code>
-    /// var catalog = await client.ListDeployableModelsAsync(
-    ///     new DeployableModelsQuery { ModelSource = "custom", Version = "v1.0" });
+    /// var catalog = await client.ListDeployableModelsAsync(modelSource: "custom", version: "v1.0");
     /// var deploySpec = catalog.Output.Models[0].Plans![0].Templates![0].DeploySpec;
     /// </code>
     /// </example>
     Task<DashScopeDeployableModelList> ListDeployableModelsAsync(
-        DeployableModelsQuery? query = null,
+        string? modelSource = null,
+        string? version = null,
+        string? plan = null,
+        int? pageNo = null,
+        int? pageSize = null,
         CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -1756,7 +1895,9 @@ public interface IDashScopeClient
     /// https://docs.bailian.console.aliyun.com/zh/model-studio/create-deployment-api. The plan
     /// decides what is created and how it is billed: a model unit deployment is billed by the
     /// hour it runs, a LoRA deployment is free, and a throughput reservation (<c>plan</c>
-    /// <c>ptu</c>) buys input and output throughput under its own model code.
+    /// <c>ptu</c>) buys input and output throughput under its own model code. A model routing
+    /// service (<c>plan</c> <c>mr</c>) is created from its
+    /// <see cref="DashScopeCreateDeploymentRequest.RoutingConfig"/> alone and runs at once.
     /// </summary>
     /// <remarks>
     /// A deployment is created asynchronously: poll <see cref="GetDeploymentAsync"/> until the
@@ -1810,10 +1951,17 @@ public interface IDashScopeClient
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// List the deployments via <c>GET /api/v1/deployments</c>, one page per call.
+    /// List the deployments via <c>GET /api/v1/deployments</c>, one page per call. Every
+    /// parameter is optional and not sent when it is null: the service answers the first page of
+    /// 10 deployments then.
     /// </summary>
-    /// <param name="query">The filter and the page to return, every member is optional. When it
-    /// is null the first page of 10 deployments is returned.</param>
+    /// <param name="plan">Only the deployments of this plan, e.g. <c>dtu</c>, <c>ptu</c> or
+    /// <c>mr</c> (the model routing services). Every deployment when it is null. The throughput
+    /// reservations are filtered by <c>ptu</c>, the tier is not a value of it.</param>
+    /// <param name="pageNo">The page to return, starting from 1. Defaults to 1 when it is
+    /// null.</param>
+    /// <param name="pageSize">The number of deployments per page, at most 100. Defaults to 10 when
+    /// it is null.</param>
     /// <param name="cancellationToken">The <see cref="CancellationToken"/> to use.</param>
     /// <returns>The page: the total number of matching deployments, the page index and the
     /// deployments.</returns>
@@ -1822,11 +1970,45 @@ public interface IDashScopeClient
     /// <example>
     /// <code>
     /// // the throughput reservations only
-    /// var page = await client.ListDeploymentsAsync(new DeploymentsQuery { Plan = "ptu" });
+    /// var page = await client.ListDeploymentsAsync(plan: "ptu");
     /// </code>
     /// </example>
     Task<DashScopeDeploymentList> ListDeploymentsAsync(
-        DeploymentsQuery? query = null,
+        string? plan = null,
+        int? pageNo = null,
+        int? pageSize = null,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// List the routing model versions of the model routing service via
+    /// <c>GET /api/v1/deployments/model-routing/versions</c>, one page per call. The routing
+    /// model version, its strategies and its candidate models are the values a model routing
+    /// deployment (the <c>mr</c> plan) is created and updated with, see
+    /// <see cref="DashScopeCreateDeploymentRequest.RoutingConfig"/>.
+    /// </summary>
+    /// <param name="pageNo">The page to return, starting from 1. Defaults to 1 when it is
+    /// null.</param>
+    /// <param name="pageSize">The number of versions per page, at most 1000. Defaults to 50 when
+    /// it is null.</param>
+    /// <param name="cancellationToken">The <see cref="CancellationToken"/> to use.</param>
+    /// <returns>The page: the total number of versions, the paging and the versions with their
+    /// strategies and candidate models.</returns>
+    /// <exception cref="DashScopeException">Throws when the request fails.</exception>
+    /// <example>
+    /// <code>
+    /// var versions = await client.ListRoutingModelVersionsAsync();
+    /// var version = versions.Output.RouteModelVersions[0];
+    /// var config = new DashScopeRoutingConfig
+    /// {
+    ///     RouteModelVersion = version.RouteModelVersion,
+    ///     Strategy = version.SupportedStrategies[0],
+    ///     CandidateModelIds = version.SupportedCandidateModelIds
+    /// };
+    /// </code>
+    /// </example>
+    Task<DashScopeRoutingModelVersionList> ListRoutingModelVersionsAsync(
+        int? pageNo = null,
+        int? pageSize = null,
         CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -1858,7 +2040,9 @@ public interface IDashScopeClient
     /// <summary>
     /// Update a deployment via <c>PUT /api/v1/deployments/{deployedModel}/update</c>. A model
     /// unit deployment changes its rate limits; a DTU deployment switches to another fine-tuned
-    /// model of the same base model, which publishes the new model without a pause.
+    /// model of the same base model, which publishes the new model without a pause; a model
+    /// routing deployment replaces its
+    /// <see cref="DashScopeUpdateDeploymentRequest.RoutingConfig"/> as a whole.
     /// </summary>
     /// <param name="deployedModel">The model code of the deployment.</param>
     /// <param name="input">The changes: the rate limits, or the model of a DTU deployment.</param>
@@ -1998,20 +2182,32 @@ public interface IDashScopeClient
     /// deleted instances are listed too.
     /// </summary>
     /// <param name="deployedModel">The model code of the throughput reservation.</param>
-    /// <param name="query">The filters and the page to return, every member is optional. When it
-    /// is null the first page of 20 instances including the deleted ones is returned.</param>
+    /// <param name="includeDeleted">Whether the deleted instances are listed too. The service
+    /// lists them by default, it leaves them out when it is false.</param>
+    /// <param name="statuses">Only the instances in one of these statuses, e.g. <c>RUNNING</c> or
+    /// <c>STOPPED</c>.</param>
+    /// <param name="chargeTypes">Only the instances paid one of these ways, <c>pre_paid</c> or
+    /// <c>post_paid</c>.</param>
+    /// <param name="pageNo">The page to return, starting from 1. Defaults to 1 when it is
+    /// null.</param>
+    /// <param name="pageSize">The number of instances per page, at most 100. Defaults to 20 when
+    /// it is null.</param>
     /// <param name="cancellationToken">The <see cref="CancellationToken"/> to use.</param>
     /// <returns>The page.</returns>
     /// <exception cref="DashScopeException">Throws when the request fails, e.g. the model code
     /// does not exist (404 <c>MODEL_CODE_NOT_FOUND</c>).</exception>
     /// <example>
     /// <code>
-    /// var page = await client.ListCapacityInstancesAsync(model, new CapacityInstancesQuery { IncludeDeleted = false });
+    /// var page = await client.ListCapacityInstancesAsync(model, includeDeleted: false);
     /// </code>
     /// </example>
     Task<DashScopeCapacityInstanceList> ListCapacityInstancesAsync(
         string deployedModel,
-        CapacityInstancesQuery? query = null,
+        bool? includeDeleted = null,
+        IReadOnlyList<string>? statuses = null,
+        IReadOnlyList<string>? chargeTypes = null,
+        int? pageNo = null,
+        int? pageSize = null,
         CancellationToken cancellationToken = default);
 
     /// <summary>

@@ -10,14 +10,14 @@ public class ModelPermissionsSerializationTests
     [MemberData(nameof(NoSseData))]
     public async Task ListModelPermissions_NoSse_SuccessAsync(
         RequestSnapshot<DashScopeModelPermissionList> testCase,
-        ModelPermissionsQuery query)
+        Func<IDashScopeClient, Task<DashScopeModelPermissionList>> act)
     {
         // Arrange
         const bool sse = false;
         var (client, handler) = await Sut.GetTestClientAsync(sse, testCase);
 
         // Act
-        var list = await client.ListModelPermissionsAsync(query);
+        var list = await act(client);
 
         // Assert
         // the request equivalence also tells that only the set filters go to the query
@@ -29,25 +29,24 @@ public class ModelPermissionsSerializationTests
         Assert.Equivalent(testCase.ResponseModel, list);
     }
 
-    public static TheoryData<RequestSnapshot<DashScopeModelPermissionList>, ModelPermissionsQuery> NoSseData
+    public static TheoryData<RequestSnapshot<DashScopeModelPermissionList>, Func<IDashScopeClient, Task<DashScopeModelPermissionList>>>
+        NoSseData
         => new()
         {
-            { Snapshots.ModelPermissions.FirstNoSse, new ModelPermissionsQuery { PageNo = 1, PageSize = 2 } },
-            { Snapshots.ModelPermissions.ByNameNoSse, new ModelPermissionsQuery { Name = "deepseek-v4-flash" } },
+            { Snapshots.ModelPermissions.FirstNoSse, client => client.ListModelPermissionsAsync(pageNo: 1, pageSize: 2) },
+            { Snapshots.ModelPermissions.ByNameNoSse, client => client.ListModelPermissionsAsync(name: "deepseek-v4-flash") },
             {
                 Snapshots.ModelPermissions.AuthorizedNoSse,
-                new ModelPermissionsQuery
-                {
-                    AuthorizationScope = "AUTHORIZED",
-                    Action = "INFERENCE",
-                    PageNo = 1,
-                    PageSize = 20
-                }
+                client => client.ListModelPermissionsAsync(
+                    authorizationScope: "AUTHORIZED",
+                    action: "INFERENCE",
+                    pageNo: 1,
+                    pageSize: 20)
             },
-            { Snapshots.ModelPermissions.GrantedFineTuneNoSse, new ModelPermissionsQuery { Model = "qwen-plus" } },
+            { Snapshots.ModelPermissions.GrantedFineTuneNoSse, client => client.ListModelPermissionsAsync(model: "qwen-plus") },
             {
                 Snapshots.ModelPermissions.NotAuthorizedNoSse,
-                new ModelPermissionsQuery { Model = "qwen-plus", AuthorizationScope = "AUTHORIZED" }
+                client => client.ListModelPermissionsAsync(model: "qwen-plus", authorizationScope: "AUTHORIZED")
             }
         };
 
@@ -79,7 +78,7 @@ public class ModelPermissionsSerializationTests
         var (client, handler) = await Sut.GetTestClientAsync(sse, testCase);
 
         // Act
-        var act = async () => await client.ListModelPermissionsAsync(new ModelPermissionsQuery { PageNo = 1, PageSize = 2 });
+        var act = async () => await client.ListModelPermissionsAsync(pageNo: 1, pageSize: 2);
 
         // Assert
         // the service answers with status 200 and success false, the client has to turn it into

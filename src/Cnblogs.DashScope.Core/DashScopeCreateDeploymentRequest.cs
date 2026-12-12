@@ -9,15 +9,18 @@ public class DashScopeCreateDeploymentRequest
 {
     /// <summary>
     /// The model to deploy: a base model or a fine-tuned model, as
-    /// <see cref="IDashScopeClient.ListDeployableModelsAsync"/> answers it.
+    /// <see cref="IDashScopeClient.ListDeployableModelsAsync"/> answers it. Required by every
+    /// plan except <c>mr</c>, which takes none and is described by its
+    /// <see cref="RoutingConfig"/> alone.
     /// </summary>
-    public string ModelName { get; set; } = string.Empty;
+    public string? ModelName { get; set; }
 
     /// <summary>
     /// The plan, which decides the billing: <c>mu</c> (model units, by the hour they run),
     /// <c>lora</c> (a shared LoRA deployment, free, billed by the tokens), <c>ptu_v2</c> (preset
     /// throughput), <c>ptu</c> (a throughput reservation, the bought capacity is reached through
-    /// its own model code) or <c>dtu</c> (dedicated throughput, pre-paid only).
+    /// its own model code), <c>dtu</c> (dedicated throughput, pre-paid only) or <c>mr</c> (model
+    /// routing, post-paid only).
     /// </summary>
     public string Plan { get; set; } = string.Empty;
 
@@ -150,4 +153,13 @@ public class DashScopeCreateDeploymentRequest
     /// The generation configuration of a video generation model that was tuned with LoRA.
     /// </summary>
     public DashScopeDeploymentAigcConfig? AigcConfig { get; set; }
+
+    /// <summary>
+    /// The routing configuration of the <c>mr</c> plan (model routing): the routing model version
+    /// with its strategy and its candidate models. Required by the <c>mr</c> plan, which takes no
+    /// <see cref="ModelName"/> and answers none of the template, capacity, rate limit, display
+    /// and suffix members: a created routing service runs at once and is called through the
+    /// <c>auto-model-</c> prefixed code of its <see cref="DashScopeDeploymentOutput.DeployedModel"/>.
+    /// </summary>
+    public DashScopeRoutingConfig? RoutingConfig { get; set; }
 }

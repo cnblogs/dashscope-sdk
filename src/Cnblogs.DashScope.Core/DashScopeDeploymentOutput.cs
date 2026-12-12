@@ -64,10 +64,16 @@ public record DashScopeDeploymentOutput
     public string? ChargeType { get; set; }
 
     /// <summary>
-    /// The plan of the deployment, e.g. <c>mu</c>, <c>lora</c>, <c>ptu</c>, <c>ptu_v2</c> or
-    /// <c>dtu</c>.
+    /// The plan of the deployment, e.g. <c>mu</c>, <c>lora</c>, <c>ptu</c>, <c>ptu_v2</c>,
+    /// <c>dtu</c> or <c>mr</c>.
     /// </summary>
     public string? Plan { get; set; }
+
+    /// <summary>
+    /// The routing configuration of a model routing deployment (the <c>mr</c> plan). Its
+    /// <see cref="DashScopeRoutingConfig.OfflineModelIds"/> are answered by the lookup only.
+    /// </summary>
+    public DashScopeRoutingConfig? RoutingConfig { get; set; }
 
     /// <summary>
     /// The model unit type of a model unit deployment, e.g. <c>MU1</c>.

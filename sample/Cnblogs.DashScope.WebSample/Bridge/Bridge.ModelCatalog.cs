@@ -1,5 +1,4 @@
 using System.Runtime.InteropServices.JavaScript;
-using Cnblogs.DashScope.Core;
 using Cnblogs.DashScope.WebSample.Models;
 
 namespace Cnblogs.DashScope.WebSample;
@@ -25,17 +24,13 @@ internal static partial class Bridge
         var cancellationToken = BeginOperation(operationId);
         try
         {
+            var capability = ModelCatalogNullOrWhiteSpace(request.Capability);
             var page = await Client.ListModelsAsync(
-                new ModelListQuery
-                {
-                    Name = ModelCatalogNullOrWhiteSpace(request.Name),
-                    Capabilities = ModelCatalogNullOrWhiteSpace(request.Capability) is { } capability
-                        ? [capability]
-                        : null,
-                    PageNo = request.PageNo < 1 ? 1 : request.PageNo,
-                    PageSize = request.PageSize is < 1 or > 200 ? 20 : request.PageSize,
-                },
-                cancellationToken);
+                name: ModelCatalogNullOrWhiteSpace(request.Name),
+                capabilities: capability == null ? null : [capability],
+                pageNo: request.PageNo < 1 ? 1 : request.PageNo,
+                pageSize: request.PageSize is < 1 or > 200 ? 20 : request.PageSize,
+                cancellationToken: cancellationToken);
             return Serialize(new
             {
                 requestId = page.RequestId,

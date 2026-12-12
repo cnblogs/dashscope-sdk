@@ -10,19 +10,20 @@ public class DeploymentSerializationTests
     private const string MuDeployment = "text-embedding-v4-068d46098c9b-1129";
     private const string ApiMuDeployment = "text-embedding-v4-0491d1eaf799";
     private const string UnknownDeployment = "nonexistent-deployment";
+    private const string MrDeployment = "auto-model-3452d090";
 
     [Theory]
     [MemberData(nameof(ModelsNoSseData))]
     public async Task ListDeployableModels_NoSse_SuccessAsync(
         RequestSnapshot<DashScopeDeployableModelList> testCase,
-        DeployableModelsQuery query)
+        Func<IDashScopeClient, Task<DashScopeDeployableModelList>> act)
     {
         // Arrange
         const bool sse = false;
         var (client, handler) = await Sut.GetTestClientAsync(sse, testCase);
 
         // Act
-        var page = await client.ListDeployableModelsAsync(query);
+        var page = await act(client);
 
         // Assert
         // the request equivalence also tells that only the set filters go to the query
@@ -34,20 +35,21 @@ public class DeploymentSerializationTests
         Assert.Equivalent(testCase.ResponseModel, page);
     }
 
-    public static TheoryData<RequestSnapshot<DashScopeDeployableModelList>, DeployableModelsQuery> ModelsNoSseData
+    public static TheoryData<RequestSnapshot<DashScopeDeployableModelList>, Func<IDashScopeClient, Task<DashScopeDeployableModelList>>>
+        ModelsNoSseData
         => new()
         {
             {
                 Snapshots.Deployments.ModelsNoSse,
-                new DeployableModelsQuery { PageNo = 1, PageSize = 6, ModelSource = "base", Version = "v1.0" }
+                client => client.ListDeployableModelsAsync(pageNo: 1, pageSize: 6, modelSource: "base", version: "v1.0")
             },
             {
                 Snapshots.Deployments.CustomModelsNoSse,
-                new DeployableModelsQuery { PageNo = 1, PageSize = 100, ModelSource = "custom", Version = "v1.0" }
+                client => client.ListDeployableModelsAsync(pageNo: 1, pageSize: 100, modelSource: "custom", version: "v1.0")
             },
             {
                 Snapshots.Deployments.DtuModelsNoSse,
-                new DeployableModelsQuery { PageNo = 1, PageSize = 1, ModelSource = "base", Plan = "dtu" }
+                client => client.ListDeployableModelsAsync(pageNo: 1, pageSize: 1, modelSource: "base", plan: "dtu")
             }
         };
 
@@ -55,14 +57,14 @@ public class DeploymentSerializationTests
     [MemberData(nameof(ListNoSseData))]
     public async Task ListDeployments_NoSse_SuccessAsync(
         RequestSnapshot<DashScopeDeploymentList> testCase,
-        DeploymentsQuery query)
+        Func<IDashScopeClient, Task<DashScopeDeploymentList>> act)
     {
         // Arrange
         const bool sse = false;
         var (client, handler) = await Sut.GetTestClientAsync(sse, testCase);
 
         // Act
-        var page = await client.ListDeploymentsAsync(query);
+        var page = await act(client);
 
         // Assert
         handler.Received().MockSend(
@@ -73,11 +75,15 @@ public class DeploymentSerializationTests
         Assert.Equivalent(testCase.ResponseModel, page);
     }
 
-    public static TheoryData<RequestSnapshot<DashScopeDeploymentList>, DeploymentsQuery> ListNoSseData
+    public static TheoryData<RequestSnapshot<DashScopeDeploymentList>, Func<IDashScopeClient, Task<DashScopeDeploymentList>>>
+        ListNoSseData
         => new()
         {
-            { Snapshots.Deployments.EmptyNoSse, new DeploymentsQuery { PageNo = 1, PageSize = 10 } },
-            { Snapshots.Deployments.EmptyThroughputReservationsNoSse, new DeploymentsQuery { PageNo = 1, PageSize = 10, Plan = "ptu" } }
+            { Snapshots.Deployments.EmptyNoSse, client => client.ListDeploymentsAsync(pageNo: 1, pageSize: 10) },
+            {
+                Snapshots.Deployments.EmptyThroughputReservationsNoSse,
+                client => client.ListDeploymentsAsync(pageNo: 1, pageSize: 10, plan: "ptu")
+            }
         };
 
     [Fact]
@@ -428,7 +434,7 @@ public class DeploymentSerializationTests
         var (client, handler) = await Sut.GetTestClientAsync(sse, testCase);
 
         // Act
-        var list = await client.ListDeploymentsAsync(new DeploymentsQuery { PageNo = 1, PageSize = 20 });
+        var list = await client.ListDeploymentsAsync(pageNo: 1, pageSize: 20);
 
         // Assert
         handler.Received().MockSend(
@@ -548,4 +554,131 @@ public class DeploymentSerializationTests
             { Snapshots.Deployments.StartMuNoSse, (client, code) => client.StartDeploymentAsync(code) },
             { Snapshots.Deployments.DeleteMuNoSse, (client, code) => client.DeleteDeploymentAsync(code) }
         };
+
+    [Fact]
+    public async Task ListRoutingModelVersions_NoSse_SuccessAsync()
+    {
+        // Arrange
+        const bool sse = false;
+        var testCase = Snapshots.Deployments.RoutingModelVersionsNoSse;
+        var (client, handler) = await Sut.GetTestClientAsync(sse, testCase);
+
+        // Act
+        var versions = await client.ListRoutingModelVersionsAsync(pageNo: 1, pageSize: 50);
+
+        // Assert
+        handler.Received().MockSend(
+            Arg.Is<HttpRequestMessage>(r
+                => r.Method == testCase.GetRequestMethod(sse)
+                   && ("/api/v1" + r.RequestUri!.PathAndQuery) == testCase.GetRequestPathAndQuery(sse)),
+            Arg.Any<CancellationToken>());
+        Assert.Equivalent(testCase.ResponseModel, versions);
+    }
+
+    [Fact]
+    public async Task CreateDeployment_Mr_SuccessAsync()
+    {
+        // Arrange
+        const bool sse = false;
+        var testCase = Snapshots.Deployments.CreateMrNoSse;
+        var (client, handler) = await Sut.GetTestClientAsync(sse, testCase);
+
+        // Act
+        var deployment = await client.CreateDeploymentAsync(testCase.RequestModel);
+
+        // Assert
+        // the routing config is the only payload of the mr plan, and the deployment runs at once
+        handler.Received().MockSend(
+            Arg.Is<HttpRequestMessage>(r
+                => r.Method == testCase.GetRequestMethod(sse)
+                   && ("/api/v1" + r.RequestUri!.PathAndQuery) == testCase.GetRequestPathAndQuery(sse)
+                   && Checkers.IsJsonEquivalent(r.Content!, testCase.GetRequestJson(sse))),
+            Arg.Any<CancellationToken>());
+        Assert.Equivalent(testCase.ResponseModel, deployment);
+    }
+
+    [Fact]
+    public async Task GetDeployment_Mr_SuccessAsync()
+    {
+        // Arrange
+        const bool sse = false;
+        var testCase = Snapshots.Deployments.GetMrNoSse;
+        var (client, handler) = await Sut.GetTestClientAsync(sse, testCase);
+
+        // Act
+        var deployment = await client.GetDeploymentAsync(MrDeployment);
+
+        // Assert
+        // the lookup answers the offline models of the routing version in the config
+        handler.Received().MockSend(
+            Arg.Is<HttpRequestMessage>(r
+                => r.Method == testCase.GetRequestMethod(sse)
+                   && ("/api/v1" + r.RequestUri!.PathAndQuery) == testCase.GetRequestPathAndQuery(sse)),
+            Arg.Any<CancellationToken>());
+        Assert.Equivalent(testCase.ResponseModel, deployment);
+    }
+
+    [Fact]
+    public async Task ListDeployments_Mr_SuccessAsync()
+    {
+        // Arrange
+        const bool sse = false;
+        var testCase = Snapshots.Deployments.ListMrNoSse;
+        var (client, handler) = await Sut.GetTestClientAsync(sse, testCase);
+
+        // Act
+        var list = await client.ListDeploymentsAsync(pageNo: 1, pageSize: 10, plan: "mr");
+
+        // Assert
+        handler.Received().MockSend(
+            Arg.Is<HttpRequestMessage>(r
+                => r.Method == testCase.GetRequestMethod(sse)
+                   && ("/api/v1" + r.RequestUri!.PathAndQuery) == testCase.GetRequestPathAndQuery(sse)),
+            Arg.Any<CancellationToken>());
+        Assert.Equivalent(testCase.ResponseModel, list);
+    }
+
+    [Fact]
+    public async Task UpdateDeployment_Mr_SuccessAsync()
+    {
+        // Arrange
+        const bool sse = false;
+        var testCase = Snapshots.Deployments.UpdateMrNoSse;
+        var (client, handler) = await Sut.GetTestClientAsync(sse, testCase);
+
+        // Act
+        var deployment = await client.UpdateDeploymentAsync(MrDeployment, testCase.RequestModel);
+
+        // Assert
+        // the routing config replaces the saved one as a whole
+        handler.Received().MockSend(
+            Arg.Is<HttpRequestMessage>(r
+                => r.Method == testCase.GetRequestMethod(sse)
+                   && ("/api/v1" + r.RequestUri!.PathAndQuery) == testCase.GetRequestPathAndQuery(sse)
+                   && Checkers.IsJsonEquivalent(r.Content!, testCase.GetRequestJson(sse))),
+            Arg.Any<CancellationToken>());
+        Assert.Equivalent(testCase.ResponseModel, deployment);
+    }
+
+    [Fact]
+    public async Task DeleteDeployment_Mr_SuccessAsync()
+    {
+        // Arrange
+        const bool sse = false;
+        var testCase = Snapshots.Deployments.DeleteMrNoSse;
+        var (client, handler) = await Sut.GetTestClientAsync(sse, testCase);
+
+        // Act
+        var deployment = await client.DeleteDeploymentAsync(MrDeployment);
+
+        // Assert
+        // the routing service is deleted right from the running status
+        handler.Received().MockSend(
+            Arg.Is<HttpRequestMessage>(r
+                => r.Method == testCase.GetRequestMethod(sse)
+                   && ("/api/v1" + r.RequestUri!.PathAndQuery) == testCase.GetRequestPathAndQuery(sse)
+                   && r.Content == null),
+            Arg.Any<CancellationToken>());
+        Assert.Equivalent(testCase.ResponseModel, deployment);
+    }
 }

@@ -23,9 +23,23 @@ public class DashScopeModelCacheTests
         // Assert
         Assert.Same(model, first);
         Assert.Same(model, second);
+        // the lookup sends the model filter only: no paging and no other filter
         _ = dashScopeClient.Received(1).ListModelsAsync(
-            Arg.Is<ModelListQuery?>(q => q!.Model == "qwen9-plus" && q.PageNo == null && q.PageSize == null),
-            Arg.Any<CancellationToken>());
+            Arg.Is<string?>(f => f == null),                                // name
+            Arg.Is<string?>(m => m == "qwen9-plus"),                        // model
+            Arg.Is<string?>(f => f == null),                                // language
+            Arg.Is<IReadOnlyList<string>?>(l => l == null),                 // providers
+            Arg.Is<IReadOnlyList<string>?>(l => l == null),                 // inferenceProviders
+            Arg.Is<IReadOnlyList<string>?>(l => l == null),                 // capabilities
+            Arg.Is<IReadOnlyList<string>?>(l => l == null),                 // features
+            Arg.Is<int?>(n => n == null),                                   // contextWindow
+            Arg.Is<string?>(f => f == null),                                // serviceSite
+            Arg.Is<IReadOnlyList<string>?>(l => l == null),                 // supports
+            Arg.Is<IReadOnlyList<string>?>(l => l == null),                 // deploymentMethods
+            Arg.Is<IReadOnlyList<string>?>(l => l == null),                 // deploymentPtuServiceTiers
+            Arg.Is<int?>(n => n == null),                                   // pageNo
+            Arg.Is<int?>(n => n == null),                                   // pageSize
+            Arg.Any<CancellationToken>());                                  // cancellationToken
     }
 
     [Fact]
@@ -58,7 +72,7 @@ public class DashScopeModelCacheTests
 
         // Assert
         Assert.Null(model);
-        _ = dashScopeClient.DidNotReceive().ListModelsAsync(Arg.Any<ModelListQuery?>(), Arg.Any<CancellationToken>());
+        _ = dashScopeClient.DidNotReceive().ListModelsAsync(Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<int?>(), Arg.Any<string?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<int?>(), Arg.Any<int?>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -69,7 +83,7 @@ public class DashScopeModelCacheTests
         var model = CreateModel("qwen9-plus", "TG", "VU");
         // the model is listed by the time of the second lookup
         dashScopeClient.Configure()
-            .ListModelsAsync(Arg.Any<ModelListQuery?>(), Arg.Any<CancellationToken>())
+            .ListModelsAsync(Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<int?>(), Arg.Any<string?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<int?>(), Arg.Any<int?>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(CreateModelList()), Task.FromResult(CreateModelList(model)));
         var clock = new FakeTimeProvider();
         var cache = CreateCache(clock);
@@ -84,7 +98,7 @@ public class DashScopeModelCacheTests
         Assert.Null(first);
         Assert.Null(duringRetryInterval);
         Assert.Same(model, afterRetryInterval);
-        _ = dashScopeClient.Received(2).ListModelsAsync(Arg.Any<ModelListQuery?>(), Arg.Any<CancellationToken>());
+        _ = dashScopeClient.Received(2).ListModelsAsync(Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<int?>(), Arg.Any<string?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<int?>(), Arg.Any<int?>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -94,7 +108,7 @@ public class DashScopeModelCacheTests
         var dashScopeClient = Substitute.For<IDashScopeClient>();
         var model = CreateModel("qwen9-plus", "TG", "VU");
         dashScopeClient.Configure()
-            .ListModelsAsync(Arg.Any<ModelListQuery?>(), Arg.Any<CancellationToken>())
+            .ListModelsAsync(Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<int?>(), Arg.Any<string?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<int?>(), Arg.Any<int?>(), Arg.Any<CancellationToken>())
             .Returns(
                 Task.FromException<DashScopeModelList>(new HttpRequestException("the model list is down")),
                 Task.FromResult(CreateModelList(model)));
@@ -111,7 +125,7 @@ public class DashScopeModelCacheTests
         Assert.Null(first);
         Assert.Null(duringRetryInterval);
         Assert.Same(model, afterRetryInterval);
-        _ = dashScopeClient.Received(2).ListModelsAsync(Arg.Any<ModelListQuery?>(), Arg.Any<CancellationToken>());
+        _ = dashScopeClient.Received(2).ListModelsAsync(Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<int?>(), Arg.Any<string?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<int?>(), Arg.Any<int?>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -121,8 +135,9 @@ public class DashScopeModelCacheTests
         var dashScopeClient = Substitute.For<IDashScopeClient>();
         var model = CreateModel("qwen9-plus", "TG", "VU");
         dashScopeClient.Configure()
-            .ListModelsAsync(Arg.Any<ModelListQuery?>(), Arg.Any<CancellationToken>())
-            .Returns(ci => ci.Arg<ModelListQuery?>()!.Model == "broken-model"
+            .ListModelsAsync(Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<int?>(), Arg.Any<string?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<int?>(), Arg.Any<int?>(), Arg.Any<CancellationToken>())
+            // the model filter is the second argument
+            .Returns(ci => ci.ArgAt<string?>(1) == "broken-model"
                 ? Task.FromException<DashScopeModelList>(new HttpRequestException("the model list is down"))
                 : Task.FromResult(CreateModelList(model)));
         var cache = CreateCache();
@@ -144,7 +159,7 @@ public class DashScopeModelCacheTests
         var model = CreateModel("qwen9-plus", "TG", "VU");
         var lookup = new TaskCompletionSource<DashScopeModelList>(TaskCreationOptions.RunContinuationsAsynchronously);
         dashScopeClient.Configure()
-            .ListModelsAsync(Arg.Any<ModelListQuery?>(), Arg.Any<CancellationToken>())
+            .ListModelsAsync(Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<int?>(), Arg.Any<string?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<int?>(), Arg.Any<int?>(), Arg.Any<CancellationToken>())
             .Returns(lookup.Task);
         var cache = CreateCache();
 
@@ -155,7 +170,7 @@ public class DashScopeModelCacheTests
 
         // Assert
         Assert.All(models, m => Assert.Same(model, m));
-        _ = dashScopeClient.Received(1).ListModelsAsync(Arg.Any<ModelListQuery?>(), Arg.Any<CancellationToken>());
+        _ = dashScopeClient.Received(1).ListModelsAsync(Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<int?>(), Arg.Any<string?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<int?>(), Arg.Any<int?>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -173,7 +188,7 @@ public class DashScopeModelCacheTests
         // Assert
         Assert.Equal("aliyun-bailian", model!.InferenceProvider);
         Assert.Contains("VU", model.Capabilities);
-        _ = dashScopeClient.DidNotReceive().ListModelsAsync(Arg.Any<ModelListQuery?>(), Arg.Any<CancellationToken>());
+        _ = dashScopeClient.DidNotReceive().ListModelsAsync(Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<int?>(), Arg.Any<string?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<int?>(), Arg.Any<int?>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -185,7 +200,7 @@ public class DashScopeModelCacheTests
         CancellationToken token = default;
         // the lookup hangs until its token is cancelled
         dashScopeClient.Configure()
-            .ListModelsAsync(Arg.Any<ModelListQuery?>(), Arg.Do<CancellationToken>(t => token = t))
+            .ListModelsAsync(Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<int?>(), Arg.Any<string?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<int?>(), Arg.Any<int?>(), Arg.Do<CancellationToken>(t => token = t))
             .Returns(async ci =>
             {
                 await Task.Delay(Timeout.InfiniteTimeSpan, ci.Arg<CancellationToken>());
@@ -211,7 +226,7 @@ public class DashScopeModelCacheTests
     /// </summary>
     private static void ConfigureModelList(IDashScopeClient dashScopeClient, params DashScopeModel[] models)
         => dashScopeClient.Configure()
-            .ListModelsAsync(Arg.Any<ModelListQuery?>(), Arg.Any<CancellationToken>())
+            .ListModelsAsync(Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<int?>(), Arg.Any<string?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<IReadOnlyList<string>?>(), Arg.Any<int?>(), Arg.Any<int?>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(CreateModelList(models)));
 
     private static DashScopeModelList CreateModelList(params DashScopeModel[] models)

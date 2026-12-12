@@ -699,6 +699,7 @@ Console.WriteLine((await chatClient.GetResponseAsync("用一句话介绍博客�
     - [List and Cancel Batches](#list-and-cancel-batches)
     - [Cleanup](#cleanup)
   - [Model Deployment](#model-deployment) - Publish a model as an online service: the catalog of deployable models, the model unit, LoRA, preset and dedicated throughput plans, scale, rate limits, stop, start and delete
+  - [Model Routing](#model-routing) - Route every call to one of the candidate models of a routing model version: the versions, the strategies, edit and delete
 - [Model Training](#model-training) - Fine-tune, compress and import models, and manage their checkpoints
   - [Fine-Tuning](#fine-tuning) - Create and manage fine-tune jobs of the text, image, video and speech models: datasets, hyper parameters, training log, cancel and delete
   - [Checkpoints](#checkpoints) - The checkpoints of a fine-tune job: list them, export one as a deployable model, read the validation previews of the image and video models
@@ -4507,11 +4508,11 @@ Console.WriteLine(deletion.Deleted ? $"Deleted: {deletion.Id}" : $"Deletion fail
 
 ### Model Deployment
 
-`CreateDeploymentAsync` (`POST /api/v1/deployments`) publishes a model as an online service. The `Plan` decides how it is served and billed: `mu` (model units, billed by the hour the deployment runs), `lora` (the shared LoRA deployment of an efficiently tuned model: the deployment is free, the calls are billed by their tokens), `ptu` (a throughput reservation, see [Throughput Reservation](#throughput-reservation)), `ptu_v2` (preset throughput) and `dtu` (dedicated throughput, pre-paid). Ask the catalog for the models and their templates first:
+`CreateDeploymentAsync` (`POST /api/v1/deployments`) publishes a model as an online service. The `Plan` decides how it is served and billed: `mu` (model units, billed by the hour the deployment runs), `lora` (the shared LoRA deployment of an efficiently tuned model: the deployment is free, the calls are billed by their tokens), `ptu` (a throughput reservation, see [Throughput Reservation](#throughput-reservation)), `ptu_v2` (preset throughput), `dtu` (dedicated throughput, pre-paid) and `mr` (model routing, see [Model Routing](#model-routing)). Ask the catalog for the models and their templates first:
 
 ```csharp
 var catalog = await client.ListDeployableModelsAsync(
-    new DeployableModelsQuery { ModelSource = "custom", Version = "v1.0" });
+    modelSource: "custom", version: "v1.0");
 
 // a model unit deployment takes the deploy spec of its catalog template (a LoRA deployment of
 // a tuned model takes plan "lora" and capacity 1 instead, and is free)
@@ -4531,6 +4532,47 @@ do
     running = await client.GetDeploymentAsync(deployment.Output.DeployedModel);
 } while (running.Output.Status is "PENDING" or "DEPLOYING" or "STARTING");
 Console.WriteLine(running.Output.DeployedModel); // the model code to call
+```
+
+### Model Routing
+
+A model routing service routes every call to one of its candidate models, following the strategy of the routing model version it was created with: `EFFECT_FIRST` (quality before cost) or `COST_FIRST` (cost before quality). It shares the routes of the deployments, so it is created with `CreateDeploymentAsync` and `Plan = "mr"`, it needs neither a model nor a template, it runs as soon as it is created, and it is billed per token (post-paid only). List the routing model versions for the values to route with first:
+
+```csharp
+var versions = await client.ListRoutingModelVersionsAsync();
+var version = versions.Output.RouteModelVersions[0]; // the latest one
+
+var router = await client.CreateDeploymentAsync(new DashScopeCreateDeploymentRequest
+{
+    Name = "my-router",
+    Plan = "mr",
+    RoutingConfig = new DashScopeRoutingConfig
+    {
+        RouteModelVersion = version.RouteModelVersion,
+        Strategy = "EFFECT_FIRST",
+        CandidateModelIds = ["qwen3.8-flash", "glm-5.3"]
+    }
+});
+Console.WriteLine(router.Output.DeployedModel); // auto-model-..., call it as the model
+
+// replace the routing config as a whole: all three members are required, the service keeps
+// running, only a running service accepts the change
+await client.UpdateDeploymentAsync(router.Output.DeployedModel, new DashScopeUpdateDeploymentRequest
+{
+    RoutingConfig = new DashScopeRoutingConfig
+    {
+        RouteModelVersion = version.RouteModelVersion,
+        Strategy = "COST_FIRST",
+        CandidateModelIds = ["qwen3.8-flash", "glm-5.3"]
+    }
+});
+
+// the lookup answers the models of the routing version that went offline, the list responses
+// and the creation leave them out
+var detail = await client.GetDeploymentAsync(router.Output.DeployedModel);
+Console.WriteLine(detail.Output.RoutingConfig!.OfflineModelIds!.Count);
+
+await client.DeleteDeploymentAsync(router.Output.DeployedModel); // from the running status directly
 ```
 
 ## Model Training
@@ -4571,7 +4613,7 @@ var log = await client.GetFineTuneJobLogsAsync(job.Output.JobId, offset: 0, line
 Console.WriteLine($"{log.Output.Logs.Count} of {log.Output.Total} lines");
 
 // the jobs of the account, filtered by base model and paged
-var page = await client.ListFineTuneJobsAsync(new FineTuneJobsQuery { Model = "qwen3-8b", PageNo = 1, PageSize = 10 });
+var page = await client.ListFineTuneJobsAsync(model: "qwen3-8b", pageNo: 1, pageSize: 10);
 
 // cancel a running job (the tokens consumed so far are still billed) and delete its record
 await client.CancelFineTuneJobAsync(job.Output.JobId);
@@ -4649,7 +4691,7 @@ await client.DeleteModelCompressionJobAsync(job.Output.JobId);  // keeps the com
 - `Output.BaseModels` names the base models whose tuned models can be compressed, `Output.CustomModels` the compressible models of the workspace with their templates. The `model` filter narrows both to one base model or to one custom model, and answers the id of a custom model in place of its display name. `lang` picks the language of the names and descriptions, `zh-CN` (the default) or `en-US`.
 - A template lists the hyper parameters that may be overridden, with their types, ranges and defaults, in `HyperParameters`; an empty list means there is nothing to override. The NVFP4 template of qwen3.5-flash carries one, `calib_input`, of the type `select`.
 - `Output.QuantizedOutput` is the id of the compressed model, `{base model}-{suffix}-{job id}`, answered from the creation of the job on; the model exists once the job succeeded, deploy it like any other model. `Output.Usage` is the GPU time the job consumed in seconds, `Output.Error` the reason of a failure, `Output.WorkspaceId` the workspace of the job.
-- `ListModelCompressionJobsAsync` pages through the jobs with the filters of `ModelCompressionJobsQuery` (status, model, template, times, paging). `GetModelCompressionJobLogsAsync` reads the log like the log of a fine-tune job.
+- `ListModelCompressionJobsAsync` pages through the jobs, every filter is an optional parameter (status, model, template, times, paging). `GetModelCompressionJobLogsAsync` reads the log like the log of a fine-tune job.
 - `CancelModelCompressionJobAsync` and `DeleteModelCompressionJobAsync` carry no payload and answer `success` in `Output`, a plain string where the fine-tune jobs answer an object with a status. Deleting a job keeps the compressed model.
 
 ### Model Import
@@ -4670,7 +4712,7 @@ var job = await client.CreateModelImportJobAsync(new DashScopeCreateModelImportJ
 - Poll `GetModelImportJobAsync` until `Output.Status` is `SUCCESSED` (the model can be deployed with `Output.ModelName`) or `FAILED` (the reason is in `Output.ErrorCode`). `WeightType` is only answered when the job is created.
 
 ```csharp
-var page = await client.ListModelImportJobsAsync(new ModelImportJobsQuery { Status = "SUCCESSED" });
+var page = await client.ListModelImportJobsAsync(status: "SUCCESSED");
 await client.DeleteModelImportJobAsync(job.Output.JobId); // only a job that succeeded or failed
 ```
 
@@ -4792,20 +4834,18 @@ await foreach (var chunk in client.GetApplicationResponseStreamAsync("your-appli
 List the models of Bailian with `ListModelsAsync` (`GET /api/v1/models`). Every model carries its capabilities, the input / output modalities, the features, the prices and the token limits. One page is returned per call:
 
 ```csharp
-var page = await client.ListModelsAsync(new ModelListQuery
-{
-    Capabilities = ["TG", "VU"], // text generation or visual understanding
-    PageSize = 100
-});
+var page = await client.ListModelsAsync(
+    capabilities: ["TG", "VU"], // text generation or visual understanding
+    pageSize: 100);
 foreach (var modelInfo in page.Output.Models)
 {
     Console.WriteLine($"{modelInfo.Model}: {string.Join(", ", modelInfo.Capabilities)}");
 }
 
-Console.WriteLine($"{page.Output.Total} models in total"); // increase PageNo to read the next pages
+Console.WriteLine($"{page.Output.Total} models in total"); // increase pageNo to read the next pages
 
 // look one model up
-var qwen = (await client.ListModelsAsync(new ModelListQuery { Model = "qwen3.7-max" })).Output.Models[0];
+var qwen = (await client.ListModelsAsync(model: "qwen3.7-max")).Output.Models[0];
 Console.WriteLine($"{qwen.Name} takes up to {qwen.ModelInfo.MaxInputTokens} input tokens, published at {qwen.PublishedTime}");
 ```
 
@@ -4821,7 +4861,7 @@ Review [Tests](./test) for comprehensive usage examples.
 Query the rate limit quotas of the models with `ListModelLimitsAsync` (`GET /api/v1/models/limits`). Every row carries the account level limit of the model (`ModelLimit`, the upper bound shared by every workspace of the account) and its workspace level limit (`WorkspaceLimit`, null when none was set):
 
 ```csharp
-var page = await client.ListModelLimitsAsync(new ModelLimitsQuery { Model = "qwen3.7-plus" });
+var page = await client.ListModelLimitsAsync(model: "qwen3.7-plus");
 var quota = page.Output.Quotas[0];
 Console.WriteLine($"{quota.Model}: {quota.ModelLimit.RequestLimit} requests / {quota.ModelLimit.RequestLimitPeriod}s");
 ```
@@ -4846,11 +4886,7 @@ Review [Tests](./test) for comprehensive usage examples.
 Query the model authorizations of the workspace with `ListModelPermissionsAsync` (`GET /api/v1/models/permissions`). The default scope lists every model the workspace may authorize, `AuthorizationScope = "AUTHORIZED"` only the ones it is authorized for:
 
 ```csharp
-var page = await client.ListModelPermissionsAsync(new ModelPermissionsQuery
-{
-    AuthorizationScope = "AUTHORIZED",
-    Name = "qwen"
-});
+var page = await client.ListModelPermissionsAsync(authorizationScope: "AUTHORIZED", name: "qwen");
 foreach (var permission in page.Output.Permissions)
 {
     Console.WriteLine($"{permission.Model} ({permission.Name}): inference={permission.Permissions.Inference}");

@@ -711,6 +711,7 @@ Console.WriteLine((await chatClient.GetResponseAsync("用一句话介绍博客�
         - [查询和取消批量推理](#查询和取消批量推理)
         - [清理文件](#清理文件)
     - [模型部署](#模型部署) - 把模型发布为在线服务：可部署模型目录、模型单元、LoRA、预置吞吐和独占吞吐方案，以及扩缩容、限流、停止、启动和删除
+    - [智能路由](#智能路由) - 按路由模型版本的策略把每次调用路由到备选模型之一：版本查询、路由策略、编辑与删除
 - [模型训练](#模型训练) - 模型调优、压缩、导入，以及管理 Checkpoint
     - [模型调优](#模型调优) - 创建和管理文本、图像、视频、语音模型的调优任务：数据集、超参数、训练日志、取消和删除
     - [Checkpoint](#checkpoint) - 调优任务的 checkpoint：列举、导出为可部署模型、读取图像和视频模型的验证预览
@@ -6252,11 +6253,11 @@ var deletion = await client.OpenAiCompatibleDeleteFileAsync(fileId);
 
 ### 模型部署
 
-`CreateDeploymentAsync`（`POST /api/v1/deployments`）把模型发布为在线服务。`Plan` 决定服务方式和计费方式：`mu`（模型单元，按部署运行的小时数计费）、`lora`（高效微调模型的共享 LoRA 部署：部署免费，调用按 Token 计费）、`ptu`（吞吐预留，见[吞吐预留](#吞吐预留)）、`ptu_v2`（预置吞吐）和 `dtu`（独占吞吐，预付费）。先查目录，拿到可部署的模型和它们的部署模板：
+`CreateDeploymentAsync`（`POST /api/v1/deployments`）把模型发布为在线服务。`Plan` 决定服务方式和计费方式：`mu`（模型单元，按部署运行的小时数计费）、`lora`（高效微调模型的共享 LoRA 部署：部署免费，调用按 Token 计费）、`ptu`（吞吐预留，见[吞吐预留](#吞吐预留)）、`ptu_v2`（预置吞吐）、`dtu`（独占吞吐，预付费）和 `mr`（智能路由，见[智能路由](#智能路由)）。先查目录，拿到可部署的模型和它们的部署模板：
 
 ```csharp
 var catalog = await client.ListDeployableModelsAsync(
-    new DeployableModelsQuery { ModelSource = "custom", Version = "v1.0" });
+    modelSource: "custom", version: "v1.0");
 // 模型单元部署传目录模板的 DeploySpec（调优模型的 LoRA 部署则传 plan "lora" 和 capacity 1，且免费）
 var deployment = await client.CreateDeploymentAsync(new DashScopeCreateDeploymentRequest
 {
@@ -6274,6 +6275,45 @@ do
     running = await client.GetDeploymentAsync(deployment.Output.DeployedModel);
 } while (running.Output.Status is "PENDING" or "DEPLOYING" or "STARTING");
 Console.WriteLine(running.Output.DeployedModel); // 调用时使用的模型代码
+```
+
+### 智能路由
+
+智能路由服务把每次调用路由到备选模型之一，路由方式由创建时所选路由模型版本的策略决定：`EFFECT_FIRST`（效果优先）或 `COST_FIRST`（成本优先）。它和部署共用路由，所以用 `CreateDeploymentAsync` 加 `Plan = "mr"` 创建：既不需要模型也不需要模板，创建后立即可用，按 Token 后付费。先查询路由模型版本，拿到路由配置的取值：
+
+```csharp
+var versions = await client.ListRoutingModelVersionsAsync();
+var version = versions.Output.RouteModelVersions[0]; // 最新版本
+
+var router = await client.CreateDeploymentAsync(new DashScopeCreateDeploymentRequest
+{
+    Name = "my-router",
+    Plan = "mr",
+    RoutingConfig = new DashScopeRoutingConfig
+    {
+        RouteModelVersion = version.RouteModelVersion,
+        Strategy = "EFFECT_FIRST",
+        CandidateModelIds = ["qwen3.8-flash", "glm-5.3"]
+    }
+});
+Console.WriteLine(router.Output.DeployedModel); // auto-model-...，调用时作为 model 传入
+
+// 整体替换路由配置：三个字段全部必填，服务保持运行，仅 RUNNING 状态可编辑
+await client.UpdateDeploymentAsync(router.Output.DeployedModel, new DashScopeUpdateDeploymentRequest
+{
+    RoutingConfig = new DashScopeRoutingConfig
+    {
+        RouteModelVersion = version.RouteModelVersion,
+        Strategy = "COST_FIRST",
+        CandidateModelIds = ["qwen3.8-flash", "glm-5.3"]
+    }
+});
+
+// 详情查询会回答路由版本里已下线的模型，创建和列表响应不带它们
+var detail = await client.GetDeploymentAsync(router.Output.DeployedModel);
+Console.WriteLine(detail.Output.RoutingConfig!.OfflineModelIds!.Count);
+
+await client.DeleteDeploymentAsync(router.Output.DeployedModel); // RUNNING 状态可直接删除
 ```
 
 ## 模型训练
@@ -6314,7 +6354,7 @@ var log = await client.GetFineTuneJobLogsAsync(job.Output.JobId, offset: 0, line
 Console.WriteLine($"共 {log.Output.Total} 行，读取到 {log.Output.Logs.Count} 行");
 
 // 账号下的调优任务，按基础模型过滤并分页
-var page = await client.ListFineTuneJobsAsync(new FineTuneJobsQuery { Model = "qwen3-8b", PageNo = 1, PageSize = 10 });
+var page = await client.ListFineTuneJobsAsync(model: "qwen3-8b", pageNo: 1, pageSize: 10);
 
 // 取消运行中的任务（已消耗的 Token 仍会计费），再删除任务记录
 await client.CancelFineTuneJobAsync(job.Output.JobId);
@@ -6392,7 +6432,7 @@ await client.DeleteModelCompressionJobAsync(job.Output.JobId);  // 压缩出的�
 - `Output.BaseModels` 给出可压缩基模，`Output.CustomModels` 给出业务空间里可压缩的自定义模型及其模板。`model` 参数把两者收窄到一个基模或一个自定义模型，传自定义模型的 id 时服务端会直接回显 id 而不是展示名。`lang` 决定名称和描述的语言：`zh-CN`（默认）或 `en-US`。
 - 模板的 `HyperParameters` 列出可以覆盖的超参及其类型、范围和默认值；空列表表示没有可覆盖的参数。qwen3.5-flash 的 NVFP4 模板只有一个 `calib_input`，类型是 `select`。
 - `Output.QuantizedOutput` 是压缩后模型的 ID（`{基模}-{后缀}-{任务 ID}`），任务创建时就会返回；任务成功后模型才存在，可以像其它模型一样部署。`Output.Usage` 是任务消耗的 GPU 秒数，`Output.Error` 是失败原因，`Output.WorkspaceId` 是任务所属的业务空间。
-- `ListModelCompressionJobsAsync` 按 `ModelCompressionJobsQuery` 的筛选条件（状态、模型、模板、时间、分页）分页列出任务；`GetModelCompressionJobLogsAsync` 读取日志，分页方式和调优任务相同。
+- `ListModelCompressionJobsAsync` 分页列出任务，每个筛选条件都是可选参数（状态、模型、模板、时间、分页）；`GetModelCompressionJobLogsAsync` 读取日志，分页方式和调优任务相同。
 - `CancelModelCompressionJobAsync` 和 `DeleteModelCompressionJobAsync` 不带请求体，`Output` 直接是 `success` 字符串，而调优任务返回的是带状态的对象。删除任务会保留压缩后的模型。
 
 ### 模型导入
@@ -6413,7 +6453,7 @@ var job = await client.CreateModelImportJobAsync(new DashScopeCreateModelImportJ
 - 轮询 `GetModelImportJobAsync` 直到 `Output.Status` 为 `SUCCESSED`（可用 `Output.ModelName` 部署）或 `FAILED`（原因在 `Output.ErrorCode`）。`WeightType` 只在创建任务时返回。
 
 ```csharp
-var page = await client.ListModelImportJobsAsync(new ModelImportJobsQuery { Status = "SUCCESSED" });
+var page = await client.ListModelImportJobsAsync(status: "SUCCESSED");
 await client.DeleteModelImportJobAsync(job.Output.JobId); // 只有成功或失败的任务可以删除
 ```
 
@@ -6542,20 +6582,18 @@ await foreach (var chunk in client.GetApplicationResponseStreamAsync("your-appli
 用 `ListModelsAsync`（`GET /api/v1/models`）查询百炼的模型。每个模型带有它的能力、输入输出模态、特性、价格和 Token 上限，每次调用返回一页：
 
 ```csharp
-var page = await client.ListModelsAsync(new ModelListQuery
-{
-    Capabilities = ["TG", "VU"], // 文本生成或视觉理解
-    PageSize = 100
-});
+var page = await client.ListModelsAsync(
+    capabilities: ["TG", "VU"], // 文本生成或视觉理解
+    pageSize: 100);
 foreach (var modelInfo in page.Output.Models)
 {
     Console.WriteLine($"{modelInfo.Model}: {string.Join(", ", modelInfo.Capabilities)}");
 }
 
-Console.WriteLine($"{page.Output.Total} 个模型"); // 递增 PageNo 读取后面的页
+Console.WriteLine($"{page.Output.Total} 个模型"); // 递增 pageNo 读取后面的页
 
 // 查询单个模型
-var qwen = (await client.ListModelsAsync(new ModelListQuery { Model = "qwen3.7-max" })).Output.Models[0];
+var qwen = (await client.ListModelsAsync(model: "qwen3.7-max")).Output.Models[0];
 Console.WriteLine($"{qwen.Name} 最多输入 {qwen.ModelInfo.MaxInputTokens} 个 Token，发布于 {qwen.PublishedTime}");
 ```
 
@@ -6571,7 +6609,7 @@ Console.WriteLine($"{qwen.Name} 最多输入 {qwen.ModelInfo.MaxInputTokens} 个
 用 `ListModelLimitsAsync`（`GET /api/v1/models/limits`）查询模型的限流配额。每一行带有模型的账号级别限流（`ModelLimit`，账号下所有业务空间共享的总上限）和业务空间级别限流（`WorkspaceLimit`，未设置时为 null）：
 
 ```csharp
-var page = await client.ListModelLimitsAsync(new ModelLimitsQuery { Model = "qwen3.7-plus" });
+var page = await client.ListModelLimitsAsync(model: "qwen3.7-plus");
 var quota = page.Output.Quotas[0];
 Console.WriteLine($"{quota.Model}: 每 {quota.ModelLimit.RequestLimitPeriod} 秒最多 {quota.ModelLimit.RequestLimit} 次请求");
 ```
@@ -6596,11 +6634,7 @@ await client.UpdateModelLimitsAsync([new DashScopeUpdateModelLimit("qwen3.7-plus
 用 `ListModelPermissionsAsync`（`GET /api/v1/models/permissions`）查询业务空间的模型授权。默认范围列出业务空间可授权的全部模型，`AuthorizationScope = "AUTHORIZED"` 只列出已授权的：
 
 ```csharp
-var page = await client.ListModelPermissionsAsync(new ModelPermissionsQuery
-{
-    AuthorizationScope = "AUTHORIZED",
-    Name = "qwen"
-});
+var page = await client.ListModelPermissionsAsync(authorizationScope: "AUTHORIZED", name: "qwen");
 foreach (var permission in page.Output.Permissions)
 {
     Console.WriteLine($"{permission.Model} ({permission.Name}): inference={permission.Permissions.Inference}");
