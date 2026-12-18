@@ -20,4 +20,10 @@ public class AudioLiveDelegation
     /// configuration is passed to the backend model as it is.
     /// </summary>
     public AudioLiveDelegationResponses? Responses { get; set; }
+
+    /// <summary>
+    /// Who handles a delegated task, backend in the responses mode. Undocumented. Server side
+    /// only.
+    /// </summary>
+    public string? TaskControl { get; set; }
 }

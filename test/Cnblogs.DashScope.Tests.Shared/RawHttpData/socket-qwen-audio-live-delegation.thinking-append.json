@@ -1,0 +1,6 @@
+{
+  "type": "session.thinking.append",
+  "event_id": "evt_live_thinking",
+  "delegation_id": "delegate_d29f7abcfa3c403d9e629546544aed17",
+  "content": "正在查询该门店的库存。"
+}

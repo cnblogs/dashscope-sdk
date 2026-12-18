@@ -1,0 +1,1 @@
+{"delegation_id":"task_ce6f8b320a984ca4a44e21c40bf26b2a","event":{"type":"task.updated","task_status":"running","summary":"处理本次客户端显式提交的输入。","waiting_for_input":false,"progress":"大脑正在处理任务。"},"client_event_id":"evt_live_responses_create","type":"response.event","event_id":"event_1e555c9b8f0f459a9a73f85868bb4e00"}

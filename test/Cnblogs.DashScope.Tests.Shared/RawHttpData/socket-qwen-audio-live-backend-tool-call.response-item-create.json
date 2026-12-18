@@ -1,0 +1,14 @@
+{
+  "type": "response.item.create",
+  "event_id": "evt_live_backend_tool_item",
+  "item": {
+    "type": "message",
+    "role": "user",
+    "content": [
+      {
+        "type": "input_text",
+        "text": "帮我查一下黑色折叠伞的库存。"
+      }
+    ]
+  }
+}

@@ -5495,74 +5495,129 @@ await foreach (var b in chat.GetAudioAsync())
 
 #### 实时语音智能体（Qwen-Audio-Live）
 
-qwen-audio-3.1-live 是实时语音智能体入口：支撑全双工语音对话（qwen-audio-4.0-realtime-preview 搭配 `turn_detection.type = duplex`，或 qwen-audio-3.1-realtime-flash 走 server_vad），转写听到的和说出的内容，把任务委派给应用（`session.delegation.created` 事件交付任务，应用通过 thinking / instruction / commentary 事件回传进度与结果）或后台 Responses 模型，并通过 `session.event` 事件请求函数调用。它连接 `/api-ws/v1/live` 端点，该端点只存在于 cn-beijing 的业务空间专属域名上——需要配置 `WorkspaceId`（以及对应业务空间的 API Key）来路由连接：
+qwen-audio-3.1-live 是实时语音智能体入口：支持全双工语音对话（qwen-audio-4.0-realtime-preview 搭配 `turn_detection.type = duplex`，或 qwen-audio-3.1-realtime-flash 走 server_vad 轮次），转写听到和说出的内容，把任务委派给应用（`session.delegation.created` 事件交出任务，应用通过 thinking / instruction / commentary 事件回传）或委派给后台 Responses 模型，并通过 `session.event` 事件请求函数调用。它使用 `/api-ws/v1/live` 端点，该端点只存在于 cn-beijing 的业务空间专属域名——配置 `WorkspaceId`（并使用该业务空间的 API Key）把连接路由过去：
 
 ```csharp
 using var live = await dashScopeClient.CreateAudioLiveSocketSessionAsync("qwen-audio-3.1-live");
-await live.UpdateSessionAsync(
+
+// 从服务端拿到的 session 之后可以改一改再传回去
+var session = await live.UpdateSessionAsync(
     new AudioLiveSession
     {
         Model = "qwen-audio-4.0-realtime-preview",
-        Instructions = "你是一个乐于助人的语音助手。", // 覆盖内置提示词
         TurnDetection = new AudioLiveTurnDetection { Type = "duplex" },
-        Delegation = new AudioLiveDelegation { Type = "client" }, // 或 "responses" 并配置后台模型
+        Instructions = "Hand stock queries over to the app, and tell the user the result.", // 覆盖内置提示词
+        Delegation = new AudioLiveDelegation { Type = "client" }, // 或 "responses" 并配置后台模型，见下文
         Tools = new List<AudioLiveTool> // 前台函数，经 session.event 事件请求调用
         {
-            new("function", "get_weather", "查询当前天气。",
+            new("function", "get_weather", "Look up the current weather.",
                 new { type = "object", properties = new { city = new { type = "string" } }, required = new[] { "city" } })
         }
     });
 
-// 回复音频（24 kHz 16 bit 单声道 pcm）和转写字幕在各自的流上到达
-var consuming = Task.Run(async () =>
+// 回复音频（24 kHz 16 bit 单声道 pcm）和转写在各自的流上到达，流只随会话结束而结束：放到后台读取
+var playing = Task.Run(async () =>
 {
+    // ReSharper disable once AccessToDisposedClosure
+    await using var file = File.Create("response.pcm");
+    await foreach (var chunk in live.GetAudioChunksAsync())
+    {
+        await file.WriteAsync(chunk);
+    }
+});
+var answering = Task.Run(async () =>
+{
+    var executed = new HashSet<string>();
     // ReSharper disable once AccessToDisposedClosure
     await foreach (var e in live.GetEventsAsync())
     {
         switch (e.Type)
         {
             case "session.input_transcript.delta":
-                Console.WriteLine($"听到：{e.Delta}");
+                Console.WriteLine($"Heard: {e.Delta}");
                 break;
             case "session.output_transcript.delta":
-                Console.WriteLine($"说：{e.Delta}");
+                Console.WriteLine($"Said: {e.Delta}");
                 break;
-            case "session.event" when e.Event?.Item is not null:
-                // 前台模型请求函数调用，用相同的 call_id 回传结果
-                var call = e.Event.Item;
-                await live.CreateItemAsync(new AudioLiveItem
+            case "session.event" when e.Event?.Item is { CallId: { } callId, Arguments.Length: > 0 }:
+                // 前台模型请求函数调用，同一次调用会通告两遍（output_item.added 和 .done），flash 模型的参数在
+                // added 事件之后才流出：等参数完整后只执行一次，用相同的 call_id 回传结果
+                if (executed.Add(callId))
                 {
-                    Type = "function_call_output",
-                    CallId = call.CallId,
-                    Output = "{\"weather\":\"晴\"}"
-                });
+                    await live.CreateItemAsync(new AudioLiveItem
+                    {
+                        Type = "function_call_output",
+                        CallId = callId,
+                        Output = "{\"weather\":\"sunny\"}"
+                    });
+                }
+
                 break;
             case "session.delegation.created":
-                Console.WriteLine($"任务已委派：{e.Summary}（{e.DelegationId}）");
+                // 前台模型交出任务：用该事件的 id 回传进度和结果
+                var delegationId = e.DelegationId!;
+                await live.AppendThinkingAsync(delegationId, "Looking up the stock.");
+                await live.AppendCommentaryAsync(delegationId, "There are seven black folding umbrellas left.");
                 break;
         }
     }
 });
 
-// live 端点按实时消费音频：像麦克风那样流式发送，
-// 并用静音保持流的延续，让 server_vad 能结束对话轮
-await using var audio = File.OpenRead("speech.pcm"); // 裸 pcm，16 kHz 16 bit 单声道
-await live.AppendAudioAsync(audio);
-await live.AppendAudioAsync(new byte[32000]); // 一秒静音
-
-await using var file = File.Create("response.pcm");
-await foreach (var b in live.GetAudioAsync())
+// live 端点按实时消费音频：录音要按麦克风的节奏发送（3200 字节是 16 kHz 16 bit 单声道 pcm 的 100 ms），一次性突发会被丢弃
+await using var audio = File.OpenRead("speech.pcm");
+var buffer = new byte[3200];
+int read;
+while ((read = await audio.ReadAsync(buffer)) > 0)
 {
-    file.WriteByte(b);
+    await live.AppendAudioAsync(buffer.AsMemory(0, read));
+    await Task.Delay(100);
 }
 
-// 结束会话，服务端以 session.closed 回应（最终用量随事件返回）
+// 给模型留出应答时间，然后结束会话：服务端回应 session.closed（最终用量随之返回），各个流随之结束
+await Task.Delay(TimeSpan.FromSeconds(10));
 var closed = await live.CloseAsync();
-Console.WriteLine($"会话已结束，用时 {closed.Usage?.Seconds} 秒，原因：{closed.Reason}");
+await Task.WhenAll(playing, answering);
+Console.WriteLine($"closed after {closed.Usage?.Seconds}s, reason: {closed.Reason}");
 ```
 
-输入可以静音和恢复（`MuteInputAudioAsync` / `UnmuteInputAudioAsync`，各自等待回执），文本经 `CreateItemAsync` 输入（用户消息，server_vad 会话会回应它），委派任务的进度、追问和结果经 `AppendThinkingAsync` / `AppendInstructionAsync` / `AppendCommentaryAsync` 发出，显式启动后台生成用 `CreateResponseItemAsync` 加 `CreateResponseAsync`（其流式事件经 `response.event` 到达，内层 `response.completed` 表示生成结束——`CreateResponseAsync` 等待的就是那一条）。
+双工模式下，只要有委派任务挂着，前台模型就会持续推送音频（静音）：回传任务前不要等它的音频停顿，关闭会话前也不要等音频流结束——它只随会话结束。服务端会拒绝会话里没有出现过的 `delegation_id`，也会拒绝带上只读成员（`Id`、`Object` 等）的 session.update，后者 `UpdateSessionAsync` 会自动剔除。
 
+前台函数调用以两个 `session.event` 事件到达（`response.output_item.added` 和 `response.output_item.done`）：qwen-audio-4.0-realtime-preview 两个事件里都带完整的参数，qwen-audio-3.1-realtime-flash 的 added 事件里参数是空的，参数随后在 `response.function_call_arguments.delta` 事件里流出。等参数完整后再执行，并且每个 `call_id` 只执行一次：参数完整之前回传结果会被服务端拒绝（`invalid_value` error 事件）。
+
+输入可以静音和恢复（`MuteInputAudioAsync` / `UnmuteInputAudioAsync`，各自等待回执），文本经 `CreateItemAsync` 输入（用户消息——server_vad 会话会回应，双工会话不会），委派任务的进度、追问和结果通过 `AppendThinkingAsync` / `AppendInstructionAsync` / `AppendCommentaryAsync` 回传，各自等待回执。error 事件只会让它所指的那个调用失败（抛出 400 的 `DashScopeException`），会话仍然可用。
+
+responses 委派模式下，服务端为前台模型自动委派的任务运行后台 Responses 模型（这些 `response.event` 事件带 `delegation_id`），应用也可以主动发起后台生成：输入经 `CreateResponseItemAsync` 提交，`CreateResponseAsync` 触发并等待内层类型为 `response.completed` 的 `response.event` 事件——中间的流式事件在事件流上到达，后台文本在内层 `response.output_text.delta` 事件的 `Delta` 里：
+
+```csharp
+await live.UpdateSessionAsync(
+    new AudioLiveSession
+    {
+        Model = "qwen-audio-4.0-realtime-preview",
+        TurnDetection = new AudioLiveTurnDetection { Type = "duplex" },
+        Delegation = new AudioLiveDelegation
+        {
+            Type = "responses",
+            Responses = new AudioLiveDelegationResponses
+            {
+                Model = "qwen4-max",
+                Instructions = "Calculate the total price from the unit price and the quantity."
+            }
+        }
+    });
+await live.CreateResponseItemAsync(
+    new AudioLiveItem
+    {
+        Type = "message",
+        Role = "user",
+        Content = new List<AudioLiveItemContent> { new("input_text", "The unit price is 327 yuan, the quantity is 13.") }
+    });
+var completed = await live.CreateResponseAsync();
+Console.WriteLine(completed.Event?.Response?["usage"]); // 后台模型的 Token 用量
+```
+
+注意：后台模型请求函数调用时，这次生成以 `response.output_item.done` 内层事件里的函数调用项结束；用 `function_call_output` 项回传结果在编写时被服务端拒绝（`invalid_value` error 事件），见 `docs/probe-notes.md`。
+
+注意：API Key 所属的业务空间与会话所在的不同时，responses 模式需要握手上的 `X-DashScope-WorkSpace` 请求头（SDK 在浏览器之外会自动发送）。浏览器发不出这个请求头，所以 WebAssembly 应用里要使用在会话所属业务空间里创建的 API Key：换成其他业务空间的 Key，服务端会让每个委派任务以 `InternalError` 失败（内层 `delegation.completed` 事件带 `status: failed`）。
 ### 向量与重排序
 
 #### 文本向量

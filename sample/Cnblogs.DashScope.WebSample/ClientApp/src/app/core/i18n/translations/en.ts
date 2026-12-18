@@ -103,6 +103,9 @@ export const en: Record<TranslationKey, string> = {
   'example.audio-chat.title': 'Real-time voice conversation',
   'example.audio-chat.description':
     'Talk to the qwen-audio realtime models, the reply transcript and audio stream back live.',
+  'example.audio-live.title': 'Real-time voice agent',
+  'example.audio-live.description':
+    'A full-duplex voice conversation with Qwen-Audio-Live: the model delegates tasks to the app or a backend model, and can call a function of the page.',
 
   'example.embedding.title': 'Text embeddings',
   'example.embedding.description': 'Vectorize texts and compute similarities.',

@@ -1,0 +1,6 @@
+{
+  "type": "session.instruction.append",
+  "event_id": "evt_live_instruction",
+  "delegation_id": "delegate_d29f7abcfa3c403d9e629546544aed17",
+  "content": "请告知用户查询大约需要多长时间。"
+}

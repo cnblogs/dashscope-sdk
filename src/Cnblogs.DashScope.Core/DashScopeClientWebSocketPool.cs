@@ -129,17 +129,17 @@ public sealed class DashScopeClientWebSocketPool : IDisposable
     private bool IsPoolInspectionEnabled => _options.DataInspection?.ToHeaderValue() is not null;
 
     /// <summary>
-    /// Create and connect a websocket for the session-based realtime APIs (/api-ws/v1/realtime,
-    /// e.g. qwen3-tts-*-realtime and qwen-*-omni-*-realtime models, or /api-ws/v1/live for the
-    /// qwen-audio-3.1-live model), the model is passed as the <c>model</c> query parameter.
-    /// Unlike <see cref="RentSocketAsync"/> the connection is not pooled - the server closes it
-    /// when the session ends, so every call gets a fresh connection.
+    /// Create and connect a websocket for the session-based realtime APIs (the <paramref name="apiPath"/>
+    /// under /api-ws/v1/: realtime for the qwen3-tts-*-realtime and the qwen-*-omni-*-realtime
+    /// models, live for the qwen-audio-3.1-live model), the model is passed as the <c>model</c>
+    /// query parameter. Unlike <see cref="RentSocketAsync"/> the connection is not pooled - the
+    /// server closes it when the session ends, so every call gets a fresh connection.
     /// </summary>
     /// <param name="modelId">The model to use, passed as the model query parameter.</param>
+    /// <param name="apiPath">The path of the websocket api under /api-ws/v1/, realtime by default.</param>
     /// <param name="dataInspection">Data inspection configuration for the connection handshake,
     /// null to follow the client level configuration. See <see cref="DataInspectionOptions"/> for available values.</param>
     /// <param name="cancellationToken">A cancellation token to cancel the operation.</param>
-    /// <param name="apiPath">The path of the websocket api, realtime by default.</param>
     /// <returns>The connected websocket.</returns>
     /// <exception cref="PlatformNotSupportedException">
     /// Data compliance inspection was requested for the connection in a browser (WebAssembly),
@@ -147,9 +147,9 @@ public sealed class DashScopeClientWebSocketPool : IDisposable
     /// </exception>
     internal async Task<IClientWebSocket> CreateRealtimeSocketAsync(
         string modelId,
+        string apiPath = "realtime",
         DataInspectionOptions? dataInspection = null,
-        CancellationToken cancellationToken = default,
-        string apiPath = "realtime")
+        CancellationToken cancellationToken = default)
     {
         var requestInspectionEnabled = dataInspection is null
             ? IsPoolInspectionEnabled

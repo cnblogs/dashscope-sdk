@@ -1,9 +1,10 @@
 namespace Cnblogs.DashScope.Core;
 
 /// <summary>
-/// The turn detection configuration of a Qwen-Audio-Live session. The duplex type belongs to
-/// qwen-audio-4.0-realtime-preview: the model handles the turns of a duplex conversation by
-/// itself. The sessions of the server events carry a server_vad with its parameters instead.
+/// The turn detection configuration of a Qwen-Audio-Live session. The client sets the duplex
+/// type for a duplex conversation with qwen-audio-4.0-realtime-preview; the sessions of the
+/// server events carry the applied type (duplex, or the server_vad the server applies on its
+/// own) and, by model, the parameters of a server_vad.
 /// </summary>
 public class AudioLiveTurnDetection
 {

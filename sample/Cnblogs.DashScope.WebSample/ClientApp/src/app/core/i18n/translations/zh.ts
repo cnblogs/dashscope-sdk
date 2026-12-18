@@ -94,6 +94,9 @@ export const zh = {
   'example.tts-realtime.description': '文本经 WebSocket 会话实时合成为音频，边合成边播放。',
   'example.audio-chat.title': '实时语音对话',
   'example.audio-chat.description': '与 qwen-audio 实时模型语音对话，回复转写与语音实时回放。',
+  'example.audio-live.title': '实时语音智能体',
+  'example.audio-live.description':
+    '与 Qwen-Audio-Live 全双工语音对话，模型把任务委派给应用或后台模型，也能调用页面里的函数。',
 
   'example.embedding.title': '文本向量化',
   'example.embedding.description': '把文本转换为向量并计算相似度。',

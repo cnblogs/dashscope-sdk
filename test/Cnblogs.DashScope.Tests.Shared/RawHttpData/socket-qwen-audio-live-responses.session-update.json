@@ -1,0 +1,18 @@
+{
+  "type": "session.update",
+  "event_id": "evt_live_responses_update",
+  "session": {
+    "model": "qwen-audio-4.0-realtime-preview",
+    "turn_detection": {
+      "type": "duplex"
+    },
+    "instructions": "担任语音客服。计算总价时，如果缺少单价或数量，先向用户确认。条件齐全后，将计算任务交给后台模型。收到结果后，用一句话播报。",
+    "delegation": {
+      "type": "responses",
+      "responses": {
+        "model": "qwen4-max",
+        "instructions": "根据单价和数量计算总价，返回金额和币种。缺少必要条件时，说明缺少哪一项。"
+      }
+    }
+  }
+}

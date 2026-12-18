@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using Cnblogs.DashScope.Core;
 
 namespace Cnblogs.DashScope.Tests.Shared.Utils;
@@ -7,441 +8,2971 @@ public partial class Snapshots
     // The Qwen-Audio-Live capture groups: the session talks to /api-ws/v1/live, the
     // input audio of the audio groups flows out at real time pace (the server drops a
     // burst), the repeated delta streams and the five second usage updates were trimmed
-    // to their first and last occurrences by the capture.
+    // to their first and last occurrences by the capture, and so were the inner delta
+    // streams of the response.event events.
     public static class AudioLive
     {
         private const string GroupName = "qwen-audio-live";
 
-        // Client events. The SDK generates the event_id, tests replace it with the fixture
-        // value before comparing the sent json.
+        // qwen-audio-3.1-realtime-flash with the turn detection the server applies on its own (a
+        // server_vad): the two seconds of silence after the speech end the turn, the model answers it.
+        // Client events. The SDK generates the event_id, tests replace it with the fixture value
+        // before comparing the sent json.
         public static readonly SocketMessageSnapshot SessionUpdate = new(GroupName, "session-update");
-
         public static readonly SocketMessageSnapshot SessionClose = new(GroupName, "session-close");
 
-        public static readonly SocketMessageSnapshot<AudioLiveServerEvent>
-            SessionCreated = new(
-                GroupName,
-                "session.created",
-                new AudioLiveServerEvent(
-                    EventId: "event_G1ByS1TlZoJsWTNaFMORi",
-                    Type: "session.created",
-                    Session: new AudioLiveSession
-                    {
-                        Id = "sess_TWSHFbWsZ5kzx11QUbwGd",
-                        Object = "realtime.session",
-                        Model = "qwen-audio-3.1-live",
-                        Voice = "yunshu",
-                        TurnDetection = new AudioLiveTurnDetection { Type = "duplex" },
-                        InputAudioFormat = "pcm16",
-                        OutputAudioFormat = "pcm16",
-                        Modalities = new List<string> { "text", "audio" }
-                    }));
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> SessionCreated = new(
+            GroupName,
+            "session.created",
+            new AudioLiveServerEvent(
+                EventId: "event_G1ByS1TlZoJsWTNaFMORi",
+                Type: "session.created",
+                Session: new AudioLiveSession
+                {
+                    Id = "sess_TWSHFbWsZ5kzx11QUbwGd",
+                    Object = "realtime.session",
+                    Model = "qwen-audio-3.1-live",
+                    Modalities = new List<string> { "text", "audio" },
+                    Voice = "yunshu",
+                    TurnDetection = new AudioLiveTurnDetection { Type = "duplex" },
+                    InputAudioFormat = "pcm16",
+                    OutputAudioFormat = "pcm16"
+                }));
 
-        public static readonly SocketMessageSnapshot<AudioLiveServerEvent>
-            SessionUpdated = new(
-                GroupName,
-                "session.updated",
-                new AudioLiveServerEvent(
-                    EventId: "event_5929afd9485e4134842a2cc6a0e3c97e",
-                    Type: "session.updated",
-                    Session: new AudioLiveSession
-                    {
-                        Id = "sess_TWSHFbWsZ5kzx11QUbwGd",
-                        Object = "realtime.session",
-                        Model = "qwen-audio-3.1-realtime-flash",
-                        Voice = "yunshu",
-                        Instructions = string.Empty,
-                        Delegation = new AudioLiveDelegation { Type = "client" },
-                        Modalities = new List<string> { "text", "audio" },
-                        Tools = new List<AudioLiveTool>(),
-                        InputAudioFormat = "pcm",
-                        OutputAudioFormat = "pcm",
-                        Transport = new AudioLiveTransport { Type = "websocket" }
-                    }));
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> SessionUpdated = new(
+            GroupName,
+            "session.updated",
+            new AudioLiveServerEvent(
+                EventId: "event_5929afd9485e4134842a2cc6a0e3c97e",
+                Type: "session.updated",
+                Session: new AudioLiveSession
+                {
+                    Id = "sess_TWSHFbWsZ5kzx11QUbwGd",
+                    Object = "realtime.session",
+                    Model = "qwen-audio-3.1-realtime-flash",
+                    Modalities = new List<string> { "text", "audio" },
+                    Instructions = string.Empty,
+                    Voice = "yunshu",
+                    InputAudioFormat = "pcm",
+                    OutputAudioFormat = "pcm",
+                    Tools = new List<AudioLiveTool>(),
+                    Delegation = new AudioLiveDelegation { Type = "client" },
+                    Transport = new AudioLiveTransport { Type = "websocket" },
+                    Tts = Node("{}"),
+                    Revision = 1
+                }));
 
-        public static readonly SocketMessageSnapshot<AudioLiveServerEvent>
-            InputTranscriptDelta = new(
-                GroupName,
-                "session.input_transcript.delta",
-                new AudioLiveServerEvent(
-                    EventId: "event_76d35c8a508c4bfca68eea73ba6ab31f",
-                    Type: "session.input_transcript.delta",
-                    Delta: "博客园成立于2004年，代码改变世界。",
-                    StartMs: 4980,
-                    EndMs: 4980));
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> InputTranscriptDelta = new(
+            GroupName,
+            "session.input_transcript.delta",
+            new AudioLiveServerEvent(
+                EventId: "event_76d35c8a508c4bfca68eea73ba6ab31f",
+                Type: "session.input_transcript.delta",
+                Delta: "博客园成立于2004年，代码改变世界。",
+                StartMs: 4980,
+                EndMs: 4980));
 
-        public static readonly SocketMessageSnapshot<AudioLiveServerEvent>
-            OutputTranscriptDelta = new(
-                GroupName,
-                "session.output_transcript.delta",
-                new AudioLiveServerEvent(
-                    EventId: "event_b944eade25c9416a91f9e4f93da831e1",
-                    Type: "session.output_transcript.delta",
-                    Delta: "对对对，这个口号挺经典的，“代码改变世界”嘛。不过我记得博客园好像比2004年还要早一点？嗯，让我确认一下具体年份，免得记岔了。",
-                    StartMs: 0,
-                    EndMs: 3360));
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> OutputTranscriptDelta = new(
+            GroupName,
+            "session.output_transcript.delta",
+            new AudioLiveServerEvent(
+                EventId: "event_b944eade25c9416a91f9e4f93da831e1",
+                Type: "session.output_transcript.delta",
+                Delta: "对对对，这个口号挺经典的，“代码改变世界”嘛。不过我记得博客园好像比2004年还要早一点？嗯，让我确认一下具体年份，免得记岔了。",
+                StartMs: 0,
+                EndMs: 3360));
 
-        public static readonly SocketMessageSnapshot<AudioLiveServerEvent>
-            UsageUpdated = new(
-                GroupName,
-                "session.usage.updated",
-                new AudioLiveServerEvent(
-                    EventId: "event_811f2e1ed755434fa94cffa33f986eb9",
-                    Type: "session.usage.updated",
-                    Usage: new AudioLiveUsage { Seconds = 3.0 }));
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> OutputAudioDelta = new(
+            GroupName,
+            "session.output_audio.delta",
+            new AudioLiveServerEvent(
+                EventId: "event_f0fd4a69f19c40038cd6558eab6ede51",
+                Type: "session.output_audio.delta",
+                Delta:
+                "BgD//wEAAAAAAP///////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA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",
+                StartMs: 0,
+                EndMs: 160));
 
-        public static readonly SocketMessageSnapshot<AudioLiveServerEvent>
-            UsageUpdatedLast = new(
-                GroupName,
-                "session.usage.updated-2",
-                new AudioLiveServerEvent(
-                    EventId: "event_6a3692bb2ec8499e9d947d1653d8190a",
-                    Type: "session.usage.updated",
-                    Usage: new AudioLiveUsage { Seconds = 15.0 }));
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> OutputAudioDeltaLast = new(
+            GroupName,
+            "session.output_audio.delta-2",
+            new AudioLiveServerEvent(
+                EventId: "event_01ae3b0613c44a028f62b024a7c8d872",
+                Type: "session.output_audio.delta",
+                Delta:
+                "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",
+                StartMs: 12000,
+                EndMs: 12160));
 
-        public static readonly SocketMessageSnapshot<AudioLiveServerEvent>
-            SessionClosed = new(
-                GroupName,
-                "session.closed",
-                new AudioLiveServerEvent(
-                    EventId: "event_cc328a3fcaca46e8b384433f257e72b9",
-                    Type: "session.closed",
-                    Session: new AudioLiveSession
-                    {
-                        Id = "sess_TWSHFbWsZ5kzx11QUbwGd",
-                        Object = "realtime.session",
-                        Status = "active",
-                        Model = "qwen-audio-3.1-realtime-flash",
-                        Voice = "yunshu",
-                        TurnDetection = new AudioLiveTurnDetection { Type = "server_vad" },
-                        Delegation = new AudioLiveDelegation { Type = "client" },
-                        Modalities = new List<string> { "text", "audio" },
-                        InputAudioFormat = "pcm",
-                        OutputAudioFormat = "pcm",
-                        Tools = new List<AudioLiveTool>()
-                    },
-                    ClientEventId: "evt_live_close",
-                    Reason: "close_requested",
-                    Usage: new AudioLiveUsage { Seconds = 16.111 }));
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> UsageUpdated = new(
+            GroupName,
+            "session.usage.updated",
+            new AudioLiveServerEvent(
+                EventId: "event_811f2e1ed755434fa94cffa33f986eb9",
+                Type: "session.usage.updated",
+                Usage: new AudioLiveUsage { Seconds = 3 }));
+
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> UsageUpdatedLast = new(
+            GroupName,
+            "session.usage.updated-2",
+            new AudioLiveServerEvent(
+                EventId: "event_6a3692bb2ec8499e9d947d1653d8190a",
+                Type: "session.usage.updated",
+                Usage: new AudioLiveUsage { Seconds = 15 }));
+
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> SessionClosed = new(
+            GroupName,
+            "session.closed",
+            new AudioLiveServerEvent(
+                EventId: "event_cc328a3fcaca46e8b384433f257e72b9",
+                Type: "session.closed",
+                Session: new AudioLiveSession
+                {
+                    Id = "sess_TWSHFbWsZ5kzx11QUbwGd",
+                    Object = "realtime.session",
+                    Status = "active",
+                    Model = "qwen-audio-3.1-realtime-flash",
+                    Modalities = new List<string> { "text", "audio" },
+                    Voice = "yunshu",
+                    TurnDetection = new AudioLiveTurnDetection { Type = "server_vad" },
+                    InputAudioFormat = "pcm",
+                    OutputAudioFormat = "pcm",
+                    Tools = new List<AudioLiveTool>(),
+                    Delegation = new AudioLiveDelegation { Type = "client" },
+                    DebugStats = Node("{\"enabled\":false}"),
+                    AudioProcessing = Node(
+                        "{\"uplink_buffer\":{\"enabled\":true,\"backend\":\"jitter\",\"buffer_capacity_ms\":10000,\"submit_frames\":16},\"downlink\":{\"first_frame_delay_ms\":0},\"prewarm\":{\"enabled\":false,\"target_prewarm_ms\":320,\"recovery_horizon_ms\":2000,\"max_speed\":1.15,\"hold_frames\":19,\"segment_enabled\":true}}")
+                },
+                ClientEventId: "evt_live_close",
+                Usage: new AudioLiveUsage { Seconds = 16.111 },
+                Reason: "close_requested"));
     }
 
     public static class AudioLiveDuplex
     {
         private const string GroupName = "qwen-audio-live-duplex";
 
-        public static readonly SocketMessageSnapshot<AudioLiveServerEvent>
-            SessionCreated = new(
-                GroupName,
-                "session.created",
-                new AudioLiveServerEvent(
-                    EventId: "event_HTT49ILZq5zT3F93Z8qI7",
-                    Type: "session.created",
-                    Session: new AudioLiveSession
-                    {
-                        Id = "sess_PHvXAZq2gUqnEtWHamyiY",
-                        Object = "realtime.session",
-                        Model = "qwen-audio-3.1-live",
-                        Voice = "yunshu",
-                        TurnDetection = new AudioLiveTurnDetection { Type = "duplex" },
-                        InputAudioFormat = "pcm16",
-                        OutputAudioFormat = "pcm16",
-                        Modalities = new List<string> { "text", "audio" }
-                    }));
+        // qwen-audio-4.0-realtime-preview with the duplex turn detection: the model answers the speech
+        // with audio, no transcript event arrived in this capture.
+        // Client events. The SDK generates the event_id, tests replace it with the fixture value
+        // before comparing the sent json.
+        public static readonly SocketMessageSnapshot SessionUpdate = new(GroupName, "session-update");
+        public static readonly SocketMessageSnapshot SessionClose = new(GroupName, "session-close");
 
-        public static readonly SocketMessageSnapshot<AudioLiveServerEvent>
-            SessionUpdated = new(
-                GroupName,
-                "session.updated",
-                new AudioLiveServerEvent(
-                    EventId: "event_0b92c78bb3e24314a882458b1ee9a2b0",
-                    Type: "session.updated",
-                    Session: new AudioLiveSession
-                    {
-                        Id = "sess_PHvXAZq2gUqnEtWHamyiY",
-                        Object = "realtime.session",
-                        Model = "qwen-audio-4.0-realtime-preview",
-                        Voice = "yunshu",
-                        TurnDetection = new AudioLiveTurnDetection { Type = "duplex" },
-                        Instructions = string.Empty,
-                        Delegation = new AudioLiveDelegation { Type = "client" },
-                        Modalities = new List<string> { "text", "audio" },
-                        Tools = new List<AudioLiveTool>(),
-                        InputAudioFormat = "pcm",
-                        OutputAudioFormat = "pcm",
-                        Transport = new AudioLiveTransport { Type = "websocket" }
-                    }));
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> SessionCreated = new(
+            GroupName,
+            "session.created",
+            new AudioLiveServerEvent(
+                EventId: "event_HTT49ILZq5zT3F93Z8qI7",
+                Type: "session.created",
+                Session: new AudioLiveSession
+                {
+                    Id = "sess_PHvXAZq2gUqnEtWHamyiY",
+                    Object = "realtime.session",
+                    Model = "qwen-audio-3.1-live",
+                    Modalities = new List<string> { "text", "audio" },
+                    Voice = "yunshu",
+                    TurnDetection = new AudioLiveTurnDetection { Type = "duplex" },
+                    InputAudioFormat = "pcm16",
+                    OutputAudioFormat = "pcm16"
+                }));
 
-        public static readonly SocketMessageSnapshot<AudioLiveServerEvent>
-            InputTranscriptDelta = new(
-                GroupName,
-                "session.input_transcript.delta",
-                new AudioLiveServerEvent(
-                    EventId: "event_65003baacddc4e48b9febddba1a8f54d",
-                    Type: "session.input_transcript.delta",
-                    Delta: "博客园成立于2004年，代码改变世界。",
-                    StartMs: 160,
-                    EndMs: 3800));
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> SessionUpdated = new(
+            GroupName,
+            "session.updated",
+            new AudioLiveServerEvent(
+                EventId: "event_0b92c78bb3e24314a882458b1ee9a2b0",
+                Type: "session.updated",
+                Session: new AudioLiveSession
+                {
+                    Id = "sess_PHvXAZq2gUqnEtWHamyiY",
+                    Object = "realtime.session",
+                    Model = "qwen-audio-4.0-realtime-preview",
+                    Modalities = new List<string> { "text", "audio" },
+                    Instructions = string.Empty,
+                    Voice = "yunshu",
+                    TurnDetection = new AudioLiveTurnDetection { Type = "duplex" },
+                    InputAudioFormat = "pcm",
+                    OutputAudioFormat = "pcm",
+                    Tools = new List<AudioLiveTool>(),
+                    Delegation = new AudioLiveDelegation { Type = "client" },
+                    Transport = new AudioLiveTransport { Type = "websocket" },
+                    Tts = Node("{}"),
+                    Revision = 1
+                }));
 
-        public static readonly SocketMessageSnapshot<AudioLiveServerEvent>
-            OutputAudioDelta = new(
-                GroupName,
-                "session.output_audio.delta",
-                new AudioLiveServerEvent(
-                    EventId: "event_85bd7e277a14496c9c6392721741bb07",
-                    Type: "session.output_audio.delta",
-                    Delta: "<base64>",
-                    StartMs: 0,
-                    EndMs: 80));
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> InputTranscriptDelta = new(
+            GroupName,
+            "session.input_transcript.delta",
+            new AudioLiveServerEvent(
+                EventId: "event_65003baacddc4e48b9febddba1a8f54d",
+                Type: "session.input_transcript.delta",
+                Delta: "博客园成立于2004年，代码改变世界。",
+                StartMs: 160,
+                EndMs: 3800));
 
-        public static readonly SocketMessageSnapshot<AudioLiveServerEvent>
-            SessionClosed = new(
-                GroupName,
-                "session.closed",
-                new AudioLiveServerEvent(
-                    EventId: "event_bff1984e72664145bf99ff2a3ee1c1bf",
-                    Type: "session.closed",
-                    Session: new AudioLiveSession
-                    {
-                        Id = "sess_PHvXAZq2gUqnEtWHamyiY",
-                        Object = "realtime.session",
-                        Status = "active",
-                        Model = "qwen-audio-4.0-realtime-preview",
-                        Voice = "yunshu",
-                        TurnDetection = new AudioLiveTurnDetection { Type = "duplex" },
-                        Delegation = new AudioLiveDelegation { Type = "client" },
-                        Modalities = new List<string> { "text", "audio" },
-                        InputAudioFormat = "pcm",
-                        OutputAudioFormat = "pcm",
-                        Tools = new List<AudioLiveTool>()
-                    },
-                    ClientEventId: "evt_live_close",
-                    Reason: "close_requested",
-                    Usage: new AudioLiveUsage { Seconds = 16.703 }));
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> OutputAudioDelta = new(
+            GroupName,
+            "session.output_audio.delta",
+            new AudioLiveServerEvent(
+                EventId: "event_85bd7e277a14496c9c6392721741bb07",
+                Type: "session.output_audio.delta",
+                Delta:
+                "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                StartMs: 0,
+                EndMs: 80));
+
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> OutputAudioDeltaLast = new(
+            GroupName,
+            "session.output_audio.delta-2",
+            new AudioLiveServerEvent(
+                EventId: "event_c43abbf2c6024d79be9c53ff1d8abfba",
+                Type: "session.output_audio.delta",
+                Delta:
+                "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD//wAAAAAAAAAAAAAAAAAAAAAAAAAA//8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD//wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD//wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD//wAAAAAAAAAAAAAAAAAAAAAAAAAAAAD//wAAAAD//wAAAAAAAAAAAAAAAAAAAAAAAP//AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAP///////////////wAAAAAAAAAAAAAAAAAAAAAAAP///////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/////////////wAAAAAAAAAAAAAAAP//AAD/////AAAAAAAAAAAAAAAAAAAAAAAA/////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/////AAAAAAAAAAAAAAAAAAAAAAAAAAAAAP////8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP///////wAAAAD/////AAAAAAAAAAAAAP//////////AAD//wAAAAAAAAAAAAAAAP///////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//8AAAAAAAAAAAAAAAAAAAAAAAAAAP//AAAAAAAAAAAAAAAAAAD/////AAAAAAAA////////AAAAAAAAAAAAAAAAAAD//wAA/////wAAAAAAAAAAAAAAAAAAAAAAAP////8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD//wAAAAAAAAAAAAAAAAAAAAD/////////////AAAAAAAAAAAAAAAAAAD//wAAAAD//wAAAAAAAAAAAAAAAAAAAAAAAP//AAAAAP//AAAAAAAAAAAAAAAAAAAAAAAA/////////////wAAAAAAAAAAAAAAAAAAAAD///////////////8AAAAAAAAAAAAA/////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD//wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//8AAAAAAAAAAAAA//8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD///////8AAAAAAAAAAAAA//8AAAAA//8AAAAAAAAAAP////8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP//AAD/////AAAAAAAAAAAAAAAAAAAAAAAAAAD/////AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP//AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD//wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP////8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP//AAAAAP//AAAAAAAA////////AAAAAAAA//8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD//wAAAAAAAAAAAAD//wAAAAAAAP//AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//8AAAAA//8AAAAAAAAAAAAAAAAAAAAAAAAAAP//AAD//////////wAAAAAAAP////8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP//AAAAAAAAAAAAAAAAAAAAAAAA//8AAP////8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA////////////////////////////////AAAAAP////8AAAAAAAAAAAAA////////AAAAAAAAAAAAAAAAAAAAAAAAAAD/////////////AAD/////AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD//wAAAAAAAP////////////////////8AAP//////////////////AAD/////////////////////AAAAAP///////wAAAAAAAP//////////AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA////////AAAAAP///////////////wAA/////////////////////////////wAA//8AAAAA/////wAA/////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP//AAAAAAAAAAAAAAAAAAAAAAAAAAAAAP///////////////wAAAAAAAAAAAAAAAAAAAAD///////8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP//AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD//wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD//wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP////8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP//AAAAAAAA//8AAAAAAAAAAP////8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP//AAAAAP//AAAAAAAAAAAAAAAAAAD///////////////8AAAAAAAAAAAAA//////////8AAP//AAAAAAAAAAAAAAAA////////AAAAAAAAAAAAAP//////////AAAAAP////////////8AAAAAAAAAAAAAAAAAAAAAAAD/////AAD//wAAAAAAAP//AAAAAAAAAAAAAAAAAAAAAAAA//////////////////8AAAAAAAAAAAAAAAD//////////////////////////wAA////////AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/////wAAAAAAAAAAAAAAAAAAAAD//wAAAAAAAAAAAAAAAAAA//////////////////////////////////8AAP//////////////////////////////////////////AAD//////////////////////////////////////////////////////////////////////////////////////////wAAAAAAAP////8AAP///////wAAAAAAAP////8AAAAAAAD//wAAAAAAAP///////////////wAAAAAAAAAAAAD//////////wAAAAAAAAAAAAAAAAAAAAD//wAAAAAAAAAAAAD/////////////AAAAAAAAAAAAAAAA/////////////////////wAAAAAAAAAAAAD/////////////////////AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/////////////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/////////////////////wAA//8AAP////8AAAAA/////////////////////////////wAA/////////////////////////////wAAAAAAAP///////wAA////////////////////////////////////////////////////////AAAAAAAAAAAAAP//////////////////////////AAAAAAAAAAD/////////////////////////////AAAAAAAA/////wAA//////////8AAAAAAAAAAAAAAAAAAP//AAAAAP///////wAAAAD//wAAAAAAAP//AAAAAAAA/////////////wAA//8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP////////////////////8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP//////////////////AAAAAAAAAAAAAAAAAAAAAP//AAAAAP////////////////////////////8AAP//////////AAAAAAAAAAAAAAAA//8AAAAAAAAAAAAAAAAAAP////////////8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/////////////////////////////////////////////wAA////////////////////////////////////////////////////////AAAAAP////////////////////////////8AAAAAAAAAAAAA//8AAAAAAAD///////////////8AAP////8AAP//AAD///////////////8AAAAAAAAAAAAAAAAAAP////////7///////7///////////8AAAAAAAABAAEAAAAAAAAAAAAAAAAAAAAAAP////8AAAAAAAD/////////////AAAAAAAAAAAAAAAAAAABAAEAAAAAAAAAAAD/////////////AAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAD/////AAAAAAAAAAAAAP////8AAP///////////////wAAAAAAAAAAAAAAAAAAAAAAAP///////////////////////wAAAAAAAAAAAAAAAAAAAAAAAAAA////////////////////////AAD/////AAD///////////////8AAAAAAAD/////AAD////////+//7//v/+//////8AAAAAAAD//wAAAAD///////////7//v///////v////////8AAAAAAAAAAP//////////////////////////AAAAAAAAAAD//////////////////////////wAAAAAAAAAAAAAAAAAAAAAAAP///////////////wAA/////////////////////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAAAAAAAP//AAAAAAAAAAD//////////wAAAAAAAAAAAQABAAAAAQABAAAAAAD///////8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/////wAAAAAAAAAAAAAAAAAA/////////v/+//////8AAAAAAAAAAAEAAAABAAEAAAAAAP//AAAAAAAA/////////v8AAAAAAAAAAP///////wAAAAD//////////wAAAAABAAAAAAD///////////7//v/9//3//v///wAAAAAAAAAAAAABAAAAAAD///7//v/+///////+//7//v/+////AAD////////+/////////wAAAAAAAAAAAAAAAAAA//////7//v/+//7//f/9//3//v//////AAAAAAAAAAAAAAEAAQAAAAAA//////////8AAP/////////////////////+//7//////wAAAQAAAAAAAAAAAAAAAAD//////v/+//7//////////////wAAAQABAAEAAQABAAAAAAAAAAAAAAAAAAAAAAAAAAEAAQAAAAAAAAAAAP/////////////+////AAAAAAAAAAAAAAAAAAAAAAAAAAD/////AAAAAAAAAAAAAAEAAQAAAAAAAAD//////////////////wAAAAAAAAEAAQAAAAEAAAAAAAAAAAD/////////////AAAAAAAAAAAAAAAA//8AAP//////////AAAAAAAA/////wAAAAAAAP///////////v////////8AAAAAAAAAAAAAAAAAAAAA///////////////////+//////8AAAAA//////7//v/+//7//v/+//7//////////////wAA/////wAA//8AAAAA/v8AAAAAAAAAAAAA//////7//v/+//7//v/9//7//v///wAA/////wAAAAAAAAAAAAAAAAAA//8AAAAAAAD//////v/+/////v////7//v/+//7//////wAAAAAAAAAAAAABAAEAAQAAAAAAAAAAAP///////////v/+/////////wAA/////wAAAAABAAEAAQABAAEAAQABAAEAAAABAAEAAAABAAEAAQAAAAAAAAAAAAAA//8AAP////8AAAAAAAAAAAAAAAAAAAAAAAAAAAAA////////AAAAAAAAAAD///////////////////7/////////AAAAAAAAAAAAAAAAAAAAAP////////////8AAAAAAAAAAAAAAAAAAAAAAAD/////////////",
+                StartMs: 15120,
+                EndMs: 15280));
+
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> UsageUpdated = new(
+            GroupName,
+            "session.usage.updated",
+            new AudioLiveServerEvent(
+                EventId: "event_66049791e8014c33b788f91ce363f923",
+                Type: "session.usage.updated",
+                Usage: new AudioLiveUsage { Seconds = 3 }));
+
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> UsageUpdatedLast = new(
+            GroupName,
+            "session.usage.updated-2",
+            new AudioLiveServerEvent(
+                EventId: "event_8fc8c843b6ee493bb936244f3c04b1c1",
+                Type: "session.usage.updated",
+                Usage: new AudioLiveUsage { Seconds = 15 }));
+
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> SessionClosed = new(
+            GroupName,
+            "session.closed",
+            new AudioLiveServerEvent(
+                EventId: "event_bff1984e72664145bf99ff2a3ee1c1bf",
+                Type: "session.closed",
+                Session: new AudioLiveSession
+                {
+                    Id = "sess_PHvXAZq2gUqnEtWHamyiY",
+                    Object = "realtime.session",
+                    Status = "active",
+                    Model = "qwen-audio-4.0-realtime-preview",
+                    Modalities = new List<string> { "text", "audio" },
+                    Voice = "yunshu",
+                    TurnDetection = new AudioLiveTurnDetection { Type = "duplex" },
+                    InputAudioFormat = "pcm",
+                    OutputAudioFormat = "pcm",
+                    Tools = new List<AudioLiveTool>(),
+                    Delegation = new AudioLiveDelegation { Type = "client" },
+                    DebugStats = Node("{\"enabled\":false}"),
+                    AudioProcessing = Node(
+                        "{\"uplink_buffer\":{\"enabled\":true,\"backend\":\"jitter\",\"buffer_capacity_ms\":10000,\"submit_frames\":16},\"downlink\":{\"first_frame_delay_ms\":0},\"prewarm\":{\"enabled\":false,\"target_prewarm_ms\":320,\"recovery_horizon_ms\":2000,\"max_speed\":1.15,\"hold_frames\":19,\"segment_enabled\":true}}")
+                },
+                ClientEventId: "evt_live_close",
+                Usage: new AudioLiveUsage { Seconds = 16.703 },
+                Reason: "close_requested"));
     }
 
     public static class AudioLiveMute
     {
         private const string GroupName = "qwen-audio-live-mute";
 
-        // Client events. The SDK generates the event_id of the mute / unmute pair, the
-        // acknowledgements echo it in the ClientEventId of the received events.
-        public static readonly SocketMessageSnapshot MuteUnmute = new(GroupName, "mute-unmute");
-
+        // The acknowledgements of the mute / unmute pair echo the event_id of their request. The SDK
+        // generates the event_ids, the fixtures hold the captured ones.
+        // Client events. The SDK generates the event_id, tests replace it with the fixture value
+        // before comparing the sent json.
         public static readonly SocketMessageSnapshot SessionUpdate = new(GroupName, "session-update");
-
+        public static readonly SocketMessageSnapshot MuteUnmute = new(GroupName, "mute-unmute");
         public static readonly SocketMessageSnapshot SessionClose = new(GroupName, "session-close");
 
-        public static readonly SocketMessageSnapshot<AudioLiveServerEvent>
-            SessionCreated = new(
-                GroupName,
-                "session.created",
-                new AudioLiveServerEvent(
-                    EventId: "event_LfXnaHYLXxP1fvkNXZVSu",
-                    Type: "session.created",
-                    Session: new AudioLiveSession
-                    {
-                        Id = "sess_PWgEX8uRuyBUlSq9YbGrI",
-                        Object = "realtime.session",
-                        Model = "qwen-audio-3.1-live",
-                        Voice = "yunshu",
-                        TurnDetection = new AudioLiveTurnDetection { Type = "duplex" },
-                        InputAudioFormat = "pcm16",
-                        OutputAudioFormat = "pcm16",
-                        Modalities = new List<string> { "text", "audio" }
-                    }));
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> SessionCreated = new(
+            GroupName,
+            "session.created",
+            new AudioLiveServerEvent(
+                EventId: "event_LfXnaHYLXxP1fvkNXZVSu",
+                Type: "session.created",
+                Session: new AudioLiveSession
+                {
+                    Id = "sess_PWgEX8uRuyBUlSq9YbGrI",
+                    Object = "realtime.session",
+                    Model = "qwen-audio-3.1-live",
+                    Modalities = new List<string> { "text", "audio" },
+                    Voice = "yunshu",
+                    TurnDetection = new AudioLiveTurnDetection { Type = "duplex" },
+                    InputAudioFormat = "pcm16",
+                    OutputAudioFormat = "pcm16"
+                }));
 
-        public static readonly SocketMessageSnapshot<AudioLiveServerEvent>
-            SessionUpdated = new(
-                GroupName,
-                "session.updated",
-                new AudioLiveServerEvent(
-                    EventId: "event_aeb02b908e3a461bb6d4210e624af3f9",
-                    Type: "session.updated",
-                    Session: new AudioLiveSession
-                    {
-                        Id = "sess_PWgEX8uRuyBUlSq9YbGrI",
-                        Object = "realtime.session",
-                        Model = "qwen-audio-3.1-realtime-flash",
-                        Voice = "yunshu",
-                        Instructions = string.Empty,
-                        Delegation = new AudioLiveDelegation { Type = "client" },
-                        Modalities = new List<string> { "text", "audio" },
-                        Tools = new List<AudioLiveTool>(),
-                        InputAudioFormat = "pcm",
-                        OutputAudioFormat = "pcm",
-                        Transport = new AudioLiveTransport { Type = "websocket" }
-                    }));
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> SessionUpdated = new(
+            GroupName,
+            "session.updated",
+            new AudioLiveServerEvent(
+                EventId: "event_aeb02b908e3a461bb6d4210e624af3f9",
+                Type: "session.updated",
+                Session: new AudioLiveSession
+                {
+                    Id = "sess_PWgEX8uRuyBUlSq9YbGrI",
+                    Object = "realtime.session",
+                    Model = "qwen-audio-3.1-realtime-flash",
+                    Modalities = new List<string> { "text", "audio" },
+                    Instructions = string.Empty,
+                    Voice = "yunshu",
+                    InputAudioFormat = "pcm",
+                    OutputAudioFormat = "pcm",
+                    Tools = new List<AudioLiveTool>(),
+                    Delegation = new AudioLiveDelegation { Type = "client" },
+                    Transport = new AudioLiveTransport { Type = "websocket" },
+                    Tts = Node("{}"),
+                    Revision = 1
+                }));
 
-        public static readonly SocketMessageSnapshot<AudioLiveServerEvent>
-            Muted = new(
-                GroupName,
-                "session.input_audio.muted",
-                new AudioLiveServerEvent(
-                    EventId: "event_f69d1fb1d5de42c98bb9021dfeb28f6e",
-                    Type: "session.input_audio.muted",
-                    // the acknowledgement echoes the event_id of the mute the SDK sent,
-                    // which the test compares against the fixture value
-                    ClientEventId: "evt_live_mute"));
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> UsageUpdated = new(
+            GroupName,
+            "session.usage.updated",
+            new AudioLiveServerEvent(
+                EventId: "event_21a3bee9c22949d981138bd26cc41827",
+                Type: "session.usage.updated",
+                Usage: new AudioLiveUsage { Seconds = 3 }));
 
-        public static readonly SocketMessageSnapshot<AudioLiveServerEvent>
-            Unmuted = new(
-                GroupName,
-                "session.input_audio.unmuted",
-                new AudioLiveServerEvent(
-                    EventId: "event_c06be47c7ea949c2939dbeb2ab87d3b9",
-                    Type: "session.input_audio.unmuted",
-                    ClientEventId: "evt_live_unmute"));
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> UsageUpdatedLast = new(
+            GroupName,
+            "session.usage.updated-2",
+            new AudioLiveServerEvent(
+                EventId: "event_dcb05afeef1144f3baa8b8301f63763a",
+                Type: "session.usage.updated",
+                Usage: new AudioLiveUsage { Seconds = 10 }));
 
-        public static readonly SocketMessageSnapshot<AudioLiveServerEvent>
-            SessionClosed = new(
-                GroupName,
-                "session.closed",
-                new AudioLiveServerEvent(
-                    EventId: "event_812ad77685de4a449dfb174fc3be385f",
-                    Type: "session.closed",
-                    Session: new AudioLiveSession
-                    {
-                        Id = "sess_PWgEX8uRuyBUlSq9YbGrI",
-                        Object = "realtime.session",
-                        Status = "active",
-                        Model = "qwen-audio-3.1-realtime-flash",
-                        Voice = "yunshu",
-                        TurnDetection = new AudioLiveTurnDetection { Type = "server_vad" },
-                        Delegation = new AudioLiveDelegation { Type = "client" },
-                        Modalities = new List<string> { "text", "audio" },
-                        InputAudioFormat = "pcm",
-                        OutputAudioFormat = "pcm",
-                        Tools = new List<AudioLiveTool>()
-                    },
-                    ClientEventId: "evt_live_close",
-                    Reason: "close_requested",
-                    Usage: new AudioLiveUsage { Seconds = 10.239 }));
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> Muted = new(
+            GroupName,
+            "session.input_audio.muted",
+            new AudioLiveServerEvent(
+                EventId: "event_f69d1fb1d5de42c98bb9021dfeb28f6e",
+                Type: "session.input_audio.muted",
+                ClientEventId: "evt_live_mute"));
+
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> Unmuted = new(
+            GroupName,
+            "session.input_audio.unmuted",
+            new AudioLiveServerEvent(
+                EventId: "event_c06be47c7ea949c2939dbeb2ab87d3b9",
+                Type: "session.input_audio.unmuted",
+                ClientEventId: "evt_live_unmute"));
+
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> SessionClosed = new(
+            GroupName,
+            "session.closed",
+            new AudioLiveServerEvent(
+                EventId: "event_812ad77685de4a449dfb174fc3be385f",
+                Type: "session.closed",
+                Session: new AudioLiveSession
+                {
+                    Id = "sess_PWgEX8uRuyBUlSq9YbGrI",
+                    Object = "realtime.session",
+                    Status = "active",
+                    Model = "qwen-audio-3.1-realtime-flash",
+                    Modalities = new List<string> { "text", "audio" },
+                    Voice = "yunshu",
+                    TurnDetection = new AudioLiveTurnDetection { Type = "server_vad" },
+                    InputAudioFormat = "pcm",
+                    OutputAudioFormat = "pcm",
+                    Tools = new List<AudioLiveTool>(),
+                    Delegation = new AudioLiveDelegation { Type = "client" },
+                    DebugStats = Node("{\"enabled\":false}"),
+                    AudioProcessing = Node(
+                        "{\"uplink_buffer\":{\"enabled\":true,\"backend\":\"jitter\",\"buffer_capacity_ms\":10000,\"submit_frames\":16},\"downlink\":{\"first_frame_delay_ms\":0},\"prewarm\":{\"enabled\":false,\"target_prewarm_ms\":320,\"recovery_horizon_ms\":2000,\"max_speed\":1.15,\"hold_frames\":19,\"segment_enabled\":true}}")
+                },
+                ClientEventId: "evt_live_close",
+                Usage: new AudioLiveUsage { Seconds = 10.239 },
+                Reason: "close_requested"));
     }
 
     public static class AudioLiveText
     {
         private const string GroupName = "qwen-audio-live-text";
 
-        // Client events. The SDK generates the event_id, tests replace it with the fixture
-        // value before comparing the sent json.
+        // A user message as the input: qwen-audio-3.1-realtime-flash answers it with a subtitle and audio.
+        // Client events. The SDK generates the event_id, tests replace it with the fixture value
+        // before comparing the sent json.
+        public static readonly SocketMessageSnapshot SessionUpdate = new(GroupName, "session-update");
         public static readonly SocketMessageSnapshot ItemCreate = new(GroupName, "item-create");
+        public static readonly SocketMessageSnapshot SessionClose = new(GroupName, "session-close");
 
-        public static readonly SocketMessageSnapshot<AudioLiveServerEvent>
-            SessionCreated = new(
-                GroupName,
-                "session.created",
-                new AudioLiveServerEvent(
-                    EventId: "event_IofSo3VAHCMPUN9pV8rtu",
-                    Type: "session.created",
-                    Session: new AudioLiveSession
-                    {
-                        Id = "sess_XiOrEoUFndnnC62Y7AEMV",
-                        Object = "realtime.session",
-                        Model = "qwen-audio-3.1-live",
-                        Voice = "yunshu",
-                        TurnDetection = new AudioLiveTurnDetection { Type = "duplex" },
-                        InputAudioFormat = "pcm16",
-                        OutputAudioFormat = "pcm16",
-                        Modalities = new List<string> { "text", "audio" }
-                    }));
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> SessionCreated = new(
+            GroupName,
+            "session.created",
+            new AudioLiveServerEvent(
+                EventId: "event_IofSo3VAHCMPUN9pV8rtu",
+                Type: "session.created",
+                Session: new AudioLiveSession
+                {
+                    Id = "sess_XiOrEoUFndnnC62Y7AEMV",
+                    Object = "realtime.session",
+                    Model = "qwen-audio-3.1-live",
+                    Modalities = new List<string> { "text", "audio" },
+                    Voice = "yunshu",
+                    TurnDetection = new AudioLiveTurnDetection { Type = "duplex" },
+                    InputAudioFormat = "pcm16",
+                    OutputAudioFormat = "pcm16"
+                }));
 
-        public static readonly SocketMessageSnapshot<AudioLiveServerEvent>
-            SessionUpdated = new(
-                GroupName,
-                "session.updated",
-                new AudioLiveServerEvent(
-                    EventId: "event_a413d8e2d1a8438ea38e298812bad465",
-                    Type: "session.updated",
-                    Session: new AudioLiveSession
-                    {
-                        Id = "sess_XiOrEoUFndnnC62Y7AEMV",
-                        Object = "realtime.session",
-                        Model = "qwen-audio-3.1-realtime-flash",
-                        Voice = "yunshu",
-                        Instructions = string.Empty,
-                        Delegation = new AudioLiveDelegation { Type = "client" },
-                        Modalities = new List<string> { "text", "audio" },
-                        Tools = new List<AudioLiveTool>(),
-                        InputAudioFormat = "pcm",
-                        OutputAudioFormat = "pcm",
-                        Transport = new AudioLiveTransport { Type = "websocket" }
-                    }));
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> SessionUpdated = new(
+            GroupName,
+            "session.updated",
+            new AudioLiveServerEvent(
+                EventId: "event_a413d8e2d1a8438ea38e298812bad465",
+                Type: "session.updated",
+                Session: new AudioLiveSession
+                {
+                    Id = "sess_XiOrEoUFndnnC62Y7AEMV",
+                    Object = "realtime.session",
+                    Model = "qwen-audio-3.1-realtime-flash",
+                    Modalities = new List<string> { "text", "audio" },
+                    Instructions = string.Empty,
+                    Voice = "yunshu",
+                    InputAudioFormat = "pcm",
+                    OutputAudioFormat = "pcm",
+                    Tools = new List<AudioLiveTool>(),
+                    Delegation = new AudioLiveDelegation { Type = "client" },
+                    Transport = new AudioLiveTransport { Type = "websocket" },
+                    Tts = Node("{}"),
+                    Revision = 1
+                }));
 
-        public static readonly SocketMessageSnapshot<AudioLiveServerEvent>
-            OutputTranscriptDelta = new(
-                GroupName,
-                "session.output_transcript.delta",
-                new AudioLiveServerEvent(
-                    EventId: "event_eff2658eacc342d9872c7afba3243b86",
-                    Type: "session.output_transcript.delta",
-                    Delta: "嘿，我是你的幽默又务实的AI搭档，专门负责把复杂问题捋顺、陪你聊天解闷儿。",
-                    StartMs: 0,
-                    EndMs: 1280));
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> OutputTranscriptDelta = new(
+            GroupName,
+            "session.output_transcript.delta",
+            new AudioLiveServerEvent(
+                EventId: "event_eff2658eacc342d9872c7afba3243b86",
+                Type: "session.output_transcript.delta",
+                Delta: "嘿，我是你的幽默又务实的AI搭档，专门负责把复杂问题捋顺、陪你聊天解闷儿。",
+                StartMs: 0,
+                EndMs: 1280));
 
-        public static readonly SocketMessageSnapshot<AudioLiveServerEvent>
-            SessionClosed = new(
-                GroupName,
-                "session.closed",
-                new AudioLiveServerEvent(
-                    EventId: "event_5c82d200069f40bb8cb56b3a8d448efa",
-                    Type: "session.closed",
-                    Session: new AudioLiveSession
-                    {
-                        Id = "sess_XiOrEoUFndnnC62Y7AEMV",
-                        Object = "realtime.session",
-                        Status = "active",
-                        Model = "qwen-audio-3.1-realtime-flash",
-                        Voice = "yunshu",
-                        TurnDetection = new AudioLiveTurnDetection { Type = "server_vad" },
-                        Delegation = new AudioLiveDelegation { Type = "client" },
-                        Modalities = new List<string> { "text", "audio" },
-                        InputAudioFormat = "pcm",
-                        OutputAudioFormat = "pcm",
-                        Tools = new List<AudioLiveTool>()
-                    },
-                    ClientEventId: "evt_live_close",
-                    Reason: "close_requested",
-                    Usage: new AudioLiveUsage { Seconds = 10.131 }));
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> OutputAudioDelta = new(
+            GroupName,
+            "session.output_audio.delta",
+            new AudioLiveServerEvent(
+                EventId: "event_83cba73f011546559859571190d8489c",
+                Type: "session.output_audio.delta",
+                Delta:
+                "BgD//wIAAAAAAP///////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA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",
+                StartMs: 0,
+                EndMs: 160));
+
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> OutputAudioDeltaLast = new(
+            GroupName,
+            "session.output_audio.delta-2",
+            new AudioLiveServerEvent(
+                EventId: "event_efbd3042349b47709e603d8238c52757",
+                Type: "session.output_audio.delta",
+                Delta:
+                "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AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                StartMs: 7840,
+                EndMs: 8000));
+
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> UsageUpdated = new(
+            GroupName,
+            "session.usage.updated",
+            new AudioLiveServerEvent(
+                EventId: "event_5395fbf516f84432b440f36d3c33411f",
+                Type: "session.usage.updated",
+                Usage: new AudioLiveUsage { Seconds = 3 }));
+
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> UsageUpdatedLast = new(
+            GroupName,
+            "session.usage.updated-2",
+            new AudioLiveServerEvent(
+                EventId: "event_2e34158623c64545a2181875b7f29486",
+                Type: "session.usage.updated",
+                Usage: new AudioLiveUsage { Seconds = 10 }));
+
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> SessionClosed = new(
+            GroupName,
+            "session.closed",
+            new AudioLiveServerEvent(
+                EventId: "event_5c82d200069f40bb8cb56b3a8d448efa",
+                Type: "session.closed",
+                Session: new AudioLiveSession
+                {
+                    Id = "sess_XiOrEoUFndnnC62Y7AEMV",
+                    Object = "realtime.session",
+                    Status = "active",
+                    Model = "qwen-audio-3.1-realtime-flash",
+                    Modalities = new List<string> { "text", "audio" },
+                    Voice = "yunshu",
+                    TurnDetection = new AudioLiveTurnDetection { Type = "server_vad" },
+                    InputAudioFormat = "pcm",
+                    OutputAudioFormat = "pcm",
+                    Tools = new List<AudioLiveTool>(),
+                    Delegation = new AudioLiveDelegation { Type = "client" },
+                    DebugStats = Node("{\"enabled\":false}"),
+                    AudioProcessing = Node(
+                        "{\"uplink_buffer\":{\"enabled\":true,\"backend\":\"jitter\",\"buffer_capacity_ms\":10000,\"submit_frames\":16},\"downlink\":{\"first_frame_delay_ms\":0},\"prewarm\":{\"enabled\":false,\"target_prewarm_ms\":320,\"recovery_horizon_ms\":2000,\"max_speed\":1.15,\"hold_frames\":19,\"segment_enabled\":true}}")
+                },
+                ClientEventId: "evt_live_close",
+                Usage: new AudioLiveUsage { Seconds = 10.131 },
+                Reason: "close_requested"));
     }
 
-    public static class AudioLiveError
+    public static class AudioLiveInvalidTurnDetection
     {
         private const string GroupName = "qwen-audio-live-error";
 
+        // Captured with an invalid turn_detection.type: the server answers the session.update with an
+        // error event naming its event_id, the connection stays up (and keeps the usage heartbeat going).
+        // Client events. The SDK generates the event_id, tests replace it with the fixture value
+        // before comparing the sent json.
         public static readonly SocketMessageSnapshot SessionUpdate = new(GroupName, "session-update");
 
-        public static readonly SocketMessageSnapshot<AudioLiveServerEvent>
-            SessionCreated = new(
-                GroupName,
-                "session.created",
-                new AudioLiveServerEvent(
-                    EventId: "event_QxrUKW2BWwrkbpHf5gH74",
-                    Type: "session.created",
-                    Session: new AudioLiveSession
-                    {
-                        Id = "sess_Fg3F9d74mMJ15pl9SOOE7",
-                        Object = "realtime.session",
-                        Model = "qwen-audio-3.1-live",
-                        Voice = "yunshu",
-                        TurnDetection = new AudioLiveTurnDetection { Type = "duplex" },
-                        InputAudioFormat = "pcm16",
-                        OutputAudioFormat = "pcm16",
-                        Modalities = new List<string> { "text", "audio" }
-                    }));
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> SessionCreated = new(
+            GroupName,
+            "session.created",
+            new AudioLiveServerEvent(
+                EventId: "event_QxrUKW2BWwrkbpHf5gH74",
+                Type: "session.created",
+                Session: new AudioLiveSession
+                {
+                    Id = "sess_Fg3F9d74mMJ15pl9SOOE7",
+                    Object = "realtime.session",
+                    Model = "qwen-audio-3.1-live",
+                    Modalities = new List<string> { "text", "audio" },
+                    Voice = "yunshu",
+                    TurnDetection = new AudioLiveTurnDetection { Type = "duplex" },
+                    InputAudioFormat = "pcm16",
+                    OutputAudioFormat = "pcm16"
+                }));
 
-        public static readonly SocketMessageSnapshot<AudioLiveServerEvent>
-            Error = new(
-                GroupName,
-                "error",
-                new AudioLiveServerEvent(
-                    EventId: "event_3af6e093dec649a5b740ce179d99f56d",
-                    Type: "error",
-                    Error: new Cnblogs.DashScope.Core.AudioLiveError
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> UsageUpdated = new(
+            GroupName,
+            "session.usage.updated",
+            new AudioLiveServerEvent(
+                EventId: "event_d0d02432ca124669abe52ced3ae7540e",
+                Type: "session.usage.updated",
+                Usage: new AudioLiveUsage { Seconds = 3 }));
+
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> Error = new(
+            GroupName,
+            "error",
+            new AudioLiveServerEvent(
+                EventId: "event_3af6e093dec649a5b740ce179d99f56d",
+                Type: "error",
+                Error: new AudioLiveError
+                {
+                    Type = "invalid_request_error",
+                    Code = "invalid_value",
+                    Message = "The request parameter is invalid, please check the request parameter.",
+                    EventId = "evt_live_error_update"
+                }));
+    }
+
+    public static class AudioLiveClientDelegation
+    {
+        private const string GroupName = "qwen-audio-live-delegation";
+
+        // The client delegation: qwen-audio-4.0-realtime-preview delegates the stock query, the app
+        // reports a progress, a question and the result. Each acknowledgement echoes the event_id of its
+        // request, an execution.updated response.event follows each one. The append fixtures hold the
+        // delegation_id of the capture; the frontend model did not speak the result in this capture.
+        // Client events. The SDK generates the event_id, tests replace it with the fixture value
+        // before comparing the sent json.
+        public static readonly SocketMessageSnapshot SessionUpdate = new(GroupName, "session-update");
+        public static readonly SocketMessageSnapshot ThinkingAppend = new(GroupName, "thinking-append");
+        public static readonly SocketMessageSnapshot InstructionAppend = new(GroupName, "instruction-append");
+        public static readonly SocketMessageSnapshot CommentaryAppend = new(GroupName, "commentary-append");
+        public static readonly SocketMessageSnapshot SessionClose = new(GroupName, "session-close");
+
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> SessionCreated = new(
+            GroupName,
+            "session.created",
+            new AudioLiveServerEvent(
+                EventId: "event_A3pBfjUM588gal2JqZnYl",
+                Type: "session.created",
+                Session: new AudioLiveSession
+                {
+                    Id = "sess_MhClkqjtt2ir8zXgVrWwA",
+                    Object = "realtime.session",
+                    Model = "qwen-audio-3.1-live",
+                    Modalities = new List<string> { "text", "audio" },
+                    Voice = "yunshu",
+                    TurnDetection = new AudioLiveTurnDetection { Type = "duplex" },
+                    InputAudioFormat = "pcm16",
+                    OutputAudioFormat = "pcm16"
+                }));
+
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> SessionUpdated = new(
+            GroupName,
+            "session.updated",
+            new AudioLiveServerEvent(
+                EventId: "event_818e72782e7c4110b4293a0e0eaca1e9",
+                Type: "session.updated",
+                Session: new AudioLiveSession
+                {
+                    Id = "sess_MhClkqjtt2ir8zXgVrWwA",
+                    Object = "realtime.session",
+                    Model = "qwen-audio-4.0-realtime-preview",
+                    Modalities = new List<string> { "text", "audio" },
+                    Instructions = "将库存查询交给应用，收到结果后用语音回复用户。",
+                    Voice = "yunshu",
+                    TurnDetection = new AudioLiveTurnDetection { Type = "duplex" },
+                    InputAudioFormat = "pcm",
+                    OutputAudioFormat = "pcm",
+                    Tools = new List<AudioLiveTool>(),
+                    Delegation = new AudioLiveDelegation { Type = "client" },
+                    Transport = new AudioLiveTransport { Type = "websocket" },
+                    Tts = Node("{}"),
+                    Revision = 1
+                }));
+
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> DelegationCreated = new(
+            GroupName,
+            "session.delegation.created",
+            new AudioLiveServerEvent(
+                EventId: "event_1bbc5ed3d82248b19246396f3513e74f",
+                Type: "session.delegation.created",
+                OffsetMs: 4872,
+                DelegationId: "delegate_d29f7abcfa3c403d9e629546544aed17",
+                Summary: "查询黑色折叠伞是否有货",
+                Context: new AudioLiveDelegationContext
+                {
+                    Summary = string.Empty,
+                    Messages = new List<AudioLiveContextMessage>
                     {
-                        Type = "invalid_request_error",
-                        Code = "invalid_value",
-                        Message = "The request parameter is invalid, please check the request parameter.",
-                        EventId = "evt_live_error_update"
-                    }));
+                        new AudioLiveContextMessage
+                        {
+                            Seq = 1,
+                            ItemId = "asr_0dd99791d96c4c7a9605285976ce5c4f_1",
+                            Role = "user",
+                            Source = "asr",
+                            AudioStartMs = 160,
+                            AudioEndMs = 3000,
+                            Content = "请查一下黑色折叠伞有没有货。"
+                        },
+                        new AudioLiveContextMessage
+                        {
+                            Seq = 2,
+                            ItemId = "f0:item_a1233ce874e94b1baba145ce97284545",
+                            Role = "assistant",
+                            Source = "frontend",
+                            AudioEndMs = 4160,
+                            Playback = "unknown",
+                            Content = "嗯好的，这就帮您"
+                        },
+                    },
+                    Incomplete = false,
+                    Truncated = false
+                },
+                Arguments: "{\"request\": \"查询黑色折叠伞是否有货\"}"));
+
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> InputTranscriptDelta = new(
+            GroupName,
+            "session.input_transcript.delta",
+            new AudioLiveServerEvent(
+                EventId: "event_02d40db0be1a490d99de9db0f43836ff",
+                Type: "session.input_transcript.delta",
+                Delta: "请查一下黑色折叠伞有没有货。",
+                StartMs: 160,
+                EndMs: 3000));
+
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> OutputTranscriptDelta = new(
+            GroupName,
+            "session.output_transcript.delta",
+            new AudioLiveServerEvent(
+                EventId: "event_2d9ca4d5d67342a783ec72281bcfed27",
+                Type: "session.output_transcript.delta",
+                Delta: "嗯",
+                StartMs: 400,
+                EndMs: 400));
+
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> OutputTranscriptDeltaLast = new(
+            GroupName,
+            "session.output_transcript.delta-2",
+            new AudioLiveServerEvent(
+                EventId: "event_1206a0d521594bd08d8d86ccd7b24b9f",
+                Type: "session.output_transcript.delta",
+                Delta: "查",
+                StartMs: 2640,
+                EndMs: 3280));
+
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> ThinkingAppended = new(
+            GroupName,
+            "session.thinking.appended",
+            new AudioLiveServerEvent(
+                EventId: "event_07db15f4651d4717af7017e9758a9d07",
+                Type: "session.thinking.appended",
+                ClientEventId: "evt_live_thinking",
+                StartMs: 4931,
+                EndMs: 4931));
+
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> InstructionsAppended = new(
+            GroupName,
+            "session.instructions.appended",
+            new AudioLiveServerEvent(
+                EventId: "event_77f12ff45f77496ab44c1c9139d44f71",
+                Type: "session.instructions.appended",
+                ClientEventId: "evt_live_instruction",
+                StartMs: 4994,
+                EndMs: 4994));
+
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> CommentaryAppended = new(
+            GroupName,
+            "session.commentary.appended",
+            new AudioLiveServerEvent(
+                EventId: "event_0fd27b6c3af44ff8afbd94e8a28c287a",
+                Type: "session.commentary.appended",
+                ClientEventId: "evt_live_commentary",
+                StartMs: 5058,
+                EndMs: 5058));
+
+        // execution.updated
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> ResponseEvent = new(
+            GroupName,
+            "response.event",
+            new AudioLiveServerEvent(
+                EventId: "event_633e0ac1c292417bb30661f5c3dff2b4",
+                Type: "response.event",
+                DelegationId: "delegate_d29f7abcfa3c403d9e629546544aed17",
+                Event: new AudioLiveEventPayload
+                {
+                    Type = "execution.updated",
+                    Stage = "feedback.written",
+                    Kind = "thinking"
+                }));
+
+        // execution.updated
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> ResponseEvent2 = new(
+            GroupName,
+            "response.event-2",
+            new AudioLiveServerEvent(
+                EventId: "event_c6f09712c15e4c84b22eec784d6965ff",
+                Type: "response.event",
+                DelegationId: "delegate_d29f7abcfa3c403d9e629546544aed17",
+                Event: new AudioLiveEventPayload
+                {
+                    Type = "execution.updated",
+                    Stage = "feedback.written",
+                    Kind = "instruction"
+                }));
+
+        // execution.updated
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> ResponseEvent3 = new(
+            GroupName,
+            "response.event-3",
+            new AudioLiveServerEvent(
+                EventId: "event_f4a00220d5b340fab3f01d0090dd69d7",
+                Type: "response.event",
+                DelegationId: "delegate_d29f7abcfa3c403d9e629546544aed17",
+                Event: new AudioLiveEventPayload
+                {
+                    Type = "execution.updated",
+                    Stage = "feedback.written",
+                    Kind = "commentary"
+                }));
+
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> OutputAudioDelta = new(
+            GroupName,
+            "session.output_audio.delta",
+            new AudioLiveServerEvent(
+                EventId: "event_eafaa71a2b6a4ebdbfe64026f5b9740e",
+                Type: "session.output_audio.delta",
+                Delta:
+                "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                StartMs: 0,
+                EndMs: 80));
+
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> OutputAudioDeltaLast = new(
+            GroupName,
+            "session.output_audio.delta-2",
+            new AudioLiveServerEvent(
+                EventId: "event_b4238ac7029d445e862446ac82584a0d",
+                Type: "session.output_audio.delta",
+                Delta:
+                "AAAAAAAAAAD/////AAD//wAA/////wAAAAAAAAAAAAAAAP//AAAAAAAA/////wAA/////wAA//8AAAAAAAAAAP//AAAAAAAAAAAAAP//AAAAAAAAAAAAAP//AAAAAP//AAD/////AAAAAAAAAAAAAAAA//8AAAAA//8AAP//AAAAAAAAAAD//wAAAAAAAAAAAAD//wAA//8AAAAAAAAAAAAAAAD///////8AAAAA//8AAP////8AAP//AAAAAAAAAAD//wAA//8AAP////8AAP//AAAAAP//////////AAD/////AAAAAAAAAAAAAP////8AAAAAAAAAAP////8AAAAA//8AAAAAAAAAAAAAAAD//wAA//8AAAAAAAAAAAAAAAAAAAAAAAD/////AAAAAAAA////////AAAAAAAAAAD//wAAAAD//wAA//8AAAAAAAAAAAAA//8AAAAAAAAAAP////8AAAAAAAD/////AAAAAAAAAAD//wAA/////wAAAAAAAAAAAAAAAP//AAAAAAAAAAAAAAAA/////wAAAAAAAAAAAAAAAP//AAAAAP///////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAD//wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP//AAAAAAAAAAAAAAAAAAAAAAAA//8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//8AAAAAAAAAAAAAAAAAAAAAAAD//wAAAAAAAAAAAAAAAAAA//8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP//AAAAAP//AAAAAAAAAAAAAAAAAAAAAAAAAAD/////AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD//////////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD//wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD//wAAAAAAAAAAAAAAAAAAAAD//wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD//wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//8AAAAAAAAAAAAAAAAAAAAAAAD//wAAAAAAAAAAAAAAAAAA/////wAAAAAAAAAAAAAAAAAAAAAAAP////8AAP////8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP//AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//8AAAAA//8AAAAAAAAAAP//////////////////////////AAAAAAAAAAD///////////////8AAAAAAAAAAAAAAAD/////AAD/////AAAAAP////8AAP//AAD//wAA/////////////////////////////////////wAA////////AAAAAP//////////////////AAAAAAAA////////AAD//////////////////wAAAAAAAAAA////////////////////////AAAAAP////8AAP//AAD///////////////////////8AAAAAAAAAAP////////////8AAAAAAAAAAAAAAAAAAAAA/////////////////////wAAAAAAAP//////////AAAAAAAAAAAAAAAAAAAAAAAA////////////////////////AAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAD///////8AAP//AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD//wAAAAAAAAAAAAAAAAAAAAAAAP//////////////////AAD/////AAD///////////////////////////////////////8AAAAAAAAAAP///////////////////////////////wAAAAD//wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/////AAAAAAAAAAD//wAAAAAAAAAA//////////////////////////8AAP///////wAA//////////////////8AAAAA/////wAAAAAAAAAAAAD//////////wAA//8AAP///////////////////////////////wAAAAAAAAAAAAAAAAAAAAAAAP///////wAAAAAAAP////8AAP///////////////////////wAA/////wAA////////AAD//////////wAAAAAAAAAAAAAAAP//AAD//wAA/////wAAAAAAAAAAAAD//wAAAAAAAAAA/////////////////////wAAAAAAAAAAAAAAAP///////////////wAAAAAAAAAAAAAAAAAA////////////////AAAAAAAA////////////////////////AAAAAAAAAAAAAAAAAAD///////////////8AAAAAAAD//wAAAAD//wAAAAAAAAAAAAAAAP///////wAAAAD///////8AAP//AAD///////8AAAAA////////////////AAAAAAAAAAD//wAAAAAAAAAAAAAAAAAAAAD///////8AAAAAAAAAAAAAAAAAAAAAAAD//wAA/////wAAAAAAAAAAAAAAAP////////////////////////////8AAAAAAAAAAAAAAAD//wAA/////////////wAAAAAAAAAAAAAAAAAA//////////////////8AAAAAAAAAAAAAAAD//////////////////wAA",
+                StartMs: 13840,
+                EndMs: 14000));
+
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> UsageUpdated = new(
+            GroupName,
+            "session.usage.updated",
+            new AudioLiveServerEvent(
+                EventId: "event_c8f775de2d354394a482a8ecc6c5a6e0",
+                Type: "session.usage.updated",
+                Usage: new AudioLiveUsage { Seconds = 3 }));
+
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> UsageUpdatedLast = new(
+            GroupName,
+            "session.usage.updated-2",
+            new AudioLiveServerEvent(
+                EventId: "event_6c0ee6a4b1a04bdeba6f5c88376e7a9f",
+                Type: "session.usage.updated",
+                Usage: new AudioLiveUsage { Seconds = 15 }));
+
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> SessionClosed = new(
+            GroupName,
+            "session.closed",
+            new AudioLiveServerEvent(
+                EventId: "event_d90125d419f24144ae334f0602aa554e",
+                Type: "session.closed",
+                Session: new AudioLiveSession
+                {
+                    Id = "sess_MhClkqjtt2ir8zXgVrWwA",
+                    Object = "realtime.session",
+                    Status = "active",
+                    Model = "qwen-audio-4.0-realtime-preview",
+                    Modalities = new List<string> { "text", "audio" },
+                    Instructions = "将库存查询交给应用，收到结果后用语音回复用户。",
+                    Voice = "yunshu",
+                    TurnDetection = new AudioLiveTurnDetection { Type = "duplex" },
+                    InputAudioFormat = "pcm",
+                    OutputAudioFormat = "pcm",
+                    Tools = new List<AudioLiveTool>(),
+                    Delegation = new AudioLiveDelegation { Type = "client" },
+                    DebugStats = Node("{\"enabled\":false}"),
+                    AudioProcessing = Node(
+                        "{\"uplink_buffer\":{\"enabled\":true,\"backend\":\"jitter\",\"buffer_capacity_ms\":10000,\"submit_frames\":16},\"downlink\":{\"first_frame_delay_ms\":0},\"prewarm\":{\"enabled\":false,\"target_prewarm_ms\":320,\"recovery_horizon_ms\":2000,\"max_speed\":1.15,\"hold_frames\":19,\"segment_enabled\":true}}")
+                },
+                ClientEventId: "evt_live_close",
+                Usage: new AudioLiveUsage { Seconds = 15.709 },
+                Reason: "close_requested"));
+    }
+
+    public static class AudioLiveFunctionCall
+    {
+        private const string GroupName = "qwen-audio-live-function-call";
+
+        // The frontend function call: announced twice in a session.event event (a response.output_item.added
+        // and a response.output_item.done inner event with the same call_id), the result goes back through a
+        // session.item.create and the model speaks it.
+        // Client events. The SDK generates the event_id, tests replace it with the fixture value
+        // before comparing the sent json.
+        public static readonly SocketMessageSnapshot SessionUpdate = new(GroupName, "session-update");
+        public static readonly SocketMessageSnapshot ItemCreate = new(GroupName, "item-create");
+        public static readonly SocketMessageSnapshot SessionClose = new(GroupName, "session-close");
+
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> SessionCreated = new(
+            GroupName,
+            "session.created",
+            new AudioLiveServerEvent(
+                EventId: "event_BF5MZEjmEBjJbgKIjTHQt",
+                Type: "session.created",
+                Session: new AudioLiveSession
+                {
+                    Id = "sess_RToa4ZhE93TIbSp1Py5fx",
+                    Object = "realtime.session",
+                    Model = "qwen-audio-3.1-live",
+                    Modalities = new List<string> { "text", "audio" },
+                    Voice = "yunshu",
+                    TurnDetection = new AudioLiveTurnDetection { Type = "duplex" },
+                    InputAudioFormat = "pcm16",
+                    OutputAudioFormat = "pcm16"
+                }));
+
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> SessionUpdated = new(
+            GroupName,
+            "session.updated",
+            new AudioLiveServerEvent(
+                EventId: "event_8b7585ced35444efbdc755523a1477af",
+                Type: "session.updated",
+                Session: new AudioLiveSession
+                {
+                    Id = "sess_RToa4ZhE93TIbSp1Py5fx",
+                    Object = "realtime.session",
+                    Model = "qwen-audio-4.0-realtime-preview",
+                    Modalities = new List<string> { "text", "audio" },
+                    Instructions = string.Empty,
+                    Voice = "yunshu",
+                    TurnDetection = new AudioLiveTurnDetection { Type = "duplex" },
+                    InputAudioFormat = "pcm",
+                    OutputAudioFormat = "pcm",
+                    Tools = new List<AudioLiveTool>
+                    {
+                        new AudioLiveTool(
+                            Type: "function",
+                            Name: "lookup_stock",
+                            Description: "查询指定商品的库存数量",
+                            Parameters: Node(
+                                "{\"type\":\"object\",\"properties\":{\"item\":{\"type\":\"string\",\"description\":\"商品名称\"}},\"required\":[\"item\"]}")),
+                    },
+                    Delegation = new AudioLiveDelegation { Type = "client" },
+                    Transport = new AudioLiveTransport { Type = "websocket" },
+                    Tts = Node("{}"),
+                    Revision = 1
+                }));
+
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> InputTranscriptDelta = new(
+            GroupName,
+            "session.input_transcript.delta",
+            new AudioLiveServerEvent(
+                EventId: "event_c36f5bb47e95460c8c91dd348198feff",
+                Type: "session.input_transcript.delta",
+                Delta: "请查一下黑色折叠伞有没有货。",
+                StartMs: 160,
+                EndMs: 3010));
+
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> OutputTranscriptDelta = new(
+            GroupName,
+            "session.output_transcript.delta",
+            new AudioLiveServerEvent(
+                EventId: "event_a881d0ea73cc41d6a6b7c7bd3d7b767e",
+                Type: "session.output_transcript.delta",
+                Delta: "嗯",
+                StartMs: 400,
+                EndMs: 400));
+
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> OutputTranscriptDeltaLast = new(
+            GroupName,
+            "session.output_transcript.delta-2",
+            new AudioLiveServerEvent(
+                EventId: "event_36326889f8334ce4ad8ad520dc15aae0",
+                Type: "session.output_transcript.delta",
+                Delta: "。",
+                StartMs: 4560,
+                EndMs: 8560));
+
+        // response.output_item.added
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> SessionEvent = new(
+            GroupName,
+            "session.event",
+            new AudioLiveServerEvent(
+                EventId: "event_063034d977c04a88a31701cfd0503353",
+                Type: "session.event",
+                Event: new AudioLiveEventPayload
+                {
+                    Type = "response.output_item.added",
+                    OutputIndex = 1,
+                    Item = new AudioLiveFunctionCallItem
+                    {
+                        Type = "function_call",
+                        Name = "lookup_stock",
+                        CallId = "f0:call_1",
+                        Arguments = "{\"item\": \"黑色折叠伞\"}",
+                        Id = "f0:item_8d165bb3a4254590a1c3c087f4cc485e",
+                        Status = "completed"
+                    },
+                    ResponseId = "f0:resp_a398725d1a354aa79103cbebc5ad2715"
+                }));
+
+        // response.output_item.done
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> SessionEvent2 = new(
+            GroupName,
+            "session.event-2",
+            new AudioLiveServerEvent(
+                EventId: "event_dafe4cdc3e9e471d852c8a42c1cf4feb",
+                Type: "session.event",
+                Event: new AudioLiveEventPayload
+                {
+                    Type = "response.output_item.done",
+                    OutputIndex = 1,
+                    Item = new AudioLiveFunctionCallItem
+                    {
+                        Type = "function_call",
+                        Name = "lookup_stock",
+                        CallId = "f0:call_1",
+                        Arguments = "{\"item\": \"黑色折叠伞\"}",
+                        Id = "f0:item_8d165bb3a4254590a1c3c087f4cc485e",
+                        Status = "completed"
+                    },
+                    ResponseId = "f0:resp_a398725d1a354aa79103cbebc5ad2715"
+                }));
+
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> OutputAudioDelta = new(
+            GroupName,
+            "session.output_audio.delta",
+            new AudioLiveServerEvent(
+                EventId: "event_3db1c5bf52ed482bae665b291a20b999",
+                Type: "session.output_audio.delta",
+                Delta:
+                "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                StartMs: 0,
+                EndMs: 80));
+
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> OutputAudioDeltaLast = new(
+            GroupName,
+            "session.output_audio.delta-2",
+            new AudioLiveServerEvent(
+                EventId: "event_845301b164aa4ad1ab83eb154b89d0ec",
+                Type: "session.output_audio.delta",
+                Delta:
+                "AAAAAAAAAAAAAAAAAAD//////////////////wAAAAAAAP//AAAAAP///////////////wAA//8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAP///////////////wAAAAAAAAAAAAAAAAAAAAAAAP//////////////////AAAAAAAAAAAAAAAAAAAAAP//AAAAAAAAAAAAAAAA//8AAAAA////////////////AAAAAAAAAAAAAAAA//8AAP////8AAP//////////////////AAD//wAAAAAAAAAAAAAAAP////8AAAAAAAD//////////////////wAAAAAAAAAA////////////////AAAAAAAA//8AAAAAAAD/////////////////////AAAAAAAAAAAAAAAA/////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP//////////AAAAAAAAAAAAAAAAAAD/////////////AAAAAAAAAAAAAP//AAAAAP//////////////////AAD//////////////////////////wAA//8AAAAA//8AAAAAAAD/////////////AAAAAAAAAAAAAAAAAAAAAAAA//8AAP//AAAAAP////8AAAAA//8AAAAAAAAAAAAA/////////////wAA//8AAP///////wAAAAD/////////////AAAAAAAAAAD/////////////////////AAAAAP///////wAAAAAAAAAAAAAAAAAA//////////////////8AAAAAAAAAAAAAAAAAAAAAAAD/////////////AAD/////AAAAAAAAAAAAAAAAAAD/////AAAAAAAAAAAAAAAAAAAAAP//AAD///////8AAAAAAAAAAAAAAAD///////////////8AAAAAAAAAAAAAAAAAAAAA//8AAAAAAAAAAAAAAAAAAAAAAAD//////////////////wAAAAAAAAAAAAD///////////////////////8AAAAA/////////////wAA//////////8AAP//AAAAAAAA//8AAAAAAAAAAAAAAAD//wAA//8AAAAAAAAAAAAAAAAAAP//AAD///////////////8AAAAAAAAAAAAAAAAAAAAAAAD//////////////////wAA//////////////////////////8AAP//AAD/////////////////////////////////////AAAAAAAAAAAAAAAAAAAAAP////8AAAAAAAAAAAAAAAAAAAAAAAD///////////////8AAAAAAAAAAP//////////AAAAAAAAAAAAAAAAAAAAAAAAAAAAAP///////////////wAAAAAAAAAAAAAAAAAAAAAAAP///////wAAAAAAAAAAAAD/////////////////////AAAAAAAA////////AAAAAAAAAAAAAAAAAAD//wAAAAAAAP///////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/////////////////////////////AAAAAAAAAAAAAAAA//////////8AAAAA//8AAAAAAAAAAAAA/////////////////////wAAAAD//wAA/////////////////////////////////////wAA//////////8AAP//////////AAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAD/////////////AAAAAP////////////8AAP//AAD//wAAAAAAAAAAAAAAAAAAAAAAAP//////////AAAAAAAAAAD/////AAAAAAAAAAD//wAAAAAAAAAAAAAAAAAAAAAAAP//AAAAAAAAAAAAAAAAAAAAAAAAAAD//////////wAAAAAAAP////////////8AAAAAAAAAAP///////////////wAAAAAAAAAAAAD//wAA/////wAAAAAAAAAAAAD//wAAAAD//////////wAAAAAAAAAA//8AAAAAAAAAAAAAAAD//wAAAAAAAP//AAAAAAAAAAAAAAAAAAAAAAAAAAD///////8AAAAAAAAAAAAAAAD/////////////////////AAAAAAAAAAAAAAAA//////////////////8AAP//AAAAAAAA//////////////////8AAAAAAAAAAP///////wAA//8AAAAA//8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/////wAA//8AAAAA/////wAA////////AAAAAAAAAAAAAAAAAAD//////////wAAAAAAAAAAAAAAAAAAAAAAAAAA////////AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP//AAAAAAAAAAAAAAAAAAD/////AAAAAP///////wAAAAAAAP////////////////////////////////////8AAAAA/////////////////////wAAAAAAAAAAAAAAAP///////////////wAAAAAAAAAAAAAAAAAAAAD/////////////AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/////////////////////////////////////////////AAD///////////////8AAP////////////8AAAAA////////////////AAAAAAAAAAAAAAAA////////////////AAAAAAAAAAD//////////wAAAAAAAAAAAAD/////AAD//wAAAAD///////8AAAAAAAAAAAAAAAAAAAAAAAD///////8AAAAAAAAAAAAAAAAAAAAAAAAAAP////8AAAAAAAAAAP///////wAAAAAAAP///////wAAAAAAAAAAAAAAAP//AAD//////////////////////////wAAAAD/////AAD/////////////////////AAAAAAAAAAD///////////////8AAAAAAAAAAAAAAAAAAP////8AAAAAAAAAAAAAAAAAAP//////////////////AAAAAAAAAAD///////////////////////8AAAAA//////////////////8AAAAAAAD//wAA/////////////wAAAAAAAAAAAAAAAAAAAAD//wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP//AAD//wAAAAAAAAAAAAAAAP////8AAP////////////8AAP///////////////wAAAAAAAAAAAAD///////////////8AAP//AAAAAAAAAAD//wAAAAD/////////////AAAAAAAAAAAAAAAAAAAAAP///////wAA/////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//8AAAAA//8AAAAAAAD//wAAAAAAAAAAAAAAAP///////wAAAAD/////////////AAD///////8AAP//////////AAD//wAA//8AAP////8AAP///////wAA////////AAAAAAAAAAAAAAAAAAAAAP////////////////////8AAP///////wAAAAAAAAAA/////////////wAA//////////8AAAAAAAAAAAAA/////////////wAA//8AAP///////////////////////wAA/////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP////8AAP//AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP////8AAAAAAAAAAP///////////////////////////////////////////////wAAAAD///////8AAAAAAAAAAAAAAAAAAAAA//8AAAAA//8AAP////////////8AAAAAAAAAAP////////////////////8AAAAAAAD//////////wAAAAAAAAAAAAD//////////wAAAAAAAAAA//8AAAAAAAAAAAAAAAAAAAAAAAD///////////////8AAAAAAAAAAP///////////////////////wAAAAD//////////////////////////////////wAAAAAAAAAAAAAAAAAAAAD//wAAAAAAAAAAAAAAAAAAAAAAAP//AAD///////8AAAAAAAAAAAAA//8AAAAA/////wAA//8AAAAAAAAAAAAAAAAAAAAAAAAAAP//////////AAAAAAAAAAAAAAAA/////////////////////wAAAAAAAAAAAAD/////////////////////AAAAAAAAAAAAAAAAAAAAAP////8AAP////8AAP///////wAAAAD//wAA/////////////////////wAAAAAAAP////////////////////8AAAAAAAAAAP//AAD//////////wAAAAAAAAAA////////////////AAD///////8AAP////8AAP//AAAAAAAAAAAAAAAAAAD/////////////AAAAAAAAAAAAAAAAAAAAAP////////////////////////////8AAAAAAAAAAAAAAAAAAAAAAAAAAAAA/////wAA/////wAA//8AAAAA//8AAP///////wAAAAAAAAAAAAAAAP////////////8AAAAA/////wAAAAAAAAAA/////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP//////////AAAAAAAAAAAAAAAAAAD/////////////////////////////////////AAD//wAAAAAAAP//AAAAAAAA//8AAAAAAAD///////8AAAAA/////wAA//8AAAAA//8AAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAD/////AAD/////AAAAAAAAAAAAAAAAAAAAAAAAAAD//////////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/////AAAAAAAAAAAAAAAA//8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP////8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD///////8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/////wAAAAAAAAAAAAD//wAAAAD//wAAAAAAAAAA/////wAA//8AAAAAAAAAAAAAAAD//wAAAAAAAAAAAAAAAAAAAAAAAP//AAAAAAAAAAAAAP//AAAAAP//AAD/////AAAAAAAAAAAAAP////8AAAAA//8AAP////8AAAAA//8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD//wAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/////AAD//wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/////////////////////AAD//wAAAAD//wAA////////AAD//wAAAAAAAAAA/////wAA//8AAP//////////AAD//wAAAAAAAAAAAAAAAAAA/////////////////////////////wAAAAAAAAAAAAD/////////////////////////////////////////////////////////////////////////////////////AAAAAAAAAAAAAP//AAD//wAA/////////////wAAAAAAAAAAAAAAAAAAAAAAAAAA//////////8AAP////8AAAAA/////wAA////////AAD//wAA////////AAD//wAA/////wAA//8AAAAA//////////8AAP//////////////////////////AAD///////////////8AAP////8AAP///////wAA//8AAAAA//////////8AAAAAAAAAAP///////wAAAAAAAP//AAAAAP//AAAAAP//AAD///////8AAAAAAAAAAAAA/////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/////////////AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//////////////////////////8AAAAAAAAAAP///////////////////////////////wAAAAAAAAAAAAAAAAAAAAAAAAAA/////////////////////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAD//wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD//////////////////wAAAAAAAAAA//8AAAAA//8AAAAA/////wAAAAD///////8AAP////8AAP////8AAAAAAAAAAAAAAAD//////////wAA/////wAAAAAAAAAA/////////////wAA/////wAA//8AAAAAAAAAAAAAAAAAAAAA//8AAAAAAAAAAP///////wAAAAAAAAAAAAAAAAAAAAAAAAAA////////////////AAAAAAAAAAAAAAAAAAD//////////////////wAAAAAAAAAA////////////////////////////////AAAAAP///////////////////////////////wAAAAAAAP//AAAAAAAAAAD///////////////8AAP////8AAP////8AAAAAAAAAAAAAAAAAAAAA//////////////////////////8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/////AAAAAAAAAAAAAAAA//8AAAAA//8AAAAAAAAAAAAAAAAAAAAAAAAAAP//////////////////AAAAAAAAAAAAAAAAAAD///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////8AAAAAAAAAAP//AAAAAAAAAAAAAP//////////AAAAAAAAAAAAAAAAAAAAAP//AAAAAAAAAAAAAP////8AAP//AAAAAAAAAAAAAP//////////////////AAAAAAAAAAAAAAAA//8AAAAA//////////////////////////8AAAAAAAD//////////////////////////wAAAAAAAP///////////////wAAAAD/////AAD///////////////////////8AAAAAAAD///////8AAAAAAAD/////AAD//////////wAAAAAAAAAAAAD/////////////AAAAAP//AAAAAAAA////////////////////////////////AAAAAP//////////////////////////AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP////8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP////////////8AAAAAAAAAAAAAAAAAAAAAAAD//////////////////////////////////////////////////////////////////////////wAA////////////////AAD///////////////////////////////8AAAAAAAAAAAAAAAAAAP///////////////////////wAAAAAAAAAAAAAAAAAA//8AAAAAAAAAAAAAAAD//wAAAAAAAAAAAAAAAAAAAAAAAP////8AAP////////////////////////////////////////////8AAP//////////////////////////AAD///////8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP///////////////wAAAAAAAAAAAAAAAAAAAAAAAAAA////////AAD//wAAAAD/////////////AAAAAAAAAAAAAP//////////AAAAAP//AAAAAAAA//////////8AAP///////////////wAAAAD/////AAD/////////////////////////////////////AAAAAAAAAAD/////////////AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/////////////////////////////wAAAAAAAAAA//8AAP///////////////wAAAAAAAAAAAAAAAP////////////8AAAAAAAAAAAAAAAAAAAAA//8AAP////8AAAAAAAAAAAAAAAAAAAAAAAAAAP///////wAAAAAAAAAAAAAAAAAA//////////////////8AAAAA////////AAD/////////////////////////////AAAAAP//////////////////////////AAAAAAAAAAD//wAAAAD///////8AAAAAAAAAAAAAAAAAAAAAAAAAAP//AAAAAP//AAAAAAAAAAAAAAAAAAD///////////////////////8AAP///////////////////////wAAAAAAAAAA/////////////////////////////wAAAAAAAAAAAAAAAP////////////////////8AAAAAAAAAAAAAAAD///////////////////////////////8AAP///////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAD///////8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD//wAAAAD//wAAAAAAAP//AAD/////////////////////AAAAAAAAAAAAAAAA////////////////AAAAAAAAAAAAAAAAAAAAAAAAAAD///////////////////////////////8AAAAA//8AAP///////////////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD//////////////////wAAAAAAAAAAAAAAAAAA////////////////",
+                StartMs: 14000,
+                EndMs: 14160));
+
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> UsageUpdated = new(
+            GroupName,
+            "session.usage.updated",
+            new AudioLiveServerEvent(
+                EventId: "event_f1e37ce1c6ef46f3ab0f2a81d63ef5ce",
+                Type: "session.usage.updated",
+                Usage: new AudioLiveUsage { Seconds = 3 }));
+
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> UsageUpdatedLast = new(
+            GroupName,
+            "session.usage.updated-2",
+            new AudioLiveServerEvent(
+                EventId: "event_41c47c3d4eae4c9a9118f3b92984417a",
+                Type: "session.usage.updated",
+                Usage: new AudioLiveUsage { Seconds = 15 }));
+
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> SessionClosed = new(
+            GroupName,
+            "session.closed",
+            new AudioLiveServerEvent(
+                EventId: "event_1082c2f773d240d8b7b3444889121e69",
+                Type: "session.closed",
+                Session: new AudioLiveSession
+                {
+                    Id = "sess_RToa4ZhE93TIbSp1Py5fx",
+                    Object = "realtime.session",
+                    Status = "active",
+                    Model = "qwen-audio-4.0-realtime-preview",
+                    Modalities = new List<string> { "text", "audio" },
+                    Voice = "yunshu",
+                    TurnDetection = new AudioLiveTurnDetection { Type = "duplex" },
+                    InputAudioFormat = "pcm",
+                    OutputAudioFormat = "pcm",
+                    Tools = new List<AudioLiveTool>
+                    {
+                        new AudioLiveTool(
+                            Type: "function",
+                            Name: "lookup_stock",
+                            Description: "查询指定商品的库存数量",
+                            Parameters:
+                            Node(
+                                "{\"type\":\"object\",\"properties\":{\"item\":{\"type\":\"string\",\"description\":\"商品名称\"}},\"required\":[\"item\"]}")),
+                    },
+                    Delegation = new AudioLiveDelegation { Type = "client" },
+                    DebugStats = Node("{\"enabled\":false}"),
+                    AudioProcessing = Node(
+                        "{\"uplink_buffer\":{\"enabled\":true,\"backend\":\"jitter\",\"buffer_capacity_ms\":10000,\"submit_frames\":16},\"downlink\":{\"first_frame_delay_ms\":0},\"prewarm\":{\"enabled\":false,\"target_prewarm_ms\":320,\"recovery_horizon_ms\":2000,\"max_speed\":1.15,\"hold_frames\":19,\"segment_enabled\":true}}")
+                },
+                ClientEventId: "evt_live_close",
+                Usage: new AudioLiveUsage { Seconds = 15.642 },
+                Reason: "close_requested"));
+    }
+
+    public static class AudioLiveResponses
+    {
+        private const string GroupName = "qwen-audio-live-responses";
+
+        // A backend generation the app starts (the responses delegation mode): response.item.create with the
+        // input, then response.create. The response.event events echo its event_id in client_event_id (and
+        // carry it as delegation_id), the inner response.completed ends the generation.
+        // Client events. The SDK generates the event_id, tests replace it with the fixture value
+        // before comparing the sent json.
+        public static readonly SocketMessageSnapshot SessionUpdate = new(GroupName, "session-update");
+        public static readonly SocketMessageSnapshot ResponseItemCreate = new(GroupName, "response-item-create");
+        public static readonly SocketMessageSnapshot ResponseCreate = new(GroupName, "response-create");
+        public static readonly SocketMessageSnapshot SessionClose = new(GroupName, "session-close");
+
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> SessionCreated = new(
+            GroupName,
+            "session.created",
+            new AudioLiveServerEvent(
+                EventId: "event_Ba91BaMI1v8qvT7DB3JWo",
+                Type: "session.created",
+                Session: new AudioLiveSession
+                {
+                    Id = "sess_MDI2zjTzzdguDlH6Pi1ta",
+                    Object = "realtime.session",
+                    Model = "qwen-audio-3.1-live",
+                    Modalities = new List<string> { "text", "audio" },
+                    Voice = "yunshu",
+                    TurnDetection = new AudioLiveTurnDetection { Type = "duplex" },
+                    InputAudioFormat = "pcm16",
+                    OutputAudioFormat = "pcm16"
+                }));
+
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> SessionUpdated = new(
+            GroupName,
+            "session.updated",
+            new AudioLiveServerEvent(
+                EventId: "event_1a466e23444e4f70bf49cb3d498ff452",
+                Type: "session.updated",
+                Session: new AudioLiveSession
+                {
+                    Id = "sess_MDI2zjTzzdguDlH6Pi1ta",
+                    Object = "realtime.session",
+                    Model = "qwen-audio-4.0-realtime-preview",
+                    Modalities = new List<string> { "text", "audio" },
+                    Instructions = "担任语音客服。计算总价时，如果缺少单价或数量，先向用户确认。条件齐全后，将计算任务交给后台模型。收到结果后，用一句话播报。",
+                    Voice = "yunshu",
+                    TurnDetection = new AudioLiveTurnDetection { Type = "duplex" },
+                    InputAudioFormat = "pcm",
+                    OutputAudioFormat = "pcm",
+                    Tools = new List<AudioLiveTool>(),
+                    Delegation = new AudioLiveDelegation
+                    {
+                        Type = "responses",
+                        Responses = new AudioLiveDelegationResponses
+                        {
+                            Model = "qwen4-max", Instructions = "根据单价和数量计算总价，返回金额和币种。缺少必要条件时，说明缺少哪一项。"
+                        },
+                        TaskControl = "backend"
+                    },
+                    Transport = new AudioLiveTransport { Type = "websocket" },
+                    Tts = Node("{}"),
+                    Revision = 1
+                }));
+
+        // task.updated
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> ResponseEvent = new(
+            GroupName,
+            "response.event",
+            new AudioLiveServerEvent(
+                EventId: "event_1e555c9b8f0f459a9a73f85868bb4e00",
+                Type: "response.event",
+                ClientEventId: "evt_live_responses_create",
+                DelegationId: "task_ce6f8b320a984ca4a44e21c40bf26b2a",
+                Event: new AudioLiveEventPayload
+                {
+                    Type = "task.updated",
+                    TaskStatus = "running",
+                    Summary = "处理本次客户端显式提交的输入。",
+                    WaitingForInput = false,
+                    Progress = "大脑正在处理任务。"
+                }));
+
+        // response.created
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> ResponseEvent2 = new(
+            GroupName,
+            "response.event-2",
+            new AudioLiveServerEvent(
+                EventId: "event_1a3be8ee3ab24380bd4625744da8ff4f",
+                Type: "response.event",
+                ClientEventId: "evt_live_responses_create",
+                DelegationId: "evt_live_responses_create",
+                Event: new AudioLiveEventPayload
+                {
+                    Type = "response.created",
+                    SequenceNumber = 0,
+                    Response = Node(
+                        "{\"id\":\"resp_6d68a7e4-0f13-9f4b-af26-4fd860ae1349\",\"created_at\":1797069518,\"error\":null,\"incomplete_details\":null,\"instructions\":\"\",\"metadata\":{},\"model\":\"qwen4-max\",\"object\":\"response\",\"output\":[],\"parallel_tool_calls\":false,\"temperature\":1.0,\"tool_choice\":\"auto\",\"tools\":[],\"top_p\":1.0,\"background\":false,\"conversation\":null,\"max_output_tokens\":null,\"max_tool_calls\":null,\"previous_response_id\":null,\"prompt\":null,\"prompt_cache_key\":null,\"prompt_cache_retention\":null,\"reasoning\":null,\"safety_identifier\":null,\"service_tier\":\"default\",\"status\":\"queued\",\"text\":{\"format\":{\"type\":\"text\"},\"verbosity\":null},\"top_logprobs\":0,\"truncation\":null,\"usage\":null,\"user\":null,\"completed_at\":1797069518,\"frequency_penalty\":0.0,\"presence_penalty\":0.0,\"store\":true,\"moderation\":null,\"billing\":null,\"tool_usage\":{}}")
+                }));
+
+        // response.in_progress
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> ResponseEvent3 = new(
+            GroupName,
+            "response.event-3",
+            new AudioLiveServerEvent(
+                EventId: "event_33d16d9e510a4f41944e9a11f4fe1d84",
+                Type: "response.event",
+                ClientEventId: "evt_live_responses_create",
+                DelegationId: "evt_live_responses_create",
+                Event: new AudioLiveEventPayload
+                {
+                    Type = "response.in_progress",
+                    SequenceNumber = 1,
+                    Response = Node(
+                        "{\"id\":\"resp_6d68a7e4-0f13-9f4b-af26-4fd860ae1349\",\"created_at\":1797069518,\"error\":null,\"incomplete_details\":null,\"instructions\":\"\",\"metadata\":{},\"model\":\"qwen4-max\",\"object\":\"response\",\"output\":[],\"parallel_tool_calls\":false,\"temperature\":1.0,\"tool_choice\":\"auto\",\"tools\":[],\"top_p\":1.0,\"background\":false,\"conversation\":null,\"max_output_tokens\":null,\"max_tool_calls\":null,\"previous_response_id\":null,\"prompt\":null,\"prompt_cache_key\":null,\"prompt_cache_retention\":null,\"reasoning\":null,\"safety_identifier\":null,\"service_tier\":\"default\",\"status\":\"in_progress\",\"text\":{\"format\":{\"type\":\"text\"},\"verbosity\":null},\"top_logprobs\":0,\"truncation\":null,\"usage\":null,\"user\":null,\"completed_at\":1797069518,\"frequency_penalty\":0.0,\"presence_penalty\":0.0,\"store\":true,\"moderation\":null,\"billing\":null,\"tool_usage\":{}}")
+                }));
+
+        // response.output_item.added
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> ResponseEvent4 = new(
+            GroupName,
+            "response.event-4",
+            new AudioLiveServerEvent(
+                EventId: "event_8453bba21f01452f959758d0d4d9b106",
+                Type: "response.event",
+                ClientEventId: "evt_live_responses_create",
+                DelegationId: "evt_live_responses_create",
+                Event: new AudioLiveEventPayload
+                {
+                    Type = "response.output_item.added",
+                    SequenceNumber = 2,
+                    OutputIndex = 0,
+                    Item = new AudioLiveFunctionCallItem
+                    {
+                        Type = "reasoning",
+                        Id = "rs_1149c6c8-90cf-4cfc-aa07-62ebd766b590",
+                        Status = "in_progress"
+                    }
+                }));
+
+        // response.content_part.added
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> ResponseEvent5 = new(
+            GroupName,
+            "response.event-5",
+            new AudioLiveServerEvent(
+                EventId: "event_ead9f5630dfb4c5fa04b0ab6667e566f",
+                Type: "response.event",
+                ClientEventId: "evt_live_responses_create",
+                DelegationId: "evt_live_responses_create",
+                Event: new AudioLiveEventPayload
+                {
+                    Type = "response.content_part.added",
+                    SequenceNumber = 3,
+                    ItemId = "rs_1149c6c8-90cf-4cfc-aa07-62ebd766b590",
+                    OutputIndex = 0,
+                    ContentIndex = 0,
+                    Part = Node("{\"text\":\"\",\"type\":\"reasoning_text\"}")
+                }));
+
+        // response.reasoning_text.delta
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> ResponseEvent6 = new(
+            GroupName,
+            "response.event-6",
+            new AudioLiveServerEvent(
+                EventId: "event_d115b537b7df471b94da525f1f5fdf61",
+                Type: "response.event",
+                ClientEventId: "evt_live_responses_create",
+                DelegationId: "evt_live_responses_create",
+                Event: new AudioLiveEventPayload
+                {
+                    Type = "response.reasoning_text.delta",
+                    SequenceNumber = 4,
+                    ItemId = "rs_1149c6c8-90cf-4cfc-aa07-62ebd766b590",
+                    OutputIndex = 0,
+                    ContentIndex = 0,
+                    Delta = "Unit"
+                }));
+
+        // response.reasoning_text.delta
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> ResponseEvent7 = new(
+            GroupName,
+            "response.event-7",
+            new AudioLiveServerEvent(
+                EventId: "event_f920ed99d5b04a068a8aca16611f1f6b",
+                Type: "response.event",
+                ClientEventId: "evt_live_responses_create",
+                DelegationId: "evt_live_responses_create",
+                Event: new AudioLiveEventPayload
+                {
+                    Type = "response.reasoning_text.delta",
+                    SequenceNumber = 18,
+                    ItemId = "rs_1149c6c8-90cf-4cfc-aa07-62ebd766b590",
+                    OutputIndex = 0,
+                    ContentIndex = 0,
+                    Delta = "."
+                }));
+
+        // response.reasoning_text.done
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> ResponseEvent8 = new(
+            GroupName,
+            "response.event-8",
+            new AudioLiveServerEvent(
+                EventId: "event_fe7f84c4c84b434ba934f69575f2cfcc",
+                Type: "response.event",
+                ClientEventId: "evt_live_responses_create",
+                DelegationId: "evt_live_responses_create",
+                Event: new AudioLiveEventPayload
+                {
+                    Type = "response.reasoning_text.done",
+                    SequenceNumber = 19,
+                    ItemId = "rs_1149c6c8-90cf-4cfc-aa07-62ebd766b590",
+                    OutputIndex = 0,
+                    ContentIndex = 0,
+                    Text =
+                        "Unit price 327 yuan, quantity 13, total = 4251 yuan. Currency is RMB (CNY). Simple calculation, all inputs are provided."
+                }));
+
+        // response.content_part.done
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> ResponseEvent9 = new(
+            GroupName,
+            "response.event-9",
+            new AudioLiveServerEvent(
+                EventId: "event_93603bc39db849de81684817e41bc42f",
+                Type: "response.event",
+                ClientEventId: "evt_live_responses_create",
+                DelegationId: "evt_live_responses_create",
+                Event: new AudioLiveEventPayload
+                {
+                    Type = "response.content_part.done",
+                    SequenceNumber = 20,
+                    ItemId = "rs_1149c6c8-90cf-4cfc-aa07-62ebd766b590",
+                    OutputIndex = 0,
+                    ContentIndex = 0,
+                    Part = Node(
+                        "{\"text\":\"Unit price 327 yuan, quantity 13, total = 4251 yuan. Currency is RMB (CNY). Simple calculation, all inputs are provided.\",\"type\":\"reasoning_text\"}")
+                }));
+
+        // response.output_item.done
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> ResponseEvent10 = new(
+            GroupName,
+            "response.event-10",
+            new AudioLiveServerEvent(
+                EventId: "event_d5902d13a9764abebab1f1d2dab4c17d",
+                Type: "response.event",
+                ClientEventId: "evt_live_responses_create",
+                DelegationId: "evt_live_responses_create",
+                Event: new AudioLiveEventPayload
+                {
+                    Type = "response.output_item.done",
+                    SequenceNumber = 21,
+                    OutputIndex = 0,
+                    Item = new AudioLiveFunctionCallItem
+                    {
+                        Type = "reasoning",
+                        Id = "rs_1149c6c8-90cf-4cfc-aa07-62ebd766b590",
+                        Status = "completed"
+                    }
+                }));
+
+        // response.output_item.added
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> ResponseEvent11 = new(
+            GroupName,
+            "response.event-11",
+            new AudioLiveServerEvent(
+                EventId: "event_14587bc2b5ab4c93b8c4d6c100bc96a9",
+                Type: "response.event",
+                ClientEventId: "evt_live_responses_create",
+                DelegationId: "evt_live_responses_create",
+                Event: new AudioLiveEventPayload
+                {
+                    Type = "response.output_item.added",
+                    SequenceNumber = 22,
+                    OutputIndex = 1,
+                    Item = new AudioLiveFunctionCallItem
+                    {
+                        Type = "message",
+                        Id = "msg_a417b98e-4e43-41af-971e-bff9c0d32f8d",
+                        Status = "in_progress"
+                    }
+                }));
+
+        // response.content_part.added
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> ResponseEvent12 = new(
+            GroupName,
+            "response.event-12",
+            new AudioLiveServerEvent(
+                EventId: "event_d8c9e1d0f8e747b7a14d80a4be8c2b9f",
+                Type: "response.event",
+                ClientEventId: "evt_live_responses_create",
+                DelegationId: "evt_live_responses_create",
+                Event: new AudioLiveEventPayload
+                {
+                    Type = "response.content_part.added",
+                    SequenceNumber = 23,
+                    ItemId = "msg_a417b98e-4e43-41af-971e-bff9c0d32f8d",
+                    OutputIndex = 1,
+                    ContentIndex = 0,
+                    Part = Node("{\"annotations\":[],\"text\":\"\",\"type\":\"output_text\",\"logprobs\":[]}")
+                }));
+
+        // response.output_text.delta
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> ResponseEvent13 = new(
+            GroupName,
+            "response.event-13",
+            new AudioLiveServerEvent(
+                EventId: "event_a382fa4c73fb4772947452388ae5e680",
+                Type: "response.event",
+                ClientEventId: "evt_live_responses_create",
+                DelegationId: "evt_live_responses_create",
+                Event: new AudioLiveEventPayload
+                {
+                    Type = "response.output_text.delta",
+                    SequenceNumber = 24,
+                    ItemId = "msg_a417b98e-4e43-41af-971e-bff9c0d32f8d",
+                    OutputIndex = 1,
+                    ContentIndex = 0,
+                    Delta = "总价",
+                    Logprobs = Node("[]")
+                }));
+
+        // response.output_text.delta
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> ResponseEvent14 = new(
+            GroupName,
+            "response.event-14",
+            new AudioLiveServerEvent(
+                EventId: "event_5207bff69e3840369d2a00865c294b1d",
+                Type: "response.event",
+                ClientEventId: "evt_live_responses_create",
+                DelegationId: "evt_live_responses_create",
+                Event: new AudioLiveEventPayload
+                {
+                    Type = "response.output_text.delta",
+                    SequenceNumber = 38,
+                    ItemId = "msg_a417b98e-4e43-41af-971e-bff9c0d32f8d",
+                    OutputIndex = 1,
+                    ContentIndex = 0,
+                    Delta = "NY（人民币）",
+                    Logprobs = Node("[]")
+                }));
+
+        // response.output_text.done
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> ResponseEvent15 = new(
+            GroupName,
+            "response.event-15",
+            new AudioLiveServerEvent(
+                EventId: "event_794efc784e7042778f775a8cb854cdcd",
+                Type: "response.event",
+                ClientEventId: "evt_live_responses_create",
+                DelegationId: "evt_live_responses_create",
+                Event: new AudioLiveEventPayload
+                {
+                    Type = "response.output_text.done",
+                    SequenceNumber = 39,
+                    ItemId = "msg_a417b98e-4e43-41af-971e-bff9c0d32f8d",
+                    OutputIndex = 1,
+                    ContentIndex = 0,
+                    Text =
+                        "总价计算如下：\n\n- 单价：327 元\n- 数量：13\n- 总价 = 327 × 13 = **4251**\n\n**返回结果：**\n- 金额：4251\n- 币种：CNY（人民币）",
+                    Logprobs = Node("[]")
+                }));
+
+        // response.content_part.done
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> ResponseEvent16 = new(
+            GroupName,
+            "response.event-16",
+            new AudioLiveServerEvent(
+                EventId: "event_14de8f1bc2e7473188b7c26ef895a157",
+                Type: "response.event",
+                ClientEventId: "evt_live_responses_create",
+                DelegationId: "evt_live_responses_create",
+                Event: new AudioLiveEventPayload
+                {
+                    Type = "response.content_part.done",
+                    SequenceNumber = 40,
+                    ItemId = "msg_a417b98e-4e43-41af-971e-bff9c0d32f8d",
+                    OutputIndex = 1,
+                    ContentIndex = 0,
+                    Part = Node(
+                        "{\"annotations\":[],\"text\":\"\\u603B\\u4EF7\\u8BA1\\u7B97\\u5982\\u4E0B\\uFF1A\\n\\n- \\u5355\\u4EF7\\uFF1A327 \\u5143\\n- \\u6570\\u91CF\\uFF1A13\\n- \\u603B\\u4EF7 = 327 \\u00D7 13 = **4251**\\n\\n**\\u8FD4\\u56DE\\u7ED3\\u679C\\uFF1A**\\n- \\u91D1\\u989D\\uFF1A4251\\n- \\u5E01\\u79CD\\uFF1ACNY\\uFF08\\u4EBA\\u6C11\\u5E01\\uFF09\",\"type\":\"output_text\",\"logprobs\":[]}")
+                }));
+
+        // response.output_item.done
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> ResponseEvent17 = new(
+            GroupName,
+            "response.event-17",
+            new AudioLiveServerEvent(
+                EventId: "event_461c13247c1640d5819deba303e0a9fe",
+                Type: "response.event",
+                ClientEventId: "evt_live_responses_create",
+                DelegationId: "evt_live_responses_create",
+                Event: new AudioLiveEventPayload
+                {
+                    Type = "response.output_item.done",
+                    SequenceNumber = 41,
+                    OutputIndex = 1,
+                    Item = new AudioLiveFunctionCallItem
+                    {
+                        Type = "message",
+                        Id = "msg_a417b98e-4e43-41af-971e-bff9c0d32f8d",
+                        Status = "completed"
+                    }
+                }));
+
+        // response.completed
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> ResponseEvent18 = new(
+            GroupName,
+            "response.event-18",
+            new AudioLiveServerEvent(
+                EventId: "event_7dc8584e0ce447c3a148caed3a500a81",
+                Type: "response.event",
+                ClientEventId: "evt_live_responses_create",
+                DelegationId: "evt_live_responses_create",
+                Event: new AudioLiveEventPayload
+                {
+                    Type = "response.completed",
+                    SequenceNumber = 42,
+                    Response = Node(
+                        "{\"id\":\"resp_6d68a7e4-0f13-9f4b-af26-4fd860ae1349\",\"created_at\":1797069518,\"error\":null,\"incomplete_details\":null,\"instructions\":\"\",\"metadata\":{},\"model\":\"qwen4-max\",\"object\":\"response\",\"output\":[],\"parallel_tool_calls\":false,\"temperature\":1.0,\"tool_choice\":\"auto\",\"tools\":[],\"top_p\":1.0,\"background\":false,\"conversation\":null,\"max_output_tokens\":null,\"max_tool_calls\":null,\"previous_response_id\":null,\"prompt\":null,\"prompt_cache_key\":null,\"prompt_cache_retention\":null,\"reasoning\":null,\"safety_identifier\":null,\"service_tier\":\"default\",\"status\":\"completed\",\"text\":{\"format\":{\"type\":\"text\"},\"verbosity\":null},\"top_logprobs\":0,\"truncation\":null,\"usage\":{\"input_tokens\":306,\"output_tokens\":105,\"total_tokens\":411},\"user\":null,\"completed_at\":1797069521,\"frequency_penalty\":0.0,\"presence_penalty\":0.0,\"store\":true,\"moderation\":null,\"billing\":null,\"tool_usage\":{}}")
+                }));
+
+        // task.updated
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> ResponseEvent19 = new(
+            GroupName,
+            "response.event-19",
+            new AudioLiveServerEvent(
+                EventId: "event_274c627b56c44b979b78746871e810cc",
+                Type: "response.event",
+                ClientEventId: "evt_live_responses_create",
+                DelegationId: "task_ce6f8b320a984ca4a44e21c40bf26b2a",
+                Event: new AudioLiveEventPayload
+                {
+                    Type = "task.updated",
+                    TaskStatus = "completed",
+                    Summary = "处理本次客户端显式提交的输入。",
+                    WaitingForInput = false,
+                    Result = Node(
+                        "\"\\u603B\\u4EF7\\u8BA1\\u7B97\\u5982\\u4E0B\\uFF1A\\n\\n- \\u5355\\u4EF7\\uFF1A327 \\u5143\\n- \\u6570\\u91CF\\uFF1A13\\n- \\u603B\\u4EF7 = 327 \\u00D7 13 = **4251**\\n\\n**\\u8FD4\\u56DE\\u7ED3\\u679C\\uFF1A**\\n- \\u91D1\\u989D\\uFF1A4251\\n- \\u5E01\\u79CD\\uFF1ACNY\\uFF08\\u4EBA\\u6C11\\u5E01\\uFF09\"")
+                }));
+
+        // execution.updated
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> ResponseEvent20 = new(
+            GroupName,
+            "response.event-20",
+            new AudioLiveServerEvent(
+                EventId: "event_f3bc800f5e604ec8a3d7488aa220b8f0",
+                Type: "response.event",
+                DelegationId: "evt_live_responses_create",
+                Event: new AudioLiveEventPayload
+                {
+                    Type = "execution.updated",
+                    Stage = "feedback.written",
+                    Kind = "commentary"
+                }));
+
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> UsageUpdated = new(
+            GroupName,
+            "session.usage.updated",
+            new AudioLiveServerEvent(
+                EventId: "event_5424c4b9a5d44d56affadbb70667be1a",
+                Type: "session.usage.updated",
+                Usage: new AudioLiveUsage { Seconds = 3 }));
+
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> UsageUpdatedLast = new(
+            GroupName,
+            "session.usage.updated-2",
+            new AudioLiveServerEvent(
+                EventId: "event_355b1c73006347108a5913096ed66333",
+                Type: "session.usage.updated",
+                Usage: new AudioLiveUsage { Seconds = 10 }));
+
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> SessionClosed = new(
+            GroupName,
+            "session.closed",
+            new AudioLiveServerEvent(
+                EventId: "event_d83ba2ffde8f4a298e2888aafc067f37",
+                Type: "session.closed",
+                Session: new AudioLiveSession
+                {
+                    Id = "sess_MDI2zjTzzdguDlH6Pi1ta",
+                    Object = "realtime.session",
+                    Status = "active",
+                    Model = "qwen-audio-4.0-realtime-preview",
+                    Modalities = new List<string> { "text", "audio" },
+                    Instructions = "担任语音客服。计算总价时，如果缺少单价或数量，先向用户确认。条件齐全后，将计算任务交给后台模型。收到结果后，用一句话播报。",
+                    Voice = "yunshu",
+                    TurnDetection = new AudioLiveTurnDetection { Type = "duplex" },
+                    InputAudioFormat = "pcm",
+                    OutputAudioFormat = "pcm",
+                    Tools = new List<AudioLiveTool>(),
+                    Delegation =
+                        new AudioLiveDelegation
+                        {
+                            Type = "responses",
+                            Responses =
+                                new AudioLiveDelegationResponses
+                                {
+                                    Model = "qwen4-max", Instructions = "根据单价和数量计算总价，返回金额和币种。缺少必要条件时，说明缺少哪一项。"
+                                },
+                            TaskControl = "backend"
+                        },
+                    DebugStats = Node("{\"enabled\":false}"),
+                    AudioProcessing = Node(
+                        "{\"uplink_buffer\":{\"enabled\":true,\"backend\":\"jitter\",\"buffer_capacity_ms\":10000,\"submit_frames\":16},\"downlink\":{\"first_frame_delay_ms\":0},\"prewarm\":{\"enabled\":false,\"target_prewarm_ms\":320,\"recovery_horizon_ms\":2000,\"max_speed\":1.15,\"hold_frames\":19,\"segment_enabled\":true}}")
+                },
+                ClientEventId: "evt_live_close",
+                Usage: new AudioLiveUsage { Seconds = 13.167 },
+                Reason: "close_requested"));
+    }
+
+    public static class AudioLiveResponsesAuto
+    {
+        private const string GroupName = "qwen-audio-live-responses-auto";
+
+        // qwen-audio-4.0-realtime-preview delegates by itself (the responses delegation mode): the service
+        // runs the backend model for the task, its response.event events carry the delegation_id and no
+        // client_event_id, delegation.completed ends the task and the frontend model speaks the result.
+        // Client events. The SDK generates the event_id, tests replace it with the fixture value
+        // before comparing the sent json.
+        public static readonly SocketMessageSnapshot SessionUpdate = new(GroupName, "session-update");
+        public static readonly SocketMessageSnapshot SessionClose = new(GroupName, "session-close");
+
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> SessionCreated = new(
+            GroupName,
+            "session.created",
+            new AudioLiveServerEvent(
+                EventId: "event_DKlCfXzLm6IjXJKCiIDwp",
+                Type: "session.created",
+                Session: new AudioLiveSession
+                {
+                    Id = "sess_AkIBoXWmaTRKqMWGfVGty",
+                    Object = "realtime.session",
+                    Model = "qwen-audio-3.1-live",
+                    Modalities = new List<string> { "text", "audio" },
+                    Voice = "yunshu",
+                    TurnDetection = new AudioLiveTurnDetection { Type = "duplex" },
+                    InputAudioFormat = "pcm16",
+                    OutputAudioFormat = "pcm16"
+                }));
+
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> SessionUpdated = new(
+            GroupName,
+            "session.updated",
+            new AudioLiveServerEvent(
+                EventId: "event_14e7f3ffa96c47959da8eb57685664c9",
+                Type: "session.updated",
+                Session: new AudioLiveSession
+                {
+                    Id = "sess_AkIBoXWmaTRKqMWGfVGty",
+                    Object = "realtime.session",
+                    Model = "qwen-audio-4.0-realtime-preview",
+                    Modalities = new List<string> { "text", "audio" },
+                    Instructions = "担任语音客服。计算总价时，如果缺少单价或数量，先向用户确认。条件齐全后，将计算任务交给后台模型。收到结果后，用一句话播报。",
+                    Voice = "yunshu",
+                    TurnDetection = new AudioLiveTurnDetection { Type = "duplex" },
+                    InputAudioFormat = "pcm",
+                    OutputAudioFormat = "pcm",
+                    Tools = new List<AudioLiveTool>(),
+                    Delegation = new AudioLiveDelegation
+                    {
+                        Type = "responses",
+                        Responses = new AudioLiveDelegationResponses
+                        {
+                            Model = "qwen4-max", Instructions = "根据单价和数量计算总价，返回金额和币种。缺少必要条件时，说明缺少哪一项。"
+                        },
+                        TaskControl = "backend"
+                    },
+                    Transport = new AudioLiveTransport { Type = "websocket" },
+                    Tts = Node("{}"),
+                    Revision = 1
+                }));
+
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> DelegationCreated = new(
+            GroupName,
+            "session.delegation.created",
+            new AudioLiveServerEvent(
+                EventId: "event_6eafe21d123348408e159adb9022dddc",
+                Type: "session.delegation.created",
+                OffsetMs: 7194,
+                DelegationId: "control_6e6b14b6b0494694b526aa04d40ab063",
+                Summary: "计算每件327元、购买13件的商品总价。",
+                Context: new AudioLiveDelegationContext
+                {
+                    Summary = string.Empty,
+                    Messages = new List<AudioLiveContextMessage>
+                    {
+                        new AudioLiveContextMessage
+                        {
+                            Seq = 1,
+                            ItemId = "asr_b6f61e8a82f24ec59c25055abc7edb53_1",
+                            Role = "user",
+                            Source = "asr",
+                            AudioStartMs = 160,
+                            AudioEndMs = 4810,
+                            Content = "每件商品327元，买13件一共多少钱？"
+                        },
+                        new AudioLiveContextMessage
+                        {
+                            Seq = 2,
+                            ItemId = "f0:item_bde85c83c3364756a544b96add8c74ec",
+                            Role = "assistant",
+                            Source = "frontend",
+                            AudioEndMs = 6080,
+                            Playback = "unknown",
+                            Content = "好，我这就"
+                        },
+                    },
+                    Incomplete = false,
+                    Truncated = false
+                },
+                Arguments: "{\"request\": \"计算每件327元、购买13件的商品总价。\"}",
+                TaskControl: "backend"));
+
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> InputTranscriptDelta = new(
+            GroupName,
+            "session.input_transcript.delta",
+            new AudioLiveServerEvent(
+                EventId: "event_e929a92c9b2647bf92034b4a8ff30311",
+                Type: "session.input_transcript.delta",
+                Delta: "每件商品327元，买13件一共多少钱？",
+                StartMs: 160,
+                EndMs: 4810));
+
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> OutputTranscriptDelta = new(
+            GroupName,
+            "session.output_transcript.delta",
+            new AudioLiveServerEvent(
+                EventId: "event_7bc43cd93d8c4dbf8148123779e86c6f",
+                Type: "session.output_transcript.delta",
+                Delta: "好",
+                StartMs: 4560,
+                EndMs: 4560));
+
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> OutputTranscriptDeltaLast = new(
+            GroupName,
+            "session.output_transcript.delta-2",
+            new AudioLiveServerEvent(
+                EventId: "event_f32c2a473ef745048b5b360860d2d063",
+                Type: "session.output_transcript.delta",
+                Delta: "。",
+                StartMs: 10960,
+                EndMs: 12720));
+
+        // response.created
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> ResponseEvent = new(
+            GroupName,
+            "response.event",
+            new AudioLiveServerEvent(
+                EventId: "event_c26f3f219a504e7caf9126882e12074e",
+                Type: "response.event",
+                DelegationId: "control_6e6b14b6b0494694b526aa04d40ab063",
+                Event: new AudioLiveEventPayload
+                {
+                    Type = "response.created",
+                    SequenceNumber = 0,
+                    Response = Node(
+                        "{\"id\":\"resp_f7778ca9-40a4-996d-81cc-d4ef51749d7b\",\"created_at\":1797069600,\"error\":null,\"incomplete_details\":null,\"instructions\":\"\",\"metadata\":{},\"model\":\"qwen4-max\",\"object\":\"response\",\"output\":[],\"parallel_tool_calls\":false,\"temperature\":1.0,\"tool_choice\":\"auto\",\"tools\":[],\"top_p\":1.0,\"background\":false,\"conversation\":null,\"max_output_tokens\":null,\"max_tool_calls\":null,\"previous_response_id\":null,\"prompt\":null,\"prompt_cache_key\":null,\"prompt_cache_retention\":null,\"reasoning\":null,\"safety_identifier\":null,\"service_tier\":\"default\",\"status\":\"queued\",\"text\":{\"format\":{\"type\":\"text\"},\"verbosity\":null},\"top_logprobs\":0,\"truncation\":null,\"usage\":null,\"user\":null,\"completed_at\":1797069600,\"frequency_penalty\":0.0,\"presence_penalty\":0.0,\"store\":true,\"moderation\":null,\"billing\":null,\"tool_usage\":{}}")
+                }));
+
+        // response.in_progress
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> ResponseEvent2 = new(
+            GroupName,
+            "response.event-2",
+            new AudioLiveServerEvent(
+                EventId: "event_925253f313874f0596d6872260c77ef6",
+                Type: "response.event",
+                DelegationId: "control_6e6b14b6b0494694b526aa04d40ab063",
+                Event: new AudioLiveEventPayload
+                {
+                    Type = "response.in_progress",
+                    SequenceNumber = 1,
+                    Response = Node(
+                        "{\"id\":\"resp_f7778ca9-40a4-996d-81cc-d4ef51749d7b\",\"created_at\":1797069600,\"error\":null,\"incomplete_details\":null,\"instructions\":\"\",\"metadata\":{},\"model\":\"qwen4-max\",\"object\":\"response\",\"output\":[],\"parallel_tool_calls\":false,\"temperature\":1.0,\"tool_choice\":\"auto\",\"tools\":[],\"top_p\":1.0,\"background\":false,\"conversation\":null,\"max_output_tokens\":null,\"max_tool_calls\":null,\"previous_response_id\":null,\"prompt\":null,\"prompt_cache_key\":null,\"prompt_cache_retention\":null,\"reasoning\":null,\"safety_identifier\":null,\"service_tier\":\"default\",\"status\":\"in_progress\",\"text\":{\"format\":{\"type\":\"text\"},\"verbosity\":null},\"top_logprobs\":0,\"truncation\":null,\"usage\":null,\"user\":null,\"completed_at\":1797069600,\"frequency_penalty\":0.0,\"presence_penalty\":0.0,\"store\":true,\"moderation\":null,\"billing\":null,\"tool_usage\":{}}")
+                }));
+
+        // response.output_item.added
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> ResponseEvent3 = new(
+            GroupName,
+            "response.event-3",
+            new AudioLiveServerEvent(
+                EventId: "event_997bf9708d4342c4a7e395e174d42021",
+                Type: "response.event",
+                DelegationId: "control_6e6b14b6b0494694b526aa04d40ab063",
+                Event: new AudioLiveEventPayload
+                {
+                    Type = "response.output_item.added",
+                    SequenceNumber = 2,
+                    OutputIndex = 0,
+                    Item = new AudioLiveFunctionCallItem
+                    {
+                        Type = "reasoning",
+                        Id = "rs_a33a28fe-f783-4695-a451-a6769e4a7ff1",
+                        Status = "in_progress"
+                    }
+                }));
+
+        // response.content_part.added
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> ResponseEvent4 = new(
+            GroupName,
+            "response.event-4",
+            new AudioLiveServerEvent(
+                EventId: "event_e34dfc74cdfd401582f736c44721fe44",
+                Type: "response.event",
+                DelegationId: "control_6e6b14b6b0494694b526aa04d40ab063",
+                Event: new AudioLiveEventPayload
+                {
+                    Type = "response.content_part.added",
+                    SequenceNumber = 3,
+                    ItemId = "rs_a33a28fe-f783-4695-a451-a6769e4a7ff1",
+                    OutputIndex = 0,
+                    ContentIndex = 0,
+                    Part = Node("{\"text\":\"\",\"type\":\"reasoning_text\"}")
+                }));
+
+        // response.reasoning_text.delta
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> ResponseEvent5 = new(
+            GroupName,
+            "response.event-5",
+            new AudioLiveServerEvent(
+                EventId: "event_5a4f9843a0db44ea905a97a7acd964c8",
+                Type: "response.event",
+                DelegationId: "control_6e6b14b6b0494694b526aa04d40ab063",
+                Event: new AudioLiveEventPayload
+                {
+                    Type = "response.reasoning_text.delta",
+                    SequenceNumber = 4,
+                    ItemId = "rs_a33a28fe-f783-4695-a451-a6769e4a7ff1",
+                    OutputIndex = 0,
+                    ContentIndex = 0,
+                    Delta = "The"
+                }));
+
+        // response.reasoning_text.delta
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> ResponseEvent6 = new(
+            GroupName,
+            "response.event-6",
+            new AudioLiveServerEvent(
+                EventId: "event_defc51ebf6e04c92be9d335ff01b2763",
+                Type: "response.event",
+                DelegationId: "control_6e6b14b6b0494694b526aa04d40ab063",
+                Event: new AudioLiveEventPayload
+                {
+                    Type = "response.reasoning_text.delta",
+                    SequenceNumber = 93,
+                    ItemId = "rs_a33a28fe-f783-4695-a451-a6769e4a7ff1",
+                    OutputIndex = 0,
+                    ContentIndex = 0,
+                    Delta = "1."
+                }));
+
+        // response.reasoning_text.done
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> ResponseEvent7 = new(
+            GroupName,
+            "response.event-7",
+            new AudioLiveServerEvent(
+                EventId: "event_853742625d1148c98d01449578d3f9ff",
+                Type: "response.event",
+                DelegationId: "control_6e6b14b6b0494694b526aa04d40ab063",
+                Event: new AudioLiveEventPayload
+                {
+                    Type = "response.reasoning_text.done",
+                    SequenceNumber = 94,
+                    ItemId = "rs_a33a28fe-f783-4695-a451-a6769e4a7ff1",
+                    OutputIndex = 0,
+                    ContentIndex = 0,
+                    Text =
+                        "The user is asking a simple calculation: 327 × 13. This is a calculation task. According to the instructions, I am an agent with a background task tool. The task summary has already been given. Should I launch a thinking task, or just calculate directly?\n\n327 × 13 = 4251. Currency: yuan (CNY, since it's written as \"元\").\n\nThe tools are for background tasks. The user message contains a structured summary requesting a calculation. Simple arithmetic can be answered directly without tools. But the system prompt seems designed for a voice assistant that launches background tasks... \"目标明确即可调用，不等业务条件齐全\" — you can call it as long as the goal is clear. But this is trivial arithmetic, and launching a background task for 327×13 seems unnecessary. The developer instruction: \"根据单价和数量计算总价，返回金额和币种。缺少必要条件时，说明缺少哪一项。\" Both the unit price (327 yuan) and quantity (13) are present. Therefore, calculate: 4251 yuan (CNY).\n\nJust answer directly. 327 × 13 = 327×10 + 327×3 = 3270 + 981 = 4251."
+                }));
+
+        // response.content_part.done
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> ResponseEvent8 = new(
+            GroupName,
+            "response.event-8",
+            new AudioLiveServerEvent(
+                EventId: "event_21cbdf40072d4d40bed4ff63e74a6952",
+                Type: "response.event",
+                DelegationId: "control_6e6b14b6b0494694b526aa04d40ab063",
+                Event: new AudioLiveEventPayload
+                {
+                    Type = "response.content_part.done",
+                    SequenceNumber = 95,
+                    ItemId = "rs_a33a28fe-f783-4695-a451-a6769e4a7ff1",
+                    OutputIndex = 0,
+                    ContentIndex = 0,
+                    Part = Node(
+                        "{\"text\":\"The user is asking a simple calculation: 327 \\u00D7 13. This is a calculation task. According to the instructions, I am an agent with a background task tool. The task summary has already been given. Should I launch a thinking task, or just calculate directly?\\n\\n327 \\u00D7 13 = 4251. Currency: yuan (CNY, since it\\u0027s written as \\u0022\\u5143\\u0022).\\n\\nThe tools are for background tasks. The user message contains a structured summary requesting a calculation. Simple arithmetic can be answered directly without tools. But the system prompt seems designed for a voice assistant that launches background tasks... \\u0022\\u76EE\\u6807\\u660E\\u786E\\u5373\\u53EF\\u8C03\\u7528\\uFF0C\\u4E0D\\u7B49\\u4E1A\\u52A1\\u6761\\u4EF6\\u9F50\\u5168\\u0022 \\u2014 you can call it as long as the goal is clear. But this is trivial arithmetic, and launching a background task for 327\\u00D713 seems unnecessary. The developer instruction: \\u0022\\u6839\\u636E\\u5355\\u4EF7\\u548C\\u6570\\u91CF\\u8BA1\\u7B97\\u603B\\u4EF7\\uFF0C\\u8FD4\\u56DE\\u91D1\\u989D\\u548C\\u5E01\\u79CD\\u3002\\u7F3A\\u5C11\\u5FC5\\u8981\\u6761\\u4EF6\\u65F6\\uFF0C\\u8BF4\\u660E\\u7F3A\\u5C11\\u54EA\\u4E00\\u9879\\u3002\\u0022 Both the unit price (327 yuan) and quantity (13) are present. Therefore, calculate: 4251 yuan (CNY).\\n\\nJust answer directly. 327 \\u00D7 13 = 327\\u00D710 \\u002B 327\\u00D73 = 3270 \\u002B 981 = 4251.\",\"type\":\"reasoning_text\"}")
+                }));
+
+        // response.output_item.done
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> ResponseEvent9 = new(
+            GroupName,
+            "response.event-9",
+            new AudioLiveServerEvent(
+                EventId: "event_4fd2e53eedde45a4b11dd39ecb1cf815",
+                Type: "response.event",
+                DelegationId: "control_6e6b14b6b0494694b526aa04d40ab063",
+                Event: new AudioLiveEventPayload
+                {
+                    Type = "response.output_item.done",
+                    SequenceNumber = 96,
+                    OutputIndex = 0,
+                    Item = new AudioLiveFunctionCallItem
+                    {
+                        Type = "reasoning",
+                        Id = "rs_a33a28fe-f783-4695-a451-a6769e4a7ff1",
+                        Status = "completed"
+                    }
+                }));
+
+        // response.output_item.added
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> ResponseEvent10 = new(
+            GroupName,
+            "response.event-10",
+            new AudioLiveServerEvent(
+                EventId: "event_f8be79a8335c4c8b90cfdce7fac1075c",
+                Type: "response.event",
+                DelegationId: "control_6e6b14b6b0494694b526aa04d40ab063",
+                Event: new AudioLiveEventPayload
+                {
+                    Type = "response.output_item.added",
+                    SequenceNumber = 97,
+                    OutputIndex = 1,
+                    Item = new AudioLiveFunctionCallItem
+                    {
+                        Type = "message",
+                        Id = "msg_bc208124-a1f2-4d3b-8851-7078b665defc",
+                        Status = "in_progress"
+                    }
+                }));
+
+        // response.content_part.added
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> ResponseEvent11 = new(
+            GroupName,
+            "response.event-11",
+            new AudioLiveServerEvent(
+                EventId: "event_3b04096ea3bf4fb5a6290f035998bde9",
+                Type: "response.event",
+                DelegationId: "control_6e6b14b6b0494694b526aa04d40ab063",
+                Event: new AudioLiveEventPayload
+                {
+                    Type = "response.content_part.added",
+                    SequenceNumber = 98,
+                    ItemId = "msg_bc208124-a1f2-4d3b-8851-7078b665defc",
+                    OutputIndex = 1,
+                    ContentIndex = 0,
+                    Part = Node("{\"annotations\":[],\"text\":\"\",\"type\":\"output_text\",\"logprobs\":[]}")
+                }));
+
+        // response.output_text.delta
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> ResponseEvent12 = new(
+            GroupName,
+            "response.event-12",
+            new AudioLiveServerEvent(
+                EventId: "event_25ce08d113fc43fa8932e75db4ba44fe",
+                Type: "response.event",
+                DelegationId: "control_6e6b14b6b0494694b526aa04d40ab063",
+                Event: new AudioLiveEventPayload
+                {
+                    Type = "response.output_text.delta",
+                    SequenceNumber = 99,
+                    ItemId = "msg_bc208124-a1f2-4d3b-8851-7078b665defc",
+                    OutputIndex = 1,
+                    ContentIndex = 0,
+                    Delta = "总价为",
+                    Logprobs = Node("[]")
+                }));
+
+        // response.output_text.delta
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> ResponseEvent13 = new(
+            GroupName,
+            "response.event-13",
+            new AudioLiveServerEvent(
+                EventId: "event_7f089b8c9320409da0f189ddc6abaf3c",
+                Type: "response.event",
+                DelegationId: "control_6e6b14b6b0494694b526aa04d40ab063",
+                Event: new AudioLiveEventPayload
+                {
+                    Type = "response.output_text.delta",
+                    SequenceNumber = 110,
+                    ItemId = "msg_bc208124-a1f2-4d3b-8851-7078b665defc",
+                    OutputIndex = 1,
+                    ContentIndex = 0,
+                    Delta = "信息。",
+                    Logprobs = Node("[]")
+                }));
+
+        // response.output_text.done
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> ResponseEvent14 = new(
+            GroupName,
+            "response.event-14",
+            new AudioLiveServerEvent(
+                EventId: "event_943ef91ce5674fbcb632a0d885c78b78",
+                Type: "response.event",
+                DelegationId: "control_6e6b14b6b0494694b526aa04d40ab063",
+                Event: new AudioLiveEventPayload
+                {
+                    Type = "response.output_text.done",
+                    SequenceNumber = 111,
+                    ItemId = "msg_bc208124-a1f2-4d3b-8851-7078b665defc",
+                    OutputIndex = 1,
+                    ContentIndex = 0,
+                    Text = "总价为 **4251 元（人民币 CNY）**。\n\n计算过程：327 元/件 × 13 件 = 4251 元。单价和数量齐全，无需补充信息。",
+                    Logprobs = Node("[]")
+                }));
+
+        // response.content_part.done
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> ResponseEvent15 = new(
+            GroupName,
+            "response.event-15",
+            new AudioLiveServerEvent(
+                EventId: "event_8ac178e4acb3461dab0e7a2acdca2d34",
+                Type: "response.event",
+                DelegationId: "control_6e6b14b6b0494694b526aa04d40ab063",
+                Event: new AudioLiveEventPayload
+                {
+                    Type = "response.content_part.done",
+                    SequenceNumber = 112,
+                    ItemId = "msg_bc208124-a1f2-4d3b-8851-7078b665defc",
+                    OutputIndex = 1,
+                    ContentIndex = 0,
+                    Part = Node(
+                        "{\"annotations\":[],\"text\":\"\\u603B\\u4EF7\\u4E3A **4251 \\u5143\\uFF08\\u4EBA\\u6C11\\u5E01 CNY\\uFF09**\\u3002\\n\\n\\u8BA1\\u7B97\\u8FC7\\u7A0B\\uFF1A327 \\u5143/\\u4EF6 \\u00D7 13 \\u4EF6 = 4251 \\u5143\\u3002\\u5355\\u4EF7\\u548C\\u6570\\u91CF\\u9F50\\u5168\\uFF0C\\u65E0\\u9700\\u8865\\u5145\\u4FE1\\u606F\\u3002\",\"type\":\"output_text\",\"logprobs\":[]}")
+                }));
+
+        // response.output_item.done
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> ResponseEvent16 = new(
+            GroupName,
+            "response.event-16",
+            new AudioLiveServerEvent(
+                EventId: "event_0d7daad790ea40babd08dbee91e26c04",
+                Type: "response.event",
+                DelegationId: "control_6e6b14b6b0494694b526aa04d40ab063",
+                Event: new AudioLiveEventPayload
+                {
+                    Type = "response.output_item.done",
+                    SequenceNumber = 113,
+                    OutputIndex = 1,
+                    Item = new AudioLiveFunctionCallItem
+                    {
+                        Type = "message",
+                        Id = "msg_bc208124-a1f2-4d3b-8851-7078b665defc",
+                        Status = "completed"
+                    }
+                }));
+
+        // response.completed
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> ResponseEvent17 = new(
+            GroupName,
+            "response.event-17",
+            new AudioLiveServerEvent(
+                EventId: "event_6a6bcb98d11d491eb888a8dfcd0c9986",
+                Type: "response.event",
+                DelegationId: "control_6e6b14b6b0494694b526aa04d40ab063",
+                Event: new AudioLiveEventPayload
+                {
+                    Type = "response.completed",
+                    SequenceNumber = 114,
+                    Response = Node(
+                        "{\"id\":\"resp_f7778ca9-40a4-996d-81cc-d4ef51749d7b\",\"created_at\":1797069600,\"error\":null,\"incomplete_details\":null,\"instructions\":\"\",\"metadata\":{},\"model\":\"qwen4-max\",\"object\":\"response\",\"output\":[],\"parallel_tool_calls\":false,\"temperature\":1.0,\"tool_choice\":\"auto\",\"tools\":[],\"top_p\":1.0,\"background\":false,\"conversation\":null,\"max_output_tokens\":null,\"max_tool_calls\":null,\"previous_response_id\":null,\"prompt\":null,\"prompt_cache_key\":null,\"prompt_cache_retention\":null,\"reasoning\":null,\"safety_identifier\":null,\"service_tier\":\"default\",\"status\":\"completed\",\"text\":{\"format\":{\"type\":\"text\"},\"verbosity\":null},\"top_logprobs\":0,\"truncation\":null,\"usage\":{\"input_tokens\":887,\"output_tokens\":335,\"total_tokens\":1222},\"user\":null,\"completed_at\":1797069604,\"frequency_penalty\":0.0,\"presence_penalty\":0.0,\"store\":true,\"moderation\":null,\"billing\":null,\"tool_usage\":{}}")
+                }));
+
+        // execution.updated
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> ResponseEvent18 = new(
+            GroupName,
+            "response.event-18",
+            new AudioLiveServerEvent(
+                EventId: "event_84346e8969514b92b8e98d045aed9f64",
+                Type: "response.event",
+                DelegationId: "control_6e6b14b6b0494694b526aa04d40ab063",
+                Event: new AudioLiveEventPayload
+                {
+                    Type = "execution.updated",
+                    Stage = "feedback.written",
+                    Kind = "control_receipt"
+                }));
+
+        // delegation.completed
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> ResponseEvent19 = new(
+            GroupName,
+            "response.event-19",
+            new AudioLiveServerEvent(
+                EventId: "event_8cae51f24dd846ce9d2f17084c1d40f9",
+                Type: "response.event",
+                DelegationId: "control_6e6b14b6b0494694b526aa04d40ab063",
+                Event: new AudioLiveEventPayload
+                {
+                    Type = "delegation.completed",
+                    Result = Node(
+                        "{\"status\":\"success\",\"delegation_id\":\"control_6e6b14b6b0494694b526aa04d40ab063\",\"content\":\"\\u603B\\u4EF7\\u4E3A **4251 \\u5143\\uFF08\\u4EBA\\u6C11\\u5E01 CNY\\uFF09**\\u3002\\n\\n\\u8BA1\\u7B97\\u8FC7\\u7A0B\\uFF1A327 \\u5143/\\u4EF6 \\u00D7 13 \\u4EF6 = 4251 \\u5143\\u3002\\u5355\\u4EF7\\u548C\\u6570\\u91CF\\u9F50\\u5168\\uFF0C\\u65E0\\u9700\\u8865\\u5145\\u4FE1\\u606F\\u3002\"}"),
+                    Status = "completed"
+                }));
+
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> OutputAudioDelta = new(
+            GroupName,
+            "session.output_audio.delta",
+            new AudioLiveServerEvent(
+                EventId: "event_d75077d5060b4d87ab472d976ab49b5e",
+                Type: "session.output_audio.delta",
+                Delta:
+                "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                StartMs: 0,
+                EndMs: 80));
+
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> OutputAudioDeltaLast = new(
+            GroupName,
+            "session.output_audio.delta-2",
+            new AudioLiveServerEvent(
+                EventId: "event_ea18f18f08a740e0a8a6a63c1948d531",
+                Type: "session.output_audio.delta",
+                Delta:
+                "AAAAAAAAAAAAAP//AAD/////AAD/////////////////////AAAAAP///////////////wAA//8AAAAAAAAAAAAAAAD/////////////////////////////////////////////////////AAD//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP//AAAAAP////////////////////////////////////8AAAAAAAAAAAAAAAAAAAAAAAAAAP//AAAAAAAAAAAAAAAAAAAAAAAAAAD/////AAD//wAAAAAAAAAAAAAAAP//AAAAAAAAAAD//wAAAAD/////////////AAAAAP////8AAP//AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/////wAA//8AAAAA//8AAAAAAAD///////8AAAAAAAAAAP//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////AAD//////////////////////////////////////////////////wAAAAD///////////////8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP////////////////////////////////////8AAAAA/////////////////////////////wAA//////////////////////////////////////////////////////////////////////////////////////////////////////////8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP//AAAAAAAAAAAAAAAAAAD/////AAD//////////////////////////wAA////////////////////////////////////////////////////////////////////////////////AAD//wAAAAD//wAAAAD/////AAAAAAAAAAAAAAAAAAAAAAAAAAAAAP//AAAAAP////////////8AAP////////////////////8AAAAAAAAAAAAA/////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD//wAA////////////////////////AAAAAAAAAAAAAAAA//8AAAAA//8AAAAAAAAAAP//////////AAAAAAAAAAAAAP///////////////////////////////////////////////////////////////////////////////////////////////wAA////////AAAAAAAAAAAAAAAAAAAAAP////8AAAAAAAAAAAAAAAAAAAAAAAAAAAAA/////wAA/////////////////////////////wAA//8AAP//AAD//wAAAAAAAAAAAAAAAP//////////AAD//wAAAAAAAAAAAAAAAP//////////AAD/////////////////////////////AAAAAP////8AAP///////////////wAAAAAAAAAA////////AAAAAP//////////AAD//////////////////////////wAA//8AAP////////////////////////////8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/////////////////////AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//8AAAAAAAAAAP//AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA////////AAAAAAAA//8AAAAA////////////////////////////////////////////////////////AAAAAAAA//8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//8AAAAAAAAAAP////8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP//AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP//AAAAAAAA////////////////AAD/////////////AAAAAP//////////AAAAAP//////////////////////////////////////////////////AAD/////AAAAAAAAAAAAAAAAAAAAAAAAAAD//wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//8AAAAA//8AAAAAAAAAAAAAAAAAAAAA/////wAAAAAAAP///////wAA////////AAAAAAAAAAAAAP////8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP///////////////////////////////wAAAAD/////////////////////AAAAAP//AAD//////////////////wAA/////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/////////////////////////////AAD/////AAD//wAAAAD//////////////////////////////////////////////////////////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP////8AAP////8AAP//////////AAD//////////////////wAA//////////////////////////////////////////////////8AAP//////////////////////////////////////////////////////////////////////////AAD///////////////////////////////////////////////////////////////////////////////////////8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD///////8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP//AAAAAP//AAAAAAAAAAAAAP////////////////////////////8AAAAAAAAAAP///////wAA//////////////////////////////////////////////////////////////////////////8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//8AAP///////////////////////wAAAAD/////AAD/////AAAAAP//AAD/////AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD///////////////////////////////////////8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/////AAAAAP//AAD//wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD//////////////////////////////////////////////////////////////////////////////////wAAAAAAAAAA//8AAAAAAAAAAAAA/////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/////////////AAAAAAAAAAAAAAAAAAAAAAAA//8AAP///////wAAAAD///////////////////////////////8AAAAA//8AAP////////////8AAP////////////8AAAAA/////wAA//////////////////8AAAAAAAAAAP//AAAAAP//AAD/////AAAAAAAAAAD/////AAD/////////////////////////////AAD/////////////////////AAAAAAAAAAAAAAAAAAAAAAAAAAAAAP////8AAP//AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD//wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//8AAAAAAAAAAP//AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP//AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP//AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD//wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD//wAAAAAAAAAAAAAAAAAA//8AAAAAAAAAAAAA//8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD//wAAAAAAAAAAAAD//wAAAAD/////AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAP////8AAP////8AAAAA/////wAAAAAAAAAAAAAAAP//AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP//AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//8AAAAAAAD///////////////8AAP////8AAAAAAAAAAAAA/////wAAAAAAAAAAAAAAAAAAAAAAAP//AAAAAP//AAAAAAAAAAAAAAAAAAAAAAAA//////////////////////////////////////////8AAP////8AAP//////////////////AAAAAAAAAAAAAAAAAAAAAAAA////////AAD//////////wAA////////AAAAAAAAAAAAAAAAAAAAAAAAAAD//wAAAAD//wAAAAAAAAAAAAD//wAAAAAAAAAAAAAAAAAAAAAAAAAA//////////////////////////////////8AAP///////////////////////wAAAAAAAAAAAAAAAAAAAAAAAP//AAD/////AAAAAAAAAAAAAAAAAAAAAAAAAAD//wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/////wAA/////////////wAAAAAAAAAAAAAAAAAAAAD//wAAAAAAAAAA//8AAAAAAAD/////AAD//wAAAAAAAAAAAAAAAAAA////////AAD///////////////////////////////8AAP////8AAP////////////8AAAAAAAAAAAAAAAD//wAAAAAAAAAA/////////////////////////////////////wAAAAAAAAAAAAAAAAAAAAD/////////////AAAAAAAA////////AAD//wAA//8AAAAAAAAAAAAA/////wAAAAAAAAAA/////////////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP///////wAAAAAAAAAAAAD///////////////////////////////////////////////8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA////////AAD///////////////8AAAAAAAAAAAAAAAD//wAAAAAAAP//AAAAAAAAAAAAAAAAAAAAAP//////////////////////////////////////////////////////////////////AAD/////AAD///////////////////////////////8AAAAAAAAAAAAAAAAAAAAAAAAAAAAA////////AAAAAP///////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP////8AAAAA////////////////AAAAAAAAAAD//wAA//////////8AAP//AAAAAAAAAAD/////AAAAAAAAAAAAAAAAAAAAAP////8AAAAAAAD///////8AAAAA////////AAAAAAAAAAD///////8AAAAAAAAAAAAA//8AAAAAAAAAAP//AAAAAAAA////////////////AAD//////////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP//AAAAAAAAAAD/////AAAAAP//////////////////////////AAAAAP////8AAP////8AAP////8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD///////////////////////8AAAAAAAAAAAAA//8AAAAA//8AAAAAAAD//wAA/////////////wAAAAAAAP////////////////////8AAAAAAAD///////8AAAAAAAAAAAAAAAAAAP//AAAAAAAAAAAAAAAAAAAAAAAAAAAAAP///////////////////////////////wAAAAAAAP//////////////////AAAAAP//AAAAAAAAAAAAAAAAAAD/////////////AAAAAP//AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD//wAAAAD//wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD///////////////8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/////AAD/////AAAAAAAA/////////////wAA//8AAP////8AAAAAAAD//wAA//8AAP//AAD///////////////////////////////////////8AAP///////wAAAAD//////////////////wAA//8AAAAAAAAAAAAAAAAAAAAAAAAAAP////8AAAAAAAAAAP//AAD///////////////////////////////////////////////////////8AAAAAAAAAAAAAAAAAAP////8AAP//AAAAAP//AAD//wAAAAAAAAAAAAD//wAA//////////8AAAAA//////////8AAP//AAD//wAAAAAAAAAAAAAAAP//AAAAAAAAAAD//////////////////wAAAAD//////////wAAAAD//wAAAAAAAP//////////AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//8AAAAAAAAAAP////////////////////////////////////////////////////////////8AAAAAAAAAAAAAAAAAAAAAAAD///////////////////////////////////////8AAP//AAAAAP///////////////////////////////////////wAA//////////8AAAAAAAD//////////wAAAAD/////AAAAAAAAAAAAAP//AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP//AAAAAAAAAAAAAP///////wAA//////////////////////////8AAP////////////////////8AAAAAAAD/////AAD///////////////////////8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//////////////////////////8AAP////8AAP//AAAAAP//AAAAAAAAAAD//wAAAAAAAP////8AAAAA//////////////////////////////////////////////////8AAAAAAAAAAAAAAAAAAAAAAAD///////////////////////////////8AAP///////////////////////////////////////////////wAAAAAAAAAAAAAAAAAA//8AAAAA/////////////wAA//8AAAAAAAAAAP//AAD/////////////////////AAAAAAAAAAD//wAA////////AAD//wAAAAD///////////////////////////////////////8AAAAAAAD///////////////////////////////////////////////////////8AAAAAAAAAAAAAAAAAAAAA/////////////wAA",
+                StartMs: 15600,
+                EndMs: 15760));
+
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> UsageUpdated = new(
+            GroupName,
+            "session.usage.updated",
+            new AudioLiveServerEvent(
+                EventId: "event_a46842c6896c4e74bb3f65242472e9c6",
+                Type: "session.usage.updated",
+                Usage: new AudioLiveUsage { Seconds = 3 }));
+
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> UsageUpdatedLast = new(
+            GroupName,
+            "session.usage.updated-2",
+            new AudioLiveServerEvent(
+                EventId: "event_43626376ab104adea12c9f8a65f9ac07",
+                Type: "session.usage.updated",
+                Usage: new AudioLiveUsage { Seconds = 15 }));
+
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> SessionClosed = new(
+            GroupName,
+            "session.closed",
+            new AudioLiveServerEvent(
+                EventId: "event_2f6532d8126f407eabaf93e50745739d",
+                Type: "session.closed",
+                Session: new AudioLiveSession
+                {
+                    Id = "sess_AkIBoXWmaTRKqMWGfVGty",
+                    Object = "realtime.session",
+                    Status = "active",
+                    Model = "qwen-audio-4.0-realtime-preview",
+                    Modalities = new List<string> { "text", "audio" },
+                    Instructions = "担任语音客服。计算总价时，如果缺少单价或数量，先向用户确认。条件齐全后，将计算任务交给后台模型。收到结果后，用一句话播报。",
+                    Voice = "yunshu",
+                    TurnDetection = new AudioLiveTurnDetection { Type = "duplex" },
+                    InputAudioFormat = "pcm",
+                    OutputAudioFormat = "pcm",
+                    Tools = new List<AudioLiveTool>(),
+                    Delegation =
+                        new AudioLiveDelegation
+                        {
+                            Type = "responses",
+                            Responses =
+                                new AudioLiveDelegationResponses
+                                {
+                                    Model = "qwen4-max", Instructions = "根据单价和数量计算总价，返回金额和币种。缺少必要条件时，说明缺少哪一项。"
+                                },
+                            TaskControl = "backend"
+                        },
+                    DebugStats = Node("{\"enabled\":false}"),
+                    AudioProcessing = Node(
+                        "{\"uplink_buffer\":{\"enabled\":true,\"backend\":\"jitter\",\"buffer_capacity_ms\":10000,\"submit_frames\":16},\"downlink\":{\"first_frame_delay_ms\":0},\"prewarm\":{\"enabled\":false,\"target_prewarm_ms\":320,\"recovery_horizon_ms\":2000,\"max_speed\":1.15,\"hold_frames\":19,\"segment_enabled\":true}}")
+                },
+                ClientEventId: "evt_live_close",
+                Usage: new AudioLiveUsage { Seconds = 17.815 },
+                Reason: "close_requested"));
+    }
+
+    public static class AudioLiveBackendToolCall
+    {
+        private const string GroupName = "qwen-audio-live-backend-tool-call";
+
+        // The backend model asks for a function call: the generation ends with the function call item (a
+        // response.output_item.done inner event) and with its response.completed, the service reports the
+        // tool started in an execution.updated event.
+        // Client events. The SDK generates the event_id, tests replace it with the fixture value
+        // before comparing the sent json.
+        public static readonly SocketMessageSnapshot SessionUpdate = new(GroupName, "session-update");
+        public static readonly SocketMessageSnapshot ResponseItemCreate = new(GroupName, "response-item-create");
+        public static readonly SocketMessageSnapshot ResponseCreate = new(GroupName, "response-create");
+        public static readonly SocketMessageSnapshot SessionClose = new(GroupName, "session-close");
+
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> SessionCreated = new(
+            GroupName,
+            "session.created",
+            new AudioLiveServerEvent(
+                EventId: "event_EmslCifLVRiX7dpbfWHjF",
+                Type: "session.created",
+                Session: new AudioLiveSession
+                {
+                    Id = "sess_ZxtNfZ88Kp9k4HSCDeJC2",
+                    Object = "realtime.session",
+                    Model = "qwen-audio-3.1-live",
+                    Modalities = new List<string> { "text", "audio" },
+                    Voice = "yunshu",
+                    TurnDetection = new AudioLiveTurnDetection { Type = "duplex" },
+                    InputAudioFormat = "pcm16",
+                    OutputAudioFormat = "pcm16"
+                }));
+
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> SessionUpdated = new(
+            GroupName,
+            "session.updated",
+            new AudioLiveServerEvent(
+                EventId: "event_284b20ebfb344fde9adb05bf1fed3b59",
+                Type: "session.updated",
+                Session: new AudioLiveSession
+                {
+                    Id = "sess_ZxtNfZ88Kp9k4HSCDeJC2",
+                    Object = "realtime.session",
+                    Model = "qwen-audio-4.0-realtime-preview",
+                    Modalities = new List<string> { "text", "audio" },
+                    Instructions = "担任语音客服。需要查询库存时，将查询交给后台模型。收到结果后，用一句话播报。",
+                    Voice = "yunshu",
+                    TurnDetection = new AudioLiveTurnDetection { Type = "duplex" },
+                    InputAudioFormat = "pcm",
+                    OutputAudioFormat = "pcm",
+                    Tools = new List<AudioLiveTool>(),
+                    Delegation = new AudioLiveDelegation
+                    {
+                        Type = "responses",
+                        Responses = new AudioLiveDelegationResponses
+                        {
+                            Model = "qwen4-max",
+                            Instructions = "根据用户的要求查询库存，返回商品名称和剩余数量。",
+                            Tools = new List<AudioLiveTool>
+                            {
+                                new AudioLiveTool(
+                                    Type: "function",
+                                    Name: "lookup_stock",
+                                    Description: "查询指定商品的库存数量",
+                                    Parameters: Node(
+                                        "{\"type\":\"object\",\"properties\":{\"item\":{\"type\":\"string\",\"description\":\"商品名称\"}},\"required\":[\"item\"]}")),
+                            }
+                        },
+                        TaskControl = "backend"
+                    },
+                    Transport = new AudioLiveTransport { Type = "websocket" },
+                    Tts = Node("{}"),
+                    Revision = 1
+                }));
+
+        // task.updated
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> ResponseEvent = new(
+            GroupName,
+            "response.event",
+            new AudioLiveServerEvent(
+                EventId: "event_ef3bd0a42eda49deb060b793379ea56b",
+                Type: "response.event",
+                ClientEventId: "evt_live_backend_tool_create",
+                DelegationId: "task_4b3d0bf535214bafa239d8d416523507",
+                Event: new AudioLiveEventPayload
+                {
+                    Type = "task.updated",
+                    TaskStatus = "running",
+                    Summary = "处理本次客户端显式提交的输入。",
+                    WaitingForInput = false,
+                    Progress = "大脑正在处理任务。"
+                }));
+
+        // response.created
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> ResponseEvent2 = new(
+            GroupName,
+            "response.event-2",
+            new AudioLiveServerEvent(
+                EventId: "event_838aad088f524336beac6f40b7c6213f",
+                Type: "response.event",
+                ClientEventId: "evt_live_backend_tool_create",
+                DelegationId: "evt_live_backend_tool_create",
+                Event: new AudioLiveEventPayload
+                {
+                    Type = "response.created",
+                    SequenceNumber = 0,
+                    Response = Node(
+                        "{\"id\":\"resp_acdb0510-776c-9b19-9fa5-c9213d8c84dd\",\"created_at\":1797069567,\"error\":null,\"incomplete_details\":null,\"instructions\":\"\",\"metadata\":{},\"model\":\"qwen4-max\",\"object\":\"response\",\"output\":[],\"parallel_tool_calls\":false,\"temperature\":1.0,\"tool_choice\":\"auto\",\"tools\":[],\"top_p\":1.0,\"background\":false,\"conversation\":null,\"max_output_tokens\":null,\"max_tool_calls\":null,\"previous_response_id\":null,\"prompt\":null,\"prompt_cache_key\":null,\"prompt_cache_retention\":null,\"reasoning\":null,\"safety_identifier\":null,\"service_tier\":\"default\",\"status\":\"queued\",\"text\":{\"format\":{\"type\":\"text\"},\"verbosity\":null},\"top_logprobs\":0,\"truncation\":null,\"usage\":null,\"user\":null,\"completed_at\":1797069567,\"frequency_penalty\":0.0,\"presence_penalty\":0.0,\"store\":true,\"moderation\":null,\"billing\":null,\"tool_usage\":{}}")
+                }));
+
+        // response.in_progress
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> ResponseEvent3 = new(
+            GroupName,
+            "response.event-3",
+            new AudioLiveServerEvent(
+                EventId: "event_1b36ba47bf1d42a9ada9d432605d4b3d",
+                Type: "response.event",
+                ClientEventId: "evt_live_backend_tool_create",
+                DelegationId: "evt_live_backend_tool_create",
+                Event: new AudioLiveEventPayload
+                {
+                    Type = "response.in_progress",
+                    SequenceNumber = 1,
+                    Response = Node(
+                        "{\"id\":\"resp_acdb0510-776c-9b19-9fa5-c9213d8c84dd\",\"created_at\":1797069567,\"error\":null,\"incomplete_details\":null,\"instructions\":\"\",\"metadata\":{},\"model\":\"qwen4-max\",\"object\":\"response\",\"output\":[],\"parallel_tool_calls\":false,\"temperature\":1.0,\"tool_choice\":\"auto\",\"tools\":[],\"top_p\":1.0,\"background\":false,\"conversation\":null,\"max_output_tokens\":null,\"max_tool_calls\":null,\"previous_response_id\":null,\"prompt\":null,\"prompt_cache_key\":null,\"prompt_cache_retention\":null,\"reasoning\":null,\"safety_identifier\":null,\"service_tier\":\"default\",\"status\":\"in_progress\",\"text\":{\"format\":{\"type\":\"text\"},\"verbosity\":null},\"top_logprobs\":0,\"truncation\":null,\"usage\":null,\"user\":null,\"completed_at\":1797069567,\"frequency_penalty\":0.0,\"presence_penalty\":0.0,\"store\":true,\"moderation\":null,\"billing\":null,\"tool_usage\":{}}")
+                }));
+
+        // response.output_item.added
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> ResponseEvent4 = new(
+            GroupName,
+            "response.event-4",
+            new AudioLiveServerEvent(
+                EventId: "event_fb57017a0e674d9eb1380bc27bfc91d0",
+                Type: "response.event",
+                ClientEventId: "evt_live_backend_tool_create",
+                DelegationId: "evt_live_backend_tool_create",
+                Event: new AudioLiveEventPayload
+                {
+                    Type = "response.output_item.added",
+                    SequenceNumber = 2,
+                    OutputIndex = 0,
+                    Item = new AudioLiveFunctionCallItem
+                    {
+                        Type = "reasoning",
+                        Id = "rs_4fa7d728-ea17-47a4-a32a-0a1de982c413",
+                        Status = "in_progress"
+                    }
+                }));
+
+        // response.content_part.added
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> ResponseEvent5 = new(
+            GroupName,
+            "response.event-5",
+            new AudioLiveServerEvent(
+                EventId: "event_e510cbfe37c144d887f5ee93c4c0f78a",
+                Type: "response.event",
+                ClientEventId: "evt_live_backend_tool_create",
+                DelegationId: "evt_live_backend_tool_create",
+                Event: new AudioLiveEventPayload
+                {
+                    Type = "response.content_part.added",
+                    SequenceNumber = 3,
+                    ItemId = "rs_4fa7d728-ea17-47a4-a32a-0a1de982c413",
+                    OutputIndex = 0,
+                    ContentIndex = 0,
+                    Part = Node("{\"text\":\"\",\"type\":\"reasoning_text\"}")
+                }));
+
+        // response.reasoning_text.delta
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> ResponseEvent6 = new(
+            GroupName,
+            "response.event-6",
+            new AudioLiveServerEvent(
+                EventId: "event_bd27f917f7d742f38f72b6d574906513",
+                Type: "response.event",
+                ClientEventId: "evt_live_backend_tool_create",
+                DelegationId: "evt_live_backend_tool_create",
+                Event: new AudioLiveEventPayload
+                {
+                    Type = "response.reasoning_text.delta",
+                    SequenceNumber = 4,
+                    ItemId = "rs_4fa7d728-ea17-47a4-a32a-0a1de982c413",
+                    OutputIndex = 0,
+                    ContentIndex = 0,
+                    Delta = "The"
+                }));
+
+        // response.reasoning_text.delta
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> ResponseEvent7 = new(
+            GroupName,
+            "response.event-7",
+            new AudioLiveServerEvent(
+                EventId: "event_07556d0dc96f46f087bd2d76a8b26cb1",
+                Type: "response.event",
+                ClientEventId: "evt_live_backend_tool_create",
+                DelegationId: "evt_live_backend_tool_create",
+                Event: new AudioLiveEventPayload
+                {
+                    Type = "response.reasoning_text.delta",
+                    SequenceNumber = 7,
+                    ItemId = "rs_4fa7d728-ea17-47a4-a32a-0a1de982c413",
+                    OutputIndex = 0,
+                    ContentIndex = 0,
+                    Delta = " black folding umbrella."
+                }));
+
+        // response.reasoning_text.done
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> ResponseEvent8 = new(
+            GroupName,
+            "response.event-8",
+            new AudioLiveServerEvent(
+                EventId: "event_f996af8be275460c986a166df1cd5ae3",
+                Type: "response.event",
+                ClientEventId: "evt_live_backend_tool_create",
+                DelegationId: "evt_live_backend_tool_create",
+                Event: new AudioLiveEventPayload
+                {
+                    Type = "response.reasoning_text.done",
+                    SequenceNumber = 8,
+                    ItemId = "rs_4fa7d728-ea17-47a4-a32a-0a1de982c413",
+                    OutputIndex = 0,
+                    ContentIndex = 0,
+                    Text = "The user wants to check the inventory of the black folding umbrella."
+                }));
+
+        // response.content_part.done
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> ResponseEvent9 = new(
+            GroupName,
+            "response.event-9",
+            new AudioLiveServerEvent(
+                EventId: "event_3ca99eeec8e44d7ab4c47ae23d71c373",
+                Type: "response.event",
+                ClientEventId: "evt_live_backend_tool_create",
+                DelegationId: "evt_live_backend_tool_create",
+                Event: new AudioLiveEventPayload
+                {
+                    Type = "response.content_part.done",
+                    SequenceNumber = 9,
+                    ItemId = "rs_4fa7d728-ea17-47a4-a32a-0a1de982c413",
+                    OutputIndex = 0,
+                    ContentIndex = 0,
+                    Part = Node(
+                        "{\"text\":\"The user wants to check the inventory of the black folding umbrella.\",\"type\":\"reasoning_text\"}")
+                }));
+
+        // response.output_item.done
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> ResponseEvent10 = new(
+            GroupName,
+            "response.event-10",
+            new AudioLiveServerEvent(
+                EventId: "event_b0f4c457aede49d79ff25a601f48c195",
+                Type: "response.event",
+                ClientEventId: "evt_live_backend_tool_create",
+                DelegationId: "evt_live_backend_tool_create",
+                Event: new AudioLiveEventPayload
+                {
+                    Type = "response.output_item.done",
+                    SequenceNumber = 10,
+                    OutputIndex = 0,
+                    Item = new AudioLiveFunctionCallItem
+                    {
+                        Type = "reasoning",
+                        Id = "rs_4fa7d728-ea17-47a4-a32a-0a1de982c413",
+                        Status = "completed"
+                    }
+                }));
+
+        // response.output_item.added
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> ResponseEvent11 = new(
+            GroupName,
+            "response.event-11",
+            new AudioLiveServerEvent(
+                EventId: "event_6212d080ec7941c894279a35d3688656",
+                Type: "response.event",
+                ClientEventId: "evt_live_backend_tool_create",
+                DelegationId: "evt_live_backend_tool_create",
+                Event: new AudioLiveEventPayload
+                {
+                    Type = "response.output_item.added",
+                    SequenceNumber = 11,
+                    OutputIndex = 1,
+                    Item = new AudioLiveFunctionCallItem
+                    {
+                        Type = "function_call",
+                        Name = "lookup_stock",
+                        CallId = "call_636c019f4fe74fee95b8f003",
+                        Arguments = string.Empty,
+                        Id = "fc_80c6cd4a-9176-4d36-88b4-4caa4c72a1d5",
+                        Status = "in_progress"
+                    }
+                }));
+
+        // response.function_call_arguments.delta
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> ResponseEvent12 = new(
+            GroupName,
+            "response.event-12",
+            new AudioLiveServerEvent(
+                EventId: "event_fdfca1e45d04496ba186430d03264872",
+                Type: "response.event",
+                ClientEventId: "evt_live_backend_tool_create",
+                DelegationId: "evt_live_backend_tool_create",
+                Event: new AudioLiveEventPayload
+                {
+                    Type = "response.function_call_arguments.delta",
+                    SequenceNumber = 12,
+                    ItemId = "fc_80c6cd4a-9176-4d36-88b4-4caa4c72a1d5",
+                    OutputIndex = 1,
+                    Delta = string.Empty
+                }));
+
+        // response.function_call_arguments.delta
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> ResponseEvent13 = new(
+            GroupName,
+            "response.event-13",
+            new AudioLiveServerEvent(
+                EventId: "event_f126339060e64ae9b3026770e7df37c3",
+                Type: "response.event",
+                ClientEventId: "evt_live_backend_tool_create",
+                DelegationId: "evt_live_backend_tool_create",
+                Event: new AudioLiveEventPayload
+                {
+                    Type = "response.function_call_arguments.delta",
+                    SequenceNumber = 15,
+                    ItemId = "fc_80c6cd4a-9176-4d36-88b4-4caa4c72a1d5",
+                    OutputIndex = 1,
+                    Delta = "}"
+                }));
+
+        // response.function_call_arguments.done
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> ResponseEvent14 = new(
+            GroupName,
+            "response.event-14",
+            new AudioLiveServerEvent(
+                EventId: "event_21014df3ab4b44f4b33fd6cf7011377a",
+                Type: "response.event",
+                ClientEventId: "evt_live_backend_tool_create",
+                DelegationId: "evt_live_backend_tool_create",
+                Event: new AudioLiveEventPayload
+                {
+                    Type = "response.function_call_arguments.done",
+                    SequenceNumber = 16,
+                    ItemId = "fc_80c6cd4a-9176-4d36-88b4-4caa4c72a1d5",
+                    OutputIndex = 1,
+                    Name = "lookup_stock",
+                    Arguments = "{\"item\": \"黑色折叠伞\"}"
+                }));
+
+        // task.updated
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> ResponseEvent15 = new(
+            GroupName,
+            "response.event-15",
+            new AudioLiveServerEvent(
+                EventId: "event_bd759ad11157468eaf301c7583aec4c1",
+                Type: "response.event",
+                ClientEventId: "evt_live_backend_tool_create",
+                DelegationId: "task_4b3d0bf535214bafa239d8d416523507",
+                Event: new AudioLiveEventPayload
+                {
+                    Type = "task.updated",
+                    TaskStatus = "running",
+                    Summary = "处理本次客户端显式提交的输入。",
+                    WaitingForInput = false,
+                    Progress = "正在执行已声明的业务工具。"
+                }));
+
+        // response.output_item.done
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> ResponseEvent16 = new(
+            GroupName,
+            "response.event-16",
+            new AudioLiveServerEvent(
+                EventId: "event_b5939a958f874e3f8bdf52efba5ea79b",
+                Type: "response.event",
+                ClientEventId: "evt_live_backend_tool_create",
+                DelegationId: "evt_live_backend_tool_create",
+                Event: new AudioLiveEventPayload
+                {
+                    Type = "response.output_item.done",
+                    SequenceNumber = 17,
+                    OutputIndex = 1,
+                    Item = new AudioLiveFunctionCallItem
+                    {
+                        Type = "function_call",
+                        Name = "lookup_stock",
+                        CallId = "call_636c019f4fe74fee95b8f003",
+                        Arguments = "{\"item\": \"黑色折叠伞\"}",
+                        Id = "fc_80c6cd4a-9176-4d36-88b4-4caa4c72a1d5",
+                        Status = "completed"
+                    },
+                    ResponseId = "resp_acdb0510-776c-9b19-9fa5-c9213d8c84dd"
+                }));
+
+        // execution.updated
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> ResponseEvent17 = new(
+            GroupName,
+            "response.event-17",
+            new AudioLiveServerEvent(
+                EventId: "event_d5987ec08f5740c6a19ad84f8207f72c",
+                Type: "response.event",
+                DelegationId: "evt_live_backend_tool_create",
+                Event: new AudioLiveEventPayload
+                {
+                    Type = "execution.updated",
+                    Stage = "tool.started",
+                    CallId = "call_636c019f4fe74fee95b8f003",
+                    Name = "lookup_stock"
+                }));
+
+        // response.completed
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> ResponseEvent18 = new(
+            GroupName,
+            "response.event-18",
+            new AudioLiveServerEvent(
+                EventId: "event_0af2b56af14142c983681ebe6926df8c",
+                Type: "response.event",
+                ClientEventId: "evt_live_backend_tool_create",
+                DelegationId: "evt_live_backend_tool_create",
+                Event: new AudioLiveEventPayload
+                {
+                    Type = "response.completed",
+                    SequenceNumber = 18,
+                    Response = Node(
+                        "{\"id\":\"resp_acdb0510-776c-9b19-9fa5-c9213d8c84dd\",\"created_at\":1797069567,\"error\":null,\"incomplete_details\":null,\"instructions\":\"\",\"metadata\":{},\"model\":\"qwen4-max\",\"object\":\"response\",\"output\":[],\"parallel_tool_calls\":false,\"temperature\":1.0,\"tool_choice\":\"auto\",\"tools\":[],\"top_p\":1.0,\"background\":false,\"conversation\":null,\"max_output_tokens\":null,\"max_tool_calls\":null,\"previous_response_id\":null,\"prompt\":null,\"prompt_cache_key\":null,\"prompt_cache_retention\":null,\"reasoning\":null,\"safety_identifier\":null,\"service_tier\":\"default\",\"status\":\"completed\",\"text\":{\"format\":{\"type\":\"text\"},\"verbosity\":null},\"top_logprobs\":0,\"truncation\":null,\"usage\":{\"input_tokens\":354,\"output_tokens\":42,\"total_tokens\":396},\"user\":null,\"completed_at\":1797069568,\"frequency_penalty\":0.0,\"presence_penalty\":0.0,\"store\":true,\"moderation\":null,\"billing\":null,\"tool_usage\":{}}")
+                }));
+
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> UsageUpdated = new(
+            GroupName,
+            "session.usage.updated",
+            new AudioLiveServerEvent(
+                EventId: "event_552e9a11f74948389d46da3c792d551f",
+                Type: "session.usage.updated",
+                Usage: new AudioLiveUsage { Seconds = 3 }));
+
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> UsageUpdatedLast = new(
+            GroupName,
+            "session.usage.updated-2",
+            new AudioLiveServerEvent(
+                EventId: "event_2c7f913a421e47d79b7840d2869da078",
+                Type: "session.usage.updated",
+                Usage: new AudioLiveUsage { Seconds = 10 }));
+
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> SessionClosed = new(
+            GroupName,
+            "session.closed",
+            new AudioLiveServerEvent(
+                EventId: "event_4bcef28e8fc0498ba21debaf65b2c5b4",
+                Type: "session.closed",
+                Session: new AudioLiveSession
+                {
+                    Id = "sess_ZxtNfZ88Kp9k4HSCDeJC2",
+                    Object = "realtime.session",
+                    Status = "active",
+                    Model = "qwen-audio-4.0-realtime-preview",
+                    Modalities = new List<string> { "text", "audio" },
+                    Instructions = "担任语音客服。需要查询库存时，将查询交给后台模型。收到结果后，用一句话播报。",
+                    Voice = "yunshu",
+                    TurnDetection = new AudioLiveTurnDetection { Type = "duplex" },
+                    InputAudioFormat = "pcm",
+                    OutputAudioFormat = "pcm",
+                    Tools = new List<AudioLiveTool>(),
+                    Delegation = new AudioLiveDelegation
+                    {
+                        Type = "responses",
+                        Responses = new AudioLiveDelegationResponses
+                        {
+                            Model = "qwen4-max",
+                            Instructions = "根据用户的要求查询库存，返回商品名称和剩余数量。",
+                            Tools = new List<AudioLiveTool>
+                            {
+                                new AudioLiveTool(
+                                    Type: "function",
+                                    Name: "lookup_stock",
+                                    Description: "查询指定商品的库存数量",
+                                    Parameters:
+                                    Node(
+                                        "{\"type\":\"object\",\"properties\":{\"item\":{\"type\":\"string\",\"description\":\"商品名称\"}},\"required\":[\"item\"]}")),
+                            }
+                        },
+                        TaskControl = "backend"
+                    },
+                    DebugStats = Node("{\"enabled\":false}"),
+                    AudioProcessing = Node(
+                        "{\"uplink_buffer\":{\"enabled\":true,\"backend\":\"jitter\",\"buffer_capacity_ms\":10000,\"submit_frames\":16},\"downlink\":{\"first_frame_delay_ms\":0},\"prewarm\":{\"enabled\":false,\"target_prewarm_ms\":320,\"recovery_horizon_ms\":2000,\"max_speed\":1.15,\"hold_frames\":19,\"segment_enabled\":true}}")
+                },
+                ClientEventId: "evt_live_close",
+                Usage: new AudioLiveUsage { Seconds = 11.974 },
+                Reason: "close_requested"));
+    }
+
+    public static class AudioLiveUnknownModel
+    {
+        private const string GroupName = "qwen-audio-live-unknown-model";
+
+        // Captured with -Model no-such-model: the handshake succeeds, the gateway answers with the error
+        // body of the HTTP api instead of the session.created event and closes.
+        // Client events. Never sent: nothing confirms them.
+        // Server events, captured verbatim. The answer carries no event type, the session
+        // delivers it as an error event.
+        public static readonly SocketMessageSnapshot SessionUpdate = new(GroupName, "session-update");
+
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> GatewayError = new(
+            GroupName,
+            "gateway-error",
+            new AudioLiveServerEvent(
+                Code: "InvalidParameter",
+                Message: "Model not exist.",
+                RequestId: "fb11efb9-0bfb-9cde-a43d-d9cfab248d6d"));
+    }
+
+    private static JsonNode Node(string json) => JsonNode.Parse(json)!;
+
+    public static class AudioLiveFunctionCallFlash
+    {
+        private const string GroupName = "qwen-audio-live-function-call-flash";
+
+        // The frontend function call of qwen-audio-3.1-realtime-flash (a server_vad turn): the model
+        // announces the call in a response.output_item.added inner event with empty arguments,
+        // streams them in response.function_call_arguments.delta events and completes them in the
+        // done events - a result written back before that is rejected with an invalid_value error.
+        // The result goes back through a session.item.create and the model speaks it.
+        // Client events. The SDK generates the event_id, tests replace it with the fixture value
+        // before comparing the sent json.
+        public static readonly SocketMessageSnapshot SessionUpdate = new(GroupName, "session-update");
+        public static readonly SocketMessageSnapshot ItemCreate = new(GroupName, "item-create");
+        public static readonly SocketMessageSnapshot SessionClose = new(GroupName, "session-close");
+
+        private static JsonNode Node(string json) => JsonNode.Parse(json)!;
+
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> SessionCreated = new(
+            GroupName,
+            "session.created",
+            new AudioLiveServerEvent(
+                EventId: "event_EzvMlm2U9xYJDvRxXbgAa",
+                Type: "session.created",
+                Session: new AudioLiveSession
+                {
+                    Id = "sess_I4HNI8UZWNwcJBB4c6slp",
+                    Object = "realtime.session",
+                    Model = "qwen-audio-3.1-live",
+                    Modalities = new List<string> { "text", "audio" },
+                    Voice = "yunshu",
+                    TurnDetection = new AudioLiveTurnDetection { Type = "duplex" },
+                    InputAudioFormat = "pcm16",
+                    OutputAudioFormat = "pcm16"
+                }));
+
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> UsageUpdated = new(
+            GroupName,
+            "session.usage.updated",
+            new AudioLiveServerEvent(
+                EventId: "event_cffbcc425c0b4a73a2269c3035bf9a0e",
+                Type: "session.usage.updated",
+                Usage: new AudioLiveUsage { Seconds = 3 }));
+
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> UsageUpdatedLast = new(
+            GroupName,
+            "session.usage.updated-2",
+            new AudioLiveServerEvent(
+                EventId: "event_07ed1b6f0d07446c8dc17bdfacdd9966",
+                Type: "session.usage.updated",
+                Usage: new AudioLiveUsage { Seconds = 10 }));
+
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> SessionUpdated = new(
+            GroupName,
+            "session.updated",
+            new AudioLiveServerEvent(
+                EventId: "event_a2fa12473247466c9443290418fb9afc",
+                Type: "session.updated",
+                Session: new AudioLiveSession
+                {
+                    Id = "sess_I4HNI8UZWNwcJBB4c6slp",
+                    Object = "realtime.session",
+                    Model = "qwen-audio-3.1-realtime-flash",
+                    Modalities = new List<string> { "text", "audio" },
+                    Instructions = string.Empty,
+                    Voice = "yunshu",
+                    TurnDetection = new AudioLiveTurnDetection { Type = "server_vad" },
+                    InputAudioFormat = "pcm",
+                    OutputAudioFormat = "pcm",
+                    Tools = new List<AudioLiveTool>
+                    {
+                        new AudioLiveTool
+                        {
+                            Type = "function",
+                            Name = "lookup_stock",
+                            Description = "查询指定商品的库存数量",
+                            Parameters =
+                                Node(
+                                    "{\"type\":\"object\",\"properties\":{\"item\":{\"type\":\"string\",\"description\":\"商品名称\"}},\"required\":[\"item\"]}")
+                        }
+                    },
+                    Delegation = new AudioLiveDelegation { Type = "client" },
+                    Transport = new AudioLiveTransport { Type = "websocket" },
+                    Tts = Node("{}"),
+                    Revision = 1
+                }));
+
+        // response.output_item.added
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> SessionEvent = new(
+            GroupName,
+            "session.event",
+            new AudioLiveServerEvent(
+                EventId: "event_7c638ee3cf574faaac05aac88d204c82",
+                Type: "session.event",
+                Event: new AudioLiveEventPayload
+                {
+                    Type = "response.output_item.added",
+                    OutputIndex = 0,
+                    Item = new AudioLiveFunctionCallItem
+                    {
+                        Type = "function_call",
+                        Name = "lookup_stock",
+                        CallId = "f0:call_e91311c522dd4c40b0144b2b",
+                        Arguments = string.Empty,
+                        Id = "f0:item_3074IVCbQoIws3z4LPqtM",
+                        Status = "in_progress"
+                    },
+                    ResponseId = "f0:resp_3074Cy7lsRQYVtMsjtGLi"
+                }));
+
+        // response.function_call_arguments.delta
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> SessionEvent2 = new(
+            GroupName,
+            "session.event-2",
+            new AudioLiveServerEvent(
+                EventId: "event_3297b1cbeadc442a93219a59e8edb7dd",
+                Type: "session.event",
+                Event: new AudioLiveEventPayload
+                {
+                    Type = "response.function_call_arguments.delta",
+                    ItemId = "f0:item_3074IVCbQoIws3z4LPqtM",
+                    OutputIndex = 0,
+                    Delta = "{\"item\": ",
+                    ResponseId = "f0:resp_3074Cy7lsRQYVtMsjtGLi",
+                    CallId = "f0:call_e91311c522dd4c40b0144b2b"
+                }));
+
+        // response.function_call_arguments.delta
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> SessionEvent3 = new(
+            GroupName,
+            "session.event-3",
+            new AudioLiveServerEvent(
+                EventId: "event_fb548aa3dae44b4dae15580f45ab68d3",
+                Type: "session.event",
+                Event: new AudioLiveEventPayload
+                {
+                    Type = "response.function_call_arguments.delta",
+                    ItemId = "f0:item_3074IVCbQoIws3z4LPqtM",
+                    OutputIndex = 0,
+                    Delta = "\"",
+                    ResponseId = "f0:resp_3074Cy7lsRQYVtMsjtGLi",
+                    CallId = "f0:call_e91311c522dd4c40b0144b2b"
+                }));
+
+        // response.function_call_arguments.delta
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> SessionEvent4 = new(
+            GroupName,
+            "session.event-4",
+            new AudioLiveServerEvent(
+                EventId: "event_5255a901eb064de4a28be65142e175d3",
+                Type: "session.event",
+                Event: new AudioLiveEventPayload
+                {
+                    Type = "response.function_call_arguments.delta",
+                    ItemId = "f0:item_3074IVCbQoIws3z4LPqtM",
+                    OutputIndex = 0,
+                    Delta = "黑色",
+                    ResponseId = "f0:resp_3074Cy7lsRQYVtMsjtGLi",
+                    CallId = "f0:call_e91311c522dd4c40b0144b2b"
+                }));
+
+        // response.function_call_arguments.delta
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> SessionEvent5 = new(
+            GroupName,
+            "session.event-5",
+            new AudioLiveServerEvent(
+                EventId: "event_efb3b8587af94ce4bd4ceae477f015c9",
+                Type: "session.event",
+                Event: new AudioLiveEventPayload
+                {
+                    Type = "response.function_call_arguments.delta",
+                    ItemId = "f0:item_3074IVCbQoIws3z4LPqtM",
+                    OutputIndex = 0,
+                    Delta = "折叠",
+                    ResponseId = "f0:resp_3074Cy7lsRQYVtMsjtGLi",
+                    CallId = "f0:call_e91311c522dd4c40b0144b2b"
+                }));
+
+        // response.function_call_arguments.delta
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> SessionEvent6 = new(
+            GroupName,
+            "session.event-6",
+            new AudioLiveServerEvent(
+                EventId: "event_cc215b7cb44644f1953e8736d427dcbd",
+                Type: "session.event",
+                Event: new AudioLiveEventPayload
+                {
+                    Type = "response.function_call_arguments.delta",
+                    ItemId = "f0:item_3074IVCbQoIws3z4LPqtM",
+                    OutputIndex = 0,
+                    Delta = "伞",
+                    ResponseId = "f0:resp_3074Cy7lsRQYVtMsjtGLi",
+                    CallId = "f0:call_e91311c522dd4c40b0144b2b"
+                }));
+
+        // response.function_call_arguments.delta
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> SessionEvent7 = new(
+            GroupName,
+            "session.event-7",
+            new AudioLiveServerEvent(
+                EventId: "event_a2be58016a984511b40391278d0d1732",
+                Type: "session.event",
+                Event: new AudioLiveEventPayload
+                {
+                    Type = "response.function_call_arguments.delta",
+                    ItemId = "f0:item_3074IVCbQoIws3z4LPqtM",
+                    OutputIndex = 0,
+                    Delta = "\"",
+                    ResponseId = "f0:resp_3074Cy7lsRQYVtMsjtGLi",
+                    CallId = "f0:call_e91311c522dd4c40b0144b2b"
+                }));
+
+        // response.function_call_arguments.delta
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> SessionEvent8 = new(
+            GroupName,
+            "session.event-8",
+            new AudioLiveServerEvent(
+                EventId: "event_3ee97a091b184b2f86ce261180c07ae6",
+                Type: "session.event",
+                Event: new AudioLiveEventPayload
+                {
+                    Type = "response.function_call_arguments.delta",
+                    ItemId = "f0:item_3074IVCbQoIws3z4LPqtM",
+                    OutputIndex = 0,
+                    Delta = "}",
+                    ResponseId = "f0:resp_3074Cy7lsRQYVtMsjtGLi",
+                    CallId = "f0:call_e91311c522dd4c40b0144b2b"
+                }));
+
+        // response.function_call_arguments.done
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> SessionEvent9 = new(
+            GroupName,
+            "session.event-9",
+            new AudioLiveServerEvent(
+                EventId: "event_49f3b11893a14f448d8bf826b4a0c238",
+                Type: "session.event",
+                Event: new AudioLiveEventPayload
+                {
+                    Type = "response.function_call_arguments.done",
+                    ItemId = "f0:item_3074IVCbQoIws3z4LPqtM",
+                    OutputIndex = 0,
+                    ResponseId = "f0:resp_3074Cy7lsRQYVtMsjtGLi",
+                    CallId = "f0:call_e91311c522dd4c40b0144b2b",
+                    Name = "lookup_stock",
+                    Arguments = "{\"item\": \"黑色折叠伞\"}"
+                }));
+
+        // response.output_item.done
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> SessionEvent10 = new(
+            GroupName,
+            "session.event-10",
+            new AudioLiveServerEvent(
+                EventId: "event_a4c52964ada046d391c5e118c1faa724",
+                Type: "session.event",
+                Event: new AudioLiveEventPayload
+                {
+                    Type = "response.output_item.done",
+                    OutputIndex = 0,
+                    Item = new AudioLiveFunctionCallItem
+                    {
+                        Type = "function_call",
+                        Name = "lookup_stock",
+                        CallId = "f0:call_e91311c522dd4c40b0144b2b",
+                        Arguments = "{\"item\": \"黑色折叠伞\"}",
+                        Id = "f0:item_3074IVCbQoIws3z4LPqtM",
+                        Status = "completed"
+                    },
+                    ResponseId = "f0:resp_3074Cy7lsRQYVtMsjtGLi"
+                }));
+
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> InputTranscriptDelta = new(
+            GroupName,
+            "session.input_transcript.delta",
+            new AudioLiveServerEvent(
+                EventId: "event_6185bee9294f4aa5b72716217c16b985",
+                Type: "session.input_transcript.delta",
+                Delta: "请查一下黑色折叠伞有没有货。",
+                StartMs: 3565,
+                EndMs: 3565));
+
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> OutputTranscriptDelta = new(
+            GroupName,
+            "session.output_transcript.delta",
+            new AudioLiveServerEvent(
+                EventId: "event_e75270216a114842a1e2fa669dc2ff37",
+                Type: "session.output_transcript.delta",
+                Delta: "有货的，黑色折叠伞目前库存还有7把。需要我帮你下单吗？",
+                StartMs: 0,
+                EndMs: 1760));
+
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> OutputAudioDelta = new(
+            GroupName,
+            "session.output_audio.delta",
+            new AudioLiveServerEvent(
+                EventId: "event_d2d4d5abc9374695beca36ac33a27551",
+                Type: "session.output_audio.delta",
+                Delta: "<base64>",
+                StartMs: 0,
+                EndMs: 160));
+
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> OutputAudioDeltaLast = new(
+            GroupName,
+            "session.output_audio.delta-2",
+            new AudioLiveServerEvent(
+                EventId: "event_1b73e0806aeb4a00bccb3ff68448ec6d",
+                Type: "session.output_audio.delta",
+                Delta: "<base64>",
+                StartMs: 5600,
+                EndMs: 5760));
+
+        public static readonly SocketMessageSnapshot<AudioLiveServerEvent> SessionClosed = new(
+            GroupName,
+            "session.closed",
+            new AudioLiveServerEvent(
+                EventId: "event_52b3d41c6a444059817360957584fa78",
+                Type: "session.closed",
+                Session: new AudioLiveSession
+                {
+                    Id = "sess_I4HNI8UZWNwcJBB4c6slp",
+                    Object = "realtime.session",
+                    Status = "active",
+                    Model = "qwen-audio-3.1-realtime-flash",
+                    Modalities = new List<string> { "text", "audio" },
+                    Voice = "yunshu",
+                    TurnDetection = new AudioLiveTurnDetection { Type = "server_vad" },
+                    InputAudioFormat = "pcm",
+                    OutputAudioFormat = "pcm",
+                    Tools = new List<AudioLiveTool>
+                    {
+                        new AudioLiveTool
+                        {
+                            Type = "function",
+                            Name = "lookup_stock",
+                            Description = "查询指定商品的库存数量",
+                            Parameters =
+                                Node(
+                                    "{\"type\":\"object\",\"properties\":{\"item\":{\"type\":\"string\",\"description\":\"商品名称\"}},\"required\":[\"item\"]}")
+                        }
+                    },
+                    Delegation = new AudioLiveDelegation { Type = "client" },
+                    DebugStats = Node("{\"enabled\":false}"),
+                    AudioProcessing = Node(
+                        "{\"uplink_buffer\":{\"enabled\":true,\"backend\":\"jitter\",\"buffer_capacity_ms\":10000,\"submit_frames\":16},\"downlink\":{\"first_frame_delay_ms\":0},\"prewarm\":{\"enabled\":false,\"target_prewarm_ms\":320,\"recovery_horizon_ms\":2000,\"max_speed\":1.15,\"hold_frames\":19,\"segment_enabled\":true}}")
+                },
+                ClientEventId: "evt_live_function_flash_close",
+                Usage: new AudioLiveUsage { Seconds = 14.864 },
+                Reason: "close_requested"));
     }
 }

@@ -1,0 +1,4 @@
+{
+  "type": "response.create",
+  "event_id": "evt_live_responses_create"
+}

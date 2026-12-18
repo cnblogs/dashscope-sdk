@@ -738,7 +738,7 @@ public partial class DashScopeClientCore : IDashScopeClient
         DataInspectionOptions? dataInspection = null,
         CancellationToken cancellationToken = default)
     {
-        var socket = await _socketPool.CreateRealtimeSocketAsync(modelId, dataInspection, cancellationToken);
+        var socket = await _socketPool.CreateRealtimeSocketAsync(modelId, "realtime", dataInspection, cancellationToken);
         var session = new TtsRealtimeSocketSession(socket);
         return await StartSessionAsync(session, session.StartAsync, cancellationToken);
     }
@@ -759,7 +759,7 @@ public partial class DashScopeClientCore : IDashScopeClient
         DataInspectionOptions? dataInspection = null,
         CancellationToken cancellationToken = default)
     {
-        var socket = await _socketPool.CreateRealtimeSocketAsync(modelId, dataInspection, cancellationToken);
+        var socket = await _socketPool.CreateRealtimeSocketAsync(modelId, "realtime", dataInspection, cancellationToken);
         var session = new AsrRealtimeSocketSession(socket);
         return await StartSessionAsync(session, session.StartAsync, cancellationToken);
     }
@@ -770,7 +770,7 @@ public partial class DashScopeClientCore : IDashScopeClient
         DataInspectionOptions? dataInspection = null,
         CancellationToken cancellationToken = default)
     {
-        var socket = await _socketPool.CreateRealtimeSocketAsync(modelId, dataInspection, cancellationToken);
+        var socket = await _socketPool.CreateRealtimeSocketAsync(modelId, "realtime", dataInspection, cancellationToken);
         var session = new AudioChatSocketSession(socket);
         return await StartSessionAsync(session, session.StartAsync, cancellationToken);
     }
@@ -781,7 +781,7 @@ public partial class DashScopeClientCore : IDashScopeClient
         DataInspectionOptions? dataInspection = null,
         CancellationToken cancellationToken = default)
     {
-        var socket = await _socketPool.CreateRealtimeSocketAsync(modelId, dataInspection, cancellationToken);
+        var socket = await _socketPool.CreateRealtimeSocketAsync(modelId, "realtime", dataInspection, cancellationToken);
         var session = new LiveTranslateSocketSession(socket);
         return await StartSessionAsync(session, session.StartAsync, cancellationToken);
     }
@@ -792,7 +792,7 @@ public partial class DashScopeClientCore : IDashScopeClient
         DataInspectionOptions? dataInspection = null,
         CancellationToken cancellationToken = default)
     {
-        var socket = await _socketPool.CreateRealtimeSocketAsync(modelId, dataInspection, cancellationToken);
+        var socket = await _socketPool.CreateRealtimeSocketAsync(modelId, "realtime", dataInspection, cancellationToken);
         var session = new OmniRealtimeSocketSession(socket);
         return await StartSessionAsync(session, session.StartAsync, cancellationToken);
     }
@@ -803,11 +803,7 @@ public partial class DashScopeClientCore : IDashScopeClient
         DataInspectionOptions? dataInspection = null,
         CancellationToken cancellationToken = default)
     {
-        var socket = await _socketPool.CreateRealtimeSocketAsync(
-            modelId,
-            dataInspection,
-            cancellationToken,
-            "live");
+        var socket = await _socketPool.CreateRealtimeSocketAsync(modelId, "live", dataInspection, cancellationToken);
         var session = new AudioLiveSocketSession(socket);
         return await StartSessionAsync(session, session.StartAsync, cancellationToken);
     }

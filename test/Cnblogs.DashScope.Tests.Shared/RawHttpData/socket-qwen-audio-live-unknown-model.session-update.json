@@ -1,0 +1,10 @@
+{
+  "type": "session.update",
+  "event_id": "evt_live_update",
+  "session": {
+    "model": "qwen-audio-4.0-realtime-preview",
+    "delegation": {
+      "type": "client"
+    }
+  }
+}
