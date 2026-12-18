@@ -48,5 +48,5 @@
 | 500      | 服务内部异常           |
 
 <Tip>
-  排查问题时，可使用 `request_id` 定位具体请求；继续调用请对照[概览](/zh/model-studio/managed-agents-api-overview)的接口清单。
+  排查问题时，可使用 `request_id` 定位具体请求；继续调用请参考[概览](/zh/model-studio/managed-agents-api-overview)中的 Endpoint 与请求约定。
 </Tip>

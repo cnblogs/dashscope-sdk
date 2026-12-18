@@ -16,20 +16,24 @@
 
 <strong>POST</strong> `/api/v1/indices/rag/index/chunklist`
 
-分页查询指定知识库中的切片列表。响应中 `data.nodes` 为切片数组，`data.total` 为切片总数。
+响应中 `data.nodes` 为切片数组，`data.total` 为切片总数。
 
 <Note>
   `docId` 按文档过滤切片：文档搜索类和音视频搜索类知识库必传；数据查询类和图片问答类知识库无需传入。
 </Note>
 
+<Note>
+  分片列表是文档管理视图，不执行 ACL 过滤。业务检索请调用[知识检索](/zh/model-studio/knowledgesearch)或[知识问答](/zh/model-studio/knowledgechat)接口。详见[企业版知识库 ACL](/zh/model-studio/rag-acl)。
+</Note>
+
 ## 请求体 <span id="h-ragapi-list-chunks-req" />
 
-| 字段         | 必填 | 类型      | 说明                                                                                    |
-| ---------- | -- | ------- | ------------------------------------------------------------------------------------- |
-| `indexId`  | 是  | string  | 知识库 ID，即 [createIndex](/zh/model-studio/rag-api-create-index) 接口返回的 `data.pipelineId` |
-| `pageNum`  | 否  | integer | 页码，从 1 开始，默认为 1                                                                       |
-| `pageSize` | 否  | integer | 每页返回的切片数量，默认为 20，最大 100                                                               |
-| `docId`    | 否  | string  | 按文档 ID 过滤，仅返回该文档下的切片。文档 ID 可通过[查询文档列表](/zh/model-studio/rag-api-list-documents)接口获取   |
+| 字段         | 必填 | 类型      | 说明                                                                                    | 示例值             |
+| ---------- | -- | ------- | ------------------------------------------------------------------------------------- | --------------- |
+| `indexId`  | 是  | string  | 知识库 ID，即 [createIndex](/zh/model-studio/rag-api-create-index) 接口返回的 `data.pipelineId` | `your_index_id` |
+| `pageNum`  | 否  | integer | 页码，从 1 开始，默认为 1                                                                       | `1`             |
+| `pageSize` | 否  | integer | 每页返回的切片数量，默认为 20，最大 100                                                               | `10`            |
+| `docId`    | 否  | string  | 按文档 ID 过滤，仅返回该文档下的切片。文档 ID 可通过[查询文档列表](/zh/model-studio/rag-api-list-documents)接口获取   | —               |
 
 ## 请求示例 <span id="h-ragapi-list-chunks-eg" />
 
@@ -91,12 +95,51 @@ curl -X POST "$BASE_URL/api/v1/indices/rag/index/chunklist" \
 
 ### 响应字段 <span id="h-ragapi-list-chunks-dto" />
 
-| 字段            | 类型      | 说明                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| ------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `code`        | string  | 响应码，成功时为 `Success`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `status_code` | integer | HTTP 状态码                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `data`        | object  | 业务数据。子字段 `total`（integer，切片总数）、`nodes`（array\<object>，切片节点列表。元素字段：`score`（number，相关性分数，列表查询时通常为 0）、`text`（string，切片文本内容）、`metadata`（object，切片元数据。子字段：`_id`（string，切片全局唯一标识）、`doc_id`（string，所属文档 ID）、`doc_name`（string，所属文档名称）、`title`（string，切片标题）、`hier_title`（string，层级标题，按 \                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | 分隔的标题路径）、`content`（string，切片内容）、`doc_url`（string，文档原始访问地址）、`file_path`（string，切片解析产物的 OSS 路径）、`image_url`（array\<string>，切片关联的图片地址）、`_chunk_id`（integer，文档内切片序号）、`_block_id`（integer，块序号）、`pipeline_id`（string，所属知识库 ID）、`workspace_id`（string，所属业务空间 ID）、`_chunk_status`（integer，切片处理状态码，0 表示成功）、`_chunk_status_message`（string，切片处理状态描述）、`is_displayed_chunk_content`（boolean，是否参与知识库检索）、`nid`（string，切片在知识库中的唯一编号）、`source`（integer，切片来源类型）））、`isDowngrade`（boolean，是否发生检索降级） |
-| `success`     | boolean | 请求是否成功                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `message`     | string  | 响应消息                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| `request_id`  | string  | 请求唯一标识，排查问题时请提供此 ID                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `status`      | string  | 请求状态，成功时为 `SUCCESS`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| 字段            | 类型      | 说明                  |
+| ------------- | ------- | ------------------- |
+| `code`        | string  | 响应码，成功时为 `Success`  |
+| `status_code` | integer | HTTP 状态码            |
+| `data`        | object  | 业务数据。子字段见下表。        |
+| `success`     | boolean | 请求是否成功              |
+| `message`     | string  | 响应消息                |
+| `request_id`  | string  | 请求唯一标识，排查问题时请提供此 ID |
+| `status`      | string  | 请求状态，成功时为 `SUCCESS` |
+
+<strong>`data` 子字段</strong>
+
+| 字段            | 类型             | 说明              |
+| ------------- | -------------- | --------------- |
+| `total`       | integer        | 切片总数            |
+| `nodes`       | array\<object> | 切片节点列表。元素字段见下表。 |
+| `isDowngrade` | boolean        | 是否发生检索降级        |
+
+<strong>`data.nodes[]` 元素</strong>
+
+| 字段         | 类型     | 说明               |
+| ---------- | ------ | ---------------- |
+| `score`    | number | 相关性分数，列表查询时通常为 0 |
+| `text`     | string | 切片文本内容           |
+| `metadata` | object | 切片元数据。子字段见下表。    |
+
+<strong>`data.nodes[].metadata` 子字段</strong>
+
+| 字段                           | 类型             | 说明                |
+| ---------------------------- | -------------- | ----------------- |
+| `_id`                        | string         | 切片全局唯一标识          |
+| `doc_id`                     | string         | 所属文档 ID           |
+| `doc_name`                   | string         | 所属文档名称            |
+| `title`                      | string         | 切片标题              |
+| `hier_title`                 | string         | 层级标题，按 \          | 分隔的标题路径 |
+| `content`                    | string         | 切片内容              |
+| `doc_url`                    | string         | 文档原始访问地址          |
+| `file_path`                  | string         | 切片解析产物的 OSS 路径    |
+| `image_url`                  | array\<string> | 切片关联的图片地址         |
+| `_chunk_id`                  | integer        | 文档内切片序号           |
+| `_block_id`                  | integer        | 块序号               |
+| `pipeline_id`                | string         | 所属知识库 ID          |
+| `workspace_id`               | string         | 所属业务空间 ID         |
+| `_chunk_status`              | integer        | 切片处理状态码，0 表示成功    |
+| `_chunk_status_message`      | string         | 切片处理状态描述          |
+| `is_displayed_chunk_content` | boolean        | 是否参与知识库检索         |
+| `nid`                        | string         | 切片在知识库中的唯一编号      |
+| `source`                     | integer        | 切片来源类型            |

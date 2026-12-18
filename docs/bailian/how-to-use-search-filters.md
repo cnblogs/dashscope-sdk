@@ -230,7 +230,7 @@ DashScopeDocumentRetrieverOptions options = DashScopeDocumentRetrieverOptions.bu
 - [子账号](/zh/model-studio/application-permission-management-overview)（主账号不需要）需[获取AliyunBailianDataFullAccess策略](/zh/model-studio/grant-data-access-permission-to-ram-user)，并[加入一个业务空间](/zh/model-studio/grant-the-business-space-permission-to-ram-users)，然后才能使用阿里云API操作知识库。
 
   > 子账号只能操作自己已加入的业务空间中的知识库；主账号可操作所有业务空间下的知识库。
-- [获取业务空间ID](/zh/model-studio/use-workspace)。
+- [获取业务空间ID](/zh/model-studio/obtain-the-app-id-and-workspace-id#732535cfc959h)。
 - 安装了[阿里云百炼SDK](https://api.aliyun.com/api-tools/sdk/bailian?version=2023-12-29\&language=java-tea\&tab=primer-doc)并配置好了环境。
 - [获取并配置AccessKey和AccessKey Secret到环境变量](https://help.aliyun.com/zh/sdk/developer-reference/configure-the-alibaba-cloud-accesskey-environment-variable-on-linux-macos-and-windows-systems)。
 - 准备员工信息表[员工信息表.xlsx](https://help-static-aliyun-doc.aliyuncs.com/file-manage-files/zh-CN/20250224/ghwuqu/%E5%91%98%E5%B7%A5%E4%BF%A1%E6%81%AF%E8%A1%A8.xlsx)（包含三条记录），用于创建知识库（下文示例中会用到）。[创建和使用知识库说明](/zh/model-studio/rag-knowledge-base)
@@ -2072,6 +2072,14 @@ SearchFilters模糊查询支持以下通配符（和SQL语法一致）：
 
 ### 标签（Tag）查询示例 <span id="47edaa05ae8ed" />
 
+使用 OpenAPI SDK 调用 `Retrieve` 时，`SearchFilters` 是由字符串值 Map 组成的列表。只将标签数组序列化为 JSON 字符串，再赋给 `tags`：Python 使用 `json.dumps(tags)`，Java 使用 Gson 的 `JsonArray.toString()`。不要直接传入标签数组，也不要手动序列化整个列表。SDK 会将列表序列化后写入 URL 查询参数，而不是请求体。例如，查询参数 `SearchFilters` 经 URL 解码后的值为：
+
+```json
+[{"tags":"[\"A大学\",\"学生会主席\"]"}]
+```
+
+直接调用[知识检索 API](/zh/model-studio/knowledgesearch) 时，在 JSON 请求体的 `search_filters` 中使用原生数组，例如 `{"search_filters":[{"tags":["A大学","学生会主席"]}]}`。以下请求示例展示传给 OpenAPI SDK 的参数，不是该 API 的请求体。
+
 检索文档搜索、音视频搜索类知识库时，可通过[标签](/zh/model-studio/rag-knowledge-base)筛选文件，提高检索效率与准确性。
 
 <strong>示例：</strong>创建一个文档搜索类知识库，其中包含张三、李四和王五三人的信息。
@@ -2086,9 +2094,9 @@ SearchFilters模糊查询支持以下通配符（和SQL语法一致）：
 
 ```json
 {
-  "searchFilters": [
+  "SearchFilters": [
     {
-      "tags": ["A大学","学生会主席"]
+      "tags": "[\"A大学\",\"学生会主席\"]"
     }
   ]
 }
@@ -2167,7 +2175,7 @@ SearchFilters模糊查询支持以下通配符（和SQL语法一致）：
         "IndexId": "8mbtdxxxxx",
         "WorkspaceId": "llm-4u5xpd1xdjxxxxxx",
         "Query": "请提供一些候选人",
-        "SearchFilters": [{"tags":["A大学", "学生会主席"]}]
+        "SearchFilters": [{"tags":"[\"A大学\",\"学生会主席\"]"}]
       }
       ```
     </Accordion>
@@ -2314,7 +2322,7 @@ SearchFilters模糊查询支持以下通配符（和SQL语法一致）：
         "IndexId": "8mbtdxxxxx",
         "WorkspaceId": "llm-4u5xpd1xdjxxxxxx",
         "Query": "请提供一些候选人",
-        "SearchFilters": "[{\"tags\":[\\\"A大学\\\", \\\"学生会主席\\\"]}]"
+        "SearchFilters": [{"tags":"[\"A大学\",\"学生会主席\"]"}]
       }
       ```
     </Accordion>
@@ -2395,12 +2403,12 @@ SearchFilters模糊查询支持以下通配符（和SQL语法一致）：
 
 ```json
 {
-  "searchFilters": [
+  "SearchFilters": [
     {
-      "tags": ["A大学"]
+      "tags": "[\"A大学\"]"
     },
     {
-      "tags": ["体育特长生"]
+      "tags": "[\"体育特长生\"]"
     }
   ]
 }
@@ -2480,7 +2488,7 @@ SearchFilters模糊查询支持以下通配符（和SQL语法一致）：
         "IndexId": "8mbtdxxxxx",
         "WorkspaceId": "llm-4u5xpd1xdjxxxxxx",
         "Query": "请提供一些候选人",
-        "SearchFilters": [{"tags":["A大学"]},{"tags":["体育特长生"]}]
+        "SearchFilters": [{"tags":"[\"A大学\"]"},{"tags":"[\"体育特长生\"]"}]
       }
       ```
     </Accordion>
@@ -2604,7 +2612,7 @@ SearchFilters模糊查询支持以下通配符（和SQL语法一致）：
         "IndexId": "8mbtdxxxxx",
         "WorkspaceId": "llm-4u5xpd1xdjxxxxxx",
         "Query": "请提供一些候选人",
-        "SearchFilters": [{"tags":["A大学"]},{"tags":["体育特长生"]}]
+        "SearchFilters": [{"tags":"[\"A大学\"]"},{"tags":"[\"体育特长生\"]"}]
       }
       ```
     </Accordion>

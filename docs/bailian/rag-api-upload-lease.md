@@ -16,7 +16,7 @@
 
 <strong>POST</strong> `/api/v1/connector/dash/applyFileUploadLease`
 
-上传文件到数据中心的第一步。返回 OSS 预签名 URL 和租约 ID，用于后续上传文件内容。完整上传流程为：1) 调用本接口获取租约 → 2) 使用返回的 URL 通过 PUT 上传文件到 OSS → 3) 调用 addFile 注册文件。
+完整上传流程为：1) 调用本接口获取租约 → 2) 使用返回的 URL 通过 PUT 上传文件到 OSS → 3) 调用 addFile 注册文件。
 
 <Note>
   文件上传分为三步：
@@ -30,14 +30,14 @@
 
 ## 请求体 <span id="h-ragapi-upload-lease-req" />
 
-| 字段                    | 必填 | 类型      | 说明                                                                                                                                                                                |
-| --------------------- | -- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `category`            | 是  | string  | 类目 ID（注意：此字段名为 category，不是 categoryId），通过 `listCategory` 获取。                                                                                                                      |
-| `fileName`            | 是  | string  | 文件名称，包含扩展名。                                                                                                                                                                       |
-| `sizeBytes`           | 是  | string  | 文件大小（字节），以字符串格式传入。                                                                                                                                                                |
-| `contentMd5`          | 是  | string  | 文件内容的 MD5 值（Base64 编码），长度 1\~64 个字符。                                                                                                                                              |
-| `categoryType`        | 否  | string  | 类目类型，默认 `UNSTRUCTURED`。`UNSTRUCTURED`：类目，用于构建知识库；`SESSION_FILE`：用于智能体应用会话交互的文件。使用 `SESSION_FILE` 时，addFile 的 categoryType 也须传 `SESSION_FILE`；此类文件仅当前会话有效，关闭会话后过期（最长 7 天），不支持长期保存。 |
-| `useInternalEndpoint` | 否  | boolean | 是否使用安全存储空间的内网 Endpoint 上传，默认 false。                                                                                                                                               |
+| 字段                    | 必填 | 类型      | 说明                                                                                                                                                                                                        | 示例值                                |
+| --------------------- | -- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
+| `category`            | 是  | string  | 类目 ID（注意：此字段名为 category，不是 categoryId），通过 `listCategory` 获取。                                                                                                                                              | `cate_abc123`                      |
+| `fileName`            | 是  | string  | 文件名称，包含扩展名。                                                                                                                                                                                               | `product-guide.pdf`                |
+| `sizeBytes`           | 是  | string  | 文件大小（字节），以字符串格式传入。                                                                                                                                                                                        | `1048576`                          |
+| `contentMd5`          | 是  | string  | 文件内容的 MD5 值（Base64 编码），长度 1\~64 个字符。                                                                                                                                                                      | `d41d8cd98f00b204e9800998ecf8427e` |
+| `categoryType`        | 否  | string  | 类目类型，默认 `UNSTRUCTURED`。<br />`UNSTRUCTURED`：类目，用于构建知识库；<br />`SESSION_FILE`：用于智能体应用会话交互的文件。<br />使用 `SESSION_FILE` 时，addFile 的 categoryType 也须传 `SESSION_FILE`；<br />此类文件仅当前会话有效，关闭会话后过期（最长 7 天），不支持长期保存。 | —                                  |
+| `useInternalEndpoint` | 否  | boolean | 是否使用安全存储空间的内网 Endpoint 上传，默认 false。                                                                                                                                                                       | —                                  |
 
 ## 请求示例 <span id="h-ragapi-upload-lease-eg" />
 
@@ -83,13 +83,36 @@ curl -X POST "$BASE_URL/api/v1/connector/dash/applyFileUploadLease" \
 
 ### 响应字段 <span id="h-ragapi-upload-lease-dto" />
 
-| 字段          | 类型      | 说明                                                                                                                                                                                                                                                                                   |
-| ----------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `code`      | string  | 响应码，成功时为 `Success`。                                                                                                                                                                                                                                                                  |
-| `message`   | string  | 错误或提示信息，成功时为空字符串。                                                                                                                                                                                                                                                                    |
-| `requestId` | string  | 请求唯一标识，排查问题时请提供此 ID。                                                                                                                                                                                                                                                                 |
-| `data`      | object  | 申请结果。子字段 `type`（string，上传类型，固定为 `OSS.PreSignedUrl`）、`leaseId`（string，上传租约 ID，在注册文件时使用）、`param`（object，OSS 上传参数。子字段：`url`（string，OSS 预签名上传 URL）、`method`（string，HTTP 方法，固定为 `PUT`）、`headers`（object，上传时需要携带的请求头。子字段：`x-bailian-extra`（string，百炼平台附加信息）、`Content-Type`（string，内容类型）））。 |
-| `status`    | integer | 业务状态码。成功为 `200`，参数错误等失败场景为 `400`。注意失败时 HTTP 状态码仍为 200，需根据本字段与 `code` 判断结果。                                                                                                                                                                                                           |
+| 字段          | 类型      | 说明                                                                         |
+| ----------- | ------- | -------------------------------------------------------------------------- |
+| `code`      | string  | 响应码，成功时为 `Success`。                                                        |
+| `message`   | string  | 错误或提示信息，成功时为空字符串。                                                          |
+| `requestId` | string  | 请求唯一标识，排查问题时请提供此 ID。                                                       |
+| `data`      | object  | 子字段见下表。                                                                    |
+| `status`    | integer | 业务状态码。成功为 `200`，参数错误等失败场景为 `400`。注意失败时 HTTP 状态码仍为 200，需根据本字段与 `code` 判断结果。 |
+
+<strong>`data` 子字段</strong>
+
+| 字段        | 类型     | 说明                          |
+| --------- | ------ | --------------------------- |
+| `type`    | string | 上传类型，固定为 `OSS.PreSignedUrl` |
+| `leaseId` | string | 上传租约 ID，在注册文件时使用            |
+| `param`   | object | OSS 上传参数。子字段见下表。            |
+
+<strong>`data.param` 子字段</strong>
+
+| 字段        | 类型     | 说明                  |
+| --------- | ------ | ------------------- |
+| `url`     | string | OSS 预签名上传 URL       |
+| `method`  | string | HTTP 方法，固定为 `PUT`   |
+| `headers` | object | 上传时需要携带的请求头。子字段见下表。 |
+
+<strong>`data.param.headers` 子字段</strong>
+
+| 字段                | 类型     | 说明       |
+| ----------------- | ------ | -------- |
+| `x-bailian-extra` | string | 百炼平台附加信息 |
+| `Content-Type`    | string | 内容类型     |
 
 ## 错误码 <span id="h-ragapi-upload-lease-err" />
 

@@ -35,7 +35,7 @@ HTTP 直调仍可使用 SAA 的 `ChatClient` 生成回答，不需要更换框�
 
 [获取阿里云百炼的API Key](/zh/model-studio/get-api-key)并配置到环境变量，环境变量名使用`AI_DASHSCOPE_API_KEY`。使用环境变量可避免硬编码带来的安全风险。
 
-> 如需操作[子业务空间](/zh/model-studio/use-workspace)的知识库，还需要获取[业务空间 ID](/zh/model-studio/use-workspace)，并配置到环境变量，环境变量名使用`AI_DASHSCOPE_WORKSPACE_ID`。
+> 如需操作[子业务空间](/zh/model-studio/permission-management-overview#dac6676deelh2)的知识库，还需要获取[业务空间 ID](/zh/model-studio/obtain-the-app-id-and-workspace-id#732535cfc959h)，并配置到环境变量，环境变量名使用`AI_DASHSCOPE_WORKSPACE_ID`。
 
 ```yaml
 # bailian-rag-knowledge的配置文件路径：bailian-rag-knowledge/src/main/resources/application.yml

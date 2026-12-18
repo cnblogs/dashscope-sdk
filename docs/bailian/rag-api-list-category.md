@@ -16,18 +16,16 @@
 
 <strong>POST</strong> `/api/v1/connector/dash/listCategory`
 
-查询当前业务空间下的类目列表，支持按类型、名称、父类目和数据集 ID 过滤。
-
 ## 请求体 <span id="h-ragapi-list-category-req" />
 
-| 字段             | 必填 | 类型      | 说明                                                            |
-| -------------- | -- | ------- | ------------------------------------------------------------- |
-| `type`         | 是  | string  | 类目类型。当前仅支持 `UNSTRUCTURED`（非结构化数据类目）。                          |
-| `parentId`     | 否  | string  | 父类目 ID，用于查询子类目。                                               |
-| `categoryName` | 否  | string  | 类目名称，精确匹配。                                                    |
-| `connectorId`  | 否  | string  | 数据集 ID，按数据集过滤类目。                                              |
-| `nextToken`    | 否  | string  | 分页游标，首次查询不传；翻页时传入上一页响应返回的 nextToken 值。                        |
-| `maxResult`    | 否  | integer | 每页返回的类目数量，默认 20。注意参数名为 maxResult（单数），传入 maxResults（复数）会被静默忽略。 |
+| 字段             | 必填 | 类型      | 说明                                                            | 示例值            |
+| -------------- | -- | ------- | ------------------------------------------------------------- | -------------- |
+| `type`         | 是  | string  | 类目类型。当前仅支持 `UNSTRUCTURED`（非结构化数据类目）。                          | `UNSTRUCTURED` |
+| `parentId`     | 否  | string  | 父类目 ID，用于查询子类目。                                               | —              |
+| `categoryName` | 否  | string  | 类目名称，精确匹配。                                                    | —              |
+| `connectorId`  | 否  | string  | 数据集 ID，按数据集过滤类目。                                              | —              |
+| `nextToken`    | 否  | string  | 分页游标，首次查询不传；翻页时传入上一页响应返回的 nextToken 值。                        | —              |
+| `maxResult`    | 否  | integer | 每页返回的类目数量，默认 20。注意参数名为 maxResult（单数），传入 maxResults（复数）会被静默忽略。 | —              |
 
 ## 请求示例 <span id="h-ragapi-list-category-eg" />
 
@@ -72,13 +70,31 @@ curl -X POST "$BASE_URL/api/v1/connector/dash/listCategory" \
 
 ### 响应字段 <span id="h-ragapi-list-category-dto" />
 
-| 字段          | 类型      | 说明                                                                                                                                                                                                                                                                       |
-| ----------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `code`      | string  | 响应码，成功时为 `Success`。                                                                                                                                                                                                                                                      |
-| `message`   | string  | 错误或提示信息，成功时为空字符串。                                                                                                                                                                                                                                                        |
-| `requestId` | string  | 请求唯一标识，排查问题时请提供此 ID。                                                                                                                                                                                                                                                     |
-| `data`      | object  | 查询结果。子字段 `categoryList`（array\<object>，类目列表。元素为对象，字段：`categoryId`（string，类目 ID）、`categoryName`（string，类目名称）、`type`（string，类目类型，仅 `UNSTRUCTURED`）、`isDefault`（boolean，是否为默认类目））、`hasNext`（boolean，是否还有下一页）、`maxResult`（integer，本次请求的每页条数）、`totalCount`（integer，符合条件的总条数）。 |
-| `status`    | integer | 业务状态码。成功为 `200`，参数错误等失败场景为 `400`。注意失败时 HTTP 状态码仍为 200，需根据本字段与 `code` 判断结果。                                                                                                                                                                                               |
+| 字段          | 类型      | 说明                                                                         |
+| ----------- | ------- | -------------------------------------------------------------------------- |
+| `code`      | string  | 响应码，成功时为 `Success`。                                                        |
+| `message`   | string  | 错误或提示信息，成功时为空字符串。                                                          |
+| `requestId` | string  | 请求唯一标识，排查问题时请提供此 ID。                                                       |
+| `data`      | object  | 子字段见下表。                                                                    |
+| `status`    | integer | 业务状态码。成功为 `200`，参数错误等失败场景为 `400`。注意失败时 HTTP 状态码仍为 200，需根据本字段与 `code` 判断结果。 |
+
+<strong>`data` 子字段</strong>
+
+| 字段             | 类型             | 说明            |
+| -------------- | -------------- | ------------- |
+| `categoryList` | array\<object> | 类目列表。元素字段见下表。 |
+| `hasNext`      | boolean        | 是否还有下一页       |
+| `maxResult`    | integer        | 本次请求的每页条数     |
+| `totalCount`   | integer        | 符合条件的总条数      |
+
+<strong>`data.categoryList[]` 元素</strong>
+
+| 字段             | 类型      | 说明                    |
+| -------------- | ------- | --------------------- |
+| `categoryId`   | string  | 类目 ID                 |
+| `categoryName` | string  | 类目名称                  |
+| `type`         | string  | 类目类型，仅 `UNSTRUCTURED` |
+| `isDefault`    | boolean | 是否为默认类目               |
 
 ## 错误码 <span id="h-ragapi-list-category-err" />
 

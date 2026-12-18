@@ -79,13 +79,14 @@
 
         可选值：
 
+        - pixverse/pixverse-v7-it2v
         - pixverse/pixverse-v6-max-it2v
         - pixverse/pixverse-c1-it2v
         - pixverse/pixverse-v6-it2v
         - pixverse/pixverse-v5.6-it2v
 
         <Accordion title="模型选型" defaultOpen>
-          * 推荐使用 <strong>v6-max</strong>。
+          * 推荐使用 <strong>v7</strong>，支持 3～60 秒视频、有声视频以及 480P～2K 多种分辨率。
           * 针对打斗、法术特效及高速运动等动态场景，可选 <strong>c1</strong>。
         </Accordion>
 
@@ -100,6 +101,7 @@
 
           支持中英文，每个汉字/字母占一个字符，字符编码为UTF-8，超过部分会自动截断。
 
+          - pixverse/pixverse-v7-it2v：不超过20000个字符。
           - pixverse/pixverse-v6-max-it2v：不超过5000个字符。
           - pixverse/pixverse-c1-it2v：不超过5000个字符。
           - pixverse/pixverse-v6-it2v：不超过5000个字符。
@@ -150,7 +152,10 @@
 
           指定生成的视频分辨率档位。
 
-          可选值：`360P`、`540P`、`720P`、`1080P`。
+          可选值：
+
+          - pixverse/pixverse-v7-it2v：`480P`、`720P`、`1080P`、`2K`
+          - pixverse/pixverse-v6-max-it2v、pixverse/pixverse-c1-it2v、pixverse/pixverse-v6-it2v、pixverse/pixverse-v5.6-it2v：`360P`、`540P`、`720P`、`1080P`
 
           <strong>duration</strong> `integer` <strong>（必选）</strong>
 
@@ -160,6 +165,7 @@
 
           生成视频的时长，单位为秒。
 
+          - pixverse/pixverse-v7-it2v：取值范围为\[3, 60]之间的整数。
           - pixverse/pixverse-v6-max-it2v：取值范围为\[1, 15]之间的整数。
           - pixverse/pixverse-c1-it2v：取值范围为\[1, 15]之间的整数。
           - pixverse/pixverse-v6-it2v：取值范围为\[1, 15]之间的整数。
@@ -178,6 +184,8 @@
 
           - `false`：默认值，输出无声视频。
           - `true`：输出有声视频。
+
+          使用pixverse/pixverse-v7-it2v时，有声视频与无声视频价格相同。
 
           <strong>watermark</strong> `boolean` （可选）
 
@@ -212,6 +220,36 @@
 
       <td>
         <Tabs>
+          <Tab title="图生视频（v7）">
+            支持模型：pixverse/pixverse-v7-it2v。
+
+            ```bash
+            # 调用时请将 {WorkspaceId} 替换为真实的业务空间ID。
+            curl --location 'https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/aigc/video-generation/video-synthesis' \
+                -H 'X-DashScope-Async: enable' \
+                -H "Authorization: Bearer $DASHSCOPE_API_KEY" \
+                -H 'Content-Type: application/json' \
+                -d '{
+                "model": "pixverse/pixverse-v7-it2v",
+                "input": {
+                    "media": [
+                        {
+                            "type": "image_url",
+                            "url": "https://help-static-aliyun-doc.aliyuncs.com/file-manage-files/zh-CN/20260121/zlpocv/wan-i2v-haigui.webp"
+                        }
+                    ],
+                    "prompt": "镜头从海龟下方缓缓上移，海龟悠然游动，腹部细节清晰可见。"
+                },
+                "parameters": {
+                    "resolution": "720P",
+                    "duration": 8,
+                    "audio": true,
+                    "watermark": true
+                }
+            }'
+            ```
+          </Tab>
+
           <Tab title="图生视频">
             支持模型：pixverse/pixverse-v6-max-it2v、pixverse/pixverse-c1-it2v、pixverse/pixverse-v6-it2v、pixverse/pixverse-v5.6-it2v。
 

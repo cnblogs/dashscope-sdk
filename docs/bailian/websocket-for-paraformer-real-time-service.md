@@ -10,27 +10,23 @@
 
 使用 Python 调用模型时，请参见 [Paraformer Python SDK](/zh/model-studio/realtime-websocket-python-sdk-paraformer)。
 
-<Tip>
-  阿里云百炼为华北2（北京）地域推出了业务空间专属域名，能够为推理请求提供卓越的性能和更高的稳定性，建议从 `dashscope.aliyuncs.com` 迁移至 `{WorkspaceId}.cn-beijing.maas.aliyuncs.com`。
-
-  `{WorkspaceId}`需要替换为真实的[Workspace ID](/zh/model-studio/regions#h2_migrate_domain)。现有域名仍可正常使用。
-</Tip>
-
 <strong>用户指南：</strong>关于模型介绍和选型建议请参见[语音识别](/zh/model-studio/asr-model)，示例代码请参见[实时语音识别](/zh/model-studio/real-time-speech-recognition-user-guide)。
 
-DashScope SDK 目前仅支持 Java 和 Python。使用其他编程语言时，可通过 WebSocket 连接与服务进行通信。
+您可以使用下方列出的 SDK，也可以通过 WebSocket 直接连接服务。
 
 ## 接口地址 <span id="f8ab6424cbcdk" />
 
-Paraformer仅支持在华北2（北京）地域使用。WebSocket URL 固定如下：
+<Note>
+  将 `{WorkspaceId}` 替换为[业务空间 ID](https://bailian.console.aliyun.com/cn-beijing/settings/workspace)，并将环境变量 `DASHSCOPE_API_KEY` 设为该地域的 [API Key](https://bailian.console.aliyun.com/cn-beijing/model/settings/api-key)。 各模型支持地域请参见[实时语音识别](/zh/model-studio/real-time-speech-recognition-user-guide#4a43cc1bb7kxg)。
+</Note>
 
-`wss://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api-ws/v1/inference`
-
-调用时请将`{WorkspaceId}`替换为真实的[Workspace ID](/zh/model-studio/regions#h2_migrate_domain)。
-
-<Tip>
-  URL 必须使用 `wss://` 协议，且固定不变。Authorization 在请求头中设置（参见[请求头](/zh/model-studio/websocket-for-paraformer-real-time-service#f5b7af17168sz)）。
-</Tip>
+<div className="rkb-api">
+  <Tabs>
+    <Tab title="华北2（北京）">
+      <div className="rkb-api-endpoint" role="group"><span className="rkb-api-method">WebSocket</span>`wss://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api-ws/v1/inference`</div>
+    </Tab>
+  </Tabs>
+</div>
 
 ## 请求头 <span id="f5b7af17168sz" />
 
@@ -61,6 +57,7 @@ Paraformer仅支持在华北2（北京）地域使用。WebSocket URL 固定如�
 
 - [Python SDK](/zh/model-studio/realtime-websocket-python-sdk-paraformer)
 - [Java SDK](/zh/model-studio/paraformer-real-time-speech-recognition-java-sdk)
+- [PHP SDK](/zh/model-studio/paraformer-realtime-php-sdk)
 - [Android SDK](/zh/model-studio/android-sdk-for-paraformer-real-time-service)
 - [iOS SDK](/zh/model-studio/ios-sdk-for-paraformer-real-time-service)
 - [HarmonyOS SDK](/zh/model-studio/harmonyos-sdk-for-paraformer-real-time-service)

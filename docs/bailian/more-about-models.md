@@ -14,4 +14,5 @@
 - [DashScope SDK连接复用配置](/zh/model-studio/connection-multiplexing-configuration)
 - [AOQ SDK](/zh/model-studio/realtime-api-aoq-api)
 - [C# 语音 SDK](/zh/model-studio/csharp-speech-sdk)
+- [PHP 语音 SDK](/zh/model-studio/php-sdk)
 - [移动端语音 SDK 选型与下载](/zh/model-studio/sdk-selection-and-download)

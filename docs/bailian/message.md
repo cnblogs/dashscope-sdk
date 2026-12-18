@@ -143,13 +143,7 @@
         "file_ids": [],
         "role": "user",
         "content": [
-            {
-                "type": "text",
-                "text": {
-                    "value": "sdhafjdasf",
-                    "annotations": []
-                }
-            }
+            "{'text': {'annotations': [], 'value': 'sdhafjdasf'}, 'type': 'text'}"
         ],
         "metadata": {
             "key": "value"
@@ -165,7 +159,7 @@
 
     <strong>输出参数</strong>
 
-    <table style={{ display: "table", tableLayout: "fixed", width: "100%" }}><colgroup><col style={{ width: "33.3%" }} /><col style={{ width: "33.3%" }} /><col style={{ width: "33.4%" }} /></colgroup><thead><tr><th><p><strong>字段名</strong></p></th><th><p><strong>字段类型</strong></p></th><th><p><strong>字段描述</strong></p></th></tr></thead><tbody><tr><td><p>status\_code</p></td><td><p>int</p></td><td><p>为调用http status code，200表示调用成功，其他表示调用出错</p></td></tr><tr><td><p>id</p></td><td><p>str</p></td><td><p>Message id，为uuid字符串</p></td></tr><tr><td><p>content</p></td><td><p>List\[dict]</p></td><td><p>消息内容</p></td></tr><tr><td><p>content.type</p></td><td><p>str</p></td><td><p>content内容类型，如text</p></td></tr><tr><td><p>content.text</p></td><td><p>dict</p></td><td><p>content内容</p></td></tr><tr><td><p>content.text.value</p></td><td><p>str</p></td><td><p>content text value</p></td></tr><tr><td><p>metadata</p></td><td><p>Dict</p></td><td><p>和这个Message关联的key/value信息</p></td></tr><tr><td><p>tool\_calls</p></td><td><p>Dict</p></td><td><p>调用tool信息</p></td></tr><tr><td><p>plugin\_call</p></td><td><p>Dict</p></td><td><p>调用plugin 信息</p></td></tr><tr><td><p>created\_at</p></td><td><p>timestamp</p></td><td><p>assistant创建时间</p></td></tr><tr><td><p>gmt\_created</p></td><td><p>datetime</p></td><td><p>2024-03-22 17:12:31</p></td></tr><tr><td><p>gmt\_modified</p></td><td><p>datetime</p></td><td><p>2024-03-22 17:12:31</p></td></tr><tr><td><p>code</p></td><td><p>str</p></td><td><p>表示请求失败，表示错误码，成功忽略。</p><p>python only</p></td></tr><tr><td><p>message</p></td><td><p>str</p></td><td><p>失败，表示失败详细信息，成功忽略。</p><p>python only</p></td></tr></tbody></table>
+    <table style={{ display: "table", tableLayout: "fixed", width: "100%" }}><colgroup><col style={{ width: "33.3%" }} /><col style={{ width: "33.3%" }} /><col style={{ width: "33.4%" }} /></colgroup><thead><tr><th><p><strong>字段名</strong></p></th><th><p><strong>字段类型</strong></p></th><th><p><strong>字段描述</strong></p></th></tr></thead><tbody><tr><td><p>status\_code</p></td><td><p>int</p></td><td><p>为调用http status code，200表示调用成功，其他表示调用出错</p></td></tr><tr><td><p>id</p></td><td><p>str</p></td><td><p>Message id，为uuid字符串</p></td></tr><tr><td><p>content</p></td><td><p>List\[str]</p></td><td><p>消息内容</p></td></tr><tr><td><p>metadata</p></td><td><p>Dict</p></td><td><p>和这个Message关联的key/value信息</p></td></tr><tr><td><p>tool\_calls</p></td><td><p>Dict</p></td><td><p>调用tool信息</p></td></tr><tr><td><p>plugin\_call</p></td><td><p>Dict</p></td><td><p>调用plugin 信息</p></td></tr><tr><td><p>created\_at</p></td><td><p>timestamp</p></td><td><p>assistant创建时间</p></td></tr><tr><td><p>gmt\_created</p></td><td><p>datetime</p></td><td><p>2024-03-22 17:12:31</p></td></tr><tr><td><p>gmt\_modified</p></td><td><p>datetime</p></td><td><p>2024-03-22 17:12:31</p></td></tr><tr><td><p>code</p></td><td><p>str</p></td><td><p>表示请求失败，表示错误码，成功忽略。</p><p>python only</p></td></tr><tr><td><p>message</p></td><td><p>str</p></td><td><p>失败，表示失败详细信息，成功忽略。</p><p>python only</p></td></tr></tbody></table>
   </Tab>
 </Tabs>
 

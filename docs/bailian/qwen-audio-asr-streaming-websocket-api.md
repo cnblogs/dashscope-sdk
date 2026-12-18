@@ -12,28 +12,25 @@
 
 ## 接口地址 <span id="e9aa293c6fec4" />
 
-WebSocket URL 固定如下：
+<Note>
+  将 `{WorkspaceId}` 替换为[业务空间 ID](https://bailian.console.aliyun.com/cn-beijing/settings/workspace)，并将环境变量 `DASHSCOPE_API_KEY` 设为该地域的 [API Key](https://bailian.console.aliyun.com/cn-beijing/model/settings/api-key)。 各模型支持地域请参见[实时语音识别](/zh/model-studio/real-time-speech-recognition-user-guide#4a43cc1bb7kxg)。
+</Note>
 
-<Tabs>
-  <Tab title="华北2（北京）">
-    `wss://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api-ws/v1/inference`
+<div className="rkb-api">
+  <Tabs>
+    <Tab title="华北2（北京）">
+      <div className="rkb-api-endpoint" role="group"><span className="rkb-api-method">WebSocket</span>`wss://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api-ws/v1/inference`</div>
+    </Tab>
 
-    调用时请将`{WorkspaceId}`替换为真实的[Workspace ID](/zh/model-studio/regions#h2_migrate_domain)。
-  </Tab>
+    <Tab title="新加坡">
+      <div className="rkb-api-endpoint" role="group"><span className="rkb-api-method">WebSocket</span>`wss://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/api-ws/v1/inference`</div>
+    </Tab>
 
-  <Tab title="新加坡">
-    `wss://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/api-ws/v1/inference`
-
-    调用时请将`{WorkspaceId}`替换为真实的[Workspace ID](/zh/model-studio/regions#h2_migrate_domain)。
-  </Tab>
-</Tabs>
-
-<Tip>
-  阿里云百炼为华北2（北京）、新加坡地域推出了业务空间专属域名，能够为推理请求提供卓越的性能和更高的稳定性，建议迁移至新域名：
-
-  - 华北2（北京）地域：从 `dashscope.aliyuncs.com` 迁移至 `{WorkspaceId}.cn-beijing.maas.aliyuncs.com`
-  - 新加坡地域：从 `dashscope-intl.aliyuncs.com` 迁移至 `{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com`
-</Tip>
+    <Tab title="德国（法兰克福）">
+      <div className="rkb-api-endpoint" role="group"><span className="rkb-api-method">WebSocket</span>`wss://{WorkspaceId}.eu-central-1.maas.aliyuncs.com/api-ws/v1/inference`</div>
+    </Tab>
+  </Tabs>
+</div>
 
 ## 请求头 <span id="b090495fcbf8i" />
 
@@ -175,7 +172,7 @@ WebSocket URL 固定如下：
     在运行示例前，请确保已安装Java-WebSocket依赖：
 
     <CodeGroup dropdown>
-      ```xml Maven
+      ```xml Maven expandable
       <dependency>
           <groupId>org.java-websocket</groupId>
           <artifactId>Java-WebSocket</artifactId>
@@ -207,6 +204,9 @@ WebSocket URL 固定如下：
     import java.util.concurrent.atomic.AtomicBoolean;
 
     public class FunASRRealtimeClient {
+        private static final int SAMPLE_RATE = 16000;
+        private static final int CHUNK_MS = 100;
+        private static final int CHUNK_BYTES = SAMPLE_RATE * CHUNK_MS / 1000 * 2; // 单声道 PCM16
 
         private static final String API_KEY = System.getenv("DASHSCOPE_API_KEY");
         private static final String URL = "wss://" + URI.create(System.getenv("DASHSCOPE_BASE_URL")).getHost() + "/api-ws/v1/inference";
@@ -288,7 +288,7 @@ WebSocket URL 固定如下：
                             .put("function", "recognition")
                             .put("model", MODEL)
                             .put("parameters", new JSONObject()
-                                    .put("sample_rate", 16000)
+                                    .put("sample_rate", SAMPLE_RATE)
                                     .put("format", "wav"))
                             .put("input", new JSONObject()));
             client.send(runTask.toString());
@@ -296,17 +296,16 @@ WebSocket URL 固定如下：
 
         // 发送音频流（每100ms发送一个二进制chunk）
         private static void sendAudioStream() {
-            int chunkSize = 3200; // 100ms @ 16kHz 16bit 单声道
             try {
                 byte[] audio = Files.readAllBytes(Paths.get(AUDIO_FILE));
                 int offset = 0;
                 while (offset < audio.length) {
-                    int end = Math.min(offset + chunkSize, audio.length);
+                    int end = Math.min(offset + CHUNK_BYTES, audio.length);
                     byte[] chunk = new byte[end - offset];
                     System.arraycopy(audio, offset, chunk, 0, end - offset);
                     client.send(ByteBuffer.wrap(chunk));
                     offset = end;
-                    Thread.sleep(100);
+                    Thread.sleep(CHUNK_MS);
                 }
                 System.out.println("音频流结束");
                 sendFinishTask();
@@ -354,6 +353,10 @@ WebSocket URL 固定如下：
 
     api_key = os.environ.get('DASHSCOPE_API_KEY')
     url = f"wss://{urlsplit(os.environ['DASHSCOPE_BASE_URL']).netloc}/api-ws/v1/inference"  # WebSocket服务器地址
+    SAMPLE_RATE = 16000
+    CHUNK_MS = 100
+    CHUNK_BYTES = SAMPLE_RATE * CHUNK_MS // 1000 * 2  # 单声道 PCM16
+
     audio_file = 'asr_example.wav'  # 替换为您的音频文件路径
 
     # 生成32位随机ID
@@ -375,7 +378,7 @@ WebSocket URL 固定如下：
                 'function': 'recognition',
                 'model': 'qwen-audio-3.1-asr-flash-streaming',
                 'parameters': {
-                    'sample_rate': 16000,
+                    'sample_rate': SAMPLE_RATE,
                     'format': 'wav'
                 },
                 'input': {}
@@ -399,15 +402,14 @@ WebSocket URL 固定如下：
 
     # 发送音频流（每100ms发送一个二进制chunk）
     def send_audio_stream(ws):
-        chunk_size = 3200  # 100ms @ 16kHz 16bit 单声道
         try:
             with open(audio_file, 'rb') as f:
                 while True:
-                    chunk = f.read(chunk_size)
+                    chunk = f.read(CHUNK_BYTES)
                     if not chunk:
                         break
                     ws.send(chunk, opcode=websocket.ABNF.OPCODE_BINARY)
-                    time.sleep(0.1)
+                    time.sleep(CHUNK_MS / 1000)
             print('音频流结束')
             send_finish_task(ws)
         except Exception as e:
@@ -489,6 +491,10 @@ WebSocket URL 固定如下：
     )
 
     const (
+    	sampleRate = 16000
+    	chunkMs    = 100
+    	chunkBytes = sampleRate * chunkMs / 1000 * 2 // 单声道 PCM16
+
     	audioFile = "asr_example.wav"                                   // 替换为您的音频文件路径
     )
 
@@ -645,7 +651,7 @@ WebSocket URL 固定如下：
     			Model:     "qwen-audio-3.1-asr-flash-streaming",
     			Parameters: Params{
     				Format:     "wav",
-    				SampleRate: 16000,
+    				SampleRate: sampleRate,
     			},
     			Input: Input{},
     		},
@@ -672,7 +678,7 @@ WebSocket URL 固定如下：
     	}
     	defer file.Close()
 
-    	buf := make([]byte, 3200)
+    	buf := make([]byte, chunkBytes)
     	for {
     		n, err := file.Read(buf)
     		if n == 0 {
@@ -685,7 +691,7 @@ WebSocket URL 固定如下：
     		if err != nil {
     			return err
     		}
-    		time.Sleep(100 * time.Millisecond)
+    		time.Sleep(chunkMs * time.Millisecond)
     	}
     	return nil
     }
@@ -777,6 +783,10 @@ WebSocket URL 固定如下：
 
     const apiKey = process.env.DASHSCOPE_API_KEY;
     const url = `wss://${new URL(process.env.DASHSCOPE_BASE_URL).host}/api-ws/v1/inference`; // WebSocket服务器地址
+    const sampleRate = 16000;
+    const chunkMs = 100;
+    const chunkBytes = Math.floor(sampleRate * chunkMs / 1000) * 2; // 单声道 PCM16
+
     const audioFile = 'asr_example.wav'; // 替换为您的音频文件路径
 
     // 生成32位随机ID
@@ -846,7 +856,7 @@ WebSocket URL 固定如下：
           function: 'recognition',
           model: 'qwen-audio-3.1-asr-flash-streaming',
           parameters: {
-            sample_rate: 16000,
+            sample_rate: sampleRate,
             format: 'wav'
           },
           input: {}
@@ -856,32 +866,20 @@ WebSocket URL 固定如下：
     }
 
     // 发送音频流
-    function sendAudioStream() {
-      const audioStream = fs.createReadStream(audioFile);
-      let chunkCount = 0;
-
-      function sendNextChunk() {
-        const chunk = audioStream.read();
-        if (chunk) {
+    async function sendAudioStream() {
+      try {
+        const audio = fs.createReadStream(audioFile, { highWaterMark: chunkBytes });
+        for await (const chunk of audio) {
+          if (ws.readyState !== WebSocket.OPEN) return;
           ws.send(chunk);
-          chunkCount++;
-          setTimeout(sendNextChunk, 100); // 每100ms发送一次
+          await new Promise(resolve => setTimeout(resolve, chunkMs));
         }
-      }
-
-      audioStream.on('readable', () => {
-        sendNextChunk();
-      });
-
-      audioStream.on('end', () => {
         console.log('音频流结束');
         sendFinishTask();
-      });
-
-      audioStream.on('error', (err) => {
+      } catch (err) {
         console.error('读取音频文件错误：', err);
         ws.close();
-      });
+      }
     }
 
     // 发送finish-task指令
@@ -920,6 +918,10 @@ WebSocket URL 固定如下：
     using System.Text.Json.Nodes;
 
     class Program {
+        private const int AudioSampleRate = 16000;
+        private const int ChunkMs = 100;
+        private const int ChunkBytes = AudioSampleRate * ChunkMs / 1000 * 2; // 单声道 PCM16
+
         private static ClientWebSocket _webSocket = new ClientWebSocket();
         private static CancellationTokenSource _cancellationTokenSource = new CancellationTokenSource();
         private static bool _taskStartedReceived = false;
@@ -1039,13 +1041,13 @@ WebSocket URL 固定如下：
 
         private static async Task SendAudioStreamAsync(string filePath) {
             using (var audioStream = File.OpenRead(filePath)) {
-                var buffer = new byte[3200]; // 每次发送100ms的音频数据
+                var buffer = new byte[ChunkBytes];
                 int bytesRead;
 
                 while ((bytesRead = await audioStream.ReadAsync(buffer, 0, buffer.Length)) > 0) {
                     var segment = new ArraySegment<byte>(buffer, 0, bytesRead);
                     await _webSocket.SendAsync(segment, WebSocketMessageType.Binary, true, _cancellationTokenSource.Token);
-                    await Task.Delay(100); // 间隔100ms
+                    await Task.Delay(ChunkMs); // 间隔100ms
                 }
             }
         }
@@ -1064,7 +1066,7 @@ WebSocket URL 固定如下：
                     ["model"] = "qwen-audio-3.1-asr-flash-streaming",
                     ["parameters"] = new JsonObject {
                         ["format"] = "wav",
-                        ["sample_rate"] = 16000,
+                        ["sample_rate"] = AudioSampleRate,
                     },
                     ["input"] = new JsonObject()
                 }
@@ -1104,7 +1106,7 @@ WebSocket URL 固定如下：
 
     composer.json内容如下，相关依赖的版本号请根据实际情况自行决定：
 
-    ```json
+    ```json expandable
     {
         "require": {
             "react/event-loop": "^1.3",
@@ -1132,6 +1134,10 @@ WebSocket URL 固定如下：
     use React\EventLoop\Loop;
     use React\Socket\Connector as SocketConnector;
     use Ratchet\rfc6455\Messaging\Frame;
+
+    const SAMPLE_RATE = 16000;
+    const CHUNK_MS = 100;
+    const CHUNK_BYTES = (int) (SAMPLE_RATE * CHUNK_MS / 1000) * 2; // 单声道 PCM16
 
     $api_key = getenv("DASHSCOPE_API_KEY");
     $websocket_url = 'wss://' . parse_url(getenv('DASHSCOPE_BASE_URL'), PHP_URL_HOST) . '/api-ws/v1/inference';
@@ -1220,7 +1226,7 @@ WebSocket URL 固定如下：
                 "model" => "qwen-audio-3.1-asr-flash-streaming",
                 "parameters" => [
                     "format" => "wav",
-                    "sample_rate" => 16000
+                    "sample_rate" => SAMPLE_RATE
                 ],
                 "input" => new stdClass()
             ]
@@ -1297,7 +1303,7 @@ WebSocket URL 固定如下：
                 }
 
                 // 分割音频数据
-                $chunks = splitAudioData($voiceData, 3200);
+                $chunks = splitAudioData($voiceData, CHUNK_BYTES);
 
                 // 定义发送函数
                 $sendChunk = function() use ($conn, &$chunks, $loop, &$sendChunk, &$allChunksSent, $taskId) {
@@ -1306,7 +1312,7 @@ WebSocket URL 固定如下：
                         $binaryMsg = new Frame($chunk, true, Frame::OP_BINARY);
                         $conn->send($binaryMsg);
                         // 100ms后发送下一个片段
-                        $loop->addTimer(0.1, $sendChunk);
+                        $loop->addTimer(CHUNK_MS / 1000, $sendChunk);
                     } else {
                         echo "所有数据块已发送\n";
                         $allChunksSent = true;
@@ -1362,6 +1368,7 @@ WebSocket URL 固定如下：
 - [Python SDK](/zh/model-studio/qwen-audio-asr-streaming-websocket-sdk-python#model-qwen-audio-asr-streaming)
 - [Java SDK](/zh/model-studio/qwen-audio-asr-streaming-websocket-sdk-java#model-qwen-audio-asr-streaming)
 - [Node.js SDK](/zh/model-studio/qwen-audio-asr-streaming-websocket-sdk-nodejs#model-qwen-audio-asr-streaming)
+- [PHP SDK](/zh/model-studio/qwen-audio-asr-streaming-websocket-sdk-php)
 - [Android SDK](/zh/model-studio/qwen-audio-asr-streaming-websocket-sdk-android#model-qwen-audio-asr-streaming)
 - [iOS SDK](/zh/model-studio/qwen-audio-asr-streaming-websocket-sdk-ios#model-qwen-audio-asr-streaming)
 - [HarmonyOS SDK](/zh/model-studio/qwen-audio-asr-streaming-websocket-sdk-harmonyos#model-qwen-audio-asr-streaming)

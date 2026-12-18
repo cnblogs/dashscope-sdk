@@ -10,26 +10,27 @@
 
 ## 接口地址 <span id="07bfd546805pn" />
 
-WebSocket 接口使用 `wss://` 协议，地址如下：
+<Note>
+  将 `{WorkspaceId}` 替换为[业务空间 ID](https://bailian.console.aliyun.com/cn-beijing/settings/workspace)，并将环境变量 `DASHSCOPE_API_KEY` 设为该地域的 [API Key](https://bailian.console.aliyun.com/cn-beijing/model/settings/api-key)。 各模型支持地域请参见[实时语音合成](/zh/model-studio/realtime-tts-user-guide#4a43cc1bb7kxg)。
+</Note>
 
-<Tabs>
-  <Tab title="华北2（北京）">
-    `wss://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api-ws/v1/inference`
+<div className="rkb-api">
+  <Tabs>
+    <Tab title="华北2（北京）">
+      <div className="rkb-api-endpoint" role="group"><span className="rkb-api-method">WebSocket</span>`wss://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api-ws/v1/inference`</div>
+    </Tab>
 
-    调用时请将`{WorkspaceId}`替换为真实的[Workspace ID](/zh/model-studio/regions#h2_migrate_domain)。
-  </Tab>
-
-  <Tab title="新加坡">
-    `wss://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/api-ws/v1/inference`
-
-    调用时请将`{WorkspaceId}`替换为真实的[Workspace ID](/zh/model-studio/regions#h2_migrate_domain)。
-  </Tab>
-</Tabs>
+    <Tab title="新加坡">
+      <div className="rkb-api-endpoint" role="group"><span className="rkb-api-method">WebSocket</span>`wss://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/api-ws/v1/inference`</div>
+    </Tab>
+  </Tabs>
+</div>
 
 ## 可用的 SDK
 
 - [Python SDK](/zh/model-studio/cosyvoice-websocket-sdk-python#model-cosyvoice)
 - [Java SDK](/zh/model-studio/cosyvoice-websocket-sdk-java#model-cosyvoice)
+- [PHP SDK](/zh/model-studio/cosyvoice-websocket-sdk-php)
 - [Android SDK](/zh/model-studio/cosyvoice-websocket-sdk-android#model-cosyvoice)
 - [iOS SDK](/zh/model-studio/cosyvoice-websocket-sdk-ios#model-cosyvoice)
 - [HarmonyOS SDK](/zh/model-studio/cosyvoice-websocket-sdk-harmonyos#model-cosyvoice)
@@ -127,7 +128,7 @@ WebSocket 接口使用 `wss://` 协议，地址如下：
       </td>
 
       <td style={{ verticalAlign: "top" }}>
-        <span>阿里云百炼<Link href="/zh/model-studio/use-workspace">业务空间ID</Link>。</span>
+        <span>阿里云百炼<Link href="/zh/model-studio/obtain-the-app-id-and-workspace-id#732535cfc959h">业务空间ID</Link>。</span>
       </td>
     </tr>
 
@@ -209,7 +210,7 @@ WebSocket 接口使用 `wss://` 协议，地址如下：
     推荐使用Maven或Gradle管理依赖包，其配置如下：
 
     <CodeGroup dropdown>
-      ```xml pom.xml
+      ```xml pom.xml expandable
       <dependencies>
           <!-- WebSocket Client -->
           <dependency>
@@ -1050,7 +1051,7 @@ WebSocket 接口使用 `wss://` 协议，地址如下：
 
     composer.json内容如下，相关依赖的版本号请根据实际情况自行决定：
 
-    ```json
+    ```json expandable
     {
         "require": {
             "react/event-loop": "^1.3",

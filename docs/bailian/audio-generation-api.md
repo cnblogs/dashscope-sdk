@@ -10,19 +10,21 @@
 
 ## 接入前准备
 
-获取对应地域的 [API Key](/zh/model-studio/get-api-key) 和[业务空间 ID](/zh/model-studio/obtain-the-app-id-and-workspace-id)，分别配置为环境变量 `DASHSCOPE_API_KEY` 和 `SFM_WORKSPACE_ID`。下文示例以北京地域为例。
+<Note>
+  将 `{WorkspaceId}` 替换为[业务空间 ID](https://bailian.console.aliyun.com/cn-beijing/settings/workspace)，并将环境变量 `DASHSCOPE_API_KEY` 设为该地域的 [API Key](https://bailian.console.aliyun.com/cn-beijing/model/settings/api-key)。 各模型支持地域请参见[音频生成](/zh/model-studio/audio-generation#支持的模型)。
+</Note>
 
-请求方法为 HTTPS POST，端点如下，其中 `{WorkspaceId}` 为业务空间 ID：
+<div className="rkb-api">
+  <Tabs>
+    <Tab title="华北2（北京）">
+      <div className="rkb-api-endpoint" role="group"><span className="rkb-api-method">POST</span>`https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/audio/tts/SpeechSynthesizer`</div>
+    </Tab>
 
-<Tabs>
-  <Tab title="华北2（北京）">
-    `POST https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/audio/tts/SpeechSynthesizer`
-  </Tab>
-
-  <Tab title="新加坡">
-    `POST https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/api/v1/services/audio/tts/SpeechSynthesizer`
-  </Tab>
-</Tabs>
+    <Tab title="新加坡">
+      <div className="rkb-api-endpoint" role="group"><span className="rkb-api-method">POST</span>`https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/api/v1/services/audio/tts/SpeechSynthesizer`</div>
+    </Tab>
+  </Tabs>
+</div>
 
 ### 请求头
 
@@ -47,7 +49,7 @@
 
 ```bash
 curl --request POST \
-  "https://$SFM_WORKSPACE_ID.cn-beijing.maas.aliyuncs.com/api/v1/services/audio/tts/SpeechSynthesizer" \
+  "https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/audio/tts/SpeechSynthesizer" \
   --max-time 300 \
   --header "Authorization: Bearer $DASHSCOPE_API_KEY" \
   --header 'Content-Type: application/json' \
@@ -165,9 +167,8 @@ import requests
 
 reference1 = base64.b64encode(Path("reference1.wav").read_bytes()).decode("ascii")
 reference2 = base64.b64encode(Path("reference2.wav").read_bytes()).decode("ascii")
-workspace_id = os.environ["SFM_WORKSPACE_ID"]
 endpoint = (
-    f"https://{workspace_id}.cn-beijing.maas.aliyuncs.com"
+    "https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com"
     "/api/v1/services/audio/tts/SpeechSynthesizer"
 )
 response = requests.post(

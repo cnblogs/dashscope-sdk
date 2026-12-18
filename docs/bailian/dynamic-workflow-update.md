@@ -14,124 +14,142 @@
 
 ## 接口 <span id="h-dwu-endpoint" />
 
-<strong>POST</strong> `/dynamic_workflows/{workflow_id}`
+<div className="rkb-api">
+  <div className="rkb-api-endpoint"><span className="rkb-api-method">POST</span><code>/dynamic\_workflows/{workflow_id}</code></div>
 
-<Table bordertype="no-border" style={{ display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere" }}>
-  <colgroup>
-    <col style={{ width: "50%" }} />
+  <div className="rkb-api-layout">
+    <div className="rkb-api-fields">
+      ## 路径参数 <span id="h-dwu-path" />
 
-    <col style={{ width: "50%" }} />
-  </colgroup>
+      <div className="rkb-api-group">
+        <div className="rkb-api-field">
+          <div className="rkb-api-field-head"><code>workflow\_id</code><span className="rkb-api-type">string</span><span className="rkb-api-required">必填</span></div>
 
-  <tbody>
-    <tr>
-      <td style={{ verticalAlign: "top", fontSize: "14px", lineHeight: "1.8" }}>
-        ## 路径参数 <span id="h-dwu-path" />
+          工作流 ID，格式 `wf_<ULID>`
+        </div>
+      </div>
 
-        <strong style={{ display: "inline-block", marginTop: "22px", fontSize: "16px", lineHeight: "1.5" }}>workflow\_id</strong> `string` <strong style={{ color: "#86909c", fontSize: "13px", fontWeight: 400, marginLeft: "8px" }}>（必选）</strong>
-
-        工作流 ID，格式 `wf_<ULID>`
-
+      <div className="rkb-api-group">
         ## 请求体 <span id="h-dwu-req" />
 
-        <strong style={{ display: "inline-block", marginTop: "22px", fontSize: "16px", lineHeight: "1.5" }}>name</strong> `string` <strong style={{ color: "#86909c", fontSize: "13px", fontWeight: 400, marginLeft: "8px" }}>（可选）</strong>
+        <div className="rkb-api-field">
+          <div className="rkb-api-field-head"><code>name</code><span className="rkb-api-type">string</span><span className="rkb-api-optional">可选</span></div>
 
-        名称。提供时须非空且不超过 128 个字符；不允许清空
+          名称。提供时须非空且不超过 128 个字符；不允许清空
+        </div>
 
-        <strong style={{ display: "inline-block", marginTop: "22px", fontSize: "16px", lineHeight: "1.5" }}>description</strong> `string / null` <strong style={{ color: "#86909c", fontSize: "13px", fontWeight: 400, marginLeft: "8px" }}>（可选）</strong>
+        <div className="rkb-api-field">
+          <div className="rkb-api-field-head"><code>description</code><span className="rkb-api-type">string / null</span><span className="rkb-api-optional">可选</span></div>
 
-        描述，可清空
+          描述，可清空
+        </div>
 
-        <strong style={{ display: "inline-block", marginTop: "22px", fontSize: "16px", lineHeight: "1.5" }}>script</strong> `string` <strong style={{ color: "#86909c", fontSize: "13px", fontWeight: 400, marginLeft: "8px" }}>（可选）</strong>
+        <div className="rkb-api-field">
+          <div className="rkb-api-field-head"><code>script</code><span className="rkb-api-type">string</span><span className="rkb-api-optional">可选</span></div>
 
-        完整 JavaScript。提供时须为有效脚本；不允许清空
+          完整 JavaScript。提供时须为有效脚本；不允许清空
+        </div>
 
-        <strong style={{ display: "inline-block", marginTop: "22px", fontSize: "16px", lineHeight: "1.5" }}>input\_schema</strong> `object / null` <strong style={{ color: "#86909c", fontSize: "13px", fontWeight: 400, marginLeft: "8px" }}>（可选）</strong>
+        <div className="rkb-api-field">
+          <div className="rkb-api-field-head"><code>input\_schema</code><span className="rkb-api-type">object / null</span><span className="rkb-api-optional">可选</span></div>
 
-        输入 JSON Schema。省略保持原值；`null` 或 `{}` 清空为 `{}`；声明根 `type` 时必须为 `object`。服务端不转换参数类型，也不自动填充 `default`
-      </td>
+          输入 JSON Schema。省略保持原值；`null` 或 `{}` 清空为 `{}`；声明根 `type` 时必须为 `object`。服务端不转换参数类型，也不自动填充 `default`
+        </div>
+      </div>
+    </div>
 
-      <td style={{ verticalAlign: "top", fontSize: "14px", lineHeight: "1.8" }}>
-        ## 请求示例 <span id="h-dwu-eg" />
+    <div className="rkb-api-examples">
+      ## 请求示例 <span id="h-dwu-eg" />
 
-        ```bash
+      <CodeGroup>
+        ```bash curl
         curl -X POST "$AGENTSTUDIO_URL/dynamic_workflows/wf_01M7RMD9PRNVEPY2QKW1MA36TE" \
           -H "Authorization: Bearer $DASHSCOPE_API_KEY" \
           -H "Content-Type: application/json" \
           -d '{"description":"更新后的说明"}'
         ```
+      </CodeGroup>
 
-        返回 `200` 与本次写入的固定版本资源。有字段更新时生成并发布递增版本；请求体 `{}` 直接返回当前资源，不升版。并发编辑冲突返回 `409`。
-      </td>
-    </tr>
-  </tbody>
-</Table>
+      返回 `200` 与本次写入的固定版本资源。有字段更新时生成并发布递增版本；请求体 `{}` 直接返回当前资源，不升版。并发编辑冲突返回 `409`。
+    </div>
+  </div>
+</div>
 
-<Table bordertype="no-border" style={{ display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere" }}>
-  <colgroup>
-    <col style={{ width: "50%" }} />
+<div className="rkb-api">
+  <div className="rkb-api-layout">
+    <div className="rkb-api-fields">
+      <div className="rkb-api-group">
+        ## 响应字段 <span id="h-dwu-dto" />
 
-    <col style={{ width: "50%" }} />
-  </colgroup>
+        <div className="rkb-api-field">
+          <div className="rkb-api-field-head"><code>id</code><span className="rkb-api-type">string</span></div>
 
-  <tbody>
-    <tr>
-      <td style={{ verticalAlign: "top", fontSize: "14px", lineHeight: "1.8" }}>
-        ### 响应字段 <span id="h-dwu-dto" />
+          工作流 ID
+        </div>
 
-        <strong style={{ display: "inline-block", marginTop: "22px", fontSize: "16px", lineHeight: "1.5" }}>id</strong> `string`
+        <div className="rkb-api-field">
+          <div className="rkb-api-field-head"><code>type</code><span className="rkb-api-type">string</span></div>
 
-        工作流 ID
+          固定为 `dynamic_workflow`
+        </div>
 
-        <strong style={{ display: "inline-block", marginTop: "22px", fontSize: "16px", lineHeight: "1.5" }}>type</strong> `string`
+        <div className="rkb-api-field">
+          <div className="rkb-api-field-head"><code>name / description</code><span className="rkb-api-type">string</span></div>
 
-        固定为 `dynamic_workflow`
+          名称与描述
+        </div>
 
-        <strong style={{ display: "inline-block", marginTop: "22px", fontSize: "16px", lineHeight: "1.5" }}>name / description</strong> `string`
+        <div className="rkb-api-field">
+          <div className="rkb-api-field-head"><code>status / archived</code><span className="rkb-api-type">string / bool</span></div>
 
-        名称与描述
+          `status` 固定为 `published`；`archived` 表示是否已归档
+        </div>
 
-        <strong style={{ display: "inline-block", marginTop: "22px", fontSize: "16px", lineHeight: "1.5" }}>status / archived</strong> `string / bool`
+        <div className="rkb-api-field">
+          <div className="rkb-api-field-head"><code>version</code><span className="rkb-api-type">int</span></div>
 
-        `status` 固定为 `published`；`archived` 表示是否已归档
+          本次写入的发布版本号
+        </div>
 
-        <strong style={{ display: "inline-block", marginTop: "22px", fontSize: "16px", lineHeight: "1.5" }}>version</strong> `int`
+        <div className="rkb-api-field">
+          <div className="rkb-api-field-head"><code>script / input\_schema</code><span className="rkb-api-type">string / object</span></div>
 
-        本次写入的发布版本号
+          完整脚本与输入 Schema
+        </div>
 
-        <strong style={{ display: "inline-block", marginTop: "22px", fontSize: "16px", lineHeight: "1.5" }}>script / input\_schema</strong> `string / object`
+        <div className="rkb-api-field">
+          <div className="rkb-api-field-head"><code>created\_at / updated\_at</code><span className="rkb-api-type">string</span></div>
 
-        完整脚本与输入 Schema
+          创建 / 最近修改时间，ISO 8601
+        </div>
 
-        <strong style={{ display: "inline-block", marginTop: "22px", fontSize: "16px", lineHeight: "1.5" }}>created\_at / updated\_at</strong> `string`
+        <div className="rkb-api-field">
+          <div className="rkb-api-field-head"><code>request\_id</code><span className="rkb-api-type">string</span></div>
 
-        创建 / 最近修改时间，ISO 8601
+          本次请求的唯一标识
+        </div>
+      </div>
+    </div>
 
-        <strong style={{ display: "inline-block", marginTop: "22px", fontSize: "16px", lineHeight: "1.5" }}>request\_id</strong> `string`
+    <div className="rkb-api-examples">
+      ## 响应示例 <span id="h-dwu-resp" />
 
-        本次请求的唯一标识
-      </td>
-
-      <td style={{ verticalAlign: "top", fontSize: "14px", lineHeight: "1.8" }}>
-        ## 响应示例 <span id="h-dwu-resp" />
-
-        ```json
-        {
-          "id": "wf_01M7RMD9PRNVEPY2QKW1MA36TE",
-          "type": "dynamic_workflow",
-          "name": "sum-workflow",
-          "description": "更新后的说明",
-          "status": "published",
-          "archived": false,
-          "version": 3,
-          "script": "export const meta = { name: 'sum-workflow' }\n\nreturn { sum: Number(args.a) + Number(args.b) }",
-          "input_schema": {},
-          "created_at": "2026-11-19T01:00:00Z",
-          "updated_at": "2026-11-21T10:15:00Z",
-          "request_id": "req_example"
-        }
-        ```
-      </td>
-    </tr>
-  </tbody>
-</Table>
+      ```json
+      {
+        "id": "wf_01M7RMD9PRNVEPY2QKW1MA36TE",
+        "type": "dynamic_workflow",
+        "name": "sum-workflow",
+        "description": "更新后的说明",
+        "status": "published",
+        "archived": false,
+        "version": 3,
+        "script": "export const meta = { name: 'sum-workflow' }\n\nreturn { sum: Number(args.a) + Number(args.b) }",
+        "input_schema": {},
+        "created_at": "2026-11-19T01:00:00Z",
+        "updated_at": "2026-11-21T10:15:00Z",
+        "request_id": "req_example"
+      }
+      ```
+    </div>
+  </div>
+</div>

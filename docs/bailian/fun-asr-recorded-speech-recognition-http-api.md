@@ -25,30 +25,45 @@
 
 ## 接口地址 <span id="h2-ep" />
 
-<Tabs>
-  <Tab title="华北2（北京）">
-    提交任务接口：`POST https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/audio/asr/transcription`
+<Note>
+  将 `{WorkspaceId}` 替换为[业务空间 ID](https://bailian.console.aliyun.com/cn-beijing/settings/workspace)，并将环境变量 `DASHSCOPE_API_KEY` 设为该地域的 [API Key](https://bailian.console.aliyun.com/cn-beijing/model/settings/api-key)。 各模型支持地域请参见[非实时语音识别](/zh/model-studio/non-realtime-speech-recognition-user-guide#4a43cc1bb7kxg)。
+</Note>
 
-    查询任务接口：`GET https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/tasks/{task_id}`
+<div className="rkb-api">
+  <Tabs>
+    <Tab title="华北2（北京）">
+      <ul>
+        <li>
+          <p>提交任务</p>
 
-    调用时请将`{WorkspaceId}`替换为真实的[Workspace ID](/zh/model-studio/regions#h2_migrate_domain)。
-  </Tab>
+          <div className="rkb-api-endpoint" role="group"><span className="rkb-api-method">POST</span>`https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/audio/asr/transcription`</div>
+        </li>
 
-  <Tab title="新加坡">
-    提交任务接口：`POST https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/api/v1/services/audio/asr/transcription`
+        <li>
+          <p>查询任务</p>
 
-    查询任务接口：`GET https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/api/v1/tasks/{task_id}`
+          <div className="rkb-api-endpoint" role="group"><span className="rkb-api-method">GET</span>`https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/tasks/{task_id}`</div>
+        </li>
+      </ul>
+    </Tab>
 
-    调用时请将`{WorkspaceId}`替换为真实的[Workspace ID](/zh/model-studio/regions#h2_migrate_domain)。
-  </Tab>
-</Tabs>
+    <Tab title="新加坡">
+      <ul>
+        <li>
+          <p>提交任务</p>
 
-<Tip>
-  阿里云百炼为华北2（北京）、新加坡地域推出了业务空间专属域名，能够为推理请求提供卓越的性能和更高的稳定性，建议迁移至新域名：
+          <div className="rkb-api-endpoint" role="group"><span className="rkb-api-method">POST</span>`https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/api/v1/services/audio/asr/transcription`</div>
+        </li>
 
-  - 华北2（北京）地域：从 `dashscope.aliyuncs.com` 迁移至 `{WorkspaceId}.cn-beijing.maas.aliyuncs.com`
-  - 新加坡地域：从 `dashscope-intl.aliyuncs.com` 迁移至 `{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com`
-</Tip>
+        <li>
+          <p>查询任务</p>
+
+          <div className="rkb-api-endpoint" role="group"><span className="rkb-api-method">GET</span>`https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/api/v1/tasks/{task_id}`</div>
+        </li>
+      </ul>
+    </Tab>
+  </Tabs>
+</div>
 
 <Tip>
   使用新版域名（`https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com`）提交任务时，请求参数中必须包含`parameters`对象。即使无需设置任何参数，也必须传入空对象`{}`，否则任务可正常提交，但识别将失败。

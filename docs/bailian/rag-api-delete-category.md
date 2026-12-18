@@ -16,17 +16,15 @@
 
 <strong>POST</strong> `/api/v1/connector/dash/deleteCategory`
 
-删除指定的类目。删除后该类目下的文件将变为未归类状态。
-
 <Warning>
   此操作不可逆。删除类目后，该类目下的文件将变为未归类状态，且无法恢复原有的类目关联关系。请在调用前确认目标类目已无业务依赖。
 </Warning>
 
 ## 请求体 <span id="h-ragapi-delete-category-req" />
 
-| 字段           | 必填 | 类型     | 说明                              |
-| ------------ | -- | ------ | ------------------------------- |
-| `categoryId` | 是  | string | 要删除的类目 ID，通过 `listCategory` 获取。 |
+| 字段           | 必填 | 类型     | 说明                              | 示例值           |
+| ------------ | -- | ------ | ------------------------------- | ------------- |
+| `categoryId` | 是  | string | 要删除的类目 ID，通过 `listCategory` 获取。 | `cate_abc123` |
 
 ## 请求示例 <span id="h-ragapi-delete-category-eg" />
 
@@ -65,8 +63,14 @@ curl -X POST "$BASE_URL/api/v1/connector/dash/deleteCategory" \
 | `code`      | string  | 响应码，成功时为 `Success`。                                                        |
 | `message`   | string  | 错误或提示信息，成功时为空字符串。                                                          |
 | `requestId` | string  | 请求唯一标识，排查问题时请提供此 ID。                                                       |
-| `data`      | object  | 删除结果。子字段 `categoryId`（string，已删除的类目 ID）。                                   |
+| `data`      | object  | 删除结果。子字段见下表。                                                               |
 | `status`    | integer | 业务状态码。成功为 `200`，参数错误等失败场景为 `400`。注意失败时 HTTP 状态码仍为 200，需根据本字段与 `code` 判断结果。 |
+
+<strong>`data` 子字段</strong>
+
+| 字段           | 类型     | 说明        |
+| ------------ | ------ | --------- |
+| `categoryId` | string | 已删除的类目 ID |
 
 ## 错误码 <span id="h-ragapi-delete-category-err" />
 

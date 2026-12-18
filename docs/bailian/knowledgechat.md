@@ -15,8 +15,8 @@
 - <strong>前置条件</strong>：调用前须在百炼控制台 [知识问答服务页面](https://bailian.console.aliyun.com/cn-beijing/rag/qa/list) 创建并发布知识问答服务，获取应用 ID（`agent_id`），否则报 Agent 未发布。
 - <strong>多轮上下文</strong>：平台不保存对话状态，每次请求需传入完整 `messages` 历史。建议限制历史长度（如最近 10 轮），避免超出模型上下文窗口。响应不返回 `session_id`。
 - <strong>流式要求</strong>：`stream` 必须为 `true`，当前版本仅支持流式响应；若为 `false` 或为空将导致请求失败。
-- <strong>临时文件</strong>：开启控制台文件预解析后，可在对话时通过 `parameters.agent_options.session_files` 临时传入文件（最多 10 个），文件 ID 通过[添加文件](/zh/model-studio/api-bailian-2023-12-29-addfile)接口获取。
-- <strong>限流</strong>：按实例绑定的知识库（pipeline）维度限流；绑定多个知识库时，取其中最低并发能力。标准版知识库为 1 QPS（接口表现为每 10 秒最多 10 次请求），旗舰版知识库按 RCU 配置，1 RCU = 50 QPS。触发限流返回 HTTP 429，错误码 `THROTTLING.pipelineQPSLimit`，请稍后重试。完整规则见[限流](/zh/model-studio/rag-api-rate-limits)。
+- <strong>临时文件</strong>：在控制台开启文件预解析，或在本次请求中设置 `enable_session_file: true` 后，可通过 `parameters.agent_options.session_files` 临时传入最多 10 个文件。若本次请求未启用文件预解析，`session_files` 不生效。文件 ID 通过[添加文件](/zh/model-studio/api-bailian-2023-12-29-addfile)接口获取。
+- <strong>限流</strong>：按实例绑定的知识库（pipeline）维度限流；绑定多个知识库时，取其中最低并发能力。标准版固定为 1 QPS（每 10 秒最多 10 次请求）；旗舰版和企业版均可配置 1–200 RCU，1 RCU = 50 QPS。触发限流返回 HTTP 429，错误码 `THROTTLING.pipelineQPSLimit`，请稍后重试。完整规则见[限流](/zh/model-studio/rag-api-rate-limits)。
 
 ## 请求语法 <span id="section-request-syntax-title" />
 
@@ -28,21 +28,276 @@ Content-Type: application/json
 Accept: text/event-stream
 ```
 
+## 在线参数干预 <span id="section-online-param-override" />
+
+无需修改和重新发布控制台配置，即可在单次请求的 `parameters.agent_options` 中动态覆盖模型推理、生成规则开关、自定义提示词、临时会话文件配置以及单库检索调优参数。
+
+| 参数类型                                                                  | 合并语义                | 说明                                                         |
+| --------------------------------------------------------------------- | ------------------- | ---------------------------------------------------------- |
+| **顶层开放字段**（模型、推理参数、生成开关、提示词、会话文件配置、混排等）                               | **Replace（覆盖）**     | 优先级：**本次请求显式传入（非 `null`） > 服务已发布配置 > 平台默认值**。未传时沿用服务配置。    |
+| **单库检索调优字段**（`kb_search_configs[]` 内除 `id`、`search_filters` 外的开放调优字段） | **Replace（字段级覆盖）**  | 按已绑定知识库 `id` 精确匹配后覆盖对应字段；未提及的知识库或未传的字段自动保留服务配置，非开放字段静默忽略。  |
+| **单库过滤条件**（`kb_search_configs[].search_filters`）                      | **AND-merge（追加收窄）** | 在服务预设过滤条件基础上追加本次过滤条件，只能收窄范围；传入 `[]` 或 `null` 不会清空服务预设过滤条件。 |
+
+<Note>
+  - **安全边界**：`kb_search_configs[].id` 必须属于当前问答服务已绑定的知识库，不可在线新增未绑定知识库，且同一请求中不可重复；单库覆盖走全量预校验，任一元素非法即整体返回 HTTP 400 / `ParamValue.Error`。
+  - **空值（`null`）约定**：如需沿用已发布服务配置，建议**直接省略对应字段，不要传 `null`**。布尔开关字段（如 `enable_thinking`、`enable_temperature` 等）、提示词字符串及 `max_num_llm_calls` / `max_chat_token` 传入 `null` 会直接触发 HTTP 400 / `ParamField.Error`；其余可选字段（如 `agent_model`、`temperature`、`max_completion_tokens`、`hybrid_rerank`、`rerank_top_n`、`session_file_*`、`kb_search_configs`）传 `null` 视为未传、沿用服务配置。
+  - **开关联动**：在线修改 `temperature` 或 `max_completion_tokens` 时，必须同时传入 `enable_temperature: true` 或 `enable_max_completion_tokens: true`，单独传数值不会生效。
+</Note>
+
+支持在线干预的完整字段清单与约束见下方[智能体参数](#section-agent-options)中的 `parameters.agent_options` 参数表。
+
 ## 请求参数 <span id="section-request-parameters-title" />
 
 请求体为 `input` / `parameters` / `stream` 三部分。嵌套字段在下表中以缩进表示层级。
 
-<table style={{ display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere" }}><colgroup><col style={{ width: "26%" }} /><col style={{ width: "14%" }} /><col style={{ width: "10%" }} /><col style={{ width: "40%" }} /><col style={{ width: "10%" }} /></colgroup><thead><tr><th style={{ verticalAlign: "top" }}><p>名称</p></th><th style={{ verticalAlign: "top" }}><p>类型</p></th><th style={{ verticalAlign: "top" }}><p>必填</p></th><th style={{ verticalAlign: "top" }}><p>描述</p></th><th style={{ verticalAlign: "top" }}><p>示例</p></th></tr></thead><tbody><tr><td style={{ verticalAlign: "top" }}><p>input</p></td><td style={{ verticalAlign: "top" }}><p>object</p></td><td style={{ verticalAlign: "top" }}><p>是</p></td><td style={{ verticalAlign: "top" }}><p>输入参数。</p></td><td style={{ verticalAlign: "top" }} /></tr><tr><td style={{ verticalAlign: "top" }}><p>input.messages</p></td><td style={{ verticalAlign: "top" }}><p>array\<object></p></td><td style={{ verticalAlign: "top" }}><p>是</p></td><td style={{ verticalAlign: "top" }}><p>对话消息列表，DashScope 标准格式。</p></td><td style={{ verticalAlign: "top" }} /></tr><tr><td style={{ verticalAlign: "top" }}><p>messages\[].role</p></td><td style={{ verticalAlign: "top" }}><p>string</p></td><td style={{ verticalAlign: "top" }}><p>是</p></td><td style={{ verticalAlign: "top" }}><p>消息角色：<code>user</code> 或 <code>assistant</code>。</p></td><td style={{ verticalAlign: "top" }}><p>user</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p>messages\[].content</p></td><td style={{ verticalAlign: "top" }}><p>string\\|array</p></td><td style={{ verticalAlign: "top" }}><p>是</p></td><td style={{ verticalAlign: "top" }}><p>消息内容，支持纯文本或多模态数组。纯文本传字符串；多模态传数组，元素为 ContentPart（如 <code>\[\{"type":"text","text":"..."},\{"type":"image\_url","image\_url":\{"url":"..."}}]</code>）。</p></td><td style={{ verticalAlign: "top" }} /></tr><tr><td style={{ verticalAlign: "top" }}><p>input.request\_id</p></td><td style={{ verticalAlign: "top" }}><p>string</p></td><td style={{ verticalAlign: "top" }}><p>否</p></td><td style={{ verticalAlign: "top" }}><p>业务侧自定义请求 ID。</p></td><td style={{ verticalAlign: "top" }} /></tr><tr><td style={{ verticalAlign: "top" }}><p>parameters</p></td><td style={{ verticalAlign: "top" }}><p>object</p></td><td style={{ verticalAlign: "top" }}><p>是</p></td><td style={{ verticalAlign: "top" }}><p>配置参数字段。</p></td><td style={{ verticalAlign: "top" }} /></tr><tr><td style={{ verticalAlign: "top" }}><p>parameters.agent\_options</p></td><td style={{ verticalAlign: "top" }}><p>object</p></td><td style={{ verticalAlign: "top" }}><p>是</p></td><td style={{ verticalAlign: "top" }}><p>智能体专用参数，包含 <code>agent\_id</code> 等。</p></td><td style={{ verticalAlign: "top" }} /></tr><tr><td style={{ verticalAlign: "top" }}><p>agent\_options.agent\_id</p></td><td style={{ verticalAlign: "top" }}><p>string</p></td><td style={{ verticalAlign: "top" }}><p>是</p></td><td style={{ verticalAlign: "top" }}><p>问答服务（agent）应用 ID，在控制台知识问答页面创建并发布后获取。</p></td><td style={{ verticalAlign: "top" }}><p>aid-xxxxxxxxxxxxxxxx</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p>agent\_options.session\_files</p></td><td style={{ verticalAlign: "top" }}><p>array\<string></p></td><td style={{ verticalAlign: "top" }}><p>否</p></td><td style={{ verticalAlign: "top" }}><p>会话文件 ID 列表，最多 10 个。须在控制台开启文件预解析后传入才生效；文件 ID 通过 <code>addFile</code>（注册文件）接口获取。</p></td><td style={{ verticalAlign: "top" }} /></tr><tr><td style={{ verticalAlign: "top" }}><p>agent\_options.enable\_cache\_control</p></td><td style={{ verticalAlign: "top" }}><p>boolean</p></td><td style={{ verticalAlign: "top" }}><p>否</p></td><td style={{ verticalAlign: "top" }}><p>是否开启显式上下文缓存（KV Cache）。<code>true</code> 时请求打下缓存断点，前缀一致即确定性命中，命中部分的输入 Token 按折扣计费且首包延迟降低；<code>false</code>（默认）时不打断点，是否命中取决于模型侧的隐式缓存能力。同一请求只生效一种缓存模式，详见<a href="/zh/model-studio/knowledgechat#section-context-cache-title">上下文缓存</a>。</p></td><td style={{ verticalAlign: "top" }}><p>false</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p>stream</p></td><td style={{ verticalAlign: "top" }}><p>boolean</p></td><td style={{ verticalAlign: "top" }}><p>是</p></td><td style={{ verticalAlign: "top" }}><p>是否开启流式输出。必须填 <code>true</code>，当前版本仅支持流式响应；填 <code>false</code> 或不填请求将失败。</p></td><td style={{ verticalAlign: "top" }}><p>true</p></td></tr></tbody></table>
+<table style={{ display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere" }}>
+  <colgroup>
+    <col style={{ width: "26%" }} />
+
+    <col style={{ width: "14%" }} />
+
+    <col style={{ width: "10%" }} />
+
+    <col style={{ width: "40%" }} />
+
+    <col style={{ width: "10%" }} />
+  </colgroup>
+
+  <thead>
+    <tr><th style={{ verticalAlign: "top" }}><p>名称</p></th><th style={{ verticalAlign: "top" }}><p>类型</p></th><th style={{ verticalAlign: "top" }}><p>必填</p></th><th style={{ verticalAlign: "top" }}><p>描述</p></th><th style={{ verticalAlign: "top" }}><p>示例</p></th></tr>
+  </thead>
+
+  <tbody>
+    <tr><td style={{ verticalAlign: "top" }}><p>input</p></td><td style={{ verticalAlign: "top" }}><p>object</p></td><td style={{ verticalAlign: "top" }}><p>是</p></td><td style={{ verticalAlign: "top" }}><p>输入参数。</p></td><td style={{ verticalAlign: "top" }} /></tr>
+    <tr><td style={{ verticalAlign: "top" }}><p>input.messages</p></td><td style={{ verticalAlign: "top" }}><p>array\<object></p></td><td style={{ verticalAlign: "top" }}><p>是</p></td><td style={{ verticalAlign: "top" }}><p>对话消息列表，DashScope 标准格式。</p></td><td style={{ verticalAlign: "top" }} /></tr>
+    <tr><td style={{ verticalAlign: "top" }}><p>messages\[].role</p></td><td style={{ verticalAlign: "top" }}><p>string</p></td><td style={{ verticalAlign: "top" }}><p>是</p></td><td style={{ verticalAlign: "top" }}><p>消息角色：<code>user</code> 或 <code>assistant</code>。</p></td><td style={{ verticalAlign: "top" }}><p>user</p></td></tr>
+    <tr><td style={{ verticalAlign: "top" }}><p>messages\[].content</p></td><td style={{ verticalAlign: "top" }}><p>string\\|array</p></td><td style={{ verticalAlign: "top" }}><p>是</p></td><td style={{ verticalAlign: "top" }}><p>消息内容，支持纯文本或多模态数组。纯文本传字符串；多模态传数组，元素为 ContentPart（如 <code>\[\{"type":"text","text":"..."},\{"type":"image\_url","image\_url":\{"url":"..."}}]</code>）。</p></td><td style={{ verticalAlign: "top" }} /></tr>
+    <tr><td style={{ verticalAlign: "top" }}><p>input.request\_id</p></td><td style={{ verticalAlign: "top" }}><p>string</p></td><td style={{ verticalAlign: "top" }}><p>否</p></td><td style={{ verticalAlign: "top" }}><p>业务侧自定义请求 ID。</p></td><td style={{ verticalAlign: "top" }} /></tr>
+    <tr><td style={{ verticalAlign: "top" }}><p>parameters</p></td><td style={{ verticalAlign: "top" }}><p>object</p></td><td style={{ verticalAlign: "top" }}><p>是</p></td><td style={{ verticalAlign: "top" }}><p>配置参数字段。</p></td><td style={{ verticalAlign: "top" }} /></tr>
+    <tr><td style={{ verticalAlign: "top" }}><p><code>parameters.agent\_options</code></p></td><td style={{ verticalAlign: "top" }}><p><code>object</code></p></td><td style={{ verticalAlign: "top" }}><p>是</p></td><td style={{ verticalAlign: "top" }}><p>问答服务配置。详见<a href="/zh/model-studio/knowledgechat#section-agent-options">智能体参数</a>。</p></td><td style={{ verticalAlign: "top" }}><p><code>\{"agent\_id":"aid-xxxxxxxxxxxxxxxx"}</code></p></td></tr>
+    <tr><td style={{ verticalAlign: "top" }}><p>stream</p></td><td style={{ verticalAlign: "top" }}><p>boolean</p></td><td style={{ verticalAlign: "top" }}><p>是</p></td><td style={{ verticalAlign: "top" }}><p>是否开启流式输出。必须填 <code>true</code>，当前版本仅支持流式响应；填 <code>false</code> 或不填请求将失败。</p></td><td style={{ verticalAlign: "top" }}><p>true</p></td></tr>
+  </tbody>
+</table>
+
+### 智能体参数 <span id="section-agent-options" />
+
+在 `parameters.agent_options` 中传入以下字段。
+
+<strong>服务与推理参数</strong>
+
+<table style={{ display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere" }}>
+  <colgroup>
+    <col style={{ width: "27%" }} />
+
+    <col style={{ width: "12%" }} />
+
+    <col style={{ width: "9%" }} />
+
+    <col style={{ width: "43%" }} />
+
+    <col style={{ width: "9%" }} />
+  </colgroup>
+
+  <thead>
+    <tr><th style={{ verticalAlign: "top" }}><p>名称</p></th><th style={{ verticalAlign: "top" }}><p>类型</p></th><th style={{ verticalAlign: "top" }}><p>必填</p></th><th style={{ verticalAlign: "top" }}><p>描述</p></th><th style={{ verticalAlign: "top" }}><p>示例</p></th></tr>
+  </thead>
+
+  <tbody>
+    <tr><td style={{ verticalAlign: "top" }}><p><code>agent\_id</code></p></td><td style={{ verticalAlign: "top" }}><p><code>string</code></p></td><td style={{ verticalAlign: "top" }}><p>是</p></td><td style={{ verticalAlign: "top" }}><p>问答服务（agent）应用 ID，在控制台知识问答页面创建并发布后获取。</p></td><td style={{ verticalAlign: "top" }}><p><code>aid-xxxxxxxxxxxxxxxx</code></p></td></tr>
+    <tr><td style={{ verticalAlign: "top" }}><p><code>agent\_model</code></p></td><td style={{ verticalAlign: "top" }}><p><code>string</code></p></td><td style={{ verticalAlign: "top" }}><p>否</p></td><td style={{ verticalAlign: "top" }}><p>动态切换本次问答使用的主模型（如 <code>qwen3.8-max</code>、<code>qwen3.8-flash</code>、<code>qwen4-max</code>、<code>qwen3.7-plus</code>、<code>qwen3.6-plus</code> 等，以平台支持列表为准）；不在支持列表内返回 HTTP 400 / <code>ParamValue.Error</code>。</p></td><td style={{ verticalAlign: "top" }}><p><code>qwen3.8-flash</code></p></td></tr>
+    <tr><td style={{ verticalAlign: "top" }}><p><code>enable\_thinking</code></p></td><td style={{ verticalAlign: "top" }}><p><code>boolean</code></p></td><td style={{ verticalAlign: "top" }}><p>否</p></td><td style={{ verticalAlign: "top" }}><p>是否开启深度思考（思维链推理）。关闭可显著降低首包与总耗时。沿用服务配置时请省略，不要传 <code>null</code>。</p></td><td style={{ verticalAlign: "top" }}><p><code>false</code></p></td></tr>
+    <tr><td style={{ verticalAlign: "top" }}><p><code>enable\_temperature</code></p></td><td style={{ verticalAlign: "top" }}><p><code>boolean</code></p></td><td style={{ verticalAlign: "top" }}><p>否</p></td><td style={{ verticalAlign: "top" }}><p>是否启用自定义采样温度。<strong>覆写 `temperature` 时须同时设为 `true`</strong>。沿用服务配置时请省略，不要传 <code>null</code>。</p></td><td style={{ verticalAlign: "top" }}><p><code>true</code></p></td></tr>
+    <tr><td style={{ verticalAlign: "top" }}><p><code>temperature</code></p></td><td style={{ verticalAlign: "top" }}><p><code>number</code></p></td><td style={{ verticalAlign: "top" }}><p>否</p></td><td style={{ verticalAlign: "top" }}><p>模型采样温度，范围 <code>\[0.0, 2.0]</code>。仅在 <code>enable\_temperature: true</code> 时生效；越界返回 HTTP 400 / <code>ParamField.Error</code>。</p></td><td style={{ verticalAlign: "top" }}><p><code>0.2</code></p></td></tr>
+    <tr><td style={{ verticalAlign: "top" }}><p><code>enable\_max\_completion\_tokens</code></p></td><td style={{ verticalAlign: "top" }}><p><code>boolean</code></p></td><td style={{ verticalAlign: "top" }}><p>否</p></td><td style={{ verticalAlign: "top" }}><p>是否启用最大输出 Token 限制。<strong>覆写 `max_completion_tokens` 时须同时设为 `true`</strong>。沿用服务配置时请省略，不要传 <code>null</code>。</p></td><td style={{ verticalAlign: "top" }}><p><code>true</code></p></td></tr>
+    <tr><td style={{ verticalAlign: "top" }}><p><code>max\_completion\_tokens</code></p></td><td style={{ verticalAlign: "top" }}><p><code>integer</code></p></td><td style={{ verticalAlign: "top" }}><p>否</p></td><td style={{ verticalAlign: "top" }}><p>限制本次响应最大输出 Token 数（含思维链），须 <code>> 0</code>。仅在 <code>enable\_max\_completion\_tokens: true</code> 时生效；<code>\<= 0</code> 返回 HTTP 400 / <code>ParamField.Error</code>。</p></td><td style={{ verticalAlign: "top" }}><p><code>1024</code></p></td></tr>
+    <tr><td style={{ verticalAlign: "top" }}><p><code>max\_chat\_token</code></p></td><td style={{ verticalAlign: "top" }}><p><code>integer</code></p></td><td style={{ verticalAlign: "top" }}><p>否</p></td><td style={{ verticalAlign: "top" }}><p>本次对话上下文最大 Token 预算（正整数，受当前模型上下文上限约束；非正或超上限时自动回退至模型上限）。沿用服务配置时请省略，不要传 <code>null</code>。</p></td><td style={{ verticalAlign: "top" }}><p><code>30000</code></p></td></tr>
+    <tr><td style={{ verticalAlign: "top" }}><p><code>max\_num\_llm\_calls</code></p></td><td style={{ verticalAlign: "top" }}><p><code>integer</code></p></td><td style={{ verticalAlign: "top" }}><p>否</p></td><td style={{ verticalAlign: "top" }}><p>单次问答中 Agent 最多执行的模型调用轮次（正整数，上限 <code>30</code>；非正或超上限时自动按上限约束）。沿用服务配置时请省略，不要传 <code>null</code>。</p></td><td style={{ verticalAlign: "top" }}><p><code>10</code></p></td></tr>
+  </tbody>
+</table>
+
+<strong>生成开关与提示词</strong>
+
+<table style={{ display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere" }}>
+  <colgroup>
+    <col style={{ width: "27%" }} />
+
+    <col style={{ width: "12%" }} />
+
+    <col style={{ width: "9%" }} />
+
+    <col style={{ width: "43%" }} />
+
+    <col style={{ width: "9%" }} />
+  </colgroup>
+
+  <thead>
+    <tr><th style={{ verticalAlign: "top" }}><p>名称</p></th><th style={{ verticalAlign: "top" }}><p>类型</p></th><th style={{ verticalAlign: "top" }}><p>必填</p></th><th style={{ verticalAlign: "top" }}><p>描述</p></th><th style={{ verticalAlign: "top" }}><p>示例</p></th></tr>
+  </thead>
+
+  <tbody>
+    <tr><td style={{ verticalAlign: "top" }}><p><code>user\_system\_prompt</code></p></td><td style={{ verticalAlign: "top" }}><p><code>string</code></p></td><td style={{ verticalAlign: "top" }}><p>否</p></td><td style={{ verticalAlign: "top" }}><p>自定义系统指令（角色设定、回答格式与约束等），覆盖服务提示词。沿用服务配置时请省略，不要传 <code>null</code>。</p></td><td style={{ verticalAlign: "top" }}><p><code>请用条目化方式简洁作答。</code></p></td></tr>
+    <tr><td style={{ verticalAlign: "top" }}><p><code>enable\_citation</code></p></td><td style={{ verticalAlign: "top" }}><p><code>boolean</code></p></td><td style={{ verticalAlign: "top" }}><p>否</p></td><td style={{ verticalAlign: "top" }}><p>是否在回答中输出引用角标。沿用服务配置时请省略，不要传 <code>null</code>。</p></td><td style={{ verticalAlign: "top" }}><p><code>true</code></p></td></tr>
+    <tr><td style={{ verticalAlign: "top" }}><p><code>citation\_format</code></p></td><td style={{ verticalAlign: "top" }}><p><code>string</code></p></td><td style={{ verticalAlign: "top" }}><p>否</p></td><td style={{ verticalAlign: "top" }}><p>自定义引用角标格式说明（如 <code>\[\<number>]</code>、<code>\[ref\_\<number>]</code>）。沿用服务配置时请省略，不要传 <code>null</code>。</p></td><td style={{ verticalAlign: "top" }}><p><code>\[\<number>]</code></p></td></tr>
+    <tr><td style={{ verticalAlign: "top" }}><p><code>enable\_doc\_url</code></p></td><td style={{ verticalAlign: "top" }}><p><code>boolean</code></p></td><td style={{ verticalAlign: "top" }}><p>否</p></td><td style={{ verticalAlign: "top" }}><p>是否在回答/引用中输出文档链接。沿用服务配置时请省略，不要传 <code>null</code>。</p></td><td style={{ verticalAlign: "top" }}><p><code>false</code></p></td></tr>
+    <tr><td style={{ verticalAlign: "top" }}><p><code>enable\_rich\_text</code></p></td><td style={{ verticalAlign: "top" }}><p><code>boolean</code></p></td><td style={{ verticalAlign: "top" }}><p>否</p></td><td style={{ verticalAlign: "top" }}><p>是否开启多模态/富文本图文混排回复。沿用服务配置时请省略，不要传 <code>null</code>。</p></td><td style={{ verticalAlign: "top" }}><p><code>false</code></p></td></tr>
+    <tr><td style={{ verticalAlign: "top" }}><p><code>enable\_refusal</code></p></td><td style={{ verticalAlign: "top" }}><p><code>boolean</code></p></td><td style={{ verticalAlign: "top" }}><p>否</p></td><td style={{ verticalAlign: "top" }}><p>是否开启无依据时拒答。沿用服务配置时请省略，不要传 <code>null</code>。</p></td><td style={{ verticalAlign: "top" }}><p><code>true</code></p></td></tr>
+    <tr><td style={{ verticalAlign: "top" }}><p><code>refusal\_prompt</code></p></td><td style={{ verticalAlign: "top" }}><p><code>string</code></p></td><td style={{ verticalAlign: "top" }}><p>否</p></td><td style={{ verticalAlign: "top" }}><p>开启拒答时的自定义拒答话术。沿用服务配置时请省略，不要传 <code>null</code>。</p></td><td style={{ verticalAlign: "top" }}><p>—</p></td></tr>
+    <tr><td style={{ verticalAlign: "top" }}><p><code>enable\_anti\_leak</code></p></td><td style={{ verticalAlign: "top" }}><p><code>boolean</code></p></td><td style={{ verticalAlign: "top" }}><p>否</p></td><td style={{ verticalAlign: "top" }}><p>是否开启防知识库原文/内部信息泄漏。沿用服务配置时请省略，不要传 <code>null</code>。</p></td><td style={{ verticalAlign: "top" }}><p><code>false</code></p></td></tr>
+    <tr><td style={{ verticalAlign: "top" }}><p><code>anti\_leak\_prompt</code></p></td><td style={{ verticalAlign: "top" }}><p><code>string</code></p></td><td style={{ verticalAlign: "top" }}><p>否</p></td><td style={{ verticalAlign: "top" }}><p>开启防泄漏时的自定义防护提示词。沿用服务配置时请省略，不要传 <code>null</code>。</p></td><td style={{ verticalAlign: "top" }}><p>—</p></td></tr>
+    <tr><td style={{ verticalAlign: "top" }}><p><code>enable\_credibility</code></p></td><td style={{ verticalAlign: "top" }}><p><code>boolean</code></p></td><td style={{ verticalAlign: "top" }}><p>否</p></td><td style={{ verticalAlign: "top" }}><p>是否开启知识可信度策略。沿用服务配置时请省略，不要传 <code>null</code>。</p></td><td style={{ verticalAlign: "top" }}><p><code>false</code></p></td></tr>
+    <tr><td style={{ verticalAlign: "top" }}><p><code>credibility\_prompt</code></p></td><td style={{ verticalAlign: "top" }}><p><code>string</code></p></td><td style={{ verticalAlign: "top" }}><p>否</p></td><td style={{ verticalAlign: "top" }}><p>开启可信度策略时的自定义提示词。沿用服务配置时请省略，不要传 <code>null</code>。</p></td><td style={{ verticalAlign: "top" }}><p>—</p></td></tr>
+  </tbody>
+</table>
+
+<strong>临时会话文件</strong>
+
+<table style={{ display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere" }}>
+  <colgroup>
+    <col style={{ width: "27%" }} />
+
+    <col style={{ width: "12%" }} />
+
+    <col style={{ width: "9%" }} />
+
+    <col style={{ width: "43%" }} />
+
+    <col style={{ width: "9%" }} />
+  </colgroup>
+
+  <thead>
+    <tr><th style={{ verticalAlign: "top" }}><p>名称</p></th><th style={{ verticalAlign: "top" }}><p>类型</p></th><th style={{ verticalAlign: "top" }}><p>必填</p></th><th style={{ verticalAlign: "top" }}><p>描述</p></th><th style={{ verticalAlign: "top" }}><p>示例</p></th></tr>
+  </thead>
+
+  <tbody>
+    <tr><td style={{ verticalAlign: "top" }}><p><code>enable\_session\_file</code></p></td><td style={{ verticalAlign: "top" }}><p><code>boolean</code></p></td><td style={{ verticalAlign: "top" }}><p>否</p></td><td style={{ verticalAlign: "top" }}><p>是否启用临时会话文件问答能力。沿用服务配置时请省略，不要传 <code>null</code>。</p></td><td style={{ verticalAlign: "top" }}><p><code>true</code></p></td></tr>
+    <tr><td style={{ verticalAlign: "top" }}><p><code>session\_files</code></p></td><td style={{ verticalAlign: "top" }}><p><code>array\<string></code></p></td><td style={{ verticalAlign: "top" }}><p>否</p></td><td style={{ verticalAlign: "top" }}><p>会话文件 ID 列表，最多 10 个。须在控制台开启文件预解析或在线传 <code>enable\_session\_file: true</code> 后生效；文件 ID 通过 <a href="/zh/model-studio/api-bailian-2023-12-29-addfile">addFile（注册文件）</a> 接口获取。</p></td><td style={{ verticalAlign: "top" }}><p>—</p></td></tr>
+    <tr><td style={{ verticalAlign: "top" }}><p><code>session\_file\_parse\_mode</code></p></td><td style={{ verticalAlign: "top" }}><p><code>string</code></p></td><td style={{ verticalAlign: "top" }}><p>否</p></td><td style={{ verticalAlign: "top" }}><p>临时会话文件解析模式：<code>full\_text\_reference</code>（全文引用）或 <code>chunk\_search</code>（切片检索）。</p></td><td style={{ verticalAlign: "top" }}><p><code>chunk\_search</code></p></td></tr>
+    <tr><td style={{ verticalAlign: "top" }}><p><code>session\_file\_max\_parse\_length</code></p></td><td style={{ verticalAlign: "top" }}><p><code>integer</code></p></td><td style={{ verticalAlign: "top" }}><p>否</p></td><td style={{ verticalAlign: "top" }}><p>临时会话文件最大解析长度，须 <code>> 0</code>；<code>\<= 0</code> 返回 HTTP 400 / <code>ParamField.Error</code>。</p></td><td style={{ verticalAlign: "top" }}><p><code>20000</code></p></td></tr>
+    <tr><td style={{ verticalAlign: "top" }}><p><code>session\_file\_search\_config</code></p></td><td style={{ verticalAlign: "top" }}><p><code>object</code></p></td><td style={{ verticalAlign: "top" }}><p>否</p></td><td style={{ verticalAlign: "top" }}><p>临时会话文件在切片检索模式下的检索配置对象。子字段见下表。</p></td><td style={{ verticalAlign: "top" }}><p><code>\{"dense\_similarity\_top\_k":50,"rerank\_top\_n":5}</code></p></td></tr>
+  </tbody>
+</table>
+
+<strong>混排、单库调优与缓存</strong>
+
+<table style={{ display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere" }}>
+  <colgroup>
+    <col style={{ width: "27%" }} />
+
+    <col style={{ width: "12%" }} />
+
+    <col style={{ width: "9%" }} />
+
+    <col style={{ width: "43%" }} />
+
+    <col style={{ width: "9%" }} />
+  </colgroup>
+
+  <thead>
+    <tr><th style={{ verticalAlign: "top" }}><p>名称</p></th><th style={{ verticalAlign: "top" }}><p>类型</p></th><th style={{ verticalAlign: "top" }}><p>必填</p></th><th style={{ verticalAlign: "top" }}><p>描述</p></th><th style={{ verticalAlign: "top" }}><p>示例</p></th></tr>
+  </thead>
+
+  <tbody>
+    <tr><td style={{ verticalAlign: "top" }}><p><code>hybrid\_rerank</code></p></td><td style={{ verticalAlign: "top" }}><p><code>object</code></p></td><td style={{ verticalAlign: "top" }}><p>否</p></td><td style={{ verticalAlign: "top" }}><p>多知识库混合重排模型配置对象。子字段见下表。</p></td><td style={{ verticalAlign: "top" }}><p><code>\{"model\_name":"qwen3-rerank","rerank\_mode":"qa"}</code></p></td></tr>
+    <tr><td style={{ verticalAlign: "top" }}><p><code>rerank\_top\_n</code></p></td><td style={{ verticalAlign: "top" }}><p><code>integer</code></p></td><td style={{ verticalAlign: "top" }}><p>否</p></td><td style={{ verticalAlign: "top" }}><p>多知识库混排后最终返回的切片总数量（正整数）。</p></td><td style={{ verticalAlign: "top" }}><p><code>5</code></p></td></tr>
+    <tr><td style={{ verticalAlign: "top" }}><p><code>kb\_search\_configs</code></p></td><td style={{ verticalAlign: "top" }}><p><code>array\<object></code></p></td><td style={{ verticalAlign: "top" }}><p>否</p></td><td style={{ verticalAlign: "top" }}><p>单库级过滤条件与检索调优配置数组，每个元素对应一个已绑定到当前问答服务的知识库。<br /><code>search\_filters</code> 走 AND-merge（追加收窄），其余开放调优字段走 Replace（字段级覆盖）。<br />元素字段见下表。</p></td><td style={{ verticalAlign: "top" }}><p><code>\[\{"id":"kb\_xxxxxxxx","rerank\_top\_n":3,"search\_filters":\[\{"tags":\["标签A"]}]}]</code></p></td></tr>
+    <tr><td style={{ verticalAlign: "top" }}><p><code>enable\_cache\_control</code></p></td><td style={{ verticalAlign: "top" }}><p><code>boolean</code></p></td><td style={{ verticalAlign: "top" }}><p>否</p></td><td style={{ verticalAlign: "top" }}><p>是否开启显式上下文缓存（KV Cache）。<br /><code>true</code> 时请求打下缓存断点，前缀一致且缓存有效时确定性命中，命中部分的输入 Token 按折扣计费且首包延迟降低；<br /><code>false</code>（默认）时不打断点，是否命中取决于模型侧的隐式缓存能力。<br />同一请求只生效一种缓存模式。<br />qwen3.8-max（当前默认）、qwen3.8-flash、qwen4-max、qwen3.7-plus、qwen3.6-plus 均支持显式缓存，其中仅 qwen3.6-plus 不支持隐式缓存。<br />详见<a href="/zh/model-studio/knowledgechat#section-context-cache-title">上下文缓存</a>。</p></td><td style={{ verticalAlign: "top" }}><p><code>false</code></p></td></tr>
+  </tbody>
+</table>
+
+### `session_file_search_config` 子字段 <span id="section-session-file-search-config" />
+
+<table style={{ display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere" }}>
+  <colgroup>
+    <col style={{ width: "27%" }} />
+
+    <col style={{ width: "12%" }} />
+
+    <col style={{ width: "9%" }} />
+
+    <col style={{ width: "43%" }} />
+
+    <col style={{ width: "9%" }} />
+  </colgroup>
+
+  <thead>
+    <tr><th style={{ verticalAlign: "top" }}><p>名称</p></th><th style={{ verticalAlign: "top" }}><p>类型</p></th><th style={{ verticalAlign: "top" }}><p>必填</p></th><th style={{ verticalAlign: "top" }}><p>描述</p></th><th style={{ verticalAlign: "top" }}><p>示例</p></th></tr>
+  </thead>
+
+  <tbody>
+    <tr><td style={{ verticalAlign: "top" }}><p><code>weight</code></p></td><td style={{ verticalAlign: "top" }}><p><code>number</code></p></td><td style={{ verticalAlign: "top" }}><p>否</p></td><td style={{ verticalAlign: "top" }}><p>会话文件融合权重。</p></td><td style={{ verticalAlign: "top" }}><p><code>1.0</code></p></td></tr>
+    <tr><td style={{ verticalAlign: "top" }}><p><code>dense\_similarity\_top\_k</code></p></td><td style={{ verticalAlign: "top" }}><p><code>integer</code></p></td><td style={{ verticalAlign: "top" }}><p>否</p></td><td style={{ verticalAlign: "top" }}><p>会话文件向量（稠密）检索召回数。 须为非负整数。</p></td><td style={{ verticalAlign: "top" }}><p><code>50</code></p></td></tr>
+    <tr><td style={{ verticalAlign: "top" }}><p><code>sparse\_similarity\_top\_k</code></p></td><td style={{ verticalAlign: "top" }}><p><code>integer</code></p></td><td style={{ verticalAlign: "top" }}><p>否</p></td><td style={{ verticalAlign: "top" }}><p>会话文件关键词（稀疏）检索召回数。 须为非负整数。</p></td><td style={{ verticalAlign: "top" }}><p><code>0</code></p></td></tr>
+    <tr><td style={{ verticalAlign: "top" }}><p><code>rerank</code></p></td><td style={{ verticalAlign: "top" }}><p><code>object</code></p></td><td style={{ verticalAlign: "top" }}><p>否</p></td><td style={{ verticalAlign: "top" }}><p>会话文件重排模型配置（<code>model\_name</code>、<code>rerank\_mode</code>、<code>rerank\_instruct</code>）。 字段见<a href="/zh/model-studio/knowledgechat#section-rerank-settings">重排模型配置</a>。</p></td><td style={{ verticalAlign: "top" }}><p><code>\{"model\_name":"qwen3-rerank","rerank\_mode":"qa"}</code></p></td></tr>
+    <tr><td style={{ verticalAlign: "top" }}><p><code>rerank\_min\_score</code></p></td><td style={{ verticalAlign: "top" }}><p><code>number</code></p></td><td style={{ verticalAlign: "top" }}><p>否</p></td><td style={{ verticalAlign: "top" }}><p>会话文件重排最低分数阈值，范围 <code>\[0, 1]</code>。</p></td><td style={{ verticalAlign: "top" }}><p><code>0.2</code></p></td></tr>
+    <tr><td style={{ verticalAlign: "top" }}><p><code>rerank\_top\_n</code></p></td><td style={{ verticalAlign: "top" }}><p><code>integer</code></p></td><td style={{ verticalAlign: "top" }}><p>否</p></td><td style={{ verticalAlign: "top" }}><p>会话文件重排后保留的切片数量。 须为正整数。</p></td><td style={{ verticalAlign: "top" }}><p><code>5</code></p></td></tr>
+  </tbody>
+</table>
+
+### `kb_search_configs[]` 元素 <span id="section-kb-search-configs" />
+
+<table style={{ display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere" }}>
+  <colgroup>
+    <col style={{ width: "27%" }} />
+
+    <col style={{ width: "12%" }} />
+
+    <col style={{ width: "9%" }} />
+
+    <col style={{ width: "43%" }} />
+
+    <col style={{ width: "9%" }} />
+  </colgroup>
+
+  <thead>
+    <tr><th style={{ verticalAlign: "top" }}><p>名称</p></th><th style={{ verticalAlign: "top" }}><p>类型</p></th><th style={{ verticalAlign: "top" }}><p>必填</p></th><th style={{ verticalAlign: "top" }}><p>描述</p></th><th style={{ verticalAlign: "top" }}><p>示例</p></th></tr>
+  </thead>
+
+  <tbody>
+    <tr><td style={{ verticalAlign: "top" }}><p><code>id</code></p></td><td style={{ verticalAlign: "top" }}><p><code>string</code></p></td><td style={{ verticalAlign: "top" }}><p>是</p></td><td style={{ verticalAlign: "top" }}><p>当前问答服务已绑定的知识库 ID。每个元素必须传入且不可重复；未绑定或重复时返回 HTTP 400 / <code>ParamValue.Error</code>。</p></td><td style={{ verticalAlign: "top" }}><p><code>kb\_xxxxxxxx</code></p></td></tr>
+    <tr><td style={{ verticalAlign: "top" }}><p><code>search\_filters</code></p></td><td style={{ verticalAlign: "top" }}><p><code>array\<object></code></p></td><td style={{ verticalAlign: "top" }}><p>否</p></td><td style={{ verticalAlign: "top" }}><p>请求时检索过滤条件（<strong>AND-merge</strong>），每个知识库最多 20 个，超出返回 HTTP 400 / <code>ParamValue.Error</code>。<br />非结构化知识库仅支持 <code>tags</code> 和 <code>meta</code> 键。<br />多个条件为 AND，与服务预设条件也为 AND，只能进一步收窄范围；<br />空数组或 <code>null</code> 不追加条件，也不清除预设条件。<br />元素字段见下表。</p></td><td style={{ verticalAlign: "top" }}><p><code>\[\{"tags":\["标签A","标签B"]}]</code></p></td></tr>
+    <tr><td style={{ verticalAlign: "top" }}><p><code>dense\_similarity\_top\_k</code></p></td><td style={{ verticalAlign: "top" }}><p><code>integer</code></p></td><td style={{ verticalAlign: "top" }}><p>否</p></td><td style={{ verticalAlign: "top" }}><p>单库向量（稠密）检索初筛召回数（Replace）。 须为非负整数。</p></td><td style={{ verticalAlign: "top" }}><p><code>50</code></p></td></tr>
+    <tr><td style={{ verticalAlign: "top" }}><p><code>sparse\_similarity\_top\_k</code></p></td><td style={{ verticalAlign: "top" }}><p><code>integer</code></p></td><td style={{ verticalAlign: "top" }}><p>否</p></td><td style={{ verticalAlign: "top" }}><p>单库关键词（稀疏）检索初筛召回数（Replace）。 须为非负整数。</p></td><td style={{ verticalAlign: "top" }}><p><code>30</code></p></td></tr>
+    <tr><td style={{ verticalAlign: "top" }}><p><code>rerank</code></p></td><td style={{ verticalAlign: "top" }}><p><code>object</code></p></td><td style={{ verticalAlign: "top" }}><p>否</p></td><td style={{ verticalAlign: "top" }}><p>单库重排模型配置（Replace），支持 <code>model\_name</code>、<code>rerank\_mode</code>、<code>rerank\_instruct</code>。 字段见<a href="/zh/model-studio/knowledgechat#section-rerank-settings">重排模型配置</a>。</p></td><td style={{ verticalAlign: "top" }}><p><code>\{"model\_name":"qwen3.7-text-rerank","rerank\_mode":"qa"}</code></p></td></tr>
+    <tr><td style={{ verticalAlign: "top" }}><p><code>rerank\_min\_score</code></p></td><td style={{ verticalAlign: "top" }}><p><code>number</code></p></td><td style={{ verticalAlign: "top" }}><p>否</p></td><td style={{ verticalAlign: "top" }}><p>重排相似度最低分数阈值（Replace），范围 <code>\[0, 1]</code>。</p></td><td style={{ verticalAlign: "top" }}><p><code>0.3</code></p></td></tr>
+    <tr><td style={{ verticalAlign: "top" }}><p><code>rerank\_top\_n</code></p></td><td style={{ verticalAlign: "top" }}><p><code>integer</code></p></td><td style={{ verticalAlign: "top" }}><p>否</p></td><td style={{ verticalAlign: "top" }}><p>单库重排后保留的切片数量（Replace）。 须为正整数。</p></td><td style={{ verticalAlign: "top" }}><p><code>5</code></p></td></tr>
+    <tr><td style={{ verticalAlign: "top" }}><p><code>weight</code></p></td><td style={{ verticalAlign: "top" }}><p><code>number</code></p></td><td style={{ verticalAlign: "top" }}><p>否</p></td><td style={{ verticalAlign: "top" }}><p>多库融合时该知识库的权重（Replace）。 须大于 <code>0</code>。</p></td><td style={{ verticalAlign: "top" }}><p><code>1.0</code></p></td></tr>
+    <tr><td style={{ verticalAlign: "top" }}><p><code>credibility\_level</code></p></td><td style={{ verticalAlign: "top" }}><p><code>string</code></p></td><td style={{ verticalAlign: "top" }}><p>否</p></td><td style={{ verticalAlign: "top" }}><p>知识库可信度等级（Replace），取值 <code>low</code> / <code>medium</code> / <code>high</code>。</p></td><td style={{ verticalAlign: "top" }}><p><code>high</code></p></td></tr>
+  </tbody>
+</table>
+
+### 重排模型配置 <span id="section-rerank-settings" />
+
+以下字段适用于 `parameters.agent_options` 下的 `hybrid_rerank`、`session_file_search_config.rerank` 和 `kb_search_configs[].rerank`。
+
+<table style={{ display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere" }}>
+  <colgroup>
+    <col style={{ width: "27%" }} />
+
+    <col style={{ width: "12%" }} />
+
+    <col style={{ width: "9%" }} />
+
+    <col style={{ width: "43%" }} />
+
+    <col style={{ width: "9%" }} />
+  </colgroup>
+
+  <thead>
+    <tr><th style={{ verticalAlign: "top" }}><p>名称</p></th><th style={{ verticalAlign: "top" }}><p>类型</p></th><th style={{ verticalAlign: "top" }}><p>必填</p></th><th style={{ verticalAlign: "top" }}><p>描述</p></th><th style={{ verticalAlign: "top" }}><p>示例</p></th></tr>
+  </thead>
+
+  <tbody>
+    <tr><td style={{ verticalAlign: "top" }}><p><code>model\_name</code></p></td><td style={{ verticalAlign: "top" }}><p><code>string</code></p></td><td style={{ verticalAlign: "top" }}><p>否</p></td><td style={{ verticalAlign: "top" }}><p>多库混排模型名称（如 <code>qwen3.7-text-rerank</code>、<code>qwen3-rerank</code>、<code>qwen3-vl-rerank</code> 等）。</p></td><td style={{ verticalAlign: "top" }}><p><code>qwen3-rerank</code></p></td></tr>
+    <tr><td style={{ verticalAlign: "top" }}><p><code>rerank\_mode</code></p></td><td style={{ verticalAlign: "top" }}><p><code>string</code></p></td><td style={{ verticalAlign: "top" }}><p>否</p></td><td style={{ verticalAlign: "top" }}><p>混排模式：<code>qa</code>（问答模式）/ <code>similar</code>（相似模式）/ <code>custom</code>（自定义指令）。</p></td><td style={{ verticalAlign: "top" }}><p><code>qa</code></p></td></tr>
+    <tr><td style={{ verticalAlign: "top" }}><p><code>rerank\_instruct</code></p></td><td style={{ verticalAlign: "top" }}><p><code>string</code></p></td><td style={{ verticalAlign: "top" }}><p>否</p></td><td style={{ verticalAlign: "top" }}><p>自定义混排指令，仅在 <code>rerank\_mode</code> 为 <code>custom</code> 时生效。</p></td><td style={{ verticalAlign: "top" }}><p>—</p></td></tr>
+  </tbody>
+</table>
 
 ### 按文档标签过滤 <span id="section-tag-filtering" />
 
 在 `parameters.agent_options.kb_search_configs` 中为指定知识库传入 `search_filters`，可在问答时按文档标签动态收窄检索范围。
 
-| 名称                                           | 类型             | 必填 | 说明                            |
-| -------------------------------------------- | -------------- | -- | ----------------------------- |
-| `parameters.agent_options.kb_search_configs` | array\<object> | 否  | 按知识库设置请求时过滤配置，每个元素对应一个知识库。    |
-| `kb_search_configs[].id`                     | string         | 是  | 当前问答服务已绑定的知识库 ID。每个元素均须传入该字段。 |
-| `kb_search_configs[].search_filters`         | array\<object> | 否  | 请求时检索过滤条件，使用 `tags` 按文档标签过滤。  |
+字段定义见 [`kb_search_configs[]`](#section-kb-search-configs)。
 
 以下仅展示 `parameters` 片段，`input` 和 `stream` 按完整示例传入。将 `agent_id` 替换为问答服务 ID，`id` 替换为该服务已绑定的知识库 ID：
 
@@ -68,7 +323,7 @@ Accept: text/event-stream
   - `search_filters` 必须放在 `kb_search_configs` 元素内，不能放在请求顶层；顶层传入会被忽略。`id` 对应的知识库未绑定到当前问答服务时，请求返回 HTTP 400，错误码为 `ParamValue.Error`。
   - 文档搜索等非结构化知识库仅支持 `tags` 和 `meta` 键。`tags` 的值必须为数组，不能传入标量；传入标量时可能返回空检索结果，不能依赖接口报错发现该问题。每个知识库的 `search_filters` 最多包含 20 个过滤条件。
   - 同一条件中的多个标签为 OR 关系，切片命中任意一个标签即可通过；多个过滤条件之间为 AND 关系。例如，`[{"tags": ["标签A", "标签B"]}]` 表示命中任意一个标签，`[{"tags": ["标签A"]}, {"tags": ["标签B"]}]` 表示同时包含两个标签。
-  - 问答服务中预设的过滤条件与本次 chat 请求传入的过滤条件按 AND 关系共同生效，请求时条件只能进一步收窄检索范围。预设条件可通过控制台或 Agent 创建、更新 API 配置。请求时传入 `search_filters: []` 等同于不追加条件，不会清除服务预设条件。
+  - 问答服务中预设的过滤条件与本次 chat 请求传入的过滤条件按 AND 关系共同生效，请求时条件只能进一步收窄检索范围。预设条件可通过控制台或 Agent 创建、更新 API 配置。请求时传入 `search_filters: []` 或 `search_filters: null` 等同于不追加条件，不会清除服务预设条件。
 </Note>
 
 ## 响应参数 <span id="section-response-parameters-title" />
@@ -150,7 +405,7 @@ curl -X POST "https://{workspaceId}.cn-beijing.maas.aliyuncs.com/api/v2/apps/kno
 
 ### 模型支持 <span id="section-context-cache-model-support" />
 
-两种缓存的模型支持范围不同。模型由平台侧配置决定，本接口不暴露模型选择参数，能用哪种缓存取决于问答服务实际使用的模型：
+两种缓存的模型支持范围不同。默认使用服务已配置的模型，也支持通过 `parameters.agent_options.agent_model` 在线切换，能用哪种缓存取决于本次请求实际使用的模型：
 
 | 模型                | 显式缓存 | 隐式缓存 |
 | ----------------- | ---- | ---- |
@@ -220,7 +475,7 @@ curl -X POST "https://{workspaceId}.cn-beijing.maas.aliyuncs.com/api/v2/apps/kno
 2. **首轮无命中是正常的**：任何缓存首次都需要先创建，`cached_tokens=0` 不代表功能异常。
 3. **显式缓存 5 分钟有效期**：每次命中会重置为 5 分钟；用户长时间不发问，下一次请求会重新创建缓存。
 4. **工具定义变化会导致缓存失效**：工具定义作为 system prompt 的一部分参与缓存计算。结构化知识库携带 `search_filters` 时会屏蔽 `execute_sql` 工具——同一会话中 filter 时有时无会改变工具列表，进而导致 system 前缀无法命中。建议同一会话内保持 `kb_search_configs` 稳定。
-5. **前缀必须逐字节稳定**：修改知识库绑定、变更问答服务配置（如自定义指令、会话文件开关）、平台侧调整模型，都会改变前缀，缓存需重新创建。
+5. **前缀必须逐字节稳定**：修改知识库绑定、变更问答服务配置（如自定义指令、会话文件开关），或在多轮会话中通过在线参数干预频繁切换 `agent_model`、`user_system_prompt`、`kb_search_configs` 等，都会改变前缀，缓存需重新创建。建议在同一开启显式缓存的多轮会话内保持这些参数稳定。
 6. **多模态场景跨请求命中不稳定**：带图片输入时图片内容块参与前缀计算，跨请求前缀容易不一致导致缓存失效；这类场景的收益主要来自单请求内的多轮检索，不应按跨请求命中来估算。
 7. **超长多轮存在回溯上限**：缓存匹配从断点向前回溯最多 20 个 content 块，单轮产生大量消息（多次工具调用 + 图片块）的极端情况下可能超出回溯范围而无法命中。
 8. **缓存按账号与模型隔离**：不同账号之间、同账号不同模型之间的缓存均不共享。
@@ -232,11 +487,40 @@ curl -X POST "https://{workspaceId}.cn-beijing.maas.aliyuncs.com/api/v2/apps/kno
 2. 再用同一会话连续追问 2-3 轮（间隔控制在 5 分钟内），观察 `cached_tokens` 是否随历史增长而增大，并对比首包延迟；
 3. 与不传该参数的同样请求做 A/B 对比（默认模型下基线应为 `cached_tokens=0`），按“适用场景”的判据决定是否常态开启。
 
+## 企业版知识库 ACL <span id="h-ragapi-knowledge-chat-acl" />
+
+企业版知识库（`enterprise-pro`）支持文档级权限过滤。通过请求头 `X-DashScope-Rag-IdentityTags` 传入用户身份标签，值为 JSON 数组字符串，例如 `["u:dtalk:10086","d:dtalk:4521"]`。Agent 在问答过程中每次检索都按同一身份过滤，无权文档不会进入模型上下文。
+
+- 身份标签必须由业务服务端构造并注入，不能由终端拼接。
+- 不传身份标签时按公开身份处理，只能命中公开文档。
+- 对非企业版知识库传入身份标签会返回 `AclNotEnabled`。
+
+将 `{workspaceId}` 替换为业务空间 ID，`parameters.agent_options.agent_id` 替换为已发布的问答服务 ID。以下示例以钉钉用户 `10086` 和所属部门 `4521` 的身份发起问答，使用 `-N` 逐帧查看 SSE 响应：
+
+```bash
+curl -N -X POST "https://{workspaceId}.cn-beijing.maas.aliyuncs.com/api/v2/apps/knowledge/chat" \
+  -H "Authorization: Bearer $DASHSCOPE_API_KEY" \
+  -H "Content-Type: application/json" \
+  -H "Accept: text/event-stream" \
+  -H 'X-DashScope-Rag-IdentityTags: ["u:dtalk:10086","d:dtalk:4521"]' \
+  -d '{
+    "input": {
+      "messages": [{"role": "user", "content": "项目报销由谁审批？"}]
+    },
+    "parameters": {
+      "agent_options": {"agent_id": "aid-xxxxxxxxxxxxxxxx"}
+    },
+    "stream": true
+  }'
+```
+
+详见[企业版知识库 ACL](/zh/model-studio/rag-acl)和[ACL 端到端实践](/zh/model-studio/rag/acl-best-practice)。
+
 ## 错误码 <span id="section-error-codes-title" />
 
 SSE 流式响应中，错误以 `event: error` 帧返回（`data:` 后为错误 JSON，含 `code` / `message` / `request_id`）。鉴权失败在 HTTP 层返回。
 
-<table style={{ display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere" }}><colgroup><col style={{ width: "12%" }} /><col style={{ width: "28%" }} /><col style={{ width: "60%" }} /></colgroup><thead><tr><th style={{ verticalAlign: "top" }}><p>HTTP 状态码</p></th><th style={{ verticalAlign: "top" }}><p>错误码</p></th><th style={{ verticalAlign: "top" }}><p>说明</p></th></tr></thead><tbody><tr><td style={{ verticalAlign: "top" }}><p>400</p></td><td style={{ verticalAlign: "top" }}><p>ParamValue.Error</p></td><td style={{ verticalAlign: "top" }}><p>请求参数业务校验失败，例如知识库未绑定到问答服务，或单个知识库的过滤条件超过 20 个。</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p>401</p></td><td style={{ verticalAlign: "top" }}><p>InvalidApiKey</p></td><td style={{ verticalAlign: "top" }}><p>鉴权失败，API Key 无效或缺失。</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p>500</p></td><td style={{ verticalAlign: "top" }}><p>AgentApp.NotFound</p></td><td style={{ verticalAlign: "top" }}><p>Agent 不存在或未发布等服务端错误，以 SSE error 帧返回。</p></td></tr></tbody></table>
+<table style={{ display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere" }}><colgroup><col style={{ width: "12%" }} /><col style={{ width: "28%" }} /><col style={{ width: "60%" }} /></colgroup><thead><tr><th style={{ verticalAlign: "top" }}><p>HTTP 状态码</p></th><th style={{ verticalAlign: "top" }}><p>错误码</p></th><th style={{ verticalAlign: "top" }}><p>说明</p></th></tr></thead><tbody><tr><td style={{ verticalAlign: "top" }}><p>400</p></td><td style={{ verticalAlign: "top" }}><p><code>ParamField.Error</code></p></td><td style={{ verticalAlign: "top" }}><p>字段类型不匹配或超出范围，例如 <code>temperature</code> 不在 <code>\[0.0, 2.0]</code>、<code>max\_completion\_tokens \<= 0</code>、<code>session\_file\_max\_parse\_length \<= 0</code>，或向布尔开关、提示词等非空字段传入了 <code>null</code>。</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p>400</p></td><td style={{ verticalAlign: "top" }}><p><code>ParamValue.Error</code></p></td><td style={{ verticalAlign: "top" }}><p>请求参数业务校验失败，例如 <code>agent\_model</code> 不在支持列表、知识库未绑定到当前问答服务、<code>kb\_search\_configs\[].id</code> 重复、单库调优字段值非法，或单个知识库的 <code>search\_filters</code> 超过 20 个过滤条件。</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p>401</p></td><td style={{ verticalAlign: "top" }}><p>InvalidApiKey</p></td><td style={{ verticalAlign: "top" }}><p>鉴权失败，API Key 无效或缺失。</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p>500</p></td><td style={{ verticalAlign: "top" }}><p>AgentApp.NotFound</p></td><td style={{ verticalAlign: "top" }}><p>Agent 不存在或未发布等服务端错误，以 SSE error 帧返回。</p></td></tr></tbody></table>
 
 ## 示例 <span id="section-examples-title" />
 
@@ -258,6 +542,48 @@ curl -X POST "https://{workspaceId}.cn-beijing.maas.aliyuncs.com/api/v2/apps/kno
     "parameters": {
       "agent_options": {
         "agent_id": "aid-xxxxxxxxxxxxxxxx"
+      }
+    },
+    "stream": true
+  }'
+```
+
+### 在线干预模型、推理参数与单库检索调优
+
+```bash
+curl -X POST "https://{workspaceId}.cn-beijing.maas.aliyuncs.com/api/v2/apps/knowledge/chat" \
+  -H "Authorization: Bearer $DASHSCOPE_API_KEY" \
+  -H "Content-Type: application/json" \
+  -H "Accept: text/event-stream" \
+  -d '{
+    "input": {
+      "messages": [
+        {"role": "user", "content": "总结 2026 年差旅报销标准"}
+      ]
+    },
+    "parameters": {
+      "agent_options": {
+        "agent_id": "aid-xxxxxxxxxxxxxxxx",
+        "agent_model": "qwen3.8-flash",
+        "enable_thinking": false,
+        "enable_temperature": true,
+        "temperature": 0.1,
+        "enable_max_completion_tokens": true,
+        "max_completion_tokens": 512,
+        "user_system_prompt": "请使用简洁的条目化 Markdown 回复。",
+        "enable_citation": true,
+        "rerank_top_n": 5,
+        "kb_search_configs": [
+          {
+            "id": "kb_xxxxxxxx",
+            "dense_similarity_top_k": 30,
+            "rerank_min_score": 0.3,
+            "rerank_top_n": 3,
+            "search_filters": [
+              {"tags": ["2026版", "财务制度"]}
+            ]
+          }
+        ]
       }
     },
     "stream": true

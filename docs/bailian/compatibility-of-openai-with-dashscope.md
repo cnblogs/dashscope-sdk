@@ -6,7 +6,7 @@
 
 <meta property="og:title" content="OpenAI Chat接口兼容" />
 
-阿里云百炼的千问模型支持 OpenAI 兼容接口，您只需调整 API Key、BASE\_URL 和模型名称，即可将原有 OpenAI 代码迁移至阿里云百炼服务使用。
+通过阿里云百炼的 OpenAI 兼容 Chat Completions 接口，您可以调用千问（Qwen）模型，以及 DeepSeek、Kimi、GLM、MiniMax 等系列中受支持的第三方模型。只需调整 API Key、BASE\_URL 和模型名称，即可将原有 OpenAI 代码迁移至阿里云百炼。
 
 ## 兼容OpenAI需要信息 <span id="54e1cc7a9bq65" /> <span id="56e9761e923mg" />
 
@@ -53,11 +53,11 @@ BASE\_URL表示模型服务的网络访问点或地址。通过该地址，您�
 
 ### 支持的模型列表 <span id="eadfc13038jd5" /> <span id="7f9c78ae99pwz" />
 
-支持的模型：Qwen 大语言模型（商业版、开源版）、Qwen-VL、Qwen-Coder、Qwen-Omni、Qwen-Math、DeepSeek（阿里云直供、硅基流动直供、快手万擎直供）、Kimi（阿里云直供、月之暗面直供）、GLM（阿里云直供）、MiniMax（阿里云直供、稀宇科技直供）。
+支持的模型：Qwen 大语言模型（商业版、开源版）、Qwen-VL、Qwen-Coder、Qwen-Omni、DeepSeek（阿里云直供、硅基流动直供、快手万擎直供）、Kimi（阿里云直供、月之暗面直供）、GLM（阿里云直供）、MiniMax（阿里云直供、稀宇科技直供）。
+
+如需调用工具，请先确认[具体型号是否支持 Function Calling](/zh/model-studio/qwen-function-calling#48631a8d2emg8)。
 
 > 三方直供模型仅在中国站的华北2（北京）地域可用，调用前需先在百炼控制台开通对应服务（以 SiliconFlow DeepSeek 为例：搜索 deepseek → 找到 SiliconFlow DeepSeek 模型卡片 → 单击立即开通 → 确认授权）。
-
-> Qwen-Audio不支持OpenAI兼容协议，仅支持DashScope协议。
 
 ## 通过OpenAI SDK调用 <span id="aad9ffd00arml" /> <span id="43f870c0cfvsy" />
 
@@ -575,7 +575,7 @@ if __name__ == '__main__':
       </td>
 
       <td style={{ verticalAlign: "top" }}>
-        用于指定可供模型调用的工具库，一次function call流程模型会从中选择其中一个工具。tools中每一个tool的结构如下：
+        指定可供模型调用的工具列表。`tools` 数组中每个工具的结构如下：
 
         - type，类型为string，表示tools的类型，当前仅支持function。
         - function，类型为object，键值包括name，description和parameters：
@@ -600,10 +600,10 @@ if __name__ == '__main__':
         }
         ```
 
-        在function call流程中，无论是发起function call的轮次，还是向模型提交工具函数的执行结果，均需设置tools参数。当前支持的模型包括qwen-plus和qwen-max。
+        发起工具调用和向模型提交工具执行结果时，都需要传入 `tools`。完整的支持列表请参见 [Function Calling 支持的模型](/zh/model-studio/qwen-function-calling#48631a8d2emg8)。
 
         <Note>
-          tools暂时无法与stream=True同时使用。
+          如果模型支持[流式工具调用](/zh/model-studio/qwen-function-calling#953d0d7b1ahuk)，可在传入 `tools` 时设置 `stream=True`。流式输出和[并行工具调用](/zh/model-studio/qwen-function-calling#cb6b5c484bt4x)的限制因模型而异。
         </Note>
       </td>
     </tr>

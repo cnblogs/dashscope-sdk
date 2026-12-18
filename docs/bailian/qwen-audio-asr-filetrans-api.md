@@ -10,6 +10,7 @@
 - [Node.js SDK](/zh/model-studio/qwen-audio-asr-filetrans-nodejs-sdk)
 - [C# SDK](/zh/model-studio/qwen-audio-asr-filetrans-csharp-sdk)
 - [Ruby SDK](/zh/model-studio/qwen-audio-asr-filetrans-ruby-sdk)
+- [PHP SDK](/zh/model-studio/qwen-audio-asr-filetrans-php-sdk)
 - [Android SDK](/zh/model-studio/qwen-audio-asr-filetrans-android-sdk)
 - [iOS SDK](/zh/model-studio/qwen-audio-asr-filetrans-ios-sdk)
 - [HarmonyOS SDK](/zh/model-studio/qwen-audio-asr-filetrans-harmonyos-sdk)

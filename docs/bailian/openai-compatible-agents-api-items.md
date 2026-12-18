@@ -9,5 +9,3 @@
 <meta property="og:title" content="Items" />
 
 - [列出 Item](/zh/model-studio/openai-compatible-agents-api-item-list)
-
-Item 通过 Session、Turn 或 Subagent 历史列表查询；不提供单个 Item 的获取或删除接口。

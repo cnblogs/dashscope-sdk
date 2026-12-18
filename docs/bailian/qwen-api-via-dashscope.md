@@ -8,8 +8,6 @@
 
 <meta property="og:title" content="DashScope API 参考" />
 
-<style>/\* The native site keeps its existing table adaptation. \*/ .markdown-body:has(.text-api-table) \{   overflow: clip; }  .markdown-body table.text-api-table .text-api-example \{   position: static;   min-width: 0;   max-width: 100%; }  @media (min-width: 1024px) and (min-height: 501px) \{   .markdown-body table.text-api-table \{     overflow: visible;   }    .markdown-body table.text-api-table .text-api-example \{     position: sticky;     top: calc(var(--default-head-height, 122px) + 6px);     max-height: calc(100vh - var(--default-head-height, 122px) - 30px);     max-height: calc(100dvh - var(--default-head-height, 122px) - 30px);     overflow: auto;     overscroll-behavior: contain;     scrollbar-gutter: stable;   } }  @media print \{   .markdown-body table.text-api-table .text-api-example \{     position: static;     max-height: none;     overflow: visible;   } }</style>
-
 <Tabs>
   <Tab title="华北2（北京）">
     HTTP 请求地址：
@@ -283,7 +281,7 @@
 
         模型名称。
 
-        支持的模型：Qwen 大语言模型（商业版、开源版）、Qwen-VL、Qwen-Coder、千问Audio、数学模型、DeepSeek（阿里云直供、硅基流动直供）、Kimi（阿里云直供）、GLM（阿里云直供）、MiniMax（阿里云直供、稀宇科技直供）。
+        支持的模型：Qwen 大语言模型（商业版、开源版）、Qwen-VL、Qwen-Coder、千问Audio、DeepSeek（阿里云直供、硅基流动直供）、Kimi（阿里云直供）、GLM（阿里云直供）、MiniMax（阿里云直供、稀宇科技直供）。
 
         <strong>具体模型名称和计费，请参见</strong>[选择模型](/zh/model-studio/models)。
 
@@ -297,8 +295,6 @@
           System Message`object`（可选）
 
           系统消息，用于设定大模型的角色、语气、任务目标或约束条件等。一般放在`messages`数组的第一位。
-
-          > QwQ模型不建议设置 System Message，QVQ 模型设置 System Message不会生效。
 
           <Accordion title="属性">
             <strong>content</strong>`string`<strong>（必选）</strong>
@@ -332,13 +328,13 @@
               - 图片的 Base64 编码，格式为 `data:image/<format>;base64,<data>`
               - 本地文件：本地文件的绝对路径
 
-              适用模型：[Qwen-VL、QVQ](/zh/model-studio/vision)
+              适用模型：[Qwen-VL](/zh/model-studio/vision)、[DeepSeek V4.1 Flash](/zh/model-studio/deepseek-v4-1-flash#deepseek-image-input)
 
               示例值：`{"image":"https://xxxx.jpeg"}`
 
               <strong>detail</strong> `string` （可选）
 
-              图片处理精度。自 Qwen4 起，Max、Plus 和 Flash 模型支持此参数。默认值为 `high`。
+              图片处理精度。以下默认值和像素处理规则适用于自 Qwen4 起的 Max、Plus 和 Flash 模型，默认值为 `high`。
 
               未传入 `max_pixels` 时：
 
@@ -356,11 +352,19 @@
               {"image":"https://example.com/image.jpg","detail":"high"}
               ```
 
+              **DeepSeek V4.1 Flash：**`deepseek-v4.1-flash` 和 `deepseek-v4.1-flash-1017` 支持 `auto`、`low`、`high` 和 `original`。`original` 与 `high` 使用相同的图像处理策略，与 DeepSeek 官方兼容，迁移时无需修改该参数。省略 `detail` 或使用 `auto`、`low`、`high` 的既有行为保持不变；空串、未知值或错误类型返回参数错误。其他模型仍遵循各自的取值范围、默认值和错误行为。
+
+              将 `detail` 与 `image` 放在同一个图片内容对象中，例如：
+
+              ```json
+              {"image":"https://help-static-aliyun-doc.aliyuncs.com/file-manage-files/zh-CN/20241022/emyrja/dog_and_girl.jpeg","detail":"original"}
+              ```
+
               <strong>video</strong>`array 或 string`（可选）
 
               Qwen4-Max、Qwen3.8、Qwen3.7、Qwen3.6、Qwen3.5 系列以公网 URL 图像列表传入视频时，支持 4–8000 张图片；以 Base64 图像列表传入时，最多 250 张图片。
 
-              使用[Qwen-VL 或 QVQ 模型](/zh/model-studio/vision)传入的视频。
+              使用[Qwen-VL 模型](/zh/model-studio/vision)传入的视频。
 
               - 若传入图像列表，则为`array`类型；
               - 若传入视频文件，则为`string`类型*。*
@@ -381,10 +385,10 @@
 
                 - 输入视频文件时，控制抽帧频率，每 f p s 1 ​秒抽取一帧。
 
-                  > 适用于[Qwen-VL 与 QVQ 模型](/zh/model-studio/vision)。
+                  > 适用于[Qwen-VL 模型](/zh/model-studio/vision)。
                 - 告知模型相邻帧之间的时间间隔，帮助其更好地理解视频的时间动态。同时适用于输入视频文件与图像列表时。该功能同时支持视频文件和图像列表输入，适用于事件时间定位或分段内容摘要等场景。
 
-                  > 支持Qwen3.7、Qwen3.6、Qwen3.5、`Qwen3-VL`、`Qwen2.5-VL`与QVQ模型。
+                  > 支持 Qwen3.7、Qwen3.6、Qwen3.5、`Qwen3-VL`、`Qwen2.5-VL` 模型。
 
                 较大的`fps`适合高速运动的场景（如体育赛事、动作电影等），较小的`fps`适合长视频或内容偏静态的场景。
               </Accordion>
@@ -417,12 +421,12 @@
                 - <strong>输入图像：</strong>
 
                   - `qwen4-max`、`Qwen3.7、Qwen3.6、Qwen3.5`、`Qwen3-VL`：默认值和最小值均为：`65536`
-                  - `Qwen2.5-VL`开源系列及`QVQ`系列模型：默认值和最小值均为`3136`
+                  - `Qwen2.5-VL`开源系列模型：默认值和最小值均为`3136`
                 - <strong>输入视频文件或图像列表：</strong>
 
                   - `qwen4-max`、`qwen3-omni-flash`、`qwen3-vl-plus`、`qwen3.5-122b-a10b`、`qwen3.5-27b`、`qwen3.5-35b-a3b`、`qwen3.5-397b-a17b`、`qwen3.5-flash`、`qwen3.5-flash-2026-02-23`、`qwen3.5-omni-flash`、`qwen3.5-omni-flash-2026-03-15`、`qwen3.5-omni-plus`、`qwen3.5-omni-plus-2026-03-15`、`qwen3.5-plus`、`qwen3.5-plus-2026-02-15`、`qwen3.5-plus-2026-04-20`、`qwen3.6-27b`、`qwen3.6-35b-a3b`、`qwen3.6-flash`、`qwen3.6-flash-2026-04-16`、`qwen3.6-plus`、`qwen3.6-plus-2026-04-02`、`qwen3.7-flash`、`qwen3.7-flash-2026-07-15`、`qwen3.7-max-2026-06-08`、`qwen3.7-plus`、`qwen3.7-plus-2026-05-26`、`qwen3.8-27b`、`qwen3.8-flash`、`qwen3.8-max`、`qwen3.8-max-0902`、`qwen3.8-omni-flash`：默认值为 `65536`，最小值为 `4096`。
                   - `kimi-k2.5`、`kimi-k2.6`、`kimi-k2.7-code`：最小值为 `3136`。
-                  - `Qwen2.5-VL`开源系列及`QVQ`系列模型：默认值为`50176`，最小值为`3136`
+                  - `Qwen2.5-VL`开源系列模型：默认值为`50176`，最小值为`3136`
               </Accordion>
 
               <Accordion title="示例值">
@@ -445,12 +449,12 @@
                   - 当`vl_high_resolution_images`为`False`时：
 
                     - `Qwen3.7、Qwen3.6、Qwen3.5`、`Qwen3-VL`：默认值为`2621440`，最大值为：`16777216`
-                    - `Qwen2.5-VL`开源系列及`QVQ`系列模型：默认值为`1003520` ，最大值为`12845056`
+                    - `Qwen2.5-VL`开源系列模型：默认值为`1003520` ，最大值为`12845056`
 
                   - 当`vl_high_resolution_images`为`True`时：
 
                     - `Qwen3.7、Qwen3.6、Qwen3.5`、Qwen3-VL：`max_pixels`无效，输入图像的最大像素固定为`16777216`
-                    - `Qwen2.5-VL`开源系列及`QVQ`系列模型：`max_pixels`无效，输入图像的最大像素固定为`12845056`
+                    - `Qwen2.5-VL`开源系列模型：`max_pixels`无效，输入图像的最大像素固定为`12845056`
                 - <strong>输入视频文件或图像列表：</strong>
 
                   同时设置 `min_pixels` 和 `max_pixels` 时，`max_pixels` 不得小于 `min_pixels`。
@@ -459,7 +463,7 @@
                   - `qwen3-omni-flash`：默认值为 `655360`，最大值为 `786432`。
                   - `kimi-k2.5`、`kimi-k2.6`、`kimi-k2.7-code`：最大值为 `1568000`。
                   - 其他`Qwen3-VL`开源模型：默认值`655360`，最大值为`786432`
-                  - `Qwen2.5-VL`开源系列及`QVQ`系列模型：默认值为`501760`，最大值为`602112`
+                  - `Qwen2.5-VL`开源系列模型：默认值为`501760`，最大值为`602112`
               </Accordion>
 
               <Accordion title="示例值">
@@ -586,24 +590,20 @@
 
         temperature越高，生成的文本更多样，反之，生成的文本更确定。
 
-        取值范围： \[0, 2)
+        取值范围：`[0.0, 2.0)`。glm-5.4 支持传入 `0`。
 
         <Accordion title="temperature默认值">
-          - `qwen4-max`：思考模式为 `1.0`，非思考模式为 `0.7`。
+          - `qwen4-max`、`qwen4-35b-a3b`：思考模式为 `1.0`，非思考模式为 `0.7`。
 
           - qwen3.8-max/qwen3.8-flash（思考模式）：视觉理解0.6，文本输入1.0，0.6以下的temperature值会默认改为0.6
 
           - （非思考模式）、Qwen3.8（非思考模式）、Qwen3.7（非思考模式）、Qwen3.6（非思考模式）、Qwen3.5（非思考模式）、Qwen3（非思考模式）、Qwen3-Instruct系列、Qwen3-Coder系列、qwen-max系列、qwen-plus系列（非思考模式）、qwen-flash系列（非思考模式）、qwen开源系列、qwen-coder系列、qwen-doc-turbo、Qwen3-VL（非思考）：0.7；
 
-          - QVQ系列 : 0.5；
-
           - qwen-audio-turbo系列：0.00001；
 
           - qwen-vl系列：0.01；
 
-          - qwen-math系列：0；
-
-          - Qwen3.7（思考模式）、Qwen3.6（思考模式）、Qwen3.5（思考模式）、Qwen3（思考模式）、Qwen3-Thinking、QwQ 系列：0.6；
+          - Qwen3.7（思考模式）、Qwen3.6（思考模式）、Qwen3.5（思考模式）、Qwen3（思考模式）、Qwen3-Thinking：0.6；
 
           - qwen-long系列： 1.0；
 
@@ -634,8 +634,6 @@
 
         > 通过HTTP调用时，请将 <strong>temperature</strong>放入 <strong>parameters</strong> 对象中。
 
-        > 不建议修改QVQ模型的默认 temperature 值。
-
         <strong>top\_p</strong>`float`（可选）
 
         核采样的概率阈值，控制模型生成文本的多样性。
@@ -645,15 +643,11 @@
         取值范围：（0,1.0]。
 
         <Accordion title="top_p默认值">
-          - `qwen4-max`：思考模式为 `0.95`，非思考模式为 `0.8`。
+          - `qwen4-max`、`qwen4-35b-a3b`：思考模式为 `0.95`，非思考模式为 `0.8`。
 
           （非思考模式）、Qwen3.8（非思考模式）、Qwen3.7（非思考模式）、Qwen3.6（非思考模式）、Qwen3.5（非思考模式）、Qwen3（非思考模式）、Qwen3-Instruct系列、Qwen3-Coder系列、qwen-max系列、qwen-plus系列（非思考模式）、qwen-flash系列（非思考模式）、Qwen 2.5开源系列、qwen-coder系列、qwen-long、qwen-doc-turbo、Qwen3-VL（非思考）：0.8；
 
-          QVQ系列 : 0.5；
-
-          qwen-math系列：1.0；
-
-          （思考模式）、Qwen3.8（思考模式）、Qwen3.7（思考模式）、Qwen3.6（思考模式）、Qwen3.5（思考模式）、Qwen3（思考模式）、Qwen3-VL（思考模式）、Qwen3-Thinking、QwQ 系列、qwen-plus-character：0.95
+          （思考模式）、Qwen3.8（思考模式）、Qwen3.7（思考模式）、Qwen3.6（思考模式）、Qwen3.5（思考模式）、Qwen3（思考模式）、Qwen3-VL（思考模式）、Qwen3-Thinking、qwen-plus-character：0.95
 
           DeepSeek系列（阿里云直供）：deepseek-v4-pro、deepseek-r1-distill-qwen 蒸馏版: 0.95；
 
@@ -678,8 +672,6 @@
 
         > Java SDK中为<strong>topP</strong>*。*通过HTTP调用时，请将 <strong>top\_p</strong>放入 <strong>parameters</strong> 对象中。
 
-        > 不建议修改QVQ模型的默认 top\_p 值。
-
         <strong>top\_k</strong>`integer`（可选）
 
         生成过程中采样候选集的大小。例如，取值为50时，仅将单次生成中得分最高的50个Token组成随机采样的候选集。取值越大，生成的随机性越高；取值越小，生成的确定性越高。取值为None或当top\_k大于100时，表示不启用top\_k策略，此时仅有top\_p策略生效。
@@ -687,11 +679,7 @@
         取值需要大于或等于0。
 
         <Accordion title="top_k默认值">
-          QVQ系列：10；
-
-          QwQ 系列：40；
-
-          qwen-math 系列、qwen-audio-turbo系列：1；
+          qwen-audio-turbo系列：1；
 
           其余模型均为20；
 
@@ -701,8 +689,6 @@
         </Accordion>
 
         > Java SDK中为<strong>topK</strong>*。*通过HTTP调用时，请将 <strong>top\_k</strong>放入 <strong>parameters</strong> 对象中。
-
-        > 不建议修改QVQ模型的默认 top\_k 值。
 
         <strong>enable\_thinking</strong> `boolean` （可选）
 
@@ -744,7 +730,7 @@
 
         <strong>thinking\_budget</strong> `integer` （可选）
 
-        思考过程的最大长度。适用于Qwen4、Qwen3.8、Qwen3.7、Qwen3.6、Qwen3.5、Qwen3-VL、Qwen3、GLM（阿里云直供）、Kimi（阿里云直供）系列模型，其中 kimi-k3 和 kimi-k3.1-pro 不支持该参数。相关文档：[限制思考长度](/zh/model-studio/deep-thinking#e7c0002fe4meu)。 `qwen4-max` 的默认值为 `131072`。 deepseek-v4.1-flash 会忽略该参数，设置后不生效。
+        思考过程的最大长度。适用于Qwen4、Qwen3.8、Qwen3.7、Qwen3.6、Qwen3.5、Qwen3-VL、Qwen3、GLM（阿里云直供）、Kimi（阿里云直供）系列模型，其中 kimi-k3 和 kimi-k3.1-pro 不支持该参数。相关文档：[限制思考长度](/zh/model-studio/deep-thinking#e7c0002fe4meu)。 `qwen4-max` 和 `qwen4-35b-a3b` 的默认值为 `131072`。 deepseek-v4.1-flash 会忽略该参数，设置后不生效。
 
         其他模型: 默认值为模型最大思维链长度，请参见：[选择模型](/zh/model-studio/models)
 
@@ -752,13 +738,13 @@
 
         > 其他模型: 默认值为模型最大思维链长度。
 
-        > <strong>重要：</strong>`qwen4-max` 与 qwen3.8 系列模型不支持同时设置 `thinking_budget` 与 `reasoning_effort`，同一请求只能使用其中一个，同时设置会报错。两者的取值与映射关系见本文 `reasoning_effort` 参数说明。
+        > <strong>重要：</strong>`qwen4-max`、`qwen4-35b-a3b` 和 qwen3.8 系列模型不支持同时设置 `thinking_budget` 与 `reasoning_effort`，同一请求只能使用其中一个，同时设置会报错。两者的取值与映射关系见本文 `reasoning_effort` 参数说明。
 
         <strong>reasoning\_effort</strong> `string` （可选）
 
         控制模型的推理力度，不同模型支持的可选值和默认值不同。
 
-        **`qwen4-max`**
+        **`qwen4-max`、`qwen4-35b-a3b`**
 
         默认值: `reasoning_effort=high`.
 
@@ -769,7 +755,7 @@
 | `xhigh`, `max`     | `xhigh` |
 | `none`             | 关闭思考    |
 
-        `qwen4-max` 不支持同时设置 `reasoning_effort` 和 `thinking_budget`。`thinking_budget` 必须为正整数，不能设为 `0`。
+        `thinking_budget` 必须为正整数，不能设为 `0`。
 
         仅设置 `thinking_budget` 时，按下表确定思考档位，保留传入的预算值。
 
@@ -806,6 +792,8 @@
         可选值：
 
         - `max`：最大力度推理
+
+        glm-5.4 的可选值为 `low`、`high` 和 `max`。
 
         <strong>glm-5.3、ZHIPU/GLM-5.4、ZHIPU/GLM-5.3、ZHIPU/GLM-5.3-Flash、ZHIPU/GLM-5.3-FlashX 与 kimi-k3（阿里云直供）模型：默认值为</strong>`max`
 
@@ -896,7 +884,7 @@
         模型生成时连续序列中的重复度。提高repetition\_penalty时可以降低模型生成的重复度，1.0表示不做惩罚。没有严格的取值范围，只要大于0即可。
 
         <Accordion title="repetition_penalty默认值">
-          - qwen4-max、qwen-max、qwen-math系列、qwen-audio-turbo系列、QVQ系列、QwQ系列、Qwen3-VL： 1.0；
+          - qwen4-max、qwen-max、qwen-audio-turbo系列、Qwen3-VL： 1.0；
           - qwen-coder系列：1.1；
           - 其余模型为1.05。
           - GLM系列（阿里云直供）：1.0；
@@ -904,11 +892,9 @@
 
         > Java SDK中为<strong>repetitionPenalty</strong>*。*通过HTTP调用时，请将 <strong>repetition\_penalty</strong>放入 <strong>parameters</strong> 对象中。
 
-        > 不建议修改QVQ模型的默认 repetition\_penalty 值。
-
         <strong>frequency\_penalty</strong> `float` （可选）
 
-        按 Token 已出现的次数施加惩罚，以调整重复内容的生成。 支持 `qwen4-max`。
+        按 Token 已出现的次数施加惩罚，以调整重复内容的生成。
 
         <strong>presence\_penalty</strong>`float`（可选）
 
@@ -919,7 +905,7 @@
         在创意写作或头脑风暴等需要多样性、趣味性或创造力的场景中，建议调高该值；在技术文档或正式文本等强调一致性与术语准确性的场景中，建议调低该值。
 
         <Accordion title="presence_penalty默认值">
-          `qwen4-max`（非思考模式）、Qwen3.8（非思考模式）、Qwen3.7（非思考模式）、Qwen3.6（非思考模式）、Qwen3.5（非思考模式）、Qwen3（非思考模式）、Qwen3-Instruct系列/1.7b/4b（思考模式）、QVQ系列、qwen-max、qwen2.5-vl系列、Qwen3-VL（非思考）：1.5；
+          `qwen4-max`（非思考模式）、Qwen3.8（非思考模式）、Qwen3.7（非思考模式）、Qwen3.6（非思考模式）、Qwen3.5（非思考模式）、Qwen3（非思考模式）、Qwen3-Instruct系列/1.7b/4b（思考模式）、qwen-max、qwen2.5-vl系列、Qwen3-VL（非思考）：1.5；
 
           qwen-plus/qwen-plus-latest/2025-04-28（思考模式）：0.5；
 
@@ -950,8 +936,6 @@
           参数值为-2.0：这部电影很好。情节很好，演技很好，音乐也很好，总的来说，整部电影都很好。实际上，它真的很棒。情节非常好，演技也非常好，音乐也非常好。
         </Accordion>
 
-        > 不建议修改QVQ模型的默认presence\_penalty值。
-
         > Java SDK不支持设置该参数*。*通过HTTP调用时，请将 <strong>presence\_penalty</strong>放入 <strong>parameters</strong> 对象中。
 
         <strong>vl\_high\_resolution\_images</strong>`boolean`（可选）默认值为`false`
@@ -966,7 +950,7 @@
             `vl_high_resolution_images`为`True`时，不同模型像素上限不同：
 
             - Qwen3.7系列、`Qwen3.6`系列、`Qwen3.5`系列、`Qwen3-VL系列`模型：`16777216`（每`Token`对应`32*32`像素，即`16384*32*32`）
-            - `QVQ系列`、其他`Qwen2.5-VL系列`模型：`12845056`（每`Token`对应`28*28`像素，即 `16384*28*28`）
+            - `Qwen2.5-VL系列`模型：`12845056`（每`Token`对应`28*28`像素，即 `16384*28*28`）
           </Accordion>
         - `vl_high_resolution_images`为`false`，像素上限由 `max_pixels` 决定，输入图像的像素超过`max_pixels`会将图像缩小至`max_pixels`内。各模型的默认像素上限即`max_pixels`的默认值。
 
@@ -1044,9 +1028,9 @@
 
         > 该参数仅支持Python SDK。通过Java SDK实现流式输出请通过`streamCall`接口调用；通过HTTP实现流式输出请在Header中指定`X-DashScope-SSE`为`enable`。
 
-        > Qwen3商业版（思考模式）、Qwen3开源版、QwQ、QVQ只支持流式输出。
+        > Qwen3 商业版（思考模式）和 Qwen3 开源版只支持流式输出。
 
-        <strong>incremental\_output</strong>`boolean`（可选）默认为`false`（Qwen3-Max、Qwen3-VL、[Qwen3 开源版](/zh/model-studio/models)、[QwQ](/zh/model-studio/deep-thinking) 、[QVQ](/zh/model-studio/vision)模型默认值为 `true`）
+        <strong>incremental\_output</strong>`boolean`（可选）默认为`false`（Qwen3-Max、Qwen3-VL 和 [Qwen3 开源版](/zh/model-studio/models)模型默认值为 `true`）
 
         在流式输出模式下是否开启增量输出。推荐您优先设置为`true`。
 
@@ -1074,7 +1058,7 @@
 
         > Java SDK中为<strong>incrementalOutput</strong>*。*通过HTTP调用时，请将 <strong>incremental\_output</strong>放入 <strong>parameters</strong> 对象中。
 
-        > QwQ 模型与思考模式下的 Qwen3 模型只支持设置为 `true`。由于 Qwen3 商业版模型默认值为`false`，您需要在思考模式下手动设置为 `true`。
+        > 思考模式下的 Qwen3 模型只支持设置为 `true`。由于 Qwen3 商业版模型默认值为`false`，您需要在思考模式下手动设置为 `true`。
 
         > Qwen3 开源版模型不支持设置为 `false`。
 
@@ -1122,7 +1106,7 @@
           </Accordion>
         </Accordion>
 
-        <strong>result\_format</strong>`string`（可选）默认为`text`（Qwen3-Max、Qwen3-VL、[QwQ](/zh/model-studio/deep-thinking) 模型、Qwen3 开源模型与 Qwen-Long 模型默认值为 message）
+        <strong>result\_format</strong>`string`（可选）默认为`text`（Qwen3-Max、Qwen3-VL、Qwen3 开源模型与 Qwen-Long 模型默认值为 `message`）
 
         返回数据的格式。推荐您优先设置为`message`，可以更方便地进行[多轮对话](/zh/model-studio/multi-round-conversation)。
 
@@ -1132,7 +1116,7 @@
 
         > Java SDK中为<strong>resultFormat</strong>*。*通过HTTP调用时，请将 <strong>result\_format</strong>放入 <strong>parameters</strong> 对象中。
 
-        > 模型为千问VL/QVQ/Audio时，设置`text`不生效。
+        > 模型为千问 VL 或 Audio 时，设置`text`不生效。
 
         > Qwen3-Max、Qwen3-VL、思考模式下的 Qwen3 模型只能设置为`message`，由于 Qwen3 商业版模型默认值为`text`，您需要将其设置为`message`。
 
@@ -1140,21 +1124,12 @@
 
         <strong>logprobs</strong> `boolean` （可选）默认值为 `false`
 
-        是否返回输出 Token 的对数概率，可选值：
-
-        - `true`
-
-          返回
-        - `false`
-
-          不返回
+        是否返回生成 Token 的对数概率。设为 `true` 时，通过 `output.choices[].logprobs.content` 返回。
 
         支持以下模型：
 
-        - `qwen4-max`
-        - qwen-plus系列的快照模型（不包含稳定版模型）
-        - qwen3-vl-plus系列（包含稳定版模型）
-        - Qwen3 开源模型
+        - Qwen 大语言模型（Max、Plus、Flash、开源版）
+        - Qwen3-VL-Plus 系列（包含稳定版模型）
 
         > 通过HTTP调用时，请将 <strong>logprobs</strong>放入 <strong>parameters</strong> 对象中。
 
@@ -1322,9 +1297,11 @@
           - `max`: 采用更全面的搜索策略，可调用多源搜索引擎，以获取更详尽的搜索结果，但响应时间可能更长。
           - `agent`：可多次调用联网搜索工具与大模型，实现多轮信息检索与内容整合。
 
-            > 该策略仅适用于qwen3.7-max、qwen3.7-max-2026-05-20、qwen3.5-plus、qwen3.5-plus-2026-02-15、qwen3.5-flash与qwen3.5-flash-2026-02-23的思考模式（仅支持流式）的非思考模式。
+            > 对于 qwen3.7-max、qwen3.7-max-2026-05-20、qwen3.5-plus、qwen3.5-plus-2026-02-15、qwen3.5-flash 和 qwen3.5-flash-2026-02-23，该策略仅适用于非思考模式（仅支持流式输出）。
 
             > 启用该策略时，仅支持<strong>返回搜索来源</strong>（`enable_source: true`），其他联网搜索功能不可用。
+
+          deepseek-v4.1-flash-1017：`turbo`、`max`、`agent` 或 `agent_max`（[联网搜索](/zh/model-studio/web-search)）。
 
           <strong>enable\_search\_extension</strong> `boolean`（可选）默认值为`false`
 
@@ -2951,7 +2928,7 @@
             <Accordion title="属性">
               <strong>content</strong> `array`
 
-              带有对数概率信息的 Token 数组。
+              包含已返回的 Token 及其对数概率。qwen3.8-flash 在非流式思考模式下可能缺少正文开头的 Token 概率。
 
               <Accordion title="属性">
                 <strong>token</strong> `string`

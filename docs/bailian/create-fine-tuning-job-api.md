@@ -11,7 +11,7 @@
 ## 适用范围 <span id="txt-prereq-title" />
 
 - <strong>适用地域</strong>：本文描述的功能支持<strong>华北2（北京）与新加坡地域</strong>，且必须使用对应地域的[API Key](https://bailian.console.aliyun.com/model/settings/api-key)。新加坡地域支持的微调模型范围请参见[模型调优简介](/zh/model-studio/model-training-overview)。
-- <strong>开通账号权限</strong>：若使用[阿里云子账号](/zh/model-studio/permission-management-overview)（[RAM用户](https://help.aliyun.com/zh/ram/user-guide/overview-of-ram-users)），需要为子账号授予模型调用、训练和部署[权限](/zh/model-studio/use-workspace)。
+- <strong>开通账号权限</strong>：若使用[阿里云子账号](/zh/model-studio/permission-management-overview)（[RAM用户](https://help.aliyun.com/zh/ram/user-guide/overview-of-ram-users)），需要为子账号授予模型调用、训练和部署[权限](/zh/model-studio/permission-management-overview#3572aec7e24te)。
 - <strong>配置环境变量</strong>：已成功[获取 API Key](/zh/model-studio/get-api-key)，并[配置到环境变量](/zh/model-studio/configure-api-key-through-environment-variables)。
 - <strong>准备工作</strong>：已阅读[千问模型调优](/zh/model-studio/fine-tune-text-generation-model)，了解支持微调的模型、微调步骤、数据格式以及计费说明。
 - <strong>RL/OPD 训练</strong>：本接口适用于 SFT/CPT/DPO 微调。强化学习（RL）与 OPD 蒸馏训练通过 DashScope SDK/CLI 提交（`dashscope rl run` 或 `AgenticRL().run()`），非 REST API，详见 [强化学习训练配置](/zh/model-studio/rl-training-config-monitoring) 与 [OPD 蒸馏训练配置](/zh/model-studio/opd-training-config)。

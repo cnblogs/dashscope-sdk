@@ -16,18 +16,16 @@
 
 <strong>POST</strong> `/api/v1/indices/rag/index/chunk/delete`
 
-批量删除指定知识库中的切片，单次最多删除 10 个。
-
 <Warning>
   此操作不可逆，删除后切片无法恢复。单次最多删除 10 个切片。
 </Warning>
 
 ## 请求体 <span id="h-ragapi-delete-chunk-req" />
 
-| 字段           | 必填 | 类型             | 说明                     |
-| ------------ | -- | -------------- | ---------------------- |
-| `pipelineId` | 是  | string         | 知识库 ID                 |
-| `chunkIds`   | 是  | array\<string> | 要删除的切片 ID 列表，单次最多 10 个 |
+| 字段           | 必填 | 类型             | 说明                     | 示例值                               |
+| ------------ | -- | -------------- | ---------------------- | --------------------------------- |
+| `pipelineId` | 是  | string         | 知识库 ID                 | `your_index_id`                   |
+| `chunkIds`   | 是  | array\<string> | 要删除的切片 ID 列表，单次最多 10 个 | `["chunk_abc123","chunk_def456"]` |
 
 ## 请求示例 <span id="h-ragapi-delete-chunk-eg" />
 

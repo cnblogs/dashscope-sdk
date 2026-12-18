@@ -12,5 +12,3 @@
 - [获取 Artifact](/zh/model-studio/openai-compatible-agents-api-artifact-get)
 - [下载 Artifact](/zh/model-studio/openai-compatible-agents-api-artifact-download)
 - [删除 Artifact](/zh/model-studio/openai-compatible-agents-api-artifact-delete)
-
-产物在 Turn 完成后生成，没有公开的创建接口。

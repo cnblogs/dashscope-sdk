@@ -73,19 +73,20 @@
 
         <strong>model</strong> `string` <strong>（必选）</strong>
 
-        模型名称。模型输出规格请参见[模型列表](/zh/model-studio/video-generate-edit-model)。
+        模型名称。
 
         可选值：
 
+        - pixverse/pixverse-v7-r2v
         - pixverse/pixverse-v6-r2v-omni
         - pixverse/pixverse-c1-r2v
         - pixverse/pixverse-v6-r2v
         - pixverse/pixverse-v5.6-r2v
 
         <Accordion title="模型选型" defaultOpen>
-          * 需要图片+视频融合参考生成时，推荐选用 <strong>v6-r2v-omni</strong>，支持同时传入参考图片和参考视频。
+          * 推荐使用 <strong>v7</strong>，支持同时传入参考图片、参考视频与参考音频，生成 3～60 秒、480P～2K 的有声或无声视频。
+          * 需要图片+视频融合参考生成时，可选用 <strong>v6-r2v-omni</strong>。
           * 针对打斗、法术特效及高速运动等动态场景以及多宫格场景，推荐选用 <strong>c1</strong>。
-          * 通用场景推荐使用<strong>v6</strong>，<strong>v5.6</strong>建议直接升级至v6。
         </Accordion>
 
         <strong>input</strong> `object` <strong>（必选）</strong>
@@ -99,6 +100,7 @@
 
           支持中英文，每个汉字/字母占一个字符，字符编码为UTF-8，超过部分会自动截断。
 
+          - pixverse/pixverse-v7-r2v：不超过20000个字符。
           - pixverse/pixverse-v6-r2v-omni：不超过5000个字符。
           - pixverse/pixverse-c1-r2v：不超过5000个字符。
           - pixverse/pixverse-v6-r2v：不超过2048个字符。
@@ -108,6 +110,7 @@
 
           - media 中设置的 ref\_name 在同一请求内必须全局唯一，且须与 prompt 中的引用一一对应。
           - 书写规范：必须在 `@ref_name` 后保留一个空格作为分隔。
+          - 使用 pixverse/pixverse-v7-r2v 时，prompt 中可直接用自然语言描述参考素材，不强制要求 `@ref_name` 与素材一一对应，也兼容含 `@ref_name` 的写法。
 
           示例值：
 
@@ -126,12 +129,13 @@
             媒体素材类型。可选值：
 
             - `image_url`：图像URL。
-            - `video_url`：视频URL（仅 pixverse/pixverse-v6-r2v-omni 支持）。
+            - `video_url`：视频URL（仅 pixverse/pixverse-v7-r2v、pixverse/pixverse-v6-r2v-omni 支持）。
+            - `audio_url`：音频URL（仅 pixverse/pixverse-v7-r2v 支持）。
 
             素材数量限制：
 
-            - 图像数量：pixverse/pixverse-v6-r2v-omni 最多10张，其他模型最多7张。
-            - 视频数量（仅 omni）：1～2个。
+            - 图像数量：pixverse/pixverse-v7-r2v 最多30张，pixverse/pixverse-v6-r2v-omni 最多10张，其他模型最多7张。
+            - 视频数量：pixverse/pixverse-v7-r2v 最多5段；pixverse/pixverse-v6-r2v-omni 为1～2个。
 
             <strong>url</strong> `string` <strong>（必选）</strong>
 
@@ -147,10 +151,10 @@
 
               - 格式：JPG、PNG、WEBP。
               - 分辨率：图像的宽度和高度均不超过10000像素。
-              - 文件大小：不超过20MB。
+              - 文件大小：不超过20MB；使用 pixverse/pixverse-v7-r2v 时，单张图片不超过10MB。
             </Accordion>
 
-            <Accordion title="传入视频（type=video_url，仅 omni 模型）" defaultOpen>
+            <Accordion title="传入视频（type=video_url，仅 v7、omni 模型）" defaultOpen>
               参考视频URL，必须为公网可访问的 URL。
 
               - 支持 HTTP 或 HTTPS 协议。
@@ -159,14 +163,31 @@
               视频限制：
 
               - 格式：MP4、MOV。
-              - 分辨率：长边不超过1920像素。
+              - 分辨率：单边不超过1920像素；720P、1080P 视频可直接上传。
               - 文件大小：单个视频不超过50MB。
-              - 时长：两个视频总时长不超过15秒。
+              - 时长：pixverse/pixverse-v7-r2v 每段3～30秒，最多5段，所有参考视频累计时长不超过30秒；pixverse/pixverse-v6-r2v-omni 两个视频总时长不超过15秒。
+            </Accordion>
+
+            <Accordion title="传入音频（type=audio_url，仅 v7 模型）" defaultOpen>
+              参考音频URL，必须为公网可访问的 URL。
+
+              - 支持 HTTP 或 HTTPS 协议。
+              - 示例值：<a href="https://xxx/xxx.mp3">[https://xxx/xxx.mp3](https://xxx/xxx.mp3)</a>。
+
+              音频限制：
+
+              - 格式：MP3、M4A、WAV。
+              - 文件大小：单个音频不超过15MB。
+              - 时长：每段3～30秒，所有参考音频累计时长不超过30秒，与参考视频分别计算。
+
+              使用 pixverse/pixverse-v7-r2v 时，上述时长限制只针对输入素材，输出视频时长由 `duration` 参数指定。
+
+              音频使用规则：音频的用法由模型按 prompt 要求识别；prompt 中自然使用音频（未指定特殊处理方式）时，音频按其默认长度播放完。
             </Accordion>
 
             <strong>ref\_name</strong> `string` （可选）
 
-            参考图片或视频中主体的名称标识，用于在prompt中通过`@ref_name`引用。长度不超过30个字符。
+            参考图片、视频或音频的名称标识，用于在prompt中通过`@ref_name`引用。长度不超过30个字符。
           </Accordion>
         </Accordion>
 
@@ -175,24 +196,22 @@
         视频生成参数。如设置视频分辨率、时长、是否生成音频等。
 
         <Accordion title="属性" defaultOpen>
-          <strong>resolution</strong> `string` <strong>（omni 模型必选）</strong>
+          <strong>resolution</strong> `string` <strong>（v7、omni 模型必选）</strong>
 
-          生成视频的分辨率档位。仅 pixverse/pixverse-v6-r2v-omni 使用此参数。
-
-          可选值：
-
-          - `360P`
-          - `540P`
-          - `720P`
-          - `1080P`
-
-          <strong>aspect\_ratio</strong> `string` <strong>（omni 模型必选）</strong>
-
-          生成视频的宽高比。仅 pixverse/pixverse-v6-r2v-omni 使用此参数。
+          生成视频的分辨率档位。仅 pixverse/pixverse-v7-r2v、pixverse/pixverse-v6-r2v-omni 使用此参数。
 
           可选值：
 
-          - `auto`：自动采用第一个图片或视频的宽高比。
+          - pixverse/pixverse-v7-r2v：`480P`、`720P`、`1080P`、`2K`
+          - pixverse/pixverse-v6-r2v-omni：`360P`、`540P`、`720P`、`1080P`
+
+          <strong>aspect\_ratio</strong> `string` <strong>（omni 模型必选，v7 模型可选）</strong>
+
+          生成视频的宽高比。仅 pixverse/pixverse-v7-r2v、pixverse/pixverse-v6-r2v-omni 使用此参数。
+
+          可选值：
+
+          - `auto`：自动适配输入素材的宽高比。
           - `16:9`
           - `4:3`
           - `1:1`
@@ -202,9 +221,14 @@
           - `2:3`
           - `21:9`
 
+          使用 pixverse/pixverse-v7-r2v 时，`aspect_ratio` 的取值规则：
+
+          - 仅上传一段参考视频：可选择 `auto`，画幅比对齐参考视频的原始画幅比。
+          - 上传多段参考视频：不支持 `auto`，必须指定具体宽高比。
+
           <strong>size</strong> `string` <strong>（c1/v6/v5.6 模型必选）</strong>
 
-          生成视频的分辨率，格式为`宽*高`的像素值。不支持 pixverse/pixverse-v6-r2v-omni 模型。
+          生成视频的分辨率，格式为`宽*高`的像素值。不支持 pixverse/pixverse-v7-r2v、pixverse/pixverse-v6-r2v-omni 模型。
 
           不同分辨率档位对应的可选值见下方表格。
 
@@ -232,6 +256,18 @@
 
           可选值：
 
+          - pixverse/pixverse-v7-r2v：取值范围为\[3, 60]之间的整数，或 `auto`，指定输出视频的时长。
+
+          使用 pixverse/pixverse-v7-r2v 时，`duration` 的取值规则：
+
+          - 仅上传一段参考视频：可选择 `auto`，时长对齐参考视频的原始时长；手动选择的时长与参考视频时长不一致时，由模型自动处理，不保证效果。
+          - 上传多段参考视频：不支持 `auto`，必须指定具体数值；所选时长与参考视频时长不一致时，由模型自动处理，不保证效果。
+          - 仅上传音频：不支持 `auto`，取值范围为\[3, 60]之间的整数。
+
+          同时上传音频时，音频使用规则与仅上传音频时相同。
+
+          使用 pixverse/pixverse-v7-r2v 且传入参考视频时，计费时长为所有参考视频的实际时长之和（统一向上取整至整数秒）加上输出视频的时长；参考图片和参考音频不额外计费。
+
           - pixverse/pixverse-v6-r2v-omni：
 
             - 有视频参考时：必须填 `0`，系统将自动取输入视频中的最长时长。
@@ -256,6 +292,8 @@
           - `false`：默认值，输出无声视频。
           - `true`：输出有声视频。
 
+          使用pixverse/pixverse-v7-r2v时，有声视频与无声视频价格相同。
+
           示例值：false。
 
           <strong>watermark</strong> `boolean` （可选）
@@ -279,6 +317,53 @@
 
       <td>
         <Tabs>
+          <Tab title="参考生视频（图片+视频+音频，v7）">
+            通过 `media` 传入参考图片、参考视频与参考音频，使用 `resolution` 指定输出分辨率，`duration` 指定输出视频时长。
+
+            ```bash
+            # 调用时请将 {WorkspaceId} 替换为真实的业务空间ID。
+            curl --location 'https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/aigc/video-generation/video-synthesis' \
+                -H 'X-DashScope-Async: enable' \
+                -H "Authorization: Bearer $DASHSCOPE_API_KEY" \
+                -H 'Content-Type: application/json' \
+                -d '{
+                "model": "pixverse/pixverse-v7-r2v",
+                "input": {
+                    "media": [
+                        {
+                            "type": "image_url",
+                            "url": "https://help-static-aliyun-doc.aliyuncs.com/file-manage-files/zh-CN/20260320/knsple/wan-r2v-role-frame.jpg",
+                            "ref_name": "男人"
+                        },
+                        {
+                            "type": "image_url",
+                            "url": "https://help-static-aliyun-doc.aliyuncs.com/file-manage-files/zh-CN/20260129/wfjikw/wan-r2v-backgroud5.png",
+                            "ref_name": "咖啡厅"
+                        },
+                        {
+                            "type": "video_url",
+                            "url": "https://help-static-aliyun-doc.aliyuncs.com/file-manage-files/zh-CN/20260129/qigswt/wan-r2v-role2.mp4",
+                            "ref_name": "参考视频"
+                        },
+                        {
+                            "type": "audio_url",
+                            "url": "https://help-static-aliyun-doc.aliyuncs.com/file-manage-files/zh-CN/20260408/isllrq/wan-r2v-boy-voice.mp3",
+                            "ref_name": "男孩声音"
+                        }
+                    ],
+                    "prompt": "@男人 在@咖啡厅 中弹吉他，动作参考@参考视频 ，音色使用@男孩声音 "
+                },
+                "parameters": {
+                    "resolution": "720P",
+                    "aspect_ratio": "16:9",
+                    "duration": 5,
+                    "audio": true,
+                    "watermark": true
+                }
+            }'
+            ```
+          </Tab>
+
           <Tab title="参考生视频（图片+视频，omni）">
             通过 `media` 传入参考视频和参考图片，使用 `resolution` 和 `aspect_ratio` 控制输出分辨率和画面比例。
 

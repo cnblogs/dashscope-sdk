@@ -24,10 +24,10 @@
 
 ## 请求体 <span id="h-ragapi-get-req" />
 
-| 字段              | 必填 | 类型     | 说明                                  |
-| --------------- | -- | ------ | ----------------------------------- |
-| `agent_id`      | 是  | string | Agent ID。                           |
-| `agent_version` | 否  | string | 指定版本号（`beta` 或数字如 `1`）。不传则返回所有版本信息。 |
+| 字段              | 必填 | 类型     | 说明                                  | 示例值                    |
+| --------------- | -- | ------ | ----------------------------------- | ---------------------- |
+| `agent_id`      | 是  | string | Agent ID。                           | `aid-8f3a1b2c4d5e6f70` |
+| `agent_version` | 否  | string | 指定版本号（`beta` 或数字如 `1`）。不传则返回所有版本信息。 | `beta`                 |
 
 ## 请求示例 <span id="h-ragapi-get-eg" />
 
@@ -71,11 +71,11 @@ curl -X POST "$BASE_URL/api/v1/indices/rag/app/get" \
         "agent_config": {
           "agent_policy": "agentic",
           "agent_model": "qwen3.7-plus",
-          "enable_session_file": "false",
-          "enable_refusal": "true",
-          "enable_anti_leak": "false",
-          "enable_rich_text": "false",
-          "enable_citation": "true",
+          "enable_session_file": false,
+          "enable_refusal": true,
+          "enable_anti_leak": false,
+          "enable_rich_text": false,
+          "enable_citation": true,
           "temperature": 0.5,
           "kb_search_configs": [
             {
@@ -117,7 +117,7 @@ curl -X POST "$BASE_URL/api/v1/indices/rag/app/get" \
 | `data.modify_time`   | string         | 修改时间（ISO 8601 格式）。                               |
 | `data.agent_details` | array\<object> | Agent 版本详情列表。不指定 agent\_version 时返回所有版本。元素字段见下表。 |
 
-<strong>data.agent\_details\[] 元素</strong>
+<strong>`data.agent_details[]` 元素</strong>
 
 | 字段                   | 类型     | 说明                             |
 | -------------------- | ------ | ------------------------------ |
@@ -127,7 +127,7 @@ curl -X POST "$BASE_URL/api/v1/indices/rag/app/get" \
 | `agent_config`       | object | Agent 配置。子字段见下表。               |
 | `publish_user`       | string | 发布人。                           |
 
-<strong>agent\_config 子字段</strong>
+<strong>`data.agent_details[].agent_config` 子字段</strong>
 
 | 字段                              | 类型             | 说明                                                                                                       |
 | ------------------------------- | -------------- | -------------------------------------------------------------------------------------------------------- |
@@ -155,7 +155,7 @@ curl -X POST "$BASE_URL/api/v1/indices/rag/app/get" \
 | `enable_max_completion_tokens`  | boolean        | 是否启用最大输出 token 限制。                                                                                       |
 | `session_file_parse_mode`       | string         | 会话文件解析模式。                                                                                                |
 
-<strong>agent\_config.kb\_search\_configs\[] 元素</strong>
+<strong>`data.agent_details[].agent_config.kb_search_configs[]` 元素</strong>
 
 | 字段                        | 类型      | 说明                                               |
 | ------------------------- | ------- | ------------------------------------------------ |
@@ -172,7 +172,7 @@ curl -X POST "$BASE_URL/api/v1/indices/rag/app/get" \
 | `desc`                    | string  | 知识库描述。                                           |
 | `enable_rewrite`          | boolean | 该知识库是否开启查询改写。                                    |
 
-<strong>kb\_search\_configs\[].rerank 子字段</strong>
+<strong>`data.agent_details[].agent_config.kb_search_configs[].rerank` 子字段</strong>
 
 | 字段                | 类型     | 说明                                                                                          |
 | ----------------- | ------ | ------------------------------------------------------------------------------------------- |
@@ -180,7 +180,7 @@ curl -X POST "$BASE_URL/api/v1/indices/rag/app/get" \
 | `rerank_instruct` | string | 自定义重排序指令，仅在 `rerank_mode` 为 `custom` 时生效，最长 500 字符。                                         |
 | `rerank_mode`     | string | 重排序模式：`qa`（问答匹配）、`similar`（相似度匹配）或 `custom`（自定义指令）。非 `custom` 模式下 `rerank_instruct` 会被自动清空。 |
 
-<strong>agent\_config.hybrid\_rerank 子字段</strong>
+<strong>`data.agent_details[].agent_config.hybrid_rerank` 子字段</strong>
 
 | 字段                | 类型     | 说明                                                                      |
 | ----------------- | ------ | ----------------------------------------------------------------------- |

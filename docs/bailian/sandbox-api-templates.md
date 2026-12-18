@@ -6,6 +6,7 @@
 
 <meta property="og:title" content="模版管理" />
 
+- [解析官方镜像](/zh/model-studio/sandbox-api-image-resolve)
 - [创建模版](/zh/model-studio/sandbox-api-template-create)
 - [列举模版](/zh/model-studio/sandbox-api-template-list)
 - [获取模版](/zh/model-studio/sandbox-api-template-get)

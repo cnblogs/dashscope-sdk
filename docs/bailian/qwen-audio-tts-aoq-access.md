@@ -11,20 +11,36 @@
 ## 准备工作
 
 - 选择支持 AOQ 的型号。`qwen-audio-3.1-tts-plus`、`qwen-audio-3.1-tts-flash`、`qwen-audio-3.0-tts-plus` 和 `qwen-audio-3.0-tts-flash` 的协议支持情况见[模型与协议支持范围](/zh/model-studio/realtime-api-overview#rtov-s02h2)。
-- 在业务 AppServer 配置与调用地域和业务空间匹配的 [API Key](/zh/model-studio/get-api-key)。
+- 如需了解完整的鉴权流程，请参见[建连鉴权详解](/zh/model-studio/realtime-api-overview#tkauth-auth-detail-title)。
 - 从[SDK 下载](/zh/model-studio/realtime-sdk-download)导入对应平台的 AOQ SDK。下文以 Android Java 和 Opus 传输为例，请同时导入 Opus 插件。纯文本合成无需申请麦克风或摄像头权限。
 
 ## 1. 获取连接凭证 <span id="authentication" />
 
 <Note>
-  如需了解完整的鉴权流程，请参见[建连鉴权详解](/zh/model-studio/realtime-api-overview#tkauth-auth-detail-title)。
+  将 `{WorkspaceId}` 替换为[业务空间 ID](https://bailian.console.aliyun.com/cn-beijing/settings/workspace)，并将环境变量 `DASHSCOPE_API_KEY` 设为该地域的 [API Key](https://bailian.console.aliyun.com/cn-beijing/model/settings/api-key)。 各模型支持地域请参见[实时语音合成](/zh/model-studio/realtime-tts-user-guide#4a43cc1bb7kxg)。
 </Note>
 
-在 AppServer 设置环境变量 `DASHSCOPE_API_KEY`，用[所选地域及业务空间的接入域名](/zh/model-studio/regions)替换 `{endpoint}`。Qwen-Audio-TTS 使用 Inference 建连路径，以下以 `qwen-audio-3.0-tts-flash` 为例。
+<div className="rkb-api">
+  <Tabs>
+    <Tab title="华北2（北京）">
+      <div className="rkb-api-endpoint" role="group"><span className="rkb-api-method">POST</span>`https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/webrtc/inference`</div>
+    </Tab>
+
+    <Tab title="新加坡">
+      <div className="rkb-api-endpoint" role="group"><span className="rkb-api-method">POST</span>`https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/api/v1/webrtc/inference`</div>
+    </Tab>
+
+    <Tab title="德国（法兰克福）">
+      <div className="rkb-api-endpoint" role="group"><span className="rkb-api-method">POST</span>`https://{WorkspaceId}.eu-central-1.maas.aliyuncs.com/api/v1/webrtc/inference`</div>
+    </Tab>
+  </Tabs>
+</div>
+
+以下示例使用华北2（北京）地域的 `qwen-audio-3.0-tts-flash`。调用其他模型时，将 URL 查询参数 `model` 的值替换为所选模型 ID。
 
 ```bash
 curl -X POST \
-  "https://{endpoint}/api/v1/webrtc/inference?model=qwen-audio-3.0-tts-flash" \
+  "https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/webrtc/inference?model=qwen-audio-3.0-tts-flash" \
   -H "Authorization: Bearer ${DASHSCOPE_API_KEY}" \
   -H "Content-Type: application/json" \
   -H "x-dashscope-rtc-transport: moq" \

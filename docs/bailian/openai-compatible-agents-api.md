@@ -15,4 +15,5 @@
 - [Sessions](/zh/model-studio/openai-compatible-agents-api-session)
 - [Environments](/zh/model-studio/openai-compatible-agents-api-environment)
 - [Vaults](/zh/model-studio/openai-compatible-agents-api-vault)
+- [Webhook](/zh/model-studio/openai-compatible-agents-api-webhook)
 - [错误码](/zh/model-studio/openai-compatible-agents-api-errors)

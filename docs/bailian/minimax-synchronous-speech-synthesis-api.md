@@ -12,13 +12,29 @@
 
 ## URL <span id="fe508c8badxjg" />
 
-<Tabs>
-  <Tab title="华北2（北京）">
-    HTTP请求地址：`POST https://dashscope.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation`
+<Note>
+  将环境变量 `DASHSCOPE_API_KEY` 设为所选地域的 [API Key](https://bailian.console.aliyun.com/cn-beijing/model/settings/api-key)。 各模型支持地域请参见[非实时语音合成](/zh/model-studio/non-realtime-tts-user-guide#4a43cc1bb7kxg)。
+</Note>
 
-    SDK调用配置的base\_url：`https://dashscope.aliyuncs.com/api/v1`
-  </Tab>
-</Tabs>
+<div className="rkb-api">
+  <Tabs>
+    <Tab title="华北2（北京）">
+      <ul>
+        <li>
+          <p>HTTP 调用</p>
+
+          <div className="rkb-api-endpoint" role="group"><span className="rkb-api-method">POST</span>`https://dashscope.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation`</div>
+        </li>
+
+        <li>
+          <p>SDK 调用</p>
+
+          <div className="rkb-api-endpoint" role="group"><span className="rkb-api-method">base\_url</span>`https://dashscope.aliyuncs.com/api/v1`</div>
+        </li>
+      </ul>
+    </Tab>
+  </Tabs>
+</div>
 
 ## Headers <span id="f5b7af17168sz" />
 

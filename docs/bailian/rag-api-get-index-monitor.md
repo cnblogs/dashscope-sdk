@@ -16,19 +16,17 @@
 
 <strong>POST</strong> `/api/v1/indices/rag/index/monitor`
 
-查询指定知识库在给定时间范围内的存储用量和 QPS 监控数据。
-
 <Warning>
   时间戳为**秒级** Unix 时间戳（不是毫秒）。建议以字符串格式传入（如 `"1780900000"`），也支持整数格式。
 </Warning>
 
 ## 请求体 <span id="h-ragapi-get-index-monitor-req" />
 
-| 字段               | 必填 | 类型               | 说明                                                                   |
-| ---------------- | -- | ---------------- | -------------------------------------------------------------------- |
-| `indexId`        | 是  | string           | 知识库 ID                                                               |
-| `startTimestamp` | 是  | string 或 integer | 查询起始时间，秒级 Unix 时间戳（不是毫秒），支持字符串或整数格式（如 `"1780900000"` 或 `1780900000`） |
-| `endTimestamp`   | 是  | string 或 integer | 查询结束时间，格式同 startTimestamp。结束时间最晚不超过起始时间 + 30 天                       |
+| 字段               | 必填 | 类型               | 说明                                                                   | 示例值          |
+| ---------------- | -- | ---------------- | -------------------------------------------------------------------- | ------------ |
+| `indexId`        | 是  | string           | 知识库 ID                                                               | `your-kb-id` |
+| `startTimestamp` | 是  | string 或 integer | 查询起始时间，秒级 Unix 时间戳（不是毫秒），支持字符串或整数格式（如 `"1780900000"` 或 `1780900000`） | `1780900000` |
+| `endTimestamp`   | 是  | string 或 integer | 查询结束时间，格式同 startTimestamp。结束时间最晚不超过起始时间 + 30 天                       | `1781000000` |
 
 ## 请求示例 <span id="h-ragapi-get-index-monitor-eg" />
 
@@ -71,25 +69,65 @@ curl -X POST "$BASE_URL/api/v1/indices/rag/index/monitor" \
 | `success`     | boolean | 请求是否成功                    |
 | `message`     | string  | 提示信息，成功时为 `success`       |
 | `status`      | string  | 请求状态：`SUCCESS` 或 `FAILED` |
-| `data`        | object  | 监控数据，子字段见下表               |
+| `data`        | object  | 子字段见下表。                   |
 
 ### data 字段 <span id="h-ragapi-get-index-monitor-data" />
 
-| 字段                       | 类型     | 说明                                                                                                                                                                      |
-| ------------------------ | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pipelineCommercialType` | string | 知识库商业化类型，如 `standard`                                                                                                                                                   |
-| `storageMonitorData`     | object | 存储用量监控数据。子字段 `indexStorageLimit`（number，存储上限，单位 GB）、`indexStorageUsage`（number，已用存储，单位 GB）                                                                              |
-| `qpsMonitorData`         | object | QPS 监控数据。子字段 `peakQps`（integer，统计区间内的峰值 QPS）、`totalRequests`（integer，窗口内请求总数）、`avgQpsOfActiveSeconds`（number，窗口内活跃秒的平均 QPS）、`monitorData`（array，按时间窗口聚合的监控数据列表，元素字段见下表） |
+| 字段                       | 类型     | 说明                    |
+| ------------------------ | ------ | --------------------- |
+| `pipelineCommercialType` | string | 知识库商业化类型，如 `standard` |
+| `storageMonitorData`     | object | 存储用量监控数据。子字段见下表。      |
+| `qpsMonitorData`         | object | QPS 监控数据。子字段见下表。      |
+
+<strong>`storageMonitorData` 子字段</strong>
+
+| 字段                  | 类型     | 说明         |
+| ------------------- | ------ | ---------- |
+| `indexStorageLimit` | number | 存储上限，单位 GB |
+| `indexStorageUsage` | number | 已用存储，单位 GB |
+
+<strong>`qpsMonitorData` 子字段</strong>
+
+| 字段                      | 类型      | 说明                      |
+| ----------------------- | ------- | ----------------------- |
+| `peakQps`               | integer | 统计区间内的峰值 QPS            |
+| `totalRequests`         | integer | 窗口内请求总数                 |
+| `avgQpsOfActiveSeconds` | number  | 窗口内活跃秒的平均 QPS           |
+| `monitorData`           | array   | 按时间窗口聚合的监控数据列表。元素字段见下表。 |
 
 ### monitorData 元素字段 <span id="h-ragapi-get-index-monitor-dataitems" />
 
-| 字段                      | 类型      | 说明                                                                                                                     |
-| ----------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `windowRange`           | integer | 窗口开始时间，Unix 时间戳（秒）                                                                                                     |
-| `windowRangeEnd`        | integer | 窗口结束时间，Unix 时间戳（秒）                                                                                                     |
-| `peakQpsInWindowRange`  | integer | 窗口内峰值 QPS                                                                                                              |
-| `totalRequests`         | integer | 窗口内请求总数                                                                                                                |
-| `avgQpsOfActiveSeconds` | number  | 窗口内活跃秒的平均 QPS                                                                                                          |
-| `successData`           | object  | 子字段 `peakQpsInWindowRange`（integer，窗口内峰值 QPS）、`totalRequests`（integer，请求总数）、`avgQpsOfActiveSeconds`（number，活跃秒的平均 QPS） |
-| `limitData`             | object  | 子字段 `peakQpsInWindowRange`（integer，窗口内峰值 QPS）、`totalRequests`（integer，请求总数）、`avgQpsOfActiveSeconds`（number，活跃秒的平均 QPS） |
-| `failData`              | object  | 子字段 `peakQpsInWindowRange`（integer，窗口内峰值 QPS）、`totalRequests`（integer，请求总数）、`avgQpsOfActiveSeconds`（number，活跃秒的平均 QPS） |
+| 字段                      | 类型      | 说明                 |
+| ----------------------- | ------- | ------------------ |
+| `windowRange`           | integer | 窗口开始时间，Unix 时间戳（秒） |
+| `windowRangeEnd`        | integer | 窗口结束时间，Unix 时间戳（秒） |
+| `peakQpsInWindowRange`  | integer | 窗口内峰值 QPS          |
+| `totalRequests`         | integer | 窗口内请求总数            |
+| `avgQpsOfActiveSeconds` | number  | 窗口内活跃秒的平均 QPS      |
+| `successData`           | object  | 子字段见下表。            |
+| `limitData`             | object  | 子字段见下表。            |
+| `failData`              | object  | 子字段见下表。            |
+
+<strong>`successData` 子字段</strong>
+
+| 字段                      | 类型      | 说明         |
+| ----------------------- | ------- | ---------- |
+| `peakQpsInWindowRange`  | integer | 窗口内峰值 QPS  |
+| `totalRequests`         | integer | 请求总数       |
+| `avgQpsOfActiveSeconds` | number  | 活跃秒的平均 QPS |
+
+<strong>`limitData` 子字段</strong>
+
+| 字段                      | 类型      | 说明         |
+| ----------------------- | ------- | ---------- |
+| `peakQpsInWindowRange`  | integer | 窗口内峰值 QPS  |
+| `totalRequests`         | integer | 请求总数       |
+| `avgQpsOfActiveSeconds` | number  | 活跃秒的平均 QPS |
+
+<strong>`failData` 子字段</strong>
+
+| 字段                      | 类型      | 说明         |
+| ----------------------- | ------- | ---------- |
+| `peakQpsInWindowRange`  | integer | 窗口内峰值 QPS  |
+| `totalRequests`         | integer | 请求总数       |
+| `avgQpsOfActiveSeconds` | number  | 活跃秒的平均 QPS |

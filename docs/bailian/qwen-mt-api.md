@@ -1262,7 +1262,7 @@
 
                 ```bash
                 curl -X POST https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/aigc/text-generation/generation \
-                -H "Authorization: $DASHSCOPE_API_KEY" \
+                -H "Authorization: Bearer $DASHSCOPE_API_KEY" \
                 -H "Content-Type: application/json" \
                 -d '{
                   "model": "qwen-mt-plus",
@@ -1407,7 +1407,7 @@
 
                 ```bash expandable
                 curl -X POST https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/aigc/text-generation/generation \
-                -H "Authorization: $DASHSCOPE_API_KEY" \
+                -H "Authorization: Bearer $DASHSCOPE_API_KEY" \
                 -H 'Content-Type: application/json' \
                 -d '{
                   "model": "qwen-mt-plus",
@@ -1433,6 +1433,7 @@
                           "target": "health status of the body"
                         }
                       ]
+                      }
                   }
                 }'
                 ```
@@ -1560,7 +1561,7 @@
 
                 ```bash
                 curl -X POST https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/aigc/text-generation/generation \
-                -H "Authorization: $DASHSCOPE_API_KEY" \
+                -H "Authorization: Bearer $DASHSCOPE_API_KEY" \
                 -H 'Content-Type: application/json' \
                 -d '{
                   "model": "qwen-mt-plus",
@@ -1581,6 +1582,7 @@
                           {"source": "我们云HBase的thrift环境是0.9.0,所以建议客户端的版本也为 0.9.0,可以从这里下载thrift的0.9.0 版本,下载的源码包我们后面会用到,这里需要先安装thrift编译环境,对于源码安装可以参考thrift官网;", "target": "The version of Thrift used by ApsaraDB for HBase is 0.9.0. Therefore, we recommend that you use Thrift 0.9.0 to create a client. Click here to download Thrift 0.9.0. The downloaded source code package will be used later. You must install the Thrift compiling environment first. For more information, see Thrift official website."},
                           {"source": "您可以通过PyPI来安装SDK,安装命令如下:", "target": "You can run the following command in Python Package Index (PyPI) to install Elastic Container Instance SDK for Python:"}
                       ]
+                      }
                   }
                 }'
                 ```
@@ -1683,7 +1685,7 @@
 
                 ```bash
                 curl -X POST https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/aigc/text-generation/generation \
-                -H "Authorization: $DASHSCOPE_API_KEY" \
+                -H "Authorization: Bearer $DASHSCOPE_API_KEY" \
                 -H 'Content-Type: application/json' \
                 -d '{
                   "model": "qwen-mt-plus",

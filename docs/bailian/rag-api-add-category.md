@@ -16,16 +16,14 @@
 
 <strong>POST</strong> `/api/v1/connector/dash/addCategory`
 
-在当前业务空间下创建新的类目，用于组织和管理数据文件。
-
 ## 请求体 <span id="h-ragapi-add-category-req" />
 
-| 字段                 | 必填 | 类型     | 说明                       |
-| ------------------ | -- | ------ | ------------------------ |
-| `categoryName`     | 是  | string | 类目名称，长度 1\~20 个字符。       |
-| `categoryType`     | 是  | string | 类目类型，仅支持 `UNSTRUCTURED`。 |
-| `parentCategoryId` | 否  | string | 父类目 ID，创建子类目时传入。         |
-| `connectorId`      | 否  | string | 数据集 ID，将类目关联到指定数据集。      |
+| 字段                 | 必填 | 类型     | 说明                       | 示例值            |
+| ------------------ | -- | ------ | ------------------------ | -------------- |
+| `categoryName`     | 是  | string | 类目名称，长度 1\~20 个字符。       | `产品文档`         |
+| `categoryType`     | 是  | string | 类目类型，仅支持 `UNSTRUCTURED`。 | `UNSTRUCTURED` |
+| `parentCategoryId` | 否  | string | 父类目 ID，创建子类目时传入。         | —              |
+| `connectorId`      | 否  | string | 数据集 ID，将类目关联到指定数据集。      | —              |
 
 ## 请求示例 <span id="h-ragapi-add-category-eg" />
 
@@ -66,8 +64,15 @@ curl -X POST "$BASE_URL/api/v1/connector/dash/addCategory" \
 | `code`      | string  | 响应码，成功时为 `Success`。                                                        |
 | `message`   | string  | 错误或提示信息，成功时为空字符串。                                                          |
 | `requestId` | string  | 请求唯一标识，排查问题时请提供此 ID。                                                       |
-| `data`      | object  | 创建结果。子字段 `categoryId`（string，新创建的类目 ID）、`categoryName`（string，类目名称）。       |
+| `data`      | object  | 子字段见下表。                                                                    |
 | `status`    | integer | 业务状态码。成功为 `200`，参数错误等失败场景为 `400`。注意失败时 HTTP 状态码仍为 200，需根据本字段与 `code` 判断结果。 |
+
+<strong>`data` 子字段</strong>
+
+| 字段             | 类型     | 说明        |
+| -------------- | ------ | --------- |
+| `categoryId`   | string | 新创建的类目 ID |
+| `categoryName` | string | 类目名称      |
 
 ## 错误码 <span id="h-ragapi-add-category-err" />
 

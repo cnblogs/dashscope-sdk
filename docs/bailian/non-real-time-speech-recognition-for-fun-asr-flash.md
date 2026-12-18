@@ -9,6 +9,7 @@
 - [HTTP API](/zh/model-studio/fun-asr-flash-recorded-speech-recognition-http-api)
 - [C# SDK](/zh/model-studio/fun-asr-flash-csharp-sdk)
 - [Ruby SDK](/zh/model-studio/fun-asr-flash-ruby-sdk)
+- [PHP SDK](/zh/model-studio/fun-asr-flash-php-sdk)
 - [Android SDK](/zh/model-studio/fun-asr-flash-recorded-speech-recognition-android-sdk)
 - [iOS SDK](/zh/model-studio/fun-asr-flash-recorded-speech-recognition-ios-sdk)
 - [HarmonyOS SDK](/zh/model-studio/fun-asr-flash-recorded-speech-recognition-harmonyos-sdk)

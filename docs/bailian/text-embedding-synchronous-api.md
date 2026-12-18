@@ -372,6 +372,8 @@
 
 您需要已[获取与配置 API Key](/zh/model-studio/get-api-key)并[配置API Key到环境变量](/zh/model-studio/configure-api-key-through-environment-variables)。如果通过SDK调用，还需要[安装DashScope SDK](/zh/model-studio/install-sdk)。
 
+OpenAI 兼容和 DashScope 原生文本向量接口均支持浏览器跨域预检（CORS）。浏览器直连会暴露 API Key，生产环境请通过服务端代理调用。
+
 ## OpenAI兼容 <span id="f4e8c45964o4x" />
 
 <Tabs>
@@ -1267,7 +1269,9 @@
 
             <strong>value</strong> `float`
 
-            表示该 `Token` 的权重或重要性分数，值越高，表示该 `Token` 在当前文本上下文中的重要性或相关性越大。
+            模型学习得到的 Token 权重。权重越高，该 Token 在当前文本中越重要。
+
+            > 返回的稀疏向量未经 L2 归一化，长度不一定为 1。直接计算内积时，Token 权重的大小会影响得分，文档排序可能与使用余弦相似度时不同。如需按余弦相似度检索，请在向量数据库中选择余弦度量，或先对每个非零的文档向量和查询向量做 L2 归一化，再计算内积。
 
             <strong>token</strong> `string`
 
