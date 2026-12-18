@@ -1,0 +1,14 @@
+{
+  "type": "session.update",
+  "event_id": "evt_live_delegation_update",
+  "session": {
+    "model": "qwen-audio-4.0-realtime-preview",
+    "turn_detection": {
+      "type": "duplex"
+    },
+    "instructions": "将库存查询交给应用，收到结果后用语音回复用户。",
+    "delegation": {
+      "type": "client"
+    }
+  }
+}

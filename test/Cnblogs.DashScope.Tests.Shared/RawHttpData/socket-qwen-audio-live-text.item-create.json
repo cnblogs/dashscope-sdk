@@ -1,0 +1,14 @@
+{
+  "type": "session.item.create",
+  "event_id": "evt_live_text_item",
+  "item": {
+    "type": "message",
+    "role": "user",
+    "content": [
+      {
+        "type": "input_text",
+        "text": "请用一句话介绍你自己。"
+      }
+    ]
+  }
+}

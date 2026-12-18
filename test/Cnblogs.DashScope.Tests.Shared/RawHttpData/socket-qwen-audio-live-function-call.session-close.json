@@ -1,0 +1,4 @@
+{
+  "type": "session.close",
+  "event_id": "evt_live_close"
+}

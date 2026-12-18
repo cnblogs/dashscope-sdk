@@ -1,0 +1,1 @@
+{"event":{"type":"response.output_item.added","response_id":"f0:resp_a398725d1a354aa79103cbebc5ad2715","output_index":1,"item":{"id":"f0:item_8d165bb3a4254590a1c3c087f4cc485e","type":"function_call","status":"completed","call_id":"f0:call_1","name":"lookup_stock","arguments":"{\"item\": \"黑色折叠伞\"}"}},"type":"session.event","event_id":"event_063034d977c04a88a31701cfd0503353"}

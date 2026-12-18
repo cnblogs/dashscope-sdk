@@ -13,13 +13,22 @@ export type StreamEvent =
     }
   | { type: 'started'; taskId?: string }
   | { type: 'asr'; event: string; text?: string; sentenceEnd?: boolean }
-  | { type: 'audio'; audioBase64: string }
+  | {
+      type: 'audio';
+      audioBase64: string;
+      /** Whether the chunk carries speech (a duplex model streams silence while it listens). */
+      speaking?: boolean;
+    }
   | {
       type: 'event';
       eventType: string;
       delta?: string;
       transcript?: string;
       text?: string;
+      /** Where the content starts on the session timeline, in ms (a live transcript delta). */
+      startMs?: number | null;
+      /** Where the content ends on the session timeline, in ms (a live transcript delta). */
+      endMs?: number | null;
       /** The recognized speech is still being revised (a transcription delta). */
       interim?: boolean;
       /** The server VAD detected the user's speech (speech_started, speech_stopped). */
@@ -274,6 +283,29 @@ export interface BridgeApi {
   /** Close the session. */
   stopAudioChatAsync(operationId: string): Promise<void>;
   /**
+   * Open a live voice agent session (qwen-audio-3.1-live, workspace domain) and pump envelopes:
+   * { type: 'started' } once the session configuration was confirmed, { type: 'audio',
+   * audioBase64, speaking } (pcm 24k mono), { type: 'event', eventType } for the transcripts
+   * (session.input_transcript.delta / session.output_transcript.delta with delta), the
+   * confirmations of the microphone switch (session.input_audio.muted / unmuted), the agent
+   * activity (delegation, feedback, tool_call, tool_result, backend), the usage ({ seconds }),
+   * the end (closed: { reason, seconds }) and the errors of the server ({ code, message }), the
+   * delta envelopes of the backend model (responses delegation), finally { type: 'done' }. Feed
+   * mic audio with sendAudioLiveAudioAsync, switch the microphone with setAudioLiveMutedAsync,
+   * end with stopAudioLiveAsync.
+   */
+  startAudioLiveAsync(
+    requestJson: string,
+    operationId: string,
+    onChunk: (chunk: string) => void,
+  ): Promise<void>;
+  /** Send one base64 PCM chunk (16 kHz 16-bit mono) into the session, nothing goes out while muted. */
+  sendAudioLiveAudioAsync(operationId: string, audioBase64: string): Promise<void>;
+  /** Mute or unmute the microphone, the session.input_audio.muted / unmuted event confirms it. */
+  setAudioLiveMutedAsync(operationId: string, muted: boolean): Promise<void>;
+  /** End the session with session.close, the stream ends with a done event. */
+  stopAudioLiveAsync(operationId: string): Promise<void>;
+  /**
    * Open a realtime translation session (qwen-livetranslate-realtime) and pump envelopes: {
    * type: 'started' } once the session configuration was confirmed, { type: 'audio',
    * audioBase64 } (the synthesized translation audio), { type: 'event', eventType,
@@ -473,6 +505,14 @@ export interface BridgeRawApi {
   ): Promise<void>;
   SendAudioChatAudioAsync(operationId: string, audioBase64: string): Promise<void>;
   StopAudioChatAsync(operationId: string): Promise<void>;
+  StartAudioLiveAsync(
+    requestJson: string,
+    operationId: string,
+    onChunk: (chunk: string) => void,
+  ): Promise<void>;
+  SendAudioLiveAudioAsync(operationId: string, audioBase64: string): Promise<void>;
+  SetAudioLiveMutedAsync(operationId: string, muted: boolean): Promise<void>;
+  StopAudioLiveAsync(operationId: string): Promise<void>;
   StartLiveTranslateAsync(
     requestJson: string,
     operationId: string,
@@ -614,6 +654,13 @@ export function bridgeOf(exports: NamespaceExports): BridgeApi {
     sendAudioChatAudioAsync: (operationId, audioBase64) =>
       bridge.SendAudioChatAudioAsync(operationId, audioBase64),
     stopAudioChatAsync: (operationId) => bridge.StopAudioChatAsync(operationId),
+    startAudioLiveAsync: (requestJson, operationId, onChunk) =>
+      bridge.StartAudioLiveAsync(requestJson, operationId, onChunk),
+    sendAudioLiveAudioAsync: (operationId, audioBase64) =>
+      bridge.SendAudioLiveAudioAsync(operationId, audioBase64),
+    setAudioLiveMutedAsync: (operationId, muted) =>
+      bridge.SetAudioLiveMutedAsync(operationId, muted),
+    stopAudioLiveAsync: (operationId) => bridge.StopAudioLiveAsync(operationId),
     startLiveTranslateAsync: (requestJson, operationId, onChunk) =>
       bridge.StartLiveTranslateAsync(requestJson, operationId, onChunk),
     sendLiveTranslateAudioAsync: (operationId, audioBase64) =>

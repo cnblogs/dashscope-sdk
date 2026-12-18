@@ -1289,6 +1289,37 @@ public interface IDashScopeClient
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Create a Qwen-Audio-Live session (qwen-audio-3.1-live) for a live voice agent: talk with
+    /// <see cref="AudioLiveSocketSession.AppendAudioAsync(ReadOnlyMemory{byte}, CancellationToken)"/>
+    /// (16 kHz mono PCM16LE), the replies come back as 24 kHz audio and transcripts, tasks the
+    /// frontend model delegates arrive as session.delegation.created events to drive with
+    /// <see cref="AudioLiveSocketSession.AppendThinkingAsync"/>,
+    /// <see cref="AudioLiveSocketSession.AppendInstructionAsync"/> and
+    /// <see cref="AudioLiveSocketSession.AppendCommentaryAsync"/>, and frontend function calls
+    /// arrive as session.event events to answer with
+    /// <see cref="AudioLiveSocketSession.CreateItemAsync"/>. End the session with
+    /// <see cref="AudioLiveSocketSession.CloseAsync"/>. The endpoint only exists on the
+    /// workspace domain of cn-beijing: configure <see cref="DashScopeOptions.WorkspaceId"/> to
+    /// route the connection there, with an api key of that workspace - in a browser
+    /// (WebAssembly), whose handshake carries no workspace header, the responses delegation
+    /// mode fails without one, see <see cref="AudioLiveDelegationResponses"/>.
+    /// </summary>
+    /// <param name="modelId">The entry model, qwen-audio-3.1-live: the frontend speech model is
+    /// chosen by the session configuration, see <see cref="AudioLiveSession.Model"/>.</param>
+    /// <param name="dataInspection">Data inspection configuration for the connection handshake,
+    /// null to follow the client level configuration. See <see cref="DataInspectionOptions"/> for available values.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>The connected session, its session.created event received. Configure it with
+    /// <see cref="AudioLiveSocketSession.UpdateSessionAsync"/> before the audio goes in.</returns>
+    /// <exception cref="DashScopeException">The gateway does not serve the model, an unknown or a
+    /// retired name: it answers "InvalidParameter: Model not exist." instead of the session.created
+    /// event.</exception>
+    Task<AudioLiveSocketSession> CreateAudioLiveSocketSessionAsync(
+        string modelId,
+        DataInspectionOptions? dataInspection = null,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Get a temporary upload grant for <paramref name="modelId"/> to access.
     /// </summary>
     /// <param name="modelId">The name of the model.</param>

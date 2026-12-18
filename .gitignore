@@ -235,3 +235,6 @@ dist/
 
 # staged .NET WebAssembly runtime files
 sample/Cnblogs.DashScope.WebSample/ClientApp/public/_framework/
+
+# the reply audio of the Qwen-Audio-Live captures: a listen while probing, no test reads it
+test/Cnblogs.DashScope.Tests.Shared/RawHttpData/socket-qwen-audio-live*.audio.pcm

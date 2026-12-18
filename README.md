@@ -679,6 +679,7 @@ Console.WriteLine((await chatClient.GetResponseAsync("用一句话介绍博客�
       - [Voice Cloning and Designing](#voice-cloning-and-designing)
     - [Audio Understanding](#audio-understanding)
     - [Real-Time Voice Conversation (Qwen-Audio-Realtime)](#real-time-voice-conversation-qwen-audio-realtime)
+    - [Live Voice Agent (Qwen-Audio-Live)](#live-voice-agent-qwen-audio-live)
   - [Embedding and Rerank](#embedding-and-rerank) - Vectorize texts, images and videos, and rerank the documents a vector search recalled
     - [Text Embeddings](#text-embeddings)
     - [Multimodal Embedding](#multimodal-embedding) - tongyi-embedding-vision-plus/flash, qwen3-vl-embedding, qwen2.5-vl-embedding, multimodal-embedding-v1 (the last two retire on 2027-03-01). For embedding texts, images and videos into one vector space
@@ -3751,6 +3752,135 @@ await foreach (var b in chat.GetAudioAsync())
 
 Note: With smart_turn or smart_turn_v2 keep appending audio after the speech — a live microphone stream does, while the recording sent by the code above does not: the server ends a turn only on the audio it receives following the speech, so when the appends stop right after the speech the turn never ends (4 seconds of appended silence are enough). The server_vad mode is not affected.
 
+#### Live Voice Agent (Qwen-Audio-Live)
+
+The qwen-audio-3.1-live model is a live voice agent entry: it serves a full duplex speech dialogue (qwen-audio-4.0-realtime-preview with `turn_detection.type = duplex` or a server_vad turn with qwen-audio-3.1-realtime-flash), transcribes what it hears and what it says, delegates tasks to the app (a `session.delegation.created` event hands a task over, the app reports back through thinking / instruction / commentary events) or to a backend Responses model, and asks for function calls through `session.event` events. It talks to the `/api-ws/v1/live` endpoint, which only exists on the workspace domain of cn-beijing - configure `WorkspaceId` (with an api key of that workspace) to route the connection there:
+
+```csharp
+using var live = await dashScopeClient.CreateAudioLiveSocketSessionAsync("qwen-audio-3.1-live");
+
+// a session received from the server can be handed back with changes later on
+var session = await live.UpdateSessionAsync(
+    new AudioLiveSession
+    {
+        Model = "qwen-audio-4.0-realtime-preview",
+        TurnDetection = new AudioLiveTurnDetection { Type = "duplex" },
+        Instructions = "Hand stock queries over to the app, and tell the user the result.", // overrides the built in prompt
+        Delegation = new AudioLiveDelegation { Type = "client" }, // or "responses" with its backend model, see below
+        Tools = new List<AudioLiveTool> // frontend functions, asked for through session.event events
+        {
+            new("function", "get_weather", "Look up the current weather.",
+                new { type = "object", properties = new { city = new { type = "string" } }, required = new[] { "city" } })
+        }
+    });
+
+// the reply audio (24 kHz 16 bit mono pcm) and the transcripts arrive on their streams, and
+// the streams only end with the session: read them in the background
+var playing = Task.Run(async () =>
+{
+    // ReSharper disable once AccessToDisposedClosure
+    await using var file = File.Create("response.pcm");
+    await foreach (var chunk in live.GetAudioChunksAsync())
+    {
+        await file.WriteAsync(chunk);
+    }
+});
+var answering = Task.Run(async () =>
+{
+    var executed = new HashSet<string>();
+    // ReSharper disable once AccessToDisposedClosure
+    await foreach (var e in live.GetEventsAsync())
+    {
+        switch (e.Type)
+        {
+            case "session.input_transcript.delta":
+                Console.WriteLine($"Heard: {e.Delta}");
+                break;
+            case "session.output_transcript.delta":
+                Console.WriteLine($"Said: {e.Delta}");
+                break;
+            case "session.event" when e.Event?.Item is { CallId: { } callId, Arguments.Length: > 0 }:
+                // the frontend model announces a call twice (output_item.added and .done), and the
+                // flash model streams the arguments after the added event: run the call once, when
+                // its arguments are complete, and write the result back with the same call_id
+                if (executed.Add(callId))
+                {
+                    await live.CreateItemAsync(new AudioLiveItem
+                    {
+                        Type = "function_call_output",
+                        CallId = callId,
+                        Output = "{\"weather\":\"sunny\"}"
+                    });
+                }
+
+                break;
+            case "session.delegation.created":
+                // the frontend model hands a task over: report its progress and result with the id of the event
+                var delegationId = e.DelegationId!;
+                await live.AppendThinkingAsync(delegationId, "Looking up the stock.");
+                await live.AppendCommentaryAsync(delegationId, "There are seven black folding umbrellas left.");
+                break;
+        }
+    }
+});
+
+// the live endpoint consumes the audio in real time: a recording goes out at the pace of a
+// microphone (3200 bytes are 100 ms of 16 kHz 16 bit mono pcm), a burst is dropped
+await using var audio = File.OpenRead("speech.pcm");
+var buffer = new byte[3200];
+int read;
+while ((read = await audio.ReadAsync(buffer)) > 0)
+{
+    await live.AppendAudioAsync(buffer.AsMemory(0, read));
+    await Task.Delay(100);
+}
+
+// give the model time to answer, then end the session: the server answers with session.closed
+// (the final usage travels with it) and the streams end
+await Task.Delay(TimeSpan.FromSeconds(10));
+var closed = await live.CloseAsync();
+await Task.WhenAll(playing, answering);
+Console.WriteLine($"closed after {closed.Usage?.Seconds}s, reason: {closed.Reason}");
+```
+
+In the duplex mode the frontend model keeps streaming audio (silence) while a delegated task is pending: do not wait for its audio to pause before reporting a task, and do not wait for the audio stream to end before closing the session - it only ends with the session. The server rejects a `delegation_id` that no `session.delegation.created` event of the session carried, and a session.update that carries the members only the server sets (the `Id`, the `Object`, ...), which `UpdateSessionAsync` leaves out by itself.
+
+A frontend function call arrives as two `session.event` events, a `response.output_item.added` and a `response.output_item.done` one: qwen-audio-4.0-realtime-preview sends the complete arguments with both, qwen-audio-3.1-realtime-flash sends them empty with the added one and streams them in `response.function_call_arguments.delta` events. Run the call once its arguments are complete, and once per `call_id`: the service rejects a result written back before the arguments are complete (an `invalid_value` error event).
+
+The input can be muted and unmuted (`MuteInputAudioAsync` / `UnmuteInputAudioAsync`, each waits for its acknowledgement), text goes in through `CreateItemAsync` (a user message - a server_vad session answers it, a duplex one does not), and the progress, the questions and the results of a delegated task go out through `AppendThinkingAsync` / `AppendInstructionAsync` / `AppendCommentaryAsync`, each waiting for its acknowledgement. An error event answers the call whose client event it names (with a 400 `DashScopeException`), the session stays usable.
+
+In the responses delegation mode the service runs the backend Responses model for the tasks the frontend model delegates by itself (their `response.event` events carry a `delegation_id`), and the app can start a backend generation on its own: the input goes in through `CreateResponseItemAsync`, `CreateResponseAsync` triggers it and waits for the `response.event` event whose inner type is `response.completed` - the streaming events in between arrive on the event stream, the backend text in the `Delta` of the inner `response.output_text.delta` events:
+
+```csharp
+await live.UpdateSessionAsync(
+    new AudioLiveSession
+    {
+        Model = "qwen-audio-4.0-realtime-preview",
+        TurnDetection = new AudioLiveTurnDetection { Type = "duplex" },
+        Delegation = new AudioLiveDelegation
+        {
+            Type = "responses",
+            Responses = new AudioLiveDelegationResponses
+            {
+                Model = "qwen4-max",
+                Instructions = "Calculate the total price from the unit price and the quantity."
+            }
+        }
+    });
+await live.CreateResponseItemAsync(
+    new AudioLiveItem
+    {
+        Type = "message",
+        Role = "user",
+        Content = new List<AudioLiveItemContent> { new("input_text", "The unit price is 327 yuan, the quantity is 13.") }
+    });
+var completed = await live.CreateResponseAsync();
+Console.WriteLine(completed.Event?.Response?["usage"]); // the token usage of the backend model
+```
+
+Note: when the backend model asks for a function call, the generation ends with the function call item in a `response.output_item.done` inner event; writing its result back with a `function_call_output` item was rejected by the service at the time of writing (an `invalid_value` error event), see `docs/probe-notes.md`.
+
+Note: with an api key of another workspace than the one the session runs in, the responses mode needs the `X-DashScope-WorkSpace` header on the handshake (the SDK sends it outside a browser). A browser sends none, so in a WebAssembly app use an api key created in the workspace of the session: with a key of another workspace the service fails every delegated task with an `InternalError` (the inner `delegation.completed` event arrives with `status: failed`).
 ### Embedding and Rerank
 
 #### Text Embeddings

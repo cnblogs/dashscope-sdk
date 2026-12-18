@@ -112,6 +112,12 @@ restriction alone. Comments in the snippets are English, prompts may be Chinese.
   workspace domain echoes the origin. Their pages (speech synthesis, HappyOyster, the model list,
   tokenization) need a workspace id in the key dialog together with an API key created in that
   workspace, and say so in their intro.
+- A browser sends no custom header with a websocket handshake either: the SDK authenticates with
+  the api key as the `api_key` query parameter of the uri, which the Qwen-Audio-Live endpoint
+  accepts (`/api-ws/v1/live`, workspace domain, the page `audio-live`). What the missing
+  `X-DashScope-WorkSpace` header costs is the responses delegation of that endpoint: with an api
+  key of another workspace than the one of the session every delegated task fails with an
+  `InternalError`, so the page asks for a key created in the workspace for that mode.
 - Model names, voices and session parameters belong to one model version and change with it.
   Take them from the Bailian docs or from a live probe (`docs/probe-notes.md` in the repo root
   records what was found), never from memory: the defaults of a page must run as they are.
@@ -127,6 +133,17 @@ The project is part of `Cnblogs.DashScope.Sdk.slnx`, so new bridge code is also 
 `dotnet build Cnblogs.DashScope.Sdk.slnx -v q --nologo` from the repo root. Run at least one real
 invocation against DashScope with a configured key before considering the example done; pages of
 the workspace domain need a workspace and its key.
+
+A realtime page needs a microphone to run for real. A headless Chrome with a fake one does
+without: launch it with `--headless=new`, `--remote-debugging-port`, a throwaway
+`--user-data-dir`, `--use-fake-device-for-media-stream`, `--use-fake-ui-for-media-stream`,
+`--autoplay-policy=no-user-gesture-required` and `--use-file-for-fake-audio-capture=<wav>` (16 kHz
+mono pcm; the device loops the file and starts with the microphone, so put a few seconds of
+silence in front of the speech, the session is not up yet, and a long one behind it), then drive
+the page over the DevTools protocol. `Network.webSocketFrameSent` and `webSocketFrameReceived`
+show what goes over the socket of the session, that is the evidence to keep. A tab that is not
+in the foreground is throttled (its timers run about once a second, it receives no input) and
+can not run a realtime page.
 
 After changing the build properties of the backend project, delete its `bin/` and `obj/` before
 publishing again: the linker outputs of an earlier configuration survive there and break the

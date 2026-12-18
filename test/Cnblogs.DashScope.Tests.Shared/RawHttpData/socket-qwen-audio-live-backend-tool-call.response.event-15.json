@@ -1,0 +1,1 @@
+{"delegation_id":"task_4b3d0bf535214bafa239d8d416523507","event":{"type":"task.updated","task_status":"running","summary":"处理本次客户端显式提交的输入。","waiting_for_input":false,"progress":"正在执行已声明的业务工具。"},"client_event_id":"evt_live_backend_tool_create","type":"response.event","event_id":"event_bd759ad11157468eaf301c7583aec4c1"}

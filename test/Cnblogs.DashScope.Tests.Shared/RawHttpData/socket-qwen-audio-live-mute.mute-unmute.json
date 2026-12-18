@@ -1,0 +1,2 @@
+{"type":"session.input_audio.mute","event_id":"evt_live_mute"}
+{"type":"session.input_audio.unmute","event_id":"evt_live_unmute"}

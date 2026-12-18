@@ -160,6 +160,12 @@ export const EXAMPLE_CATEGORIES: ExampleCategory[] = [
         descriptionKey: 'example.audio-chat.description',
         load: () => import('./audio-chat/audio-chat').then((m) => m.AudioChat),
       },
+      {
+        id: 'audio-live',
+        titleKey: 'example.audio-live.title',
+        descriptionKey: 'example.audio-live.description',
+        load: () => import('./audio-live/audio-live').then((m) => m.AudioLive),
+      },
     ],
   },
   {

@@ -1,0 +1,245 @@
+<p class="max-w-3xl text-sm text-slate-500 dark:text-slate-400">
+  {{ i18n.t('audio-live.intro') }}
+  {{ i18n.t('audio-live.workspaceHint') }}
+</p>
+
+<div class="mt-6 grid gap-6 xl:grid-cols-[22rem_1fr]">
+  <!-- controls -->
+  <section class="space-y-4">
+    @if (apiKeyStore.hasKey() === false) {
+      <p
+        class="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-700 dark:bg-amber-950/40 dark:text-amber-300"
+      >
+        {{ i18n.t('examplePage.apiKeyRequired') }}
+      </p>
+    } @else if (needsWorkspace()) {
+      <p
+        class="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-700 dark:bg-amber-950/40 dark:text-amber-300"
+      >
+        {{ i18n.t('audio-live.workspaceRequired') }}
+      </p>
+    }
+
+    @if (isRunning() === false) {
+      <label class="block">
+        <span class="mb-1 block text-sm font-medium">{{ i18n.t('examplePage.model') }}</span>
+        <select
+          [(ngModel)]="model"
+          class="w-full rounded-lg border border-slate-300 bg-transparent px-2 py-2 text-sm outline-none focus:border-indigo-500 dark:border-slate-700"
+        >
+          @for (option of models; track option.id) {
+            <option [value]="option.id">{{ modelLabel(option) }}</option>
+          }
+        </select>
+      </label>
+
+      <div class="grid grid-cols-2 gap-3">
+        <label class="block">
+          <span class="mb-1 block text-sm font-medium">{{ i18n.t('audio-live.delegation') }}</span>
+          <select
+            [ngModel]="delegation()"
+            (ngModelChange)="selectDelegation($event)"
+            class="w-full rounded-lg border border-slate-300 bg-transparent px-2 py-2 text-sm outline-none focus:border-indigo-500 dark:border-slate-700"
+          >
+            @for (option of delegations; track option) {
+              <option [value]="option">{{ i18n.t('audio-live.delegation.' + option) }}</option>
+            }
+          </select>
+        </label>
+        <label class="block">
+          <span class="mb-1 block text-sm font-medium">{{ i18n.t('audio-live.voice') }}</span>
+          <select
+            [(ngModel)]="voice"
+            class="w-full rounded-lg border border-slate-300 bg-transparent px-2 py-2 text-sm outline-none focus:border-indigo-500 dark:border-slate-700"
+          >
+            @for (option of voices; track option) {
+              <option [value]="option">{{ option }}</option>
+            }
+          </select>
+        </label>
+      </div>
+
+      <label class="block">
+        <span class="mb-1 block text-sm font-medium">{{ i18n.t('audio-live.instructions') }}</span>
+        <textarea
+          [(ngModel)]="instructions"
+          rows="3"
+          [placeholder]="i18n.t('audio-live.instructionsPlaceholder')"
+          class="w-full resize-y rounded-lg border border-slate-300 bg-transparent px-3 py-2 text-sm outline-none focus:border-indigo-500 dark:border-slate-700"
+        ></textarea>
+      </label>
+
+      <p class="text-xs leading-relaxed text-slate-400 dark:text-slate-500">
+        {{ i18n.t(delegation() === 'client' ? 'audio-live.tryClient' : 'audio-live.tryResponses') }}
+        @if (delegation() === 'client') {
+          {{ i18n.t('audio-live.inventoryHint') }}
+        }
+      </p>
+      @if (delegation() === 'responses') {
+        <p class="text-xs leading-relaxed text-amber-700 dark:text-amber-300">
+          {{ i18n.t('audio-live.responsesKeyHint') }}
+        </p>
+      }
+
+      <button
+        type="button"
+        (click)="start()"
+        class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500 shrink-0"
+      >
+        {{ i18n.t('audio-live.start') }}
+      </button>
+    } @else {
+      <div class="flex flex-wrap gap-2">
+        <button
+          type="button"
+          (click)="toggleMute()"
+          [disabled]="mutePending() || status() !== 'running'"
+          class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:hover:bg-slate-800"
+        >
+          {{ i18n.t(muted() ? 'audio-live.unmute' : 'audio-live.mute') }}
+        </button>
+        <button
+          type="button"
+          (click)="stop()"
+          class="rounded-lg border border-red-300 px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-50 dark:border-red-900 dark:text-red-400 dark:hover:bg-red-950/40"
+        >
+          {{ i18n.t('audio-live.stop') }}
+        </button>
+      </div>
+      <p class="flex items-center gap-1.5 text-sm text-slate-400 dark:text-slate-500">
+        <span class="size-2 rounded-full" [class]="callStateClass()"></span>
+        {{ i18n.t('audio-live.inCall') }}
+        @if (muted()) {
+          · {{ i18n.t('audio-live.muted') }}
+        } @else if (answering()) {
+          · {{ i18n.t('audio-live.answering') }}
+        }
+        @if (seconds(); as billed) {
+          · {{ i18n.t('audio-live.billed', { seconds: billed.toFixed(1) }) }}
+        }
+      </p>
+    }
+
+    @if (status() === 'error') {
+      <p
+        class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600 dark:bg-red-950/50 dark:text-red-400"
+      >
+        {{ i18n.t('examplePage.error') }}: {{ errorMessage() }}
+      </p>
+    }
+    @if (status() === 'stopped') {
+      <p
+        class="rounded-lg bg-slate-100 px-3 py-2 text-sm text-slate-500 dark:bg-slate-900 dark:text-slate-400"
+      >
+        @if (closedReason()) {
+          {{
+            i18n.t('audio-live.closed', {
+              reason: closedReason(),
+              seconds: (seconds() ?? 0).toFixed(1),
+            })
+          }}
+        } @else {
+          {{ i18n.t('audio-live.connectionLost') }}
+        }
+      </p>
+    }
+  </section>
+
+  <!-- transcript and activity -->
+  <section class="space-y-3">
+    @if (hasTranscript()) {
+      <div
+        class="max-h-96 min-h-32 space-y-2 overflow-y-auto rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"
+      >
+        @for (turn of turns(); track $index) {
+          <p class="text-sm leading-relaxed">
+            <span
+              class="mr-2 rounded px-1.5 py-0.5 text-xs font-medium"
+              [class]="
+                turn.role === 'user'
+                  ? 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'
+                  : 'bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-300'
+              "
+            >
+              {{ turn.role === 'user' ? i18n.t('audio-live.you') : i18n.t('audio-live.assistant') }}
+            </span>
+            {{ turn.text }}
+          </p>
+        }
+        @if (userDraft().length > 0) {
+          <p class="text-sm leading-relaxed text-slate-400 dark:text-slate-500">
+            <span
+              class="mr-2 rounded bg-slate-100 px-1.5 py-0.5 text-xs font-medium text-slate-500 dark:bg-slate-800 dark:text-slate-400"
+            >
+              {{ i18n.t('audio-live.you') }}
+            </span>
+            {{ userDraft() }}
+          </p>
+        }
+        @if (assistantDraft().length > 0) {
+          <p class="text-sm leading-relaxed">
+            <span
+              class="mr-2 rounded bg-indigo-50 px-1.5 py-0.5 text-xs font-medium text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-300"
+            >
+              {{ i18n.t('audio-live.assistant') }}
+            </span>
+            {{ assistantDraft() }}
+            @if (answering()) {
+              <span
+                class="ml-0.5 inline-block h-4 w-0.5 animate-pulse bg-indigo-500 align-text-bottom"
+              ></span>
+            }
+          </p>
+        }
+      </div>
+    }
+
+    @if (hasActivity()) {
+      <div
+        class="max-h-80 space-y-1.5 overflow-y-auto rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"
+      >
+        <p
+          class="mb-1 text-xs font-semibold tracking-wide text-slate-400 uppercase dark:text-slate-500"
+        >
+          {{ i18n.t('audio-live.activity') }}
+        </p>
+        @for (line of activity(); track $index) {
+          <p
+            class="text-sm leading-relaxed"
+            [class]="
+              line.kind === 'error'
+                ? 'text-red-600 dark:text-red-400'
+                : 'text-slate-600 dark:text-slate-300'
+            "
+          >
+            <span [class]="activityClass(line.kind)">{{
+              i18n.t('audio-live.kind.' + line.kind)
+            }}</span>
+            {{ line.text }}
+          </p>
+        }
+        @if (backendReasoning().length > 0) {
+          <p
+            class="mt-2 text-xs leading-relaxed whitespace-pre-wrap text-slate-400 dark:text-slate-500"
+          >
+            <span class="mr-2 rounded bg-slate-100 px-1.5 py-0.5 font-medium dark:bg-slate-800">{{
+              i18n.t('audio-live.backendReasoning')
+            }}</span>{{ backendReasoning() }}
+          </p>
+        }
+        @if (backendOutput().length > 0) {
+          <p class="mt-2 text-xs leading-relaxed whitespace-pre-wrap">
+            <span
+              class="mr-2 rounded bg-indigo-50 px-1.5 py-0.5 font-medium text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-300"
+              >{{ i18n.t('audio-live.backendOutput') }}</span>{{ backendOutput() }}
+          </p>
+        }
+      </div>
+    }
+  </section>
+</div>
+
+<section class="mt-8 max-w-3xl">
+  <h2 class="mb-2 text-sm font-semibold">{{ i18n.t('examplePage.code') }}</h2>
+  <app-code-block [code]="snippet" language="csharp" />
+</section>

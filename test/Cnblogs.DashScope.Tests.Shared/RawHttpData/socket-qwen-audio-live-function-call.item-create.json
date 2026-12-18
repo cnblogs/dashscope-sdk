@@ -1,0 +1,9 @@
+{
+  "type": "session.item.create",
+  "event_id": "evt_live_function_result",
+  "item": {
+    "type": "function_call_output",
+    "call_id": "f0:call_1",
+    "output": "{\"stock\":7}"
+  }
+}

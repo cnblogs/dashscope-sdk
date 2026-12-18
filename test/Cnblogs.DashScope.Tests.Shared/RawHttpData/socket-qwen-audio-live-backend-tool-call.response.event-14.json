@@ -1,0 +1,1 @@
+{"delegation_id":"evt_live_backend_tool_create","event":{"arguments":"{\"item\": \"黑色折叠伞\"}","item_id":"fc_80c6cd4a-9176-4d36-88b4-4caa4c72a1d5","name":"lookup_stock","output_index":1,"sequence_number":16,"type":"response.function_call_arguments.done"},"client_event_id":"evt_live_backend_tool_create","type":"response.event","event_id":"event_21014df3ab4b44f4b33fd6cf7011377a"}

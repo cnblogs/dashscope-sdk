@@ -12,17 +12,19 @@ GitHub Pages (see issue #149). One project, two parts:
 
 The samples follow the grouping of the Bailian docs (text generation and visual understanding,
 vision, speech, embeddings and rerank, omni-modal, applications, model management, and a few
-more). The 35 pages each pair a runnable demo with the equivalent C# code.
+more). The 36 pages each pair a runnable demo with the equivalent C# code.
 
 ## Prerequisites
 
 - .NET 10 SDK
 - Node.js 24+
 - A DashScope API key (`sk-...`), entered in the app at runtime (never committed). Most pages run
-  with a key of the default workspace. Four of them also need a workspace id together with an API
+  with a key of the default workspace. Five of them also need a workspace id together with an API
   key created in that workspace (the key dialog takes both) and say so in their intro: speech
-  synthesis with CosyVoice and HappyOyster are only served on the workspace domain, and the model
-  list and tokenization endpoints answer cross origin requests only there.
+  synthesis with CosyVoice, HappyOyster and the live voice agent are only served on the workspace
+  domain, and the model list and tokenization endpoints answer cross origin requests only there.
+  The responses delegation of the live voice agent goes further and fails with a key of another
+  workspace (see "Browser limitations").
 
 ## Commands
 
@@ -61,6 +63,10 @@ linker outputs of the earlier configuration survive there and break the runtime 
 - A browser sends no custom header with a websocket handshake. The SDK puts the API key into
   the uri as its `api_key` query parameter instead (see "Browser (WebAssembly)" in the SDK
   README), and data compliance inspection is not available for websocket connections.
+- For the same reason the responses delegation of the live voice agent page (`audio-live`) needs
+  an API key created in the workspace of the session: outside a browser the SDK names the
+  workspace in the `X-DashScope-WorkSpace` header, which makes a key of another workspace work
+  there; without the header the service fails every delegated task with an `InternalError`.
 - Endpoints that answer no cross origin requests can not be called from the page. The decision
   model (`/compatible-mode/v1/systemone`) is one, which is why the site has no page for it;
   `GET /api/v1/models` and `POST /api/v1/tokenizer` answer cross origin requests on the
