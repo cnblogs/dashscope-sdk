@@ -4,17 +4,13 @@
 
 # 决策模型 API
 
-> 调用 POST /compatible-mode/v1/systemone 接口使用百炼决策模型（decision-model / decision-model-preview），一次前向返回分类、评分、是非判断及其概率分布与置信度，不生成文本。适用于工单分流、内容审核、智能体路由与结果校验等高频结构化决策场景。
+> 调用 POST /compatible-mode/v1/systemone 接口使用百炼决策模型（decision-model），一次前向返回分类、评分、是非判断及其概率分布与置信度，不生成文本。适用于工单分流、内容审核、智能体路由与结果校验等高频结构化决策场景。
 
 <meta property="og:title" content="决策模型 API" />
 
 ## 前提条件 <span id="dm-010" />
 
 已创建 API Key 并配置为环境变量 `DASHSCOPE_API_KEY`。配置方法请参见[配置 API Key 到环境变量](/zh/model-studio/configure-api-key-through-environment-variables)。
-
-<Tip>
-  **预览版在线体验**：在编写代码前，可先通过 [Playground](https://bailian.console.aliyun.com/systemone_playground) 在线体验决策模型。选择预设场景（客服对话判断、Agent 完成度核验、工单分流、内容审核、Agent 任务路由、医疗导诊辅助），输入业务内容并运行模型，查看判断结果、概率分布与 Token 用量，再修改条件观察结果变化。
-</Tip>
 
 ## 请求说明 <span id="dm-020" />
 
@@ -26,7 +22,7 @@
 
 调用时请将 `{WorkspaceId}` 替换为业务空间 ID，详见[地域与域名](/zh/model-studio/regions#h2_migrate_domain)。
 
-<table style={{ display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere" }}><colgroup><col style={{ width: "30%" }} /><col style={{ width: "70%" }} /></colgroup><thead><tr><th style={{ verticalAlign: "top" }}><p><strong>地域</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>Endpoint</strong></p></th></tr></thead><tbody><tr><td style={{ verticalAlign: "top" }}><p>华北2（北京）</p></td><td style={{ verticalAlign: "top" }}><p><code>https\://\{WorkspaceId}.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/systemone</code></p></td></tr><tr><td style={{ verticalAlign: "top" }}><p>新加坡</p></td><td style={{ verticalAlign: "top" }}><p><code>https\://\{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1/systemone</code></p></td></tr><tr><td style={{ verticalAlign: "top" }}><p>美国（弗吉尼亚）<br /><code>decision-model</code></p></td><td style={{ verticalAlign: "top" }}><p><code>https\://\{WorkspaceId}.us-east-1.maas.aliyuncs.com/compatible-mode/v1/systemone</code></p></td></tr><tr><td style={{ verticalAlign: "top" }}><p>德国（法兰克福）<br /><code>decision-model</code></p></td><td style={{ verticalAlign: "top" }}><p><code>https\://\{WorkspaceId}.eu-central-1.maas.aliyuncs.com/compatible-mode/v1/systemone</code></p></td></tr><tr><td style={{ verticalAlign: "top" }}><p>日本（东京）<br /><code>decision-model</code></p></td><td style={{ verticalAlign: "top" }}><p><code>https\://\{WorkspaceId}.ap-northeast-1.maas.aliyuncs.com/compatible-mode/v1/systemone</code></p></td></tr><tr><td style={{ verticalAlign: "top" }}><p>中国香港<br /><code>decision-model</code></p></td><td style={{ verticalAlign: "top" }}><p><code>https\://\{WorkspaceId}.cn-hongkong.maas.aliyuncs.com/compatible-mode/v1/systemone</code></p></td></tr></tbody></table>
+<table style={{ display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere" }}><colgroup><col style={{ width: "30%" }} /><col style={{ width: "70%" }} /></colgroup><thead><tr><th style={{ verticalAlign: "top" }}><p><strong>地域</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>Endpoint</strong></p></th></tr></thead><tbody><tr><td style={{ verticalAlign: "top" }}><p>华北2（北京）</p></td><td style={{ verticalAlign: "top" }}><p><code>https\://\{WorkspaceId}.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/systemone</code></p></td></tr><tr><td style={{ verticalAlign: "top" }}><p>新加坡</p></td><td style={{ verticalAlign: "top" }}><p><code>https\://\{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1/systemone</code></p></td></tr><tr><td style={{ verticalAlign: "top" }}><p>美国（弗吉尼亚）</p></td><td style={{ verticalAlign: "top" }}><p><code>https\://\{WorkspaceId}.us-east-1.maas.aliyuncs.com/compatible-mode/v1/systemone</code></p></td></tr><tr><td style={{ verticalAlign: "top" }}><p>德国（法兰克福）</p></td><td style={{ verticalAlign: "top" }}><p><code>https\://\{WorkspaceId}.eu-central-1.maas.aliyuncs.com/compatible-mode/v1/systemone</code></p></td></tr><tr><td style={{ verticalAlign: "top" }}><p>日本（东京）</p></td><td style={{ verticalAlign: "top" }}><p><code>https\://\{WorkspaceId}.ap-northeast-1.maas.aliyuncs.com/compatible-mode/v1/systemone</code></p></td></tr><tr><td style={{ verticalAlign: "top" }}><p>中国香港</p></td><td style={{ verticalAlign: "top" }}><p><code>https\://\{WorkspaceId}.cn-hongkong.maas.aliyuncs.com/compatible-mode/v1/systemone</code></p></td></tr></tbody></table>
 
 <Columns cols={2}>
   <Column>
@@ -42,16 +38,11 @@
 
     <strong>model</strong> · `String` · Body · 必选
 
-    模型名，取值：
-
-    - `decision-model`：正式版。[模型详情](/zh/model-studio/decision-model-stable)。
-    - `decision-model-preview`（[2026 年 12 月 14 日下线](/zh/model-studio/product-announcements#announcement-118907)）
+    设为 `decision-model`。参见[模型详情](/zh/model-studio/decision-model-stable)。
 
     <strong>state</strong> · `String / Object / Array` · Body · 必选
 
     待决策的业务状态：工单文本、对话或结构化对象（对象会被序列化后送模型）。
-
-    以下图像输入参数用于正式版 `decision-model`。
 
     <strong>image</strong> · `Object` · Body · 可选
 
@@ -126,7 +117,7 @@
     - 问题数上限 16（延迟随问题数近线性增长）。
     - `choice` 选项 ≤ 255。
     - `score` 等级 2–255（建议 3–7 级）。
-    - 上下文上限 `decision-model` 为 268,288 Token；`decision-model-preview` 为 65,536 Token，超长 `state` 会被拒绝。
+    - 上下文上限为 268,288 Token；超长 `state` 会被拒绝。
   </Column>
 
   <Column>

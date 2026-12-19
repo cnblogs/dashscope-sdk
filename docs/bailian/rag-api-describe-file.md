@@ -16,13 +16,11 @@
 
 <strong>POST</strong> `/api/v1/connector/dash/describeFile`
 
-查询指定文件的详细信息，包括文件大小、MD5、标签、创建和更新时间等。
-
 ## 请求体 <span id="h-ragapi-describe-file-req" />
 
-| 字段       | 必填 | 类型     | 说明                      |
-| -------- | -- | ------ | ----------------------- |
-| `fileId` | 是  | string | 文件 ID，通过 `listFile` 获取。 |
+| 字段       | 必填 | 类型     | 说明                      | 示例值           |
+| -------- | -- | ------ | ----------------------- | ------------- |
+| `fileId` | 是  | string | 文件 ID，通过 `listFile` 获取。 | `file_abc123` |
 
 ## 请求示例 <span id="h-ragapi-describe-file-eg" />
 
@@ -69,13 +67,32 @@ curl -X POST "$BASE_URL/api/v1/connector/dash/describeFile" \
 
 ### 响应字段 <span id="h-ragapi-describe-file-dto" />
 
-| 字段          | 类型      | 说明                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| ----------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `code`      | string  | 响应码，成功时为 `Success`。                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `message`   | string  | 错误或提示信息，成功时为空字符串。                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `requestId` | string  | 请求唯一标识，排查问题时请提供此 ID。                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `data`      | object  | 文件详情。子字段 `fileId`（string，文件 ID）、`fileName`（string，文件名）、`fileType`（string，文件类型，如 pdf、md、docx）、`category`（string，所属类目 ID）、`status`（string，文件状态。枚举：`INIT`、`PARSING`、`PARSE_SUCCESS`、`FAIL`）、`sizeBytes`（integer，文件大小（字节），最小为 1）、`parser`（string，解析方式，如 DASHSCOPE\_DOCMIND）、`uploadTime`（string，上传时间）、`tags`（array\<string>，文件标签列表）、`aclEnabled`（boolean，文件所属数据集是否已开启 ACL）、`aclStatus`（string，当前文件的权限状态，大写枚举见下文）、`sourcePlatform`（string，权限来源，取值见下文）、`aclScope`（array\<string>，文件当前的身份标签。历史文件尚无权限记录或手动清空后返回 `[]`；显式设为公开时返回 `["s:public"]`。源端标签可包含 `feishu`、`dtalk` 或 `sharepoint`）、`aclSyncTime`（string，有权限同步记录时返回最近同步时间，使用 ISO 8601 UTC 格式，例如 `2026-11-30T08:00:00Z`）。 |
-| `status`    | integer | 业务状态码。成功为 `200`，参数错误等失败场景为 `400`。注意失败时 HTTP 状态码仍为 200，需根据本字段与 `code` 判断结果。                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| 字段          | 类型      | 说明                                                                         |
+| ----------- | ------- | -------------------------------------------------------------------------- |
+| `code`      | string  | 响应码，成功时为 `Success`。                                                        |
+| `message`   | string  | 错误或提示信息，成功时为空字符串。                                                          |
+| `requestId` | string  | 请求唯一标识，排查问题时请提供此 ID。                                                       |
+| `data`      | object  | 子字段见下表。                                                                    |
+| `status`    | integer | 业务状态码。成功为 `200`，参数错误等失败场景为 `400`。注意失败时 HTTP 状态码仍为 200，需根据本字段与 `code` 判断结果。 |
+
+<strong>`data` 子字段</strong>
+
+| 字段               | 类型             | 说明                                                                                                 |
+| ---------------- | -------------- | -------------------------------------------------------------------------------------------------- |
+| `fileId`         | string         | 文件 ID                                                                                              |
+| `fileName`       | string         | 文件名                                                                                                |
+| `fileType`       | string         | 文件类型，如 pdf、md、docx                                                                                 |
+| `category`       | string         | 所属类目 ID                                                                                            |
+| `status`         | string         | 文件状态。枚举：`INIT`、`PARSING`、`PARSE_SUCCESS`、`FAIL`                                                    |
+| `sizeBytes`      | integer        | 文件大小（字节），最小为 1                                                                                     |
+| `parser`         | string         | 解析方式，如 DASHSCOPE\_DOCMIND                                                                          |
+| `uploadTime`     | string         | 上传时间                                                                                               |
+| `tags`           | array\<string> | 文件标签列表                                                                                             |
+| `aclEnabled`     | boolean        | 文件所属数据集是否已开启 ACL                                                                                   |
+| `aclStatus`      | string         | 当前文件的权限状态，大写枚举见下文                                                                                  |
+| `sourcePlatform` | string         | 权限来源，取值见下文                                                                                         |
+| `aclScope`       | array\<string> | 文件当前的身份标签。历史文件尚无权限记录或手动清空后返回 `[]`；显式设为公开时返回 `["s:public"]`。源端标签可包含 `feishu`、`dtalk` 或 `sharepoint` |
+| `aclSyncTime`    | string         | 有权限同步记录时返回最近同步时间，使用 ISO 8601 UTC 格式，例如 `2026-11-30T08:00:00Z`                                      |
 
 ## ACL 字段取值 <span id="h-ragapi-describe-file-acl" />
 

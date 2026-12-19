@@ -19,7 +19,7 @@
 
    - [创建智能体应用](/zh/model-studio/single-agent-application#a9de1b3f7enzm)
    - [创建工作流应用](/zh/model-studio/workflow-application)
-3. 如果是在子业务空间创建的阿里云百炼大模型应用，需要[获取业务空间 ID](/zh/model-studio/use-workspace)，并将其配置到环境变量（推荐使用“`WORKSPACE_ID`”作为环境变量名）。
+3. 如果是在子业务空间创建的阿里云百炼大模型应用，需要[获取业务空间 ID](/zh/model-studio/obtain-the-app-id-and-workspace-id#732535cfc959h)，并将其配置到环境变量（推荐使用“`WORKSPACE_ID`”作为环境变量名）。
 
 ## 操作流程 <span id="505e0d5ed4ajc" />
 

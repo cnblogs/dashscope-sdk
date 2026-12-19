@@ -13,9 +13,11 @@
       1. Downloads llms.txt and picks the entries of the API reference tree
          (sections listed in -Section, the "API 参考（模型）" sidebar), plus the
          pages listed in -ExtraPage whatever their section.
-      2. Downloads every referenced page in parallel into docs/bailian/<slug>.md.
-         Files whose content did not change are left untouched, so a subsequent
-         `git status`/`git diff` only shows real upstream edits.
+    2. Downloads every referenced page in parallel into docs/bailian/<slug>.md.
+       Files whose content did not change are left untouched, so a subsequent
+       `git status`/`git diff` only shows real upstream edits. Pages whose download
+       fails are requested once more, one at a time; pages that still fail make
+       the script exit with code 1.
       3. Regenerates docs/bailian/index.md (a filtered table of contents), which
          makes added/removed/renamed pages visible in the diff as well.
 
@@ -60,7 +62,7 @@ param(
         '音视频（非实时）', '音色定制', '世界模型', '3D模型生成', '向量与排序',
         '翻译模型', '决策模型', '更多模型', '工具包/框架', 'Token Plan API',
         '模型生产', '文件管理', '账单', '模型管理', '更多', 'Managed Agent API',
-        'Flow Agent API', 'Agent API（Beta）', 'Sandbox API', 'Knowledge API（原RAG API）',
+        'Flow Agent API', 'Agent API（Beta）', 'Harness Sandbox API', 'Knowledge API（原RAG API）',
         '长期记忆', 'ParseX API', 'Security API', 'MCP API', 'Skill API', '框架集成',
         '应用组件', 'Assistant API（下线中）'
     ),
@@ -157,16 +159,18 @@ try {
         Write-Host 'index.md updated'
     }
 
-    # Download pages in parallel; only replace files whose content changed.
+    # Download pages in parallel; only replace files whose content changed. A failed
+    # download reports the curl exit code and the HTTP status of the last attempt.
     $outDir = $OutputDir
-    $results = $entries | ForEach-Object -Parallel {
+    $download = {
         $url = $_.Url
         $fileName = $_.FileName
         $outPath = Join-Path $using:outDir $fileName
         $tmpPath = Join-Path $using:tempDir "dl-$fileName"
-        & curl.exe -sf --retry 2 --compressed $url -o $tmpPath
+        $httpCode = & curl.exe -sf --retry 2 --compressed $url -o $tmpPath -w '%{http_code}'
         if ($LASTEXITCODE -ne 0) {
-            return [pscustomobject]@{ Status = 'failed'; FileName = $fileName; Url = $url }
+            $detail = "curl exit $LASTEXITCODE, http $httpCode"
+            return [pscustomobject]@{ Status = 'failed'; FileName = $fileName; Url = $url; Detail = $detail }
         }
         if (Test-Path $outPath) {
             $oldHash = (Get-FileHash -LiteralPath $outPath -Algorithm SHA256).Hash
@@ -178,13 +182,27 @@ try {
         }
         Move-Item -LiteralPath $tmpPath -Destination $outPath -Force
         return [pscustomobject]@{ Status = 'changed'; FileName = $fileName; Url = $url }
-    } -ThrottleLimit $ThrottleLimit
+    }
+    $results = @($entries | ForEach-Object -Parallel $download -ThrottleLimit $ThrottleLimit)
+
+    # With many downloads in flight, some TLS handshakes fail (curl exit 35, no HTTP
+    # response, so --retry does not cover them); the same pages succeed when requested
+    # again, so failed pages are requested a second time one at a time before being reported.
+    $failed = @($results | Where-Object Status -eq 'failed')
+    if ($failed.Count -gt 0) {
+        Write-Host "Retrying $($failed.Count) failed downloads one at a time"
+        foreach ($item in $failed) { Write-Host "  retrying $($item.FileName) ($($item.Detail))" }
+        $byUrl = @{}
+        foreach ($item in $results) { $byUrl[$item.Url] = $item }
+        foreach ($item in @($failed | ForEach-Object -Parallel $download -ThrottleLimit 1)) { $byUrl[$item.Url] = $item }
+        $results = @($entries | ForEach-Object { $byUrl[$_.Url] })
+    }
 
     $changed = @($results | Where-Object Status -eq 'changed')
     $unchanged = @($results | Where-Object Status -eq 'unchanged')
     $failed = @($results | Where-Object Status -eq 'failed')
     foreach ($item in $changed) { Write-Host "  changed   $($item.FileName)" }
-    foreach ($item in $failed) { Write-Warning "  failed    $($item.Url)" }
+    foreach ($item in $failed) { Write-Warning "  failed    $($item.Url) ($($item.Detail))" }
 
     $pruned = @()
     if ($Prune) {

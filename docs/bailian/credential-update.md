@@ -8,8 +8,6 @@
 
 <meta property="og:title" content="更新 Credential" />
 
-<style>\{/\* rkb-api-style:start \*/} \<style>\&#47;\&#42; API sections\&#58; shared markup\&#44; theme\&#45;aware presentation\&#44; no document JavaScript\&#46; \&#42;\&#47; \&#46;rkb\&#45;api \&#123;   \&#45;\&#45;rkb\&#45;api\&#45;accent\&#58; var\&#40;\&#45;\&#45;adoc\&#45;color\&#45;primary\&#44; \&#35;1677ff\&#41;\&#59;   \&#45;\&#45;rkb\&#45;api\&#45;muted\&#58; var\&#40;\&#45;\&#45;adoc\&#45;color\&#45;text\&#45;secondary\&#44; \&#35;667085\&#41;\&#59;   \&#45;\&#45;rkb\&#45;api\&#45;border\&#58; var\&#40;\&#45;\&#45;adoc\&#45;color\&#45;border\&#44; \&#35;e4e7ec\&#41;\&#59;   \&#45;\&#45;rkb\&#45;api\&#45;surface\&#58; var\&#40;\&#45;\&#45;adoc\&#45;color\&#45;bg\&#45;secondary\&#44; \&#35;f7f8fa\&#41;\&#59;   \&#45;\&#45;rkb\&#45;api\&#45;required\&#58; var\&#40;\&#45;\&#45;adoc\&#45;badge\&#45;color\&#45;red\&#44; \&#35;b42318\&#41;\&#59;   \&#45;\&#45;rkb\&#45;api\&#45;required\&#45;bg\&#58; var\&#40;\&#45;\&#45;adoc\&#45;badge\&#45;color\&#45;red\&#45;bg\&#44; \&#35;fef3f2\&#41;\&#59;   \&#45;\&#45;rkb\&#45;api\&#45;body\&#45;size\&#58; 14px\&#59;   \&#45;\&#45;rkb\&#45;api\&#45;body\&#45;line\&#45;height\&#58; 1\&#46;75\&#59;   \&#45;\&#45;rkb\&#45;api\&#45;top\&#58; calc\&#40;var\&#40;\&#45;\&#45;topbar\&#45;height\&#44; 112px\&#41; \&#43; 16px\&#41;\&#59;   container\&#45;type\&#58; inline\&#45;size\&#59;   container\&#45;name\&#58; rkb\&#45;api\&#59;   margin\&#45;block\&#58; 24px 36px\&#59;   min\&#45;width\&#58; 0\&#59;   color\&#58; inherit\&#59;   font\&#45;family\&#58; inherit\&#59; \&#125;  \&#46;rkb\&#45;api\&#44; \&#46;rkb\&#45;api \&#42; \&#123; box\&#45;sizing\&#58; border\&#45;box\&#59; \&#125; \&#46;dark \&#46;rkb\&#45;api\&#44; \&#91;data\&#45;theme\&#61;\&#34;dark\&#34;\&#93; \&#46;rkb\&#45;api \&#123;   \&#45;\&#45;rkb\&#45;api\&#45;required\&#58; var\&#40;\&#45;\&#45;adoc\&#45;badge\&#45;color\&#45;red\&#44; \&#35;fda29b\&#41;\&#59;   \&#45;\&#45;rkb\&#45;api\&#45;required\&#45;bg\&#58; var\&#40;\&#45;\&#45;adoc\&#45;badge\&#45;color\&#45;red\&#45;bg\&#44; \&#35;3b1d20\&#41;\&#59; \&#125; \&#46;rkb\&#45;api \&#46;rkb\&#45;api\&#45;layout \&#123;   display\&#58; grid\&#59;   grid\&#45;template\&#45;columns\&#58; minmax\&#40;0\&#44; 1fr\&#41;\&#59;   align\&#45;items\&#58; start\&#59;   gap\&#58; 28px\&#59; \&#125; \&#46;rkb\&#45;api \&#46;rkb\&#45;api\&#45;fields\&#44; \&#46;rkb\&#45;api \&#46;rkb\&#45;api\&#45;examples \&#123; min\&#45;width\&#58; 0\&#59; \&#125; \&#46;rkb\&#45;api \&#46;rkb\&#45;api\&#45;endpoint \&#123;   display\&#58; flex\&#59;   align\&#45;items\&#58; flex\&#45;start\&#59;   gap\&#58; 12px\&#59;   margin\&#58; 0 0 28px\&#59;   padding\&#58; 12px 14px\&#59;   border\&#58; 1px solid var\&#40;\&#45;\&#45;rkb\&#45;api\&#45;border\&#41;\&#59;   border\&#45;radius\&#58; 8px\&#59;   background\&#58; var\&#40;\&#45;\&#45;rkb\&#45;api\&#45;surface\&#41;\&#59;   line\&#45;height\&#58; 1\&#46;6\&#59; \&#125; \&#46;rkb\&#45;api \&#46;rkb\&#45;api\&#45;method \&#123;   flex\&#58; none\&#59;   padding\&#58; 2px 7px\&#59;   border\&#45;radius\&#58; 4px\&#59;   color\&#58; var\&#40;\&#45;\&#45;rkb\&#45;api\&#45;accent\&#41;\&#59;   background\&#58; var\&#40;\&#45;\&#45;adoc\&#45;badge\&#45;color\&#45;blue\&#45;bg\&#44; \&#35;eaf3ff\&#41;\&#59;   font\&#45;size\&#58; 12px\&#59;   font\&#45;weight\&#58; 650\&#59;   line\&#45;height\&#58; 20px\&#59; \&#125; \&#46;rkb\&#45;api \&#46;rkb\&#45;api\&#45;endpoint \&#62; code \&#123;   padding\&#58; 2px 0\&#59;   border\&#58; 0\&#59;   background\&#58; transparent\&#59;   color\&#58; inherit\&#59;   font\&#45;size\&#58; 13px\&#59;   overflow\&#45;wrap\&#58; anywhere\&#59;   white\&#45;space\&#58; normal\&#59; \&#125; \&#46;rkb\&#45;api \&#46;rkb\&#45;api\&#45;group \&#43; \&#46;rkb\&#45;api\&#45;group \&#123; margin\&#45;top\&#58; 32px\&#59; \&#125; \&#47;\&#42; Keep the host\&#39;s heading levels\&#46; Only trim the start of each column\&#47;group\&#59;    empty anchor spans are not content\&#44; and later headings retain their spacing\&#46; \&#42;\&#47; \&#46;rkb\&#45;api \&#58;is\&#40;\&#46;rkb\&#45;api\&#45;fields\&#44; \&#46;rkb\&#45;api\&#45;examples\&#44; \&#46;rkb\&#45;api\&#45;group\&#41; \&#62; \&#58;nth\&#45;child\&#40;1 of \&#58;not\&#40;span\&#91;id\&#93;\&#58;empty\&#41;\&#41;\&#58;not\&#40;\&#58;is\&#40;h2\&#44; h3\&#41;\&#41; \&#123;   margin\&#45;top\&#58; 0\&#59; \&#125; \&#46;rkb\&#45;api \&#46;rkb\&#45;api\&#45;field \&#123;   margin\&#58; 0\&#59;   padding\&#58; 18px 0\&#59;   border\&#45;bottom\&#58; 1px solid var\&#40;\&#45;\&#45;rkb\&#45;api\&#45;border\&#41;\&#59;   overflow\&#45;wrap\&#58; anywhere\&#59; \&#125; \&#46;rkb\&#45;api \&#46;rkb\&#45;api\&#45;field\&#58;last\&#45;child \&#123; border\&#45;bottom\&#58; 0\&#59; \&#125; \&#46;rkb\&#45;api \&#58;is\&#40;\&#46;rkb\&#45;api\&#45;fields\&#44; \&#46;rkb\&#45;api\&#45;examples\&#44; \&#46;rkb\&#45;api\&#45;group\&#41; \&#62; \&#46;rkb\&#45;api\&#45;field\&#58;nth\&#45;child\&#40;1 of \&#58;not\&#40;span\&#91;id\&#93;\&#58;empty\&#41;\&#41; \&#123;   padding\&#45;top\&#58; 0\&#59; \&#125; \&#46;rkb\&#45;api \&#46;rkb\&#45;api\&#45;field\&#45;head \&#123;   display\&#58; flex\&#59;   align\&#45;items\&#58; baseline\&#59;   flex\&#45;wrap\&#58; wrap\&#59;   gap\&#58; 6px 8px\&#59;   margin\&#58; 0 0 9px\&#59;   line\&#45;height\&#58; 1\&#46;7\&#59; \&#125; \&#46;rkb\&#45;api \&#46;rkb\&#45;api\&#45;field\&#45;head \&#62; code \&#123;   padding\&#58; 0\&#59;   border\&#58; 0\&#59;   border\&#45;radius\&#58; 0\&#59;   background\&#58; transparent\&#59;   color\&#58; var\&#40;\&#45;\&#45;rkb\&#45;api\&#45;accent\&#41;\&#59;   font\&#45;size\&#58; 14px\&#59;   font\&#45;weight\&#58; 600\&#59;   white\&#45;space\&#58; normal\&#59;   overflow\&#45;wrap\&#58; anywhere\&#59; \&#125; \&#47;\&#42; Portal inline\&#45;code spacing is unsuitable for standalone field names\&#46; \&#42;\&#47; \&#46;rkb\&#45;api \&#46;rkb\&#45;api\&#45;field \&#46;rkb\&#45;api\&#45;field\&#45;head \&#62; code\&#58;\&#58;before\&#44; \&#46;rkb\&#45;api \&#46;rkb\&#45;api\&#45;field \&#46;rkb\&#45;api\&#45;field\&#45;head \&#62; code\&#58;\&#58;after \&#123;   content\&#58; none\&#59; \&#125; \&#46;rkb\&#45;api \&#46;rkb\&#45;api\&#45;type\&#44; \&#46;rkb\&#45;api \&#46;rkb\&#45;api\&#45;required\&#44; \&#46;rkb\&#45;api \&#46;rkb\&#45;api\&#45;optional \&#123;   padding\&#58; 1px 6px\&#59;   border\&#45;radius\&#58; 4px\&#59;   font\&#45;size\&#58; 12px\&#59;   font\&#45;weight\&#58; 400\&#59;   line\&#45;height\&#58; 1\&#46;65\&#59;   font\&#45;family\&#58; ui\&#45;monospace\&#44; SFMono\&#45;Regular\&#44; Menlo\&#44; Consolas\&#44; monospace\&#59; \&#125; \&#46;rkb\&#45;api \&#46;rkb\&#45;api\&#45;type\&#44; \&#46;rkb\&#45;api \&#46;rkb\&#45;api\&#45;optional \&#123;   color\&#58; var\&#40;\&#45;\&#45;rkb\&#45;api\&#45;muted\&#41;\&#59;   background\&#58; var\&#40;\&#45;\&#45;rkb\&#45;api\&#45;surface\&#41;\&#59; \&#125; \&#46;rkb\&#45;api \&#46;rkb\&#45;api\&#45;required \&#123;   color\&#58; var\&#40;\&#45;\&#45;rkb\&#45;api\&#45;required\&#41;\&#59;   background\&#58; var\&#40;\&#45;\&#45;rkb\&#45;api\&#45;required\&#45;bg\&#41;\&#59; \&#125; \&#46;rkb\&#45;api \&#46;rkb\&#45;api\&#45;field \&#62; p\&#44; \&#46;rkb\&#45;api \&#46;rkb\&#45;api\&#45;field \&#62; \&#91;data\&#45;as\&#61;\&#34;p\&#34;\&#93;\&#44; \&#46;rkb\&#45;api \&#46;rkb\&#45;api\&#45;field \&#62; ul\&#44; \&#46;rkb\&#45;api \&#46;rkb\&#45;api\&#45;field \&#62; ol \&#123;   margin\&#58; 8px 0\&#59;   color\&#58; inherit\&#59; \&#125; \&#47;\&#42; Include nested descriptions and lists\&#59; leave headings\&#44; badges and code alone\&#46; \&#42;\&#47; \&#46;rkb\&#45;api \&#46;rkb\&#45;api\&#45;field \&#58;is\&#40;p\&#44; \&#91;data\&#45;as\&#61;\&#34;p\&#34;\&#93;\&#44; ul\&#44; ol\&#44; li\&#41; \&#123;   font\&#45;size\&#58; var\&#40;\&#45;\&#45;rkb\&#45;api\&#45;body\&#45;size\&#41;\&#59;   line\&#45;height\&#58; var\&#40;\&#45;\&#45;rkb\&#45;api\&#45;body\&#45;line\&#45;height\&#41;\&#59; \&#125; \&#46;rkb\&#45;api \&#46;rkb\&#45;api\&#45;field \&#62; \&#91;data\&#45;as\&#61;\&#34;p\&#34;\&#93; \&#123; display\&#58; block\&#59; \&#125; \&#46;rkb\&#45;api \&#46;rkb\&#45;api\&#45;field \&#62; \&#58;last\&#45;child \&#123; margin\&#45;bottom\&#58; 0\&#59; \&#125; \&#46;rkb\&#45;api \&#46;rkb\&#45;api\&#45;field \&#62; \&#46;rkb\&#45;api\&#45;meta \&#123;   color\&#58; var\&#40;\&#45;\&#45;rkb\&#45;api\&#45;muted\&#41;\&#59;   font\&#45;size\&#58; 13px\&#59; \&#125; \&#46;rkb\&#45;api \&#46;rkb\&#45;api\&#45;children \&#123;   margin\&#58; 16px 0 0 4px\&#59;   padding\&#45;left\&#58; 18px\&#59;   border\&#45;left\&#58; 2px solid var\&#40;\&#45;\&#45;rkb\&#45;api\&#45;border\&#41;\&#59; \&#125; \&#46;rkb\&#45;api \&#46;rkb\&#45;api\&#45;children \&#62; \&#46;rkb\&#45;api\&#45;field \&#123; padding\&#45;block\&#58; 12px\&#59; \&#125; \&#47;\&#42; End each nesting rail at its last field\&#39;s content\&#44; without stacking tail gaps\&#46; \&#42;\&#47; \&#46;rkb\&#45;api \&#46;rkb\&#45;api\&#45;children \&#62; \&#46;rkb\&#45;api\&#45;field\&#58;last\&#45;child \&#123; padding\&#45;bottom\&#58; 0\&#59; \&#125; \&#46;rkb\&#45;api \&#46;rkb\&#45;api\&#45;children \&#62; \&#46;rkb\&#45;api\&#45;field\&#58;last\&#45;child \&#62; \&#46;rkb\&#45;api\&#45;description\&#58;last\&#45;child \&#62; \&#58;last\&#45;child \&#123;   margin\&#45;bottom\&#58; 0\&#59; \&#125; \&#46;rkb\&#45;api \&#46;rkb\&#45;api\&#45;example\&#45;title \&#123;   margin\&#58; 0 0 10px\&#59;   padding\&#58; 0\&#59;   color\&#58; inherit\&#59;   font\&#45;size\&#58; 14px\&#59;   font\&#45;weight\&#58; 600\&#59;   line\&#45;height\&#58; 1\&#46;6\&#59; \&#125; \&#46;rkb\&#45;api \&#46;rkb\&#45;api\&#45;examples \&#123;   align\&#45;self\&#58; start\&#59; \&#125; \&#46;rkb\&#45;api \&#46;rkb\&#45;api\&#45;examples \&#62; \&#58;last\&#45;child \&#123; margin\&#45;bottom\&#58; 0\&#59; \&#125; \&#46;rkb\&#45;api \&#46;rkb\&#45;api\&#45;examples \&#58;is\&#40;\&#46;code\&#45;group\&#44; \&#46;code\&#45;block\&#44; \&#46;tabbed\&#45;codeblock\&#45;box\&#44; \&#46;help\&#45;code\&#45;block\&#41; \&#123;   margin\&#45;top\&#58; 0\&#59;   min\&#45;width\&#58; 0\&#59; \&#125; \&#47;\&#42; A readable fallback before the portal wraps a compiled code block\&#46; \&#42;\&#47; \&#46;rkb\&#45;api \&#46;rkb\&#45;api\&#45;examples \&#62; pre \&#123;   margin\&#58; 0\&#59;   padding\&#58; 16px\&#59;   border\&#58; 1px solid var\&#40;\&#45;\&#45;rkb\&#45;api\&#45;border\&#41;\&#59;   border\&#45;radius\&#58; 8px\&#59;   background\&#58; var\&#40;\&#45;\&#45;rkb\&#45;api\&#45;surface\&#41;\&#59;   overflow\&#58; auto\&#59;   font\&#45;size\&#58; 13px\&#59;   line\&#45;height\&#58; 1\&#46;7\&#59; \&#125; \&#47;\&#42; Budget room for two code panes plus tabs\&#44; headers and spacing\&#46; Scroll only    code content\&#59; native expandable roots retain their own height and overflow\&#46; \&#42;\&#47; \&#46;rkb\&#45;api \&#46;rkb\&#45;api\&#45;examples \&#62; pre\&#44; \&#46;rkb\&#45;api \&#46;rkb\&#45;api\&#45;examples \&#46;code\&#45;block\&#45;background\&#91;data\&#45;component\&#45;part\&#61;\&#34;code\&#45;block\&#45;root\&#34;\&#93;\&#58;not\&#40;\&#46;overflow\&#45;y\&#45;hidden\&#41;\&#58;not\&#40;\&#46;overflow\&#45;y\&#45;auto\&#41; \&#123;   max\&#45;height\&#58; var\&#40;\&#45;\&#45;rkb\&#45;api\&#45;code\&#45;max\&#45;height\&#44; clamp\&#40;120px\&#44; calc\&#40;\&#40;100dvh \&#45; var\&#40;\&#45;\&#45;rkb\&#45;api\&#45;top\&#41; \&#45; 240px\&#41; \&#47; 2\&#41;\&#44; 320px\&#41;\&#41;\&#59;   overflow\&#45;y\&#58; auto\&#59; \&#125; \&#58;where\&#40;\&#46;icms\&#45;help\&#45;docs\&#45;content\&#41; \&#46;rkb\&#45;api\&#45;examples pre \&#123;   height\&#58; auto \&#33;important\&#59;   max\&#45;height\&#58; var\&#40;\&#45;\&#45;rkb\&#45;api\&#45;code\&#45;max\&#45;height\&#44; clamp\&#40;120px\&#44; calc\&#40;\&#40;100dvh \&#45; var\&#40;\&#45;\&#45;rkb\&#45;api\&#45;top\&#41; \&#45; 240px\&#41; \&#47; 2\&#41;\&#44; 320px\&#41;\&#41; \&#33;important\&#59;   overflow\&#45;y\&#58; auto\&#59; \&#125; \&#47;\&#42; Opt\&#45;in code scrolling on Help Center only\&#46; Keep native expandable heights\&#46; \&#42;\&#47; \&#46;icms\&#45;help\&#45;docs\&#45;content \&#46;rkb\&#45;code\&#45;height pre \&#123;   height\&#58; auto \&#33;important\&#59;   max\&#45;height\&#58; var\&#40;\&#45;\&#45;rkb\&#45;code\&#45;height\&#44; 400px\&#41; \&#33;important\&#59;   overflow\&#45;y\&#58; auto\&#59; \&#125;  \&#47;\&#42; The portal\&#39;s overflow\&#58;hidden otherwise becomes sticky\&#39;s scrolling ancestor\&#46; \&#42;\&#47; \&#46;markdown\&#45;body\&#58;has\&#40;\&#46;rkb\&#45;api\&#41; \&#123; overflow\&#58; clip\&#59; \&#125; \&#46;markdown\&#45;body \&#46;rkb\&#45;api \&#123; \&#45;\&#45;rkb\&#45;api\&#45;top\&#58; 128px\&#59; \&#125;  \&#47;\&#42; Use available article width\&#44; not the outer browser width\&#46; \&#42;\&#47; \&#64;container rkb\&#45;api \&#40;min\&#45;width\&#58; 720px\&#41; \&#123;   \&#46;rkb\&#45;api \&#46;rkb\&#45;api\&#45;layout \&#123; grid\&#45;template\&#45;columns\&#58; minmax\&#40;0\&#44; 1\&#46;12fr\&#41; minmax\&#40;0\&#44; 1fr\&#41;\&#59; gap\&#58; 36px\&#59; \&#125;   \&#46;rkb\&#45;api \&#46;rkb\&#45;api\&#45;examples \&#123;     position\&#58; sticky\&#59;     top\&#58; var\&#40;\&#45;\&#45;rkb\&#45;api\&#45;top\&#41;\&#59;   \&#125; \&#125; \&#47;\&#42; Keep wide example groups sticky even when content extends below the viewport\&#46; \&#42;\&#47; \&#64;media print \&#123;   \&#46;rkb\&#45;api \&#123; container\&#45;type\&#58; normal\&#59; \&#125;   \&#46;rkb\&#45;api \&#46;rkb\&#45;api\&#45;layout \&#123; display\&#58; block\&#59; \&#125;   \&#46;rkb\&#45;api \&#46;rkb\&#45;api\&#45;examples \&#123; position\&#58; static\&#59; max\&#45;height\&#58; none\&#59; overflow\&#58; visible\&#59; \&#45;\&#45;rkb\&#45;api\&#45;code\&#45;max\&#45;height\&#58; none \&#33;important\&#59; \&#125;   \&#46;icms\&#45;help\&#45;docs\&#45;content \&#46;rkb\&#45;code\&#45;height pre \&#123; max\&#45;height\&#58; none \&#33;important\&#59; overflow\&#58; visible\&#59; \&#125; \&#125;\</style> \{/\* rkb-api-style:end \*/}  /\* API sections: shared markup, theme-aware presentation, no document JavaScript. \*/ .rkb-api \{   --rkb-api-accent: var(--adoc-color-primary, #1677ff);   --rkb-api-muted: var(--adoc-color-text-secondary, #667085);   --rkb-api-border: var(--adoc-color-border, #e4e7ec);   --rkb-api-surface: var(--adoc-color-bg-secondary, #f7f8fa);   --rkb-api-required: var(--adoc-badge-color-red, #b42318);   --rkb-api-required-bg: var(--adoc-badge-color-red-bg, #fef3f2);   --rkb-api-body-size: 14px;   --rkb-api-body-line-height: 1.75;   --rkb-api-top: calc(var(--topbar-height, 112px) + 16px);   container-type: inline-size;   container-name: rkb-api;   margin-block: 24px 36px;   min-width: 0;   color: inherit;   font-family: inherit; }  .rkb-api, .rkb-api \* \{ box-sizing: border-box; } .dark .rkb-api, \[data-theme="dark"] .rkb-api \{   --rkb-api-required: var(--adoc-badge-color-red, #fda29b);   --rkb-api-required-bg: var(--adoc-badge-color-red-bg, #3b1d20); } .rkb-api .rkb-api-layout \{   display: grid;   grid-template-columns: minmax(0, 1fr);   align-items: start;   gap: 28px; } .rkb-api .rkb-api-fields, .rkb-api .rkb-api-examples \{ min-width: 0; } .rkb-api .rkb-api-endpoint \{   display: flex;   align-items: flex-start;   gap: 12px;   margin: 0 0 28px;   padding: 12px 14px;   border: 1px solid var(--rkb-api-border);   border-radius: 8px;   background: var(--rkb-api-surface);   line-height: 1.6; } .rkb-api .rkb-api-method \{   flex: none;   padding: 2px 7px;   border-radius: 4px;   color: var(--rkb-api-accent);   background: var(--adoc-badge-color-blue-bg, #eaf3ff);   font-size: 12px;   font-weight: 650;   line-height: 20px; } .rkb-api .rkb-api-endpoint > code \{   padding: 2px 0;   border: 0;   background: transparent;   color: inherit;   font-size: 13px;   overflow-wrap: anywhere;   white-space: normal; } .rkb-api .rkb-api-group + .rkb-api-group \{ margin-top: 32px; } /\* Keep the host's heading levels. Only trim the start of each column/group;    empty anchor spans are not content, and later headings retain their spacing. \*/ .rkb-api :is(.rkb-api-fields, .rkb-api-examples, .rkb-api-group) > :nth-child(1 of :not(span\[id]:empty)):not(:is(h2, h3)) \{   margin-top: 0; } .rkb-api .rkb-api-field \{   margin: 0;   padding: 18px 0;   border-bottom: 1px solid var(--rkb-api-border);   overflow-wrap: anywhere; } .rkb-api .rkb-api-field:last-child \{ border-bottom: 0; } .rkb-api :is(.rkb-api-fields, .rkb-api-examples, .rkb-api-group) > .rkb-api-field:nth-child(1 of :not(span\[id]:empty)) \{   padding-top: 0; } .rkb-api .rkb-api-field-head \{   display: flex;   align-items: baseline;   flex-wrap: wrap;   gap: 6px 8px;   margin: 0 0 9px;   line-height: 1.7; } .rkb-api .rkb-api-field-head > code \{   padding: 0;   border: 0;   border-radius: 0;   background: transparent;   color: var(--rkb-api-accent);   font-size: 14px;   font-weight: 600;   white-space: normal;   overflow-wrap: anywhere; } /\* Portal inline-code spacing is unsuitable for standalone field names. \*/ .rkb-api .rkb-api-field .rkb-api-field-head > code::before, .rkb-api .rkb-api-field .rkb-api-field-head > code::after \{   content: none; } .rkb-api .rkb-api-type, .rkb-api .rkb-api-required, .rkb-api .rkb-api-optional \{   padding: 1px 6px;   border-radius: 4px;   font-size: 12px;   font-weight: 400;   line-height: 1.65;   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; } .rkb-api .rkb-api-type, .rkb-api .rkb-api-optional \{   color: var(--rkb-api-muted);   background: var(--rkb-api-surface); } .rkb-api .rkb-api-required \{   color: var(--rkb-api-required);   background: var(--rkb-api-required-bg); } .rkb-api .rkb-api-field > p, .rkb-api .rkb-api-field > \[data-as="p"], .rkb-api .rkb-api-field > ul, .rkb-api .rkb-api-field > ol \{   margin: 8px 0;   color: inherit; } /\* Include nested descriptions and lists; leave headings, badges and code alone. \*/ .rkb-api .rkb-api-field :is(p, \[data-as="p"], ul, ol, li) \{   font-size: var(--rkb-api-body-size);   line-height: var(--rkb-api-body-line-height); } .rkb-api .rkb-api-field > \[data-as="p"] \{ display: block; } .rkb-api .rkb-api-field > :last-child \{ margin-bottom: 0; } .rkb-api .rkb-api-field > .rkb-api-meta \{   color: var(--rkb-api-muted);   font-size: 13px; } .rkb-api .rkb-api-children \{   margin: 16px 0 0 4px;   padding-left: 18px;   border-left: 2px solid var(--rkb-api-border); } .rkb-api .rkb-api-children > .rkb-api-field \{ padding-block: 12px; } /\* End each nesting rail at its last field's content, without stacking tail gaps. \*/ .rkb-api .rkb-api-children > .rkb-api-field:last-child \{ padding-bottom: 0; } .rkb-api .rkb-api-children > .rkb-api-field:last-child > .rkb-api-description:last-child > :last-child \{   margin-bottom: 0; } .rkb-api .rkb-api-example-title \{   margin: 0 0 10px;   padding: 0;   color: inherit;   font-size: 14px;   font-weight: 600;   line-height: 1.6; } .rkb-api .rkb-api-examples \{   align-self: start; } .rkb-api .rkb-api-examples > :last-child \{ margin-bottom: 0; } .rkb-api .rkb-api-examples :is(.code-group, .code-block, .tabbed-codeblock-box, .help-code-block) \{   margin-top: 0;   min-width: 0; } /\* A readable fallback before the portal wraps a compiled code block. \*/ .rkb-api .rkb-api-examples > pre \{   margin: 0;   padding: 16px;   border: 1px solid var(--rkb-api-border);   border-radius: 8px;   background: var(--rkb-api-surface);   overflow: auto;   font-size: 13px;   line-height: 1.7; } /\* Budget room for two code panes plus tabs, headers and spacing. Scroll only    code content; native expandable roots retain their own height and overflow. \*/ .rkb-api .rkb-api-examples > pre, .rkb-api .rkb-api-examples .code-block-background\[data-component-part="code-block-root"]:not(.overflow-y-hidden):not(.overflow-y-auto) \{   max-height: var(--rkb-api-code-max-height, clamp(120px, calc((100dvh - var(--rkb-api-top) - 240px) / 2), 320px));   overflow-y: auto; } :where(.icms-help-docs-content) .rkb-api-examples pre \{   height: auto !important;   max-height: var(--rkb-api-code-max-height, clamp(120px, calc((100dvh - var(--rkb-api-top) - 240px) / 2), 320px)) !important;   overflow-y: auto; } /\* Opt-in code scrolling on Help Center only. Keep native expandable heights. \*/ .icms-help-docs-content .rkb-code-height pre \{   height: auto !important;   max-height: var(--rkb-code-height, 400px) !important;   overflow-y: auto; }  /\* The portal's overflow:hidden otherwise becomes sticky's scrolling ancestor. \*/ .markdown-body:has(.rkb-api) \{ overflow: clip; } .markdown-body .rkb-api \{ --rkb-api-top: 128px; }  /\* Use available article width, not the outer browser width. \*/ @container rkb-api (min-width: 720px) \{   .rkb-api .rkb-api-layout \{ grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 36px; }   .rkb-api .rkb-api-examples \{     position: sticky;     top: var(--rkb-api-top);   } } /\* Keep wide example groups sticky even when content extends below the viewport. \*/ @media print \{   .rkb-api \{ container-type: normal; }   .rkb-api .rkb-api-layout \{ display: block; }   .rkb-api .rkb-api-examples \{ position: static; max-height: none; overflow: visible; --rkb-api-code-max-height: none !important; }   .icms-help-docs-content .rkb-code-height pre \{ max-height: none !important; overflow: visible; } }</style>
-
 ## 前提 <span id="h-update-prereq" />
 
 已完成 Endpoint 与鉴权配置，详见[API 总览与认证](/zh/model-studio/managed-agents-api-overview)。
@@ -33,7 +31,7 @@
         <div className="rkb-api-field">
           <div className="rkb-api-field-head"><code>credential\_id</code><span className="rkb-api-type">string</span><span className="rkb-api-required">必填</span></div>
 
-          Credential ID，格式 cred\_xxx
+          Credential ID，格式 vcrd\_xxx
         </div>
       </div>
 
@@ -43,7 +41,7 @@
         <div className="rkb-api-field">
           <div className="rkb-api-field-head"><code>auth</code><span className="rkb-api-type">object</span><span className="rkb-api-optional">可选</span></div>
 
-          认证信息，类型为 environment\_variable 或 env\_oauth。更新时 type 与 secret\_name 不可修改，secret\_value、access\_token、refresh.client\_secret 等敏感字段留空表示不修改。
+          认证信息，支持 `environment_variable` 和 `env_oauth`。更新时 `type` 与 `secret_name` 不可修改；省略敏感字段表示保留原值。填写 `auth.expires_at` 或 `auth.refresh.expires_at` 时必须为 RFC 3339。
         </div>
 
         <div className="rkb-api-field">
@@ -58,7 +56,9 @@
           业务自定义键值对元数据
 
           <Note>
-            `auth.secret_name` 需满足 `^[a-zA-Z][a-zA-Z0-9_]*$`：以字母开头，仅支持字母、数字和下划线。更新时不可修改。
+            `auth.secret_name` 需满足 `^[a-zA-Z][a-zA-Z0-9_]*$`：以字母开头，仅支持字母、数字和下划线。更新时 `auth.type` 和 `auth.secret_name` 不可修改。
+
+            OAuth 更新规则见下方 [OAuth 更新规则](#h-update-oauth-rules)。
           </Note>
         </div>
       </div>
@@ -67,9 +67,11 @@
     <div className="rkb-api-examples">
       ## 请求示例 <span id="h-update-eg" />
 
+      ### 环境变量
+
       <CodeGroup>
         ```bash curl
-        curl -X POST "$AGENTSTUDIO_URL/vaults/vlt_xxx/credentials/cred_xxx" \
+        curl -X POST "$AGENTSTUDIO_URL/vaults/vlt_xxx/credentials/vcrd_xxx" \
           -H "Authorization: Bearer $DASHSCOPE_API_KEY" \
           -H "Content-Type: application/json" \
           -d '{
@@ -90,9 +92,100 @@
           }'
         ```
       </CodeGroup>
+
+      ### OAuth：替换 Token 和刷新材料
+
+      <CodeGroup>
+        ```bash curl
+        curl -X POST "$AGENTSTUDIO_URL/vaults/vlt_xxx/credentials/vcrd_xxx" \
+          -H "Authorization: Bearer $DASHSCOPE_API_KEY" \
+          -H "Content-Type: application/json" \
+          -d '{
+            "display_name": "OAuth Token",
+            "auth": {
+              "type": "env_oauth",
+              "mode": "INIT_BY_ACCESS_TOKEN",
+              "provider": "standard",
+              "secret_name": "SERVICE_ACCESS_TOKEN",
+              "access_token": "ya29.new-access-token",
+              "expires_at": "2027-01-15T12:00:00+08:00",
+              "networking": {
+                "allowed_hosts": [
+                  "api.example.com"
+                ]
+              },
+              "injection_location": {
+                "header": true
+              },
+              "refresh": {
+                "client_id": "example-client-id",
+                "refresh_token": "new-refresh-token",
+                "expires_at": "2027-02-15T00:00:00+08:00",
+                "token_endpoint": "https://auth.example.com/oauth/token",
+                "token_endpoint_auth": {
+                  "type": "client_secret_post",
+                  "client_secret": "example-client-secret"
+                }
+              }
+            }
+          }'
+        ```
+      </CodeGroup>
+
+      ### 钉钉 DWS：重新扫码授权
+
+      <CodeGroup>
+        ```bash curl
+        curl -X POST "$AGENTSTUDIO_URL/vaults/vlt_xxx/credentials/vcrd_xxx" \
+          -H "Authorization: Bearer $DASHSCOPE_API_KEY" \
+          -H "Content-Type: application/json" \
+          -d '{
+            "display_name": "钉钉 DWS",
+            "auth": {
+              "type": "env_oauth",
+              "mode": "INIT_BY_CLIENT_ID_SECRET_ID",
+              "provider": "dingtalk",
+              "authorization": {
+                "authorization_endpoint": "https://login.dingtalk.com/oauth2/auth",
+                "scope": "openid corpid",
+                "pkce_enabled": false
+              }
+            }
+          }'
+        ```
+      </CodeGroup>
+
+      <Note>
+        仅钉钉 DWS 支持更新时使用 `INIT_BY_CLIENT_ID_SECRET_ID`，用于生成可选的重新扫码授权入口。该模式忽略请求中的 `access_token`、`refresh.refresh_token` 及两者的过期时间，沿用已托管的 Token 和期限；只有完成扫码且回调成功后，才替换同一 `credential_id` 的 Token。需要直接更新 Access Token、Refresh Token 或期限时，使用 `INIT_BY_ACCESS_TOKEN`。通用 OAuth 更新不接受 `INIT_BY_CLIENT_ID_SECRET_ID` 或 `authorization`。
+
+        更新不会仅因生成授权链接就把原状态改为 `waiting_auth`；原状态为 `REAUTH_REQUIRED` 时，也不会仅因更新恢复为 `active`，需要重新扫码成功。未扫码、取消授权或链接过期不会替换原 Token。`INIT_BY_ACCESS_TOKEN` 模式下显式提交的 Token 按更新请求保存，不需要等待扫码。`authorization_url` 是条件返回字段，需要具备可用的刷新配置、授权配置及适用状态，不保证每次钉钉 DWS 更新都返回。
+      </Note>
     </div>
   </div>
 </div>
+
+## OAuth 更新规则 <span id="h-update-oauth-rules" />
+
+更新不得改变 `auth.type` 或 `auth.secret_name`。已有刷新配置的 OAuth 凭据继续提交刷新配置时，`refresh.client_id` 和 `refresh.token_endpoint` 必须与原值一致，否则拒绝更新；`client_secret` 可按规则更新。
+
+下表规则适用于 OAuth 的 `INIT_BY_ACCESS_TOKEN` 更新模式；钉钉 DWS 的 `INIT_BY_CLIENT_ID_SECRET_ID` 更新例外见上文。
+
+| **请求方式**                                 | **实际行为**                                                                     |
+| ---------------------------------------- | ---------------------------------------------------------------------------- |
+| 省略整个 `auth`                              | 保留已有认证数据；钉钉 DWS 是否生成可选扫码链接取决于其配置和状态                                          |
+| 省略 `auth.access_token`                   | 保留原 Access Token                                                             |
+| 显式传空的 `auth.access_token`                | 拒绝更新，不能用空字符串表示保留                                                             |
+| 省略 `auth.expires_at`                     | 保留原 Access Token 到期时间                                                        |
+| 省略整个 `auth.refresh`                      | 保留原刷新配置和刷新材料                                                                 |
+| 显式传入 `"refresh": null`                   | 移除刷新配置及对应刷新材料，停止自动刷新                                                         |
+| 提交 `auth.refresh` 对象                     | 必须带齐 `client_id`、`token_endpoint`、`token_endpoint_auth.type`；不会对全部子字段做递归增量合并 |
+| 已有刷新配置，提交对象但省略 `refresh_token`           | 保留原 Refresh Token                                                            |
+| 已有刷新配置，提交对象但省略 `client_secret`           | 通常保留已托管的 Client Secret；认证方式变化时仍需满足该方式的材料校验                                   |
+| 首次添加刷新配置                                 | 提供 Refresh Token，以及认证方式要求的 Client Secret                                     |
+| 提交 `refresh` 对象但省略其中的 `expires_at`       | 不会自动保留原 Refresh Token 到期时间                                                   |
+| 提交 `refresh` 对象但省略其中的 `scope`、`resource` | 不会自动保留原对应字段                                                                  |
+
+**提交新的 `refresh` 对象时，需要保留的 `expires_at`、`scope`、`resource` 也应一起传入。不要将 `refresh` 理解为任意子字段都可独立 PATCH 的对象。**
 
 <div className="rkb-api">
   <div className="rkb-api-layout">
@@ -103,13 +196,13 @@
         <div className="rkb-api-field">
           <div className="rkb-api-field-head"><code>id</code><span className="rkb-api-type">string</span></div>
 
-          Credential ID，格式 cred\_xxx
+          Credential ID，格式 vcrd\_xxx
         </div>
 
         <div className="rkb-api-field">
           <div className="rkb-api-field-head"><code>type</code><span className="rkb-api-type">string</span></div>
 
-          固定为 credential
+          固定为 vault\_credential
         </div>
 
         <div className="rkb-api-field">
@@ -128,6 +221,48 @@
           <div className="rkb-api-field-head"><code>auth</code><span className="rkb-api-type">object</span></div>
 
           认证信息，敏感值已脱敏
+        </div>
+
+        <div className="rkb-api-field">
+          <div className="rkb-api-field-head"><code>status</code><span className="rkb-api-type">string</span></div>
+
+          Credential 状态。更新保留原状态；钉钉 DWS 重新扫码成功并保存后恢复为 `active`。状态取值与获取 Credential 一致。历史 Credential 可能没有 `status`；无值时不返回。
+        </div>
+
+        <div className="rkb-api-field">
+          <div className="rkb-api-field-head"><code>auth.provider</code><span className="rkb-api-type">string</span></div>
+
+          OAuth 服务方：`standard` 或 `dingtalk`。
+        </div>
+
+        <div className="rkb-api-field">
+          <div className="rkb-api-field-head"><code>auth.expires\_at</code><span className="rkb-api-type">string | null</span></div>
+
+          Access Token 到期时间，RFC 3339 格式。
+        </div>
+
+        <div className="rkb-api-field">
+          <div className="rkb-api-field-head"><code>auth.refresh</code><span className="rkb-api-type">object</span></div>
+
+          OAuth 刷新配置，不返回 `refresh_token` 和 `client_secret`。
+        </div>
+
+        <div className="rkb-api-field">
+          <div className="rkb-api-field-head"><code>flow\_id</code><span className="rkb-api-type">string</span></div>
+
+          `flow_id` 为凭据关联的授权流程标识，可能来自已有授权记录，不保证代表本次更新新生成的流程。是否提供本次扫码入口，以响应是否包含 `authorization_url` 为准；无值时不返回。
+        </div>
+
+        <div className="rkb-api-field">
+          <div className="rkb-api-field-head"><code>authorization\_url</code><span className="rkb-api-type">string</span></div>
+
+          重新扫码授权链接。仅钉钉 DWS 更新且满足条件时返回；获取接口不返回；无值时不返回。
+        </div>
+
+        <div className="rkb-api-field">
+          <div className="rkb-api-field-head"><code>authorization\_expires\_at</code><span className="rkb-api-type">string</span></div>
+
+          重新扫码授权窗口截止时间；无值时不返回。
         </div>
 
         <div className="rkb-api-field">
@@ -155,7 +290,7 @@
         </div>
 
         <div className="rkb-api-field">
-          <div className="rkb-api-field-head"><code>request\_id</code><span className="rkb-api-type">string</span></div>
+          <div className="rkb-api-field-head"><code>request\_id</code><span className="rkb-api-type">string | null</span></div>
 
           请求唯一标识
         </div>
@@ -165,10 +300,12 @@
     <div className="rkb-api-examples">
       ## 响应示例 <span id="h-update-resp" />
 
+      环境变量密钥：
+
       ```json
       {
-        "id": "cred_xxx",
-        "type": "credential",
+        "id": "vcrd_xxx",
+        "type": "vault_credential",
         "vault_id": "vlt_xxx",
         "display_name": "生产环境 API 密钥",
         "auth": {
@@ -180,13 +317,56 @@
             ]
           },
           "injection_location": {
-            "header": true
+            "header": true,
+            "body": false
           }
         },
         "metadata": {},
+        "status": "active",
         "archived_at": null,
         "created_at": "2026-07-10T08:00:00Z",
         "updated_at": "2026-07-15T03:00:00Z",
+        "request_id": "req_xxx"
+      }
+      ```
+
+      钉钉 DWS 重新扫码：
+
+      ```json
+      {
+        "id": "vcrd_xxx",
+        "type": "vault_credential",
+        "vault_id": "vlt_xxx",
+        "display_name": "钉钉 DWS",
+        "auth": {
+          "type": "env_oauth",
+          "secret_name": "DINGTALK_USER_ACCESS_TOKEN",
+          "provider": "dingtalk",
+          "expires_at": "2026-12-02T04:00:00Z",
+          "networking": {
+            "allowed_hosts": [
+              "api.dingtalk.com"
+            ]
+          },
+          "injection_location": {
+            "header": true
+          },
+          "refresh": {
+            "client_id": "ding_example",
+            "token_endpoint": "https://api.dingtalk.com/v1.0/oauth2/userAccessToken",
+            "token_endpoint_auth": {
+              "type": "client_secret_post"
+            }
+          }
+        },
+        "metadata": {},
+        "status": "active",
+        "flow_id": "voaf_xxx",
+        "authorization_url": "https://login.dingtalk.com/oauth2/auth?response_type=code&client_id=ding_example&redirect_uri=...&state=...",
+        "authorization_expires_at": "2026-12-02T02:10:00.000Z",
+        "archived_at": null,
+        "created_at": "2026-12-01T02:00:00.000Z",
+        "updated_at": "2026-12-02T02:00:00.000Z",
         "request_id": "req_xxx"
       }
       ```
@@ -196,7 +376,11 @@
 
 ## 错误码 <span id="h-update-err" />
 
-| **状态码** | **错误码**            | **说明**                                 |
-| ------- | ------------------ | -------------------------------------- |
-| 400     | `InvalidParameter` | Required parameter missing or invalid. |
-| 401     | `InvalidApiKey`    | Invalid API-key provided.              |
+| **状态码** | **场景**                     |
+| ------- | -------------------------- |
+| 400     | 参数校验失败，例如 OAuth 参数非法、模式不支持 |
+| 401     | API Key 无效                 |
+| 404     | Credential 不存在             |
+| 409     | `secret_name` 不可修改，或并发操作冲突 |
+
+错误响应中的具体 `code` 和 `message` 以实际网关返回为准，上表只列出 HTTP 状态和场景。

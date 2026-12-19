@@ -8,21 +8,11 @@
 
 <meta property="og:title" content="Paraformer HTTP API" />
 
-<style>/\* The native site keeps its existing table adaptation. \*/ .markdown-body:has(.speech-api-table) \{   overflow: clip; }  .markdown-body table.speech-api-table .speech-api-example \{   position: static;   min-width: 0;   max-width: 100%; }  @media (min-width: 1024px) and (min-height: 501px) \{   .markdown-body table.speech-api-table \{     overflow: visible;   }    .markdown-body table.speech-api-table .speech-api-example \{     position: sticky;     top: calc(var(--default-head-height, 122px) + 6px);     max-height: calc(100vh - var(--default-head-height, 122px) - 30px);     max-height: calc(100dvh - var(--default-head-height, 122px) - 30px);     overflow: auto;     overscroll-behavior: contain;     scrollbar-gutter: stable;   } }  @media print \{   .markdown-body table.speech-api-table .speech-api-example \{     position: static;     max-height: none;     overflow: visible;   } }</style>
-
-<Tip>
-  阿里云百炼为华北2（北京）地域推出了业务空间专属域名，能够为推理请求提供卓越的性能和更高的稳定性，建议从 `dashscope.aliyuncs.com` 迁移至 `{WorkspaceId}.cn-beijing.maas.aliyuncs.com`。
-
-  `{WorkspaceId}`需要替换为真实的[Workspace ID](/zh/model-studio/regions#h2_migrate_domain)。现有域名仍可正常使用。
-</Tip>
-
-<strong>用户指南：</strong>[非实时语音识别](/zh/model-studio/non-realtime-speech-recognition-user-guide)
-
-目前提供了[提交任务接口](/zh/model-studio/paraformer-recorded-speech-recognition-restful-api#418f2ac8ecxm4)和[查询任务接口](/zh/model-studio/paraformer-recorded-speech-recognition-restful-api#480630e0582sb)，通常情况下，您可以先调用提交任务接口上传识别任务，然后循环调用查询任务接口，直至任务完成。
-
 ## 前提条件 <span id="1af55f16ac01q" />
 
-已开通服务并[获取与配置 API Key](/zh/model-studio/get-api-key)。请[配置API Key到环境变量](/zh/model-studio/configure-api-key-through-environment-variables)，而非硬编码在代码中，防范因代码泄露导致的安全风险。
+<Note>
+  将 `{WorkspaceId}` 替换为[业务空间 ID](https://bailian.console.aliyun.com/cn-beijing/settings/workspace)，并将环境变量 `DASHSCOPE_API_KEY` 设为该地域的 [API Key](https://bailian.console.aliyun.com/cn-beijing/model/settings/api-key)。 各模型支持地域请参见[非实时语音识别](/zh/model-studio/non-realtime-speech-recognition-user-guide#4a43cc1bb7kxg)。
+</Note>
 
 <Note>
   当您需要为第三方应用或用户提供临时访问权限，或者希望严格控制敏感数据访问、删除等高风险操作时，建议使用[临时鉴权Token](/zh/model-studio/generate-temporary-api-key)。
@@ -35,6 +25,14 @@
 ## 提交任务接口 <span id="418f2ac8ecxm4" />
 
 ### 基本信息 <span id="0af2cd66b6lwa" />
+
+<div className="rkb-api">
+  <Tabs>
+    <Tab title="华北2（北京）">
+      <div className="rkb-api-endpoint" role="group"><span className="rkb-api-method">POST</span>`https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/audio/asr/transcription`</div>
+    </Tab>
+  </Tabs>
+</div>
 
 <table className="speech-api-table" style={{ display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere" }}>
   <colgroup>
@@ -51,20 +49,6 @@
 
       <td style={{ verticalAlign: "top" }}>
         提交语音识别任务。
-      </td>
-    </tr>
-
-    <tr>
-      <td style={{ verticalAlign: "top" }}>
-        <strong>URL</strong>
-      </td>
-
-      <td style={{ verticalAlign: "top" }}>
-        <div className="speech-api-example stick-top">
-          ```http
-          https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/audio/asr/transcription
-          ```
-        </div>
       </td>
     </tr>
 
@@ -518,6 +502,14 @@
 
 ### 基本信息 <span id="40b8db117f4of" />
 
+<div className="rkb-api">
+  <Tabs>
+    <Tab title="华北2（北京）">
+      <div className="rkb-api-endpoint" role="group"><span className="rkb-api-method">POST</span>`https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/tasks/{task_id}`</div>
+    </Tab>
+  </Tabs>
+</div>
+
 <table className="speech-api-table" style={{ display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere" }}>
   <colgroup>
     <col style={{ width: "50%" }} />
@@ -533,20 +525,6 @@
 
       <td style={{ verticalAlign: "top" }}>
         查询语音识别任务执行情况和结果。
-      </td>
-    </tr>
-
-    <tr>
-      <td style={{ verticalAlign: "top" }}>
-        <strong>URL</strong>
-      </td>
-
-      <td style={{ verticalAlign: "top" }}>
-        <div className="speech-api-example stick-top">
-          ```http
-          https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/tasks/{task_id}
-          ```
-        </div>
       </td>
     </tr>
 

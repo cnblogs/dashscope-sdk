@@ -54,21 +54,27 @@ curl "https://dashscope.aliyuncs.com/api/v1/deployments/model-routing/versions?p
 ### 响应示例&参数 <span id="h2-mr-versions-resp" />
 
 <Accordion title="点击此处查看">
-  命令执行完成后，获得以下结果（版本与候选模型仅为格式示例，实际以查询结果为准）：
+  命令执行完成后，获得以下结果（以实际查询结果为准）：
 
   ```json expandable
   {
       "request_id": "<request-id>",
       "output": {
-          "total": 1,
+          "total": 2,
           "page_no": 1,
           "page_size": 50,
           "total_page": 1,
           "route_model_versions": [
               {
+                  "route_model_version": "model-router-20261210",
+                  "supported_strategies": ["EFFECT_FIRST", "COST_FIRST"],
+                  "supported_candidate_model_ids": ["qwen4-max", "qwen3.8-flash", "deepseek-v4-pro-0813", "deepseek-v4.1-flash-1017", "glm-5.3", "kimi-k3.1-pro"],
+                  "offline_model_ids": []
+              },
+              {
                   "route_model_version": "model-router-20260908",
                   "supported_strategies": ["EFFECT_FIRST", "COST_FIRST"],
-                  "supported_candidate_model_ids": ["qwen3.8-flash", "qwen3.7-plus"],
+                  "supported_candidate_model_ids": ["qwen3.8-max", "qwen3.8-flash", "qwen3.7-plus", "qwen3.7-flash", "qwen3.7-max", "deepseek-v4-pro-0813", "deepseek-v4-flash-0731", "kimi-k3", "glm-5.2"],
                   "offline_model_ids": []
               }
           ]
@@ -76,7 +82,7 @@ curl "https://dashscope.aliyuncs.com/api/v1/deployments/model-routing/versions?p
   }
   ```
 
-  <table style={{ display: "table", tableLayout: "fixed", width: "100%" }}><colgroup><col style={{ width: "28.01%" }} /><col style={{ width: "14.99%" }} /><col style={{ width: "57%" }} /></colgroup><thead><tr><th><p><strong>参数</strong></p></th><th><p><strong>类型</strong></p></th><th><p><strong>说明</strong></p></th></tr></thead><tbody><tr><td><p>total</p></td><td><p>Long</p></td><td><p>可选路由版本总数。</p></td></tr><tr><td><p>total\_page</p></td><td><p>Number</p></td><td><p>总页数。</p></td></tr><tr><td><p>page\_no</p></td><td><p>Number</p></td><td><p>当前页码。</p></td></tr><tr><td><p>page\_size</p></td><td><p>Number</p></td><td><p>当前页大小。</p></td></tr><tr><td><p>route\_model\_versions</p></td><td><p>Array</p></td><td><p>当前页的路由版本列表。</p></td></tr><tr><td><p>route\_model\_versions\[].route\_model\_version</p></td><td><p>String</p></td><td><p>路由版本标识，创建或编辑部署时提交。</p></td></tr><tr><td><p>route\_model\_versions\[].supported\_strategies</p></td><td><p>Array</p></td><td><p>该版本支持的策略：<code>EFFECT\_FIRST</code>（效果优先）、<code>COST\_FIRST</code>（成本优先）。</p></td></tr><tr><td><p>route\_model\_versions\[].supported\_candidate\_model\_ids</p></td><td><p>Array</p></td><td><p>该版本支持且未下线的备选模型 ID 集合。</p></td></tr><tr><td><p>route\_model\_versions\[].offline\_model\_ids</p></td><td><p>Array</p></td><td><p>该版本已下线的模型 ID 集合，无下线模型时为空数组。</p></td></tr></tbody></table>
+  <table style={{ display: "table", tableLayout: "fixed", width: "100%" }}><colgroup><col style={{ width: "28.01%" }} /><col style={{ width: "14.99%" }} /><col style={{ width: "57%" }} /></colgroup><thead><tr><th><p><strong>参数</strong></p></th><th><p><strong>类型</strong></p></th><th><p><strong>说明</strong></p></th></tr></thead><tbody><tr><td><p>total</p></td><td><p>Long</p></td><td><p>可选路由版本总数。</p></td></tr><tr><td><p>total\_page</p></td><td><p>Number</p></td><td><p>总页数。</p></td></tr><tr><td><p>page\_no</p></td><td><p>Number</p></td><td><p>当前页码。</p></td></tr><tr><td><p>page\_size</p></td><td><p>Number</p></td><td><p>当前页大小。</p></td></tr><tr><td><p>route\_model\_versions</p></td><td><p>Array</p></td><td><p>当前页的路由版本列表。</p></td></tr><tr><td><p>route\_model\_versions\[].route\_model\_version</p></td><td><p>String</p></td><td><p>路由版本标识，创建或编辑部署时提交。</p></td></tr><tr><td><p>route\_model\_versions\[].supported\_strategies</p></td><td><p>Array</p></td><td><p>该版本支持的策略：<code>EFFECT\_FIRST</code>（效果优先）、<code>COST\_FIRST</code>（成本优先）；不同版本支持的策略可能不同，创建或编辑时提交的 <code>strategy</code> 须属于所选路由模型版本的支持范围。</p></td></tr><tr><td><p>route\_model\_versions\[].supported\_candidate\_model\_ids</p></td><td><p>Array</p></td><td><p>该版本支持且未下线的备选模型 ID 集合。</p></td></tr><tr><td><p>route\_model\_versions\[].offline\_model\_ids</p></td><td><p>Array</p></td><td><p>该版本已下线的模型 ID 集合，无下线模型时为空数组。</p></td></tr></tbody></table>
 
   - 本接口不返回备选模型的推理权限信息：模型出现在 `supported_candidate_model_ids` 中不代表当前业务空间已获该模型的调用授权，无权限的模型会在调用时被路由服务实时过滤。
   - 服务端先过滤可选版本再分页；查询页码超过总页数时返回空 `route_model_versions` 并保留总数，请按 `total_page` 翻页取全。
@@ -101,16 +107,16 @@ curl "https://dashscope.aliyuncs.com/api/v1/deployments" \
     "plan": "mr",
     "charge_type": "post_paid",
     "routing_config": {
-        "route_model_version": "model-router-20260908",
+        "route_model_version": "model-router-20261210",
         "strategy": "EFFECT_FIRST",
-        "candidate_model_ids": ["qwen3.8-flash", "qwen3.7-plus"]
+        "candidate_model_ids": ["qwen4-max", "qwen3.8-flash"]
     }
 }'
 ```
 
 ### 请求参数 <span id="h2-mr-create-params" />
 
-<table style={{ display: "table", tableLayout: "fixed", width: "100%" }}><colgroup><col style={{ width: "15.98%" }} /><col style={{ width: "7.99%" }} /><col style={{ width: "12.03%" }} /><col style={{ width: "9.96%" }} /><col style={{ width: "54.04%" }} /></colgroup><thead><tr><th><p><strong>参数</strong></p></th><th><p><strong>类型</strong></p></th><th><p><strong>传参方式</strong></p></th><th><p><strong>必选</strong></p></th><th><p><strong>说明</strong></p></th></tr></thead><tbody><tr><td><p>name</p></td><td><p>String</p></td><td><p>body</p></td><td><p>是</p></td><td><p>服务名称：1-64 位，仅允许字母、数字和短横线。</p></td></tr><tr><td><p>plan</p></td><td><p>String</p></td><td><p>body</p></td><td><p>是</p></td><td><p>部署方案，创建智能路由固定传 <code>mr</code>。</p></td></tr><tr><td><p>charge\_type</p></td><td><p>String</p></td><td><p>body</p></td><td><p>否</p></td><td><p>付费方式，智能路由仅支持 <code>post\_paid</code>（后付费，默认）。</p></td></tr><tr><td><p>routing\_config</p></td><td><p>Object</p></td><td><p>body</p></td><td><p>是</p></td><td><p>智能路由配置，包含以下字段。</p></td></tr><tr><td><p>routing\_config.route\_model\_version</p></td><td><p>String</p></td><td><p>body</p></td><td><p>是</p></td><td><p>路由模型版本，通过[获取模型路由版本列表](#h2-mr-versions)接口查询。</p></td></tr><tr><td><p>routing\_config.strategy</p></td><td><p>String</p></td><td><p>body</p></td><td><p>是</p></td><td><p>路由策略：<code>EFFECT\_FIRST</code>（效果优先）、<code>COST\_FIRST</code>（成本优先）。</p></td></tr><tr><td><p>routing\_config.candidate\_model\_ids</p></td><td><p>Array</p></td><td><p>body</p></td><td><p>是</p></td><td><p>备选模型 ID 列表，至少 1 个，须属于所选路由模型版本的支持范围；重复值合并，顺序无路由含义。</p></td></tr></tbody></table>
+<table style={{ display: "table", tableLayout: "fixed", width: "100%" }}><colgroup><col style={{ width: "15.98%" }} /><col style={{ width: "7.99%" }} /><col style={{ width: "12.03%" }} /><col style={{ width: "9.96%" }} /><col style={{ width: "54.04%" }} /></colgroup><thead><tr><th><p><strong>参数</strong></p></th><th><p><strong>类型</strong></p></th><th><p><strong>传参方式</strong></p></th><th><p><strong>必选</strong></p></th><th><p><strong>说明</strong></p></th></tr></thead><tbody><tr><td><p>name</p></td><td><p>String</p></td><td><p>body</p></td><td><p>是</p></td><td><p>服务名称：1-64 位，仅允许字母、数字和短横线。</p></td></tr><tr><td><p>plan</p></td><td><p>String</p></td><td><p>body</p></td><td><p>是</p></td><td><p>部署方案，创建智能路由固定传 <code>mr</code>。</p></td></tr><tr><td><p>charge\_type</p></td><td><p>String</p></td><td><p>body</p></td><td><p>否</p></td><td><p>付费方式，智能路由仅支持 <code>post\_paid</code>（后付费，默认）。</p></td></tr><tr><td><p>routing\_config</p></td><td><p>Object</p></td><td><p>body</p></td><td><p>是</p></td><td><p>智能路由配置，包含以下字段。</p></td></tr><tr><td><p>routing\_config.route\_model\_version</p></td><td><p>String</p></td><td><p>body</p></td><td><p>是</p></td><td><p>路由模型版本，通过[获取模型路由版本列表](#h2-mr-versions)接口查询。</p></td></tr><tr><td><p>routing\_config.strategy</p></td><td><p>String</p></td><td><p>body</p></td><td><p>是</p></td><td><p>路由策略：<code>EFFECT\_FIRST</code>（效果优先）、<code>COST\_FIRST</code>（成本优先），须属于所选路由模型版本的支持范围。</p></td></tr><tr><td><p>routing\_config.candidate\_model\_ids</p></td><td><p>Array</p></td><td><p>body</p></td><td><p>是</p></td><td><p>备选模型 ID 列表，至少 2 个，须属于所选路由模型版本的支持范围；重复值合并（数量按去重后计），顺序无路由含义。</p></td></tr></tbody></table>
 
 <Note>
   `plan` 为 `mr` 时不传 `model_name`，也不支持 `suffix`、`display_name`、`deploy_spec`、SKU、模板、容量、限流与思考/上下文等参数。备选模型已下线或元数据不可用时不可提交。
@@ -136,9 +142,9 @@ curl "https://dashscope.aliyuncs.com/api/v1/deployments" \
         "gmt_modified": "2026-01-15T10:00:00",
         "plan": "mr",
         "routing_config": {
-            "route_model_version": "model-router-20260908",
+            "route_model_version": "model-router-20261210",
             "strategy": "EFFECT_FIRST",
-            "candidate_model_ids": ["qwen3.8-flash", "qwen3.7-plus"]
+            "candidate_model_ids": ["qwen4-max", "qwen3.8-flash"]
         }
     }
 }
@@ -191,9 +197,9 @@ curl "https://dashscope.aliyuncs.com/api/v1/deployments?page_no=1&page_size=10&p
                 "gmt_modified": "2026-01-15T10:30:00",
                 "plan": "mr",
                 "routing_config": {
-                    "route_model_version": "model-router-20260908",
+                    "route_model_version": "model-router-20261210",
                     "strategy": "EFFECT_FIRST",
-                    "candidate_model_ids": ["qwen3.8-flash", "qwen3.7-plus"]
+                    "candidate_model_ids": ["qwen4-max", "qwen3.8-flash"]
                 }
             }
         ]
@@ -239,9 +245,9 @@ curl "https://dashscope.aliyuncs.com/api/v1/deployments/auto-model-Ab12Cd34" \
         "gmt_modified": "2026-01-15T10:30:00",
         "plan": "mr",
         "routing_config": {
-            "route_model_version": "model-router-20260908",
+            "route_model_version": "model-router-20261210",
             "strategy": "EFFECT_FIRST",
-            "candidate_model_ids": ["qwen3.8-flash", "qwen3.7-plus"],
+            "candidate_model_ids": ["qwen4-max", "qwen3.8-flash"],
             "offline_model_ids": []
         }
     }
@@ -266,9 +272,9 @@ curl -X PUT "https://dashscope.aliyuncs.com/api/v1/deployments/auto-model-Ab12Cd
     --header 'Content-Type: application/json' \
     --data '{
     "routing_config": {
-        "route_model_version": "model-router-20260908",
+        "route_model_version": "model-router-20261210",
         "strategy": "COST_FIRST",
-        "candidate_model_ids": ["qwen3.8-flash", "qwen3.7-plus"]
+        "candidate_model_ids": ["qwen4-max", "qwen3.8-flash"]
     }
 }'
 ```
@@ -323,4 +329,4 @@ curl -X DELETE "https://dashscope.aliyuncs.com/api/v1/deployments/auto-model-Ab1
 
 ### 常见错误 <span id="h2-mr-errors-codes" />
 
-<table style={{ display: "table", tableLayout: "fixed", width: "100%" }}><colgroup><col style={{ width: "25.04%" }} /><col style={{ width: "74.96%" }} /></colgroup><thead><tr><th><p><strong>错误码</strong></p></th><th><p><strong>场景</strong></p></th></tr></thead><tbody><tr><td><p>InvalidParameter</p></td><td><p>参数错误，如缺少必填字段、候选模型为空或不属于所选版本、服务名称非法。</p></td></tr><tr><td><p>AccessDenied</p></td><td><p>无权限或缺少有效用户身份。</p></td></tr><tr><td><p>NotFound</p></td><td><p>指定的部署不存在。</p></td></tr><tr><td><p>Conflict</p></td><td><p>服务名称重复或并发冲突。</p></td></tr><tr><td><p>QuotaLimit</p></td><td><p>配额限制。</p></td></tr><tr><td><p>OperationDenied</p></td><td><p>当前状态不允许操作，如非 RUNNING 状态编辑路由配置。</p></td></tr><tr><td><p>UnsupportedOperation</p></td><td><p>不支持的操作，如扩缩容、启停、限流配置等算力类操作。</p></td></tr><tr><td><p>InternalError</p></td><td><p>内部错误。</p></td></tr><tr><td><p>ResponseTimeout</p></td><td><p>响应超时。</p></td></tr></tbody></table>
+<table style={{ display: "table", tableLayout: "fixed", width: "100%" }}><colgroup><col style={{ width: "25.04%" }} /><col style={{ width: "74.96%" }} /></colgroup><thead><tr><th><p><strong>错误码</strong></p></th><th><p><strong>场景</strong></p></th></tr></thead><tbody><tr><td><p>InvalidParameter</p></td><td><p>参数错误，如缺少必填字段、候选模型为空或不属于所选版本、策略不属于所选路由模型版本的支持范围、服务名称非法。</p></td></tr><tr><td><p>AccessDenied</p></td><td><p>无权限或缺少有效用户身份。</p></td></tr><tr><td><p>NotFound</p></td><td><p>指定的部署不存在。</p></td></tr><tr><td><p>Conflict</p></td><td><p>服务名称重复或并发冲突。</p></td></tr><tr><td><p>QuotaLimit</p></td><td><p>配额限制。</p></td></tr><tr><td><p>OperationDenied</p></td><td><p>当前状态不允许操作，如非 RUNNING 状态编辑路由配置。</p></td></tr><tr><td><p>UnsupportedOperation</p></td><td><p>不支持的操作，如扩缩容、启停、限流配置等算力类操作。</p></td></tr><tr><td><p>InternalError</p></td><td><p>内部错误。</p></td></tr><tr><td><p>ResponseTimeout</p></td><td><p>响应超时。</p></td></tr></tbody></table>

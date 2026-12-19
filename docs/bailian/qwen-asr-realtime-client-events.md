@@ -8,8 +8,6 @@
 
 <meta property="og:title" content="实时语音识别（Qwen-ASR-Realtime）客户端事件" />
 
-<style>/\* The native site keeps its existing table adaptation. \*/ .markdown-body:has(.speech-api-table) \{   overflow: clip; }  .markdown-body table.speech-api-table .speech-api-example \{   position: static;   min-width: 0;   max-width: 100%; }  @media (min-width: 1024px) and (min-height: 501px) \{   .markdown-body table.speech-api-table \{     overflow: visible;   }    .markdown-body table.speech-api-table .speech-api-example \{     position: sticky;     top: calc(var(--default-head-height, 122px) + 6px);     max-height: calc(100vh - var(--default-head-height, 122px) - 30px);     max-height: calc(100dvh - var(--default-head-height, 122px) - 30px);     overflow: auto;     overscroll-behavior: contain;     scrollbar-gutter: stable;   } }  @media print \{   .markdown-body table.speech-api-table .speech-api-example \{     position: static;     max-height: none;     overflow: visible;   } }</style>
-
 <strong>用户指南：</strong>模型介绍、功能特性和完整示例代码请参见[实时语音识别](/zh/model-studio/real-time-speech-recognition-user-guide)
 
 ## session.update <span id="af43722339yva" />

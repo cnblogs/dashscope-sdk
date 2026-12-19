@@ -7,6 +7,7 @@
 - [HTTP API](/zh/model-studio/qwen-audio-asr-http-api)
 - [C# SDK](/zh/model-studio/qwen-audio-asr-csharp-sdk)
 - [Ruby SDK](/zh/model-studio/qwen-audio-asr-ruby-sdk)
+- [PHP SDK](/zh/model-studio/qwen-audio-asr-php-sdk)
 - [Android SDK](/zh/model-studio/qwen-audio-asr-android-sdk)
 - [iOS SDK](/zh/model-studio/qwen-audio-asr-ios-sdk)
 - [HarmonyOS SDK](/zh/model-studio/qwen-audio-asr-harmonyos-sdk)

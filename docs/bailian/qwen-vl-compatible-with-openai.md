@@ -28,7 +28,7 @@
 
 ## 支持的模型 <span id="10acf1d98d231" />
 
-支持的模型：Qwen-VL、QVQ、Qwen-OCR
+支持的模型：Qwen-VL、Qwen-OCR
 
 > 各地域支持的模型有所差异，详情请参见[百炼控制台](https://bailian.console.aliyun.com/cn-beijing/model/market)。
 
@@ -37,8 +37,6 @@
 ### 调用示例 <span id="t4GMg" />
 
 本章节提供Python（OpenAI SDK与LangChain\_OpenAI SDK）和cURL（HTTP接口）的流式调用示例，更多编程语言或输入方式示例请参考：[视觉理解请求示例](/zh/model-studio/vision)。
-
-> QVQ模型仅支持流式输出，具体使用方法请参见[开启/关闭思考模式](/zh/model-studio/vision#bc67a9a2bd2of)。
 
 <Tabs>
   <Tab title="使用OpenAI SDK调用">
@@ -210,8 +208,6 @@ if __name__ == "__main__":
 ```
 
 #### 流式输出 <span id="8ad6310d901xm" />
-
-> 以下示例不适用QVQ模型，QVQ调用方法请参见[开启/关闭思考模式](/zh/model-studio/vision#bc67a9a2bd2of)。
 
 ```python expandable
 from langchain_openai import ChatOpenAI

@@ -82,13 +82,14 @@
 
         可选值：
 
+        - pixverse/pixverse-v7-t2v
         - pixverse/pixverse-v6-max-t2v
         - pixverse/pixverse-c1-t2v
         - pixverse/pixverse-v6-t2v
         - pixverse/pixverse-v5.6-t2v
 
         <Accordion title="模型选型" defaultOpen>
-          * 推荐使用 <strong>v6-max</strong>。
+          * 推荐使用 <strong>v7</strong>，支持 3～60 秒视频、有声视频以及 480P～2K 多种分辨率。
           * 针对打斗、法术特效及高速运动等动态场景，可选 <strong>c1</strong>。
         </Accordion>
 
@@ -103,6 +104,7 @@
 
           支持中英文，每个汉字/字母占一个字符，字符编码为UTF-8，超过部分会自动截断。
 
+          - pixverse/pixverse-v7-t2v：不超过20000个字符。
           - pixverse/pixverse-v6-max-t2v：不超过5000个字符。
           - pixverse/pixverse-c1-t2v：不超过5000个字符。
           - pixverse/pixverse-v6-t2v：不超过5000个字符。
@@ -116,7 +118,7 @@
         <Accordion title="属性" defaultOpen>
           <strong>resolution</strong> `string` <strong>（条件必选）</strong>
 
-          使用pixverse/pixverse-v6-max-t2v时必选。
+          使用pixverse/pixverse-v7-t2v、pixverse/pixverse-v6-max-t2v时必选。
 
           <Tip>
             resolution直接影响费用，请在调用前确认[模型价格](/zh/model-studio/model-pricing#pxt002a0h3001)。
@@ -126,10 +128,8 @@
 
           可选值：
 
-          - `360P`
-          - `540P`
-          - `720P`
-          - `1080P`
+          - pixverse/pixverse-v7-t2v：`480P`、`720P`、`1080P`、`2K`
+          - pixverse/pixverse-v6-max-t2v：`360P`、`540P`、`720P`、`1080P`
 
           视频分辨率由resolution和aspect\_ratio确定，无需设置size。
 
@@ -177,6 +177,7 @@
 
           生成视频的时长，单位为秒。
 
+          - pixverse/pixverse-v7-t2v：取值范围为\[3, 60]之间的整数。
           - pixverse/pixverse-v6-max-t2v：取值范围为\[1, 15]之间的整数。
           - pixverse/pixverse-c1-t2v：取值范围为\[1, 15]之间的整数。
           - pixverse/pixverse-v6-t2v：取值范围为\[1, 15]之间的整数。
@@ -195,6 +196,8 @@
 
           - `false`：默认值，输出无声视频。
           - `true`：输出有声视频。
+
+          使用pixverse/pixverse-v7-t2v时，有声视频与无声视频价格相同。
 
           <strong>watermark</strong> `boolean` （可选）
 
@@ -229,6 +232,31 @@
 
       <td>
         <Tabs>
+          <Tab title="文生视频（v7）">
+            支持模型：pixverse/pixverse-v7-t2v。
+
+            ```bash
+            # 调用时请将 {WorkspaceId} 替换为真实的业务空间ID。
+            curl --location 'https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/aigc/video-generation/video-synthesis' \
+                -H 'X-DashScope-Async: enable' \
+                -H "Authorization: Bearer $DASHSCOPE_API_KEY" \
+                -H 'Content-Type: application/json' \
+                -d '{
+                "model": "pixverse/pixverse-v7-t2v",
+                "input": {
+                    "prompt": "一幅史诗级可爱的场景。一只小巧可爱的卡通小猫将军，身穿细节精致的金色盔甲，勇敢地站在悬崖上。悬崖下方，一支由老鼠组成的、数量庞大的军队正带着临时制作的武器向前冲锋。这是一个戏剧性的、大规模的战斗场景。"
+                },
+                "parameters": {
+                    "resolution": "720P",
+                    "aspect_ratio": "16:9",
+                    "duration": 5,
+                    "audio": true,
+                    "watermark": true
+                }
+            }'
+            ```
+          </Tab>
+
           <Tab title="文生视频（v6-max）">
             支持模型：pixverse/pixverse-v6-max-t2v。
 
@@ -694,7 +722,7 @@ SDK 的参数命名与[HTTP接口](/zh/model-studio/pixverse-text-to-video-api-r
         print('please wait...')
         # generate 为一步式调用（提交任务并等待完成），返回已完成的 Job
         try:
-            job = client.videos.generate(model='pixverse/pixverse-v6-max-t2v',
+            job = client.videos.generate(model='pixverse/pixverse-v7-t2v',
                                          prompt='下着雨，赛博城市里，一只浣熊在栏杆上行走。突然他眼睛发出蓝光，变身成一架高科技无人机，快速飞离画面。',
                                          resolution='720P',
                                          duration=5,
@@ -766,7 +794,7 @@ SDK 的参数命名与[HTTP接口](/zh/model-studio/pixverse-text-to-video-api-r
         # call async api, will return the task information
         # you can get task status with the returned task id.
         try:
-            job = client.videos.jobs.create(model='pixverse/pixverse-v6-max-t2v',
+            job = client.videos.jobs.create(model='pixverse/pixverse-v7-t2v',
                                             prompt='下着雨，赛博城市里，一只浣熊在栏杆上行走。突然他眼睛发出蓝光，变身成一架高科技无人机，快速飞离画面。',
                                             resolution='720P',
                                             duration=5,
@@ -904,7 +932,7 @@ SDK 的参数命名与[HTTP接口](/zh/model-studio/pixverse-text-to-video-api-r
             VideoSynthesisParam param =
                     VideoSynthesisParam.builder()
                             .apiKey(apiKey)
-                            .model("pixverse/pixverse-v6-max-t2v")
+                            .model("pixverse/pixverse-v7-t2v")
                             .prompt("下着雨，赛博城市里，一只浣熊在栏杆上行走。突然他眼睛发出蓝光，变身成一架高科技无人机，快速飞离画面。")
                             .resolution("720P")
                             .duration(5)
@@ -1004,7 +1032,7 @@ SDK 的参数命名与[HTTP接口](/zh/model-studio/pixverse-text-to-video-api-r
             VideoSynthesisParam param =
                     VideoSynthesisParam.builder()
                             .apiKey(apiKey)
-                            .model("pixverse/pixverse-v6-max-t2v")
+                            .model("pixverse/pixverse-v7-t2v")
                             .prompt("下着雨，赛博城市里，一只浣熊在栏杆上行走。突然他眼睛发出蓝光，变身成一架高科技无人机，快速飞离画面。")
                             .resolution("720P")
                             .duration(5)

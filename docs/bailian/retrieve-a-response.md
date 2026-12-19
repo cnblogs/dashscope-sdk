@@ -8,8 +8,6 @@
 
 <meta property="og:title" content="获取响应" />
 
-<style>/\* The native site keeps its existing table adaptation. \*/ .markdown-body:has(.text-api-table) \{   overflow: clip; }  .markdown-body table.text-api-table .text-api-example \{   position: static;   min-width: 0;   max-width: 100%; }  @media (min-width: 1024px) and (min-height: 501px) \{   .markdown-body table.text-api-table \{     overflow: visible;   }    .markdown-body table.text-api-table .text-api-example \{     position: sticky;     top: calc(var(--default-head-height, 122px) + 6px);     max-height: calc(100vh - var(--default-head-height, 122px) - 30px);     max-height: calc(100dvh - var(--default-head-height, 122px) - 30px);     overflow: auto;     overscroll-behavior: contain;     scrollbar-gutter: stable;   } }  @media print \{   .markdown-body table.text-api-table .text-api-example \{     position: static;     max-height: none;     overflow: visible;   } }</style>
-
 <Tabs>
   <Tab title="华北2（北京）">
     SDK 调用配置的`base_url`：`https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/compatible-mode/v1`
@@ -64,9 +62,11 @@
       <td style={{ verticalAlign: "top" }}>
         ## 路径参数 <span id="retrieve-req-h2" />
 
-        <strong>response\_id</strong> `string`（必选）
+        <strong>response\_id</strong> `string` <strong>（必选）</strong>
 
-        响应 ID，格式为 `resp_xxx`，从[创建响应](/zh/model-studio/qwen-api-via-openai-responses)的返回结果获取。仅可查询已存储的响应。`store` 默认为 `true`。
+        填写[创建响应](/zh/model-studio/qwen-api-via-openai-responses)返回的响应 ID（例如 `resp_xxx`）。非流式调用取顶层 `id`，流式调用取 `response.created` 事件中的 `response.id`。
+
+        只能获取已保存的响应。创建响应时，`store` 默认为 `true`。
       </td>
 
       <td style={{ verticalAlign: "top" }}>

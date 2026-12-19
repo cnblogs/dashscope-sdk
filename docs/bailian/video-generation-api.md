@@ -6,6 +6,7 @@
 
 <meta property="og:title" content="视频生成" />
 
+- [HappyWan](/zh/model-studio/happywan-api-reference)
 - [HappyHorse](/zh/model-studio/happyhorse-api-reference)
 - [万相](/zh/model-studio/wan-api-reference)
 - [人像驱动](/zh/model-studio/portrait-animation-api-reference)

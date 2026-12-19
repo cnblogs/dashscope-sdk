@@ -1,0 +1,130 @@
+> ## Documentation Index
+> Fetch the complete documentation index at: https://docs.bailian.console.aliyun.com/llms.txt
+> Use this file to discover all available pages before exploring further.
+
+# 获取 Webhook
+
+> 获取指定 Webhook 端点的配置，不返回完整签名密钥。
+
+<meta property="og:title" content="获取 Webhook" />
+
+## 接口 <span id="h-oa-webhook-get-api" />
+
+成功返回 `200`。
+
+`$WEBHOOK_ENDPOINT_ID` 为端点 ID，请替换为实际值。API Key 的获取方式见[认证](/zh/model-studio/openai-compatible-agents-api-authentication)。
+
+<div className="rkb-api">
+  <div className="rkb-api-endpoint"><span className="rkb-api-method">GET</span><code>/webhook\_endpoints/{webhook_endpoint_id}</code></div>
+
+  <div className="rkb-api-layout">
+    <div className="rkb-api-fields">
+      <div className="rkb-api-group">
+        ## 路径参数 <span id="h-oa-webhook-get-path" />
+
+        <div className="rkb-api-field">
+          <div className="rkb-api-field-head"><code>webhook\_endpoint\_id</code><span className="rkb-api-type">string</span><span className="rkb-api-required">必填</span></div>
+
+          创建端点时返回的 `id`
+        </div>
+
+        ## 响应字段 <span id="h-oa-webhook-get-response" />
+
+        返回端点对象，不包含 `signing_secret`。
+
+        <div className="rkb-api-field">
+          <div className="rkb-api-field-head"><code>id</code><span className="rkb-api-type">string</span></div>
+
+          端点 ID，格式 `whe_<ULID>`
+        </div>
+
+        <div className="rkb-api-field">
+          <div className="rkb-api-field-head"><code>object</code><span className="rkb-api-type">string</span></div>
+
+          固定为 `webhook_endpoint`
+        </div>
+
+        <div className="rkb-api-field">
+          <div className="rkb-api-field-head"><code>name</code><span className="rkb-api-type">string</span></div>
+
+          端点名称
+        </div>
+
+        <div className="rkb-api-field">
+          <div className="rkb-api-field-head"><code>url</code><span className="rkb-api-type">string</span></div>
+
+          接收通知的 HTTPS 地址
+        </div>
+
+        <div className="rkb-api-field">
+          <div className="rkb-api-field-head"><code>event\_types</code><span className="rkb-api-type">array\<string></span></div>
+
+          订阅的事件类型
+        </div>
+
+        <div className="rkb-api-field">
+          <div className="rkb-api-field-head"><code>created\_at</code><span className="rkb-api-type">integer</span></div>
+
+          创建时间，Unix 秒
+        </div>
+
+        <div className="rkb-api-field">
+          <div className="rkb-api-field-head"><code>updated\_at</code><span className="rkb-api-type">integer</span></div>
+
+          最近一次配置或密钥变更时间，Unix 秒
+        </div>
+
+        <div className="rkb-api-field">
+          <div className="rkb-api-field-head"><code>signing\_secret\_hint</code><span className="rkb-api-type">string 或 null</span></div>
+
+          密钥提示，格式为 `whsec_...` 加完整密钥最后四个字符；完整密钥不返回
+        </div>
+      </div>
+    </div>
+
+    <div className="rkb-api-examples">
+      ## 请求示例 <span id="h-oa-webhook-get-example" />
+
+      <CodeGroup>
+        ```bash curl
+        curl -sS "https://{workspace_id}.cn-beijing.maas.aliyuncs.com/compatible-api/v1/webhook_endpoints/$WEBHOOK_ENDPOINT_ID" \
+          -H "Authorization: Bearer $DASHSCOPE_API_KEY"
+        ```
+
+        ```python Python
+        import os
+        from openai import OpenAI
+
+        client = OpenAI(
+            api_key=os.environ["DASHSCOPE_API_KEY"],
+            base_url="https://{workspace_id}.cn-beijing.maas.aliyuncs.com/compatible-api/v1",
+        )
+
+        endpoint = client.webhooks.retrieve(os.environ["WEBHOOK_ENDPOINT_ID"])
+        print(endpoint.id, endpoint.event_types)
+        ```
+      </CodeGroup>
+
+      ## 响应示例 <span id="h-oa-webhook-get-response-example" />
+
+      ```json
+      {
+        "id": "whe_example",
+        "object": "webhook_endpoint",
+        "name": "Agent 事件通知",
+        "url": "https://example.com/webhooks/agents",
+        "event_types": ["agent.session.created", "agent.session.idle"],
+        "created_at": 1796180400,
+        "updated_at": 1796180400,
+        "signing_secret_hint": "whsec_...Gts="
+      }
+      ```
+    </div>
+  </div>
+</div>
+
+## 错误 <span id="h-oa-webhook-get-errors" />
+
+| HTTP 状态 | 错误类型 / 错误码              | 说明                 |
+| ------- | ----------------------- | ------------------ |
+| `404`   | `invalid_request_error` | 端点不存在、已删除或属于其他工作空间 |

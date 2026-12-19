@@ -8,8 +8,6 @@
 
 <meta property="og:title" content="创建响应" />
 
-<style>/\* The native site keeps its existing table adaptation. \*/ .markdown-body:has(.text-api-table) \{   overflow: clip; }  .markdown-body table.text-api-table .text-api-example \{   position: static;   min-width: 0;   max-width: 100%; }  @media (min-width: 1024px) and (min-height: 501px) \{   .markdown-body table.text-api-table \{     overflow: visible;   }    .markdown-body table.text-api-table .text-api-example \{     position: sticky;     top: calc(var(--default-head-height, 122px) + 6px);     max-height: calc(100vh - var(--default-head-height, 122px) - 30px);     max-height: calc(100dvh - var(--default-head-height, 122px) - 30px);     overflow: auto;     overscroll-behavior: contain;     scrollbar-gutter: stable;   } }  @media print \{   .markdown-body table.text-api-table .text-api-example \{     position: static;     max-height: none;     overflow: visible;   } }</style>
-
 <strong>相较于OpenAI Chat Completions API 的优势：</strong>
 
 - <strong>内置工具</strong>：内置联网搜索、网页抓取、代码解释器、文搜图、图搜图、知识库搜索等工具，可在处理复杂任务时获得更优效果，详情参考[工具调用](/zh/model-studio/tool-calls)。
@@ -95,10 +93,10 @@
 
         <strong>model</strong> `string` <strong>（必选）</strong>
 
-        模型名称。
+        要调用的模型 ID。
 
         <Accordion title="支持的模型">
-          `qwen4-max`、`qwen4-35b-a3b`、`qwen3.8-max`、`qwen3.8-max-0902`、`qwen3.8-flash`、`qwen3.8-2.4t-a95b`、`qwen3.8-27b`、`qwen3.8-omni-flash`、`qwen3.7-max`、`qwen3.7-max-2026-05-20`、`qwen3.7-max-2026-06-08`、`qwen3.7-max-2026-05-17`、`qwen3.7-max-preview`、`qwen3.7-plus`、`qwen3.7-plus-2026-05-26`、`qwen3.6-plus`、`qwen3.6-plus-2026-04-02`、`qwen3.5-plus`、`qwen3.5-plus-2026-04-20`、`qwen3.5-plus-2026-02-15`、`qwen3.7-flash`、`qwen3.7-flash-2026-07-15`、`qwen3.6-flash`、`qwen3.6-flash-2026-04-16`、`qwen3.5-flash`、`qwen3.5-flash-2026-02-23`、`qwen3.6-35b-a3b`、`qwen3.5-397b-a17b`、`qwen3.5-122b-a10b`、`qwen3.5-27b`、`qwen3.5-35b-a3b`、`deepseek-v4.1-flash`、`deepseek-v4.1-flash-1017`、`deepseek-v4-pro`、`deepseek-v4-pro-0813`、`deepseek-v4-flash-0731`、`glm-5.3`、`glm-5.2`、`kimi-k3.1-pro`、`kimi-k3`
+          `qwen4-max`、`qwen4-35b-a3b`、`qwen3.8-max`、`qwen3.8-max-0902`、`qwen3.8-flash`、`qwen3.8-2.4t-a95b`、`qwen3.8-27b`、`qwen3.8-omni-flash`、`qwen3.7-max`、`qwen3.7-max-2026-05-20`、`qwen3.7-max-2026-06-08`、`qwen3.7-max-2026-05-17`、`qwen3.7-max-preview`、`qwen3.7-plus`、`qwen3.7-plus-2026-05-26`、`qwen3.6-plus`、`qwen3.6-plus-2026-04-02`、`qwen3.5-plus`、`qwen3.5-plus-2026-04-20`、`qwen3.5-plus-2026-02-15`、`qwen3.7-flash`、`qwen3.7-flash-2026-07-15`、`qwen3.6-flash`、`qwen3.6-flash-2026-04-16`、`qwen3.5-flash`、`qwen3.5-flash-2026-02-23`、`qwen3.6-35b-a3b`、`qwen3.5-397b-a17b`、`qwen3.5-122b-a10b`、`qwen3.5-27b`、`qwen3.5-35b-a3b`、`deepseek-v4.1-flash`、`deepseek-v4.1-flash-1017`、`deepseek-v4.1-flash-1214`、`deepseek-v4-pro`、`deepseek-v4-pro-0813`、`deepseek-v4-flash-0731`、`glm-5.3`、`glm-5.2`、`kimi-k3.1-pro`、`kimi-k3`
 
           <Tip>
             非列表中阿里云百炼直供文本生成模型仅支持基础兼容能力，Agent 能力（内置工具等）受限。
@@ -107,14 +105,14 @@
 
         <strong>input</strong> `string 或 array` <strong>（必选）</strong>
 
-        模型输入，支持以下格式：
+        传给模型的输入，支持以下两种格式。
 
         - `string`：纯文本，如 `"你好"`。
-        - `array`：消息数组，按对话顺序排列。
+        - `array`：按对话顺序传入的输入项，可包含消息、工具调用及其结果等。
 
         **条目限制**：开启存储时，单次请求主动传入的 `input` 最多支持 1000 个 item。任意角色的一条消息计 1 个 item，一问一答计 2 个 item；通过 `previous_response_id` 或 `conversation` 自动回溯的历史不计入。超出限制时，请求仍正常处理并返回结果，但本次响应不被存储，后续无法查询该响应或通过 `previous_response_id` 引用。建议适时开启新会话，或精简传入的 item 数量。
 
-        <Accordion title="array 输入项类型">
+        <Accordion title="数组输入项类型与字段">
           <strong>EasyInputMessage</strong> `object`
 
           通过 role 区分消息类型，通过content传递消息内容。
@@ -539,25 +537,76 @@
           </Accordion>
         </Accordion>
 
-        <strong>instructions</strong>`string` （可选）
+        <strong>background</strong> `boolean` （可选）默认值为 `false`
 
-        作为系统指令插入到上下文的起始位置。使用 `previous_response_id` 时，上一轮指定的 `instructions` 不会传入本轮上下文。
+        是否在后台执行请求。设为 `true` 时，请省略 `store` 或将其设为 `true`。如果显式设置 `store=false`，请求会返回 HTTP 400。
 
-        <strong>previous\_response\_id</strong> `string` （可选）
+        - 省略 `stream` 或设为 `false` 时，返回包含 `id` 的 JSON，初始状态为 `queued`。
+        - 设为 `stream=true` 时，从首个 SSE 事件 `response.created` 的 `response.id` 获取 ID。连接断开后任务继续执行，可用同一 ID [获取响应](/zh/model-studio/retrieve-a-response)。
 
-        上一个响应的唯一 ID，当前响应`id`有效期为7天。使用此参数可创建多轮对话，服务端会自动检索并组合该轮次的输入与输出作为上下文。当同时提供 `input` 消息数组和 `previous_response_id` 时，`input` 中的新消息会追加到历史上下文之后。不能与 `conversation` 同时使用。
-
-        **请求间隔**：多轮连续对话中，建议每次请求之间保留约 300 毫秒的延迟，避免高峰期上下文存储未完成导致调用失败。
+        默认执行时限为 **3600 秒（1 小时）**，从服务端受理请求起算，含排队时间。超时后状态为 `failed`，通过[获取响应](/zh/model-studio/retrieve-a-response)查看 `error.message`。
 
         <strong>conversation</strong> `string` （可选）
 
-        当前响应所属的会话（参考[Conversations API](/zh/model-studio/openai-compatible-conversations)）。会话中的历史项会自动作为上下文传入本次请求，本次请求的输入和输出也会在响应完成后自动添加到会话中。不能与 `previous_response_id` 同时使用。
+        本次响应所属的会话 ID。服务端将会话历史作为上下文，并在响应完成后将本次输入和输出加入会话。不能与 `previous_response_id` 同时使用。详见[Conversations API](/zh/model-studio/openai-compatible-conversations)。
 
-        <strong>prompt\_cache\_options</strong> `object` (可选)
+        <strong>enable\_thinking</strong> `boolean` （可选）
 
-        请求顶层的缓存配置。支持 `qwen4-max`、`qwen4-35b-a3b`、`kimi-k3.1-pro` 和 `kimi-k3`。 Python SDK 通过 `extra_body` 传入顶层非标准参数；Node.js SDK 和 curl 直接传入。 详见[显式缓存](/zh/model-studio/explicit-cache-qwen4)。
+        是否开启思考模式。建议改用 `reasoning.effort`。两者同时设置时，`reasoning.effort` 优先。后续将不再支持 `enable_thinking`。
 
-        <Accordion title="属性">
+        可选值：
+
+        - `true`：开启。模型在回复前进行思考，思考内容通过 `reasoning` 类型的输出项返回。处理复杂任务时，建议同时启用内置工具。
+        - `false`：关闭思考模式。
+
+        不同模型的默认值：[支持的模型](/zh/model-studio/deep-thinking#78286fdc35hlw)
+
+        > 该参数非 OpenAI 标准参数。Python SDK 通过 `extra_body={"enable_thinking": True}` 传递。Node.js SDK 和 curl 直接使用 `enable_thinking: true` 作为顶层参数。
+
+        <strong>instructions</strong> `string` （可选）
+
+        插入上下文开头的系统指令。使用 `previous_response_id` 时，上一轮的 `instructions` 不会自动沿用。如需继续使用，请在本轮重新传入。
+
+        <strong>max\_output\_tokens</strong> `integer` （可选）
+
+        本次响应最多可生成的 Token 数。是否计入思考内容取决于模型和思考模式。
+
+        - `qwen4-max`：思考模式下，思考和回复合计最多 `262144` 个 Token。非思考模式下，回复最多 `131072` 个 Token。两种模式均默认使用各自的上限。
+        - Qwen3.8 系列：限制回复和思维链的 Token 总数。
+        - Qwen3.7、Qwen3.6、Qwen3.5、Qwen3-Max、DeepSeek、GLM 和 Kimi：仅限制回复的 Token 数。
+
+        上述模型的最小值为 16。生成的 Token 数达到设定的上限时，模型会提前停止生成，响应状态为 `incomplete`。
+
+        <strong>ocr\_options</strong> `object` （可选）
+
+        仅适用于 `qwen3.5-ocr`。指定要执行的内置 OCR 任务，例如信息抽取或文字定位。任务结果通过响应中的 `ocr_result` 字段返回。
+
+        解析 PDF 文件时，`task` 的取值决定支持的页数：设置为 `document_parsing` 时最大 50 页；未设置 `task` 或设置为其他任务时，最大 10 页。
+
+        > 该参数非 OpenAI 标准参数。Python SDK 通过 `extra_body={"ocr_options": {...}}` 传递。Node.js SDK 和 curl 直接使用 `ocr_options` 作为顶层参数。
+
+        <strong>parallel\_tool\_calls</strong> `boolean` （可选）默认值为 `true`
+
+        是否允许模型并行调用多个工具。详见[并行工具调用](/zh/model-studio/qwen-function-calling#cb6b5c484bt4x)。
+
+        > kimi-k3 不支持通过此参数控制工具调用的并行性。设置为 `false` 也不能保证串行调用，模型仍可能在一次响应中返回多个 `function_call`。请按实际返回结果处理。
+
+        可选值：
+
+        - `true`：开启
+        - `false`：不开启
+
+        <strong>previous\_response\_id</strong> `string` （可选）
+
+        上一轮响应的顶层 `id`，有效期为 7 天。服务端自动将上一轮的输入和输出作为上下文。若 `input` 为消息数组，新消息会追加到历史上下文之后。不能与 `conversation` 同时使用。
+
+        **请求间隔**：多轮连续对话中，建议每次请求之间保留约 300 毫秒的延迟，避免高峰期上下文存储未完成导致调用失败。
+
+        <strong>prompt\_cache\_options</strong> `object` （可选）
+
+        配置本次请求的显式缓存。支持 `qwen4-max`、`qwen4-35b-a3b`、`kimi-k3.1-pro` 和 `kimi-k3`。使用 Python SDK 时，通过 `extra_body` 传入 `prompt_cache_options`。使用 Node.js SDK 或 curl 时，直接在请求体顶层传入。详见[显式缓存](/zh/model-studio/explicit-cache-qwen4)。
+
+        <Accordion title="缓存模式与有效期">
           <strong>mode</strong> `string`
 
           `implicit`（默认）：开启显式缓存，在最后一条输入消息末尾自动设置断点，与手动断点同时生效。
@@ -569,37 +618,181 @@
           缓存有效期，支持 `5m` 和 `1h`，默认为 `5m`。
         </Accordion>
 
-        <strong>stream</strong> `boolean` （可选）默认值为 `false`
+        <strong>reasoning</strong> `object` （可选）
 
-        是否开启流式输出。设置为 `true` 时，模型响应数据将实时流式返回给客户端。
+        配置思考强度（`effort`）和思考内容的返回形式（`summary`）。开启思考后，模型在回复前进行思考，并通过 `reasoning` 类型的输出项返回思考内容。
 
-        <strong>background</strong> `boolean` （可选）默认值为 `false`
+        kimi-k3.1-pro（阿里云百炼部署）的 `reasoning.effort` 默认值为 `max`，支持 `max`（深度推理）、`high`（增强推理）、`medium`（中度推理）和 `low`（轻度推理）。建议保持默认思考配置，关闭思考会显著影响输出效果。
 
-        是否在后台执行请求。设为 `true` 时，省略 `store` 或设为 `true`。显式传入 `store=false` 会返回 HTTP 400。
+        <Accordion title="思考强度与摘要设置">
+          kimi-k3.1-pro 的档位与默认值以上述说明为准，以下说明适用于其他模型。
 
-        - 省略 `stream` 或设为 `false` 时，返回包含 `id` 的 JSON，初始状态为 `queued`。
-        - 设为 `stream=true` 时，从首个 SSE 事件 `response.created` 的 `response.id` 获取 ID。连接断开后任务继续执行，可用同一 ID [获取响应](/zh/model-studio/retrieve-a-response)。
+          <strong>effort</strong> `string` （可选）：思考强度档位。
 
-        默认执行时限为 **3600 秒（1 小时）**，从服务端受理请求起算，含排队时间。超时后状态为 `failed`，通过[获取响应](/zh/model-studio/retrieve-a-response)查看 `error.message`。
+          可传入以下值，实际档位和默认值因模型而异： `none`、`minimal`、`low`、`medium`、`high`、`xhigh`、`max`。
+
+          **`qwen4-max`**
+
+          `reasoning.effort` 默认为 `high`。
+
+| `reasoning.effort` | 实际档位    |
+| ------------------ | ------- |
+| `minimal`, `low`   | `low`   |
+| `medium`, `high`   | `high`  |
+| `xhigh`, `max`     | `xhigh` |
+| `none`             | 关闭思考    |
+
+          仅设置 `reasoning.effort` 时，思考长度上限默认为 `131072` Token。
+
+| 模型                                                                                 | 支持的档位                             | 其余档位的映射                                                            |
+| ---------------------------------------------------------------------------------- | --------------------------------- | ------------------------------------------------------------------ |
+| `qwen3.8-max`、`qwen3.8-max-0902`、`qwen3.8-flash`、`qwen3.8-2.4t-a95b`、`qwen3.8-27b` | `none`、`low`、`medium`、`xhigh`（默认） | `minimal` 映射为 `low`，`high` 和 `max` 映射为 `xhigh`                     |
+| `deepseek-v4-flash-0731`、`deepseek-v4-pro-0813`                                    | `none`、`low`、`high`（默认）、`max`     | `minimal` 映射为 `low`，`medium` 映射为 `high`，`xhigh` 映射为 `max`          |
+| `deepseek-v4.1-flash`                                                              | `none`、`low`、`high`（默认）、`max`     | `minimal` 映射为 `low`，`medium` 和 `xhigh` 映射为 `high`，传入 `ultra` 会返回错误 |
+| `glm-5.3`                                                                          | `low`、`high`、`max`（默认）            | `minimal` 映射为 `low`，`medium` 映射为 `high`，`xhigh` 映射为 `max`          |
+| `glm-5.2`、`deepseek-v4-pro`                                                        | `none`、`high`（默认）、`max`           | `minimal`、`low` 和 `medium` 映射为 `high`，`xhigh` 映射为 `max`            |
+
+          `glm-5.3` 推荐使用 `max` 档位。
+
+          <strong>summary</strong> `string` （可选）
+
+          思维链的返回形式。默认返回完整明文；开启摘要后，返回用于展示的摘要和用于恢复历史思考的完整密文。
+
+          `qwen4-max`：设为 `"auto"` 开启摘要。 [思维链摘要与加密](/zh/model-studio/cot-summary#responses)
+        </Accordion>
+
+        > `reasoning.effort` 的优先级高于 `enable_thinking`，建议优先使用 `reasoning.effort`，`enable_thinking` 后续将不再支持。
 
         <strong>store</strong> `boolean` （可选）默认值为 `true`
 
-        是否储存本次会话生成的模型响应。
+        是否保存本次响应，供后续请求使用。设置 `background=true` 时，请省略 `store` 或将其设为 `true`。
 
-        - `false`：不储存，对话内容不能被 `previous_response_id` 和后续 API 使用。
-        - `true`：储存，当前模型响应可被 `previous_response_id` 和后续 API 使用。
+        - `false`：不保存。后续 API 请求无法使用本次响应，也无法通过 `previous_response_id` 引用。
+        - `true`：保存。后续 API 请求可使用本次响应，例如通过 `previous_response_id` 继续对话。
+
+        <strong>stream</strong> `boolean` （可选）默认值为 `false`
+
+        是否开启流式输出。设为 `true` 时，服务端通过 SSE 逐步返回模型生成的内容。
+
+        <strong>temperature</strong> `float` （可选）
+
+        采样温度，控制生成文本的多样性。
+
+        值越高，生成的文本越多样。值越低，输出越稳定。
+
+        取值范围为 `[0, 2)`。
+
+        `qwen4-max`：思考模式为 `1.0`，非思考模式为 `0.7`。
+
+        建议只设置 `temperature` 或 `top_p` 中的一个。详见[概述](/zh/model-studio/text-generation)。
+
+        <strong>text</strong> `object` （可选）
+
+        文本输出配置，用于控制模型输出纯文本或结构化 JSON 数据。
+
+        <Accordion title="文本和 JSON 输出格式">
+          <strong>format</strong> `object` （可选）
+
+          指定模型必须输出的格式。默认值为 `{"type": "text"}`。
+
+          以下类型之一：
+
+          <strong>ResponseFormatText</strong> `{ type }`
+
+          默认值，输出文字。
+
+          <Accordion title="属性">
+            <strong>type</strong> `string` <strong>（必选）</strong>
+
+            固定为 `text`。
+          </Accordion>
+
+          <strong>ResponseFormatTextJSONSchemaConfig</strong> `{ type, json_schema }`
+
+          输出严格符合指定 JSON Schema 的 JSON 字符串，可精确控制输出结构与字段类型。适用于 qwen3.8 系列、deepseek-v4 系列、glm-5 系列等模型；deepseek-v4.1 系列即将支持。使用该类型时，提示词无需包含 JSON 关键词。
+
+          <Accordion title="属性">
+            <strong>type</strong> `string` <strong>（必选）</strong>
+
+            固定为 `json_schema`。
+
+            <strong>json\_schema</strong> `object` <strong>（必选）</strong>
+
+            JSON Schema 配置。
+
+            <Accordion title="属性">
+              <strong>name</strong> `string` <strong>（必选）</strong>
+
+              Schema 的名称。
+
+              <strong>schema</strong> `object` <strong>（必选）</strong>
+
+              描述输出结构的 JSON Schema 对象。通过 `properties` 定义字段结构，通过 `required` 声明必填字段列表，通过 `additionalProperties` 控制是否允许输出未在 Schema 中定义的字段（推荐设置为 `false`，即只输出已定义的字段）。支持的数据类型：string、number、integer、boolean、object、array、enum。相关文档：[配置指南](/zh/model-studio/qwen-structured-output#001cb6ae072tc)。
+
+              <strong>strict</strong> `boolean` （可选）
+
+              是否严格遵循 `schema` 定义的结构。推荐设置为 `true`。
+            </Accordion>
+          </Accordion>
+
+          <strong>ResponseFormatJSONObject</strong> `{ type }`
+
+          输出标准格式的 JSON 字符串。适用于 qwen3.8 系列、deepseek-v4 系列、deepseek-v4.1 系列、glm-5 系列模型及 kimi-k3.1-pro（阿里云百炼部署）。使用该类型时，需在提示词中明确指示模型输出 JSON，如：“请按照json格式输出”，否则会报错。
+
+          <Accordion title="属性">
+            <strong>type</strong> `string` <strong>（必选）</strong>
+
+            固定为 `json_object`。
+          </Accordion>
+        </Accordion>
+
+        <strong>tool\_choice</strong> `string 或 object` （可选）默认值为 `auto`
+
+        控制模型是否调用工具以及可调用哪些工具。传入字符串指定调用策略，或传入对象限定可用工具。
+
+        <strong>字符串模式</strong>
+
+        - `auto`：模型自动决定是否调用工具。
+        - `none`：禁止模型调用任何工具。
+        - `required`：强制模型调用工具。仅当 `tools` 中只有一个工具时生效。传入多个工具时，自动回退到 `auto`。
+
+        <strong>对象模式</strong>
+
+        指定 `tools` 中允许模型使用的工具子集，并通过 `mode` 设置调用策略。
+
+        <Accordion title="tool_choice 对象的属性">
+          <strong>mode</strong> `string` <strong>（必选）</strong>
+
+          - `auto`：模型自动决定是否调用工具。
+          - `required`：强制模型调用工具。仅当 `tools` 中只有一个工具时生效。传入多个工具时，自动回退到 `auto`。
+
+          <strong>tools</strong> `array`<strong>（必选）</strong>
+
+          从本次请求的顶层 `tools` 数组中选择允许模型调用的工具。
+
+          ```json
+          [
+            { "type": "function", "name": "get_weather" }
+          ]
+          ```
+
+          <strong>type</strong>`string` <strong>（必选）</strong>
+
+          允许的工具配置类型，固定为 `allowed_tools`。
+        </Accordion>
 
         <strong>tools</strong> `array` （可选）
 
-        模型在生成响应时可调用的工具数组。支持内置工具、自定义 `function` 和 `custom` 工具；可通过 `namespace` 将相关工具分组。
+        本次请求中可供模型调用的工具列表。支持内置工具、自定义 `function` 和 `custom` 工具。可通过 `namespace` 将相关工具分组。
 
         `kimi-k3.1-pro`（阿里云百炼部署）支持 `web_search`、`web_extractor` 和 `code_interpreter` 三项内置工具，适用于北京、新加坡、美国（弗吉尼亚）、德国（法兰克福）、日本（东京）和中国香港。
 
         `deepseek-v4.1-flash-1017` 支持 `web_search`、`web_extractor` 和 `code_interpreter` 三项内置工具。
+        `deepseek-v4.1-flash-1214` 支持 `web_search`、`web_extractor` 和 `code_interpreter` 三项内置工具。
 
         `qwen3.8-omni-flash` 的内置工具仅支持 `web_search`，同时支持自定义 `function` 工具。
 
-        <Accordion title="属性">
+        <Accordion title="工具类型与配置参数">
           <strong>web\_search</strong>
 
           联网搜索工具，允许模型搜索互联网上的最新信息。相关文档：[联网搜索](/zh/model-studio/web-search)
@@ -881,212 +1074,17 @@
           ```
         </Accordion>
 
-        <strong>tool\_choice</strong> `string or object` （可选）默认值为 `auto`
-
-        控制模型如何选择和调用工具。此参数支持两种赋值格式：<strong>字符串模式</strong>和<strong>对象模式</strong>。
-
-        <strong>字符串模式</strong>
-
-        - `auto`：模型自动决定是否调用工具。
-        - `none`：禁止模型调用任何工具。
-        - `required`：强制模型调用工具（仅当 `tools` 列表中只有一个工具时可用）。
-
-        <strong>对象模式</strong>
-
-        为模型设定可用的工具范围，仅限在预定义的工具列表中进行选择和调用。
-
-        <Accordion title="属性">
-          <strong>mode</strong> `string` <strong>（必选）</strong>
-
-          - `auto`：模型自动决定是否调用工具。
-          - `required`：强制模型调用工具（仅当 `tools` 列表中只有一个工具时可用）。
-
-          <strong>tools</strong> `array`<strong>（必选）</strong>
-
-          一个包含工具定义的列表，模型将被允许调用这些工具。
-
-          ```json
-          [
-            { "type": "function", "name": "get_weather" }
-          ]
-          ```
-
-          <strong>type</strong>`string` <strong>（必选）</strong>
-
-          允许的工具配置类型，固定为 `allowed_tools`。
-        </Accordion>
-
-        <strong>parallel\_tool\_calls</strong> `boolean` （可选）默认值为 `true`
-
-        是否开启并行工具调用。相关文档：[并行工具调用](/zh/model-studio/qwen-function-calling#cb6b5c484bt4x)
-
-        > kimi-k3 不支持通过此参数控制工具调用的并行性。设置为 `false` 也不能保证串行调用，模型仍可能在一次响应中返回多个 `function_call`。请按实际返回结果处理。
-
-        可选值：
-
-        - `true`：开启
-        - `false`：不开启
-
-        <strong>temperature</strong>`float`（可选）
-
-        采样温度，控制模型生成文本的多样性。
-
-        temperature越高，生成的文本更多样，反之，生成的文本更确定。
-
-        取值范围： \[0, 2)
-
-        `qwen4-max`：思考模式为 `1.0`，非思考模式为 `0.7`。
-
-        temperature与top\_p均可以控制生成文本的多样性，建议只设置其中一个值。更多说明，请参见[概述](/zh/model-studio/text-generation)。
-
-        <strong>top\_p</strong>`float`（可选）
+        <strong>top\_p</strong> `float` （可选）
 
         核采样的概率阈值，控制模型生成文本的多样性。
 
-        top\_p越高，生成的文本更多样。反之，生成的文本更确定。
+        值越高，生成的文本越多样。值越低，输出越稳定。
 
-        取值范围：（0,1.0]
+        取值范围为 `(0, 1.0]`。
 
         `qwen4-max`：思考模式为 `0.95`，非思考模式为 `0.8`。
 
-        temperature与top\_p均可以控制生成文本的多样性，建议只设置其中一个值。更多说明，请参见[概述](/zh/model-studio/text-generation)。
-
-        <strong>enable\_thinking</strong> `boolean` （可选）
-
-        是否开启思考模式。开启后，模型会在回复前进行思考，思考内容将通过 `reasoning` 类型的输出项返回。开启思考模式时，<strong>建议开启</strong>内置工具，以在处理复杂任务时获得最佳的模型效果。
-
-        可选值：
-
-        - `true`：开启
-        - `false`：不开启
-
-        不同模型的默认值：[支持的模型](/zh/model-studio/deep-thinking#78286fdc35hlw)
-
-        > 该参数非OpenAI标准参数。Python SDK 通过 `extra_body={"enable_thinking": True}` 传递；Node.js SDK 和 curl 直接使用 `enable_thinking: true` 作为顶层参数。建议使用 `reasoning.effort` 替代，`enable_thinking` 后续将不再支持。
-
-        <strong>reasoning</strong> `object` （可选）
-
-        控制模型的思考强度。模型会在回复前进行思考，思考内容将通过 `reasoning` 类型的输出项返回。
-
-        kimi-k3.1-pro（阿里云百炼部署）的 `reasoning.effort` 默认值为 `max`，支持 `max`（深度推理）、`high`（增强推理）、`medium`（中度推理）和 `low`（轻度推理）。建议保持默认思考配置，关闭思考会显著影响输出效果。
-
-        <Accordion title="属性">
-          kimi-k3.1-pro 的档位与默认值以上述说明为准，以下说明适用于其他模型。
-
-          <strong>effort</strong> `string` （可选）：思考强度档位。
-
-          可传入以下值，实际档位和默认值因模型而异： `none`、`minimal`、`low`、`medium`、`high`、`xhigh`、`max`。
-
-          **`qwen4-max`**
-
-          默认值: `reasoning.effort=high`.
-
-| `reasoning.effort` | 实际档位    |
-| ------------------ | ------- |
-| `minimal`, `low`   | `low`   |
-| `medium`, `high`   | `high`  |
-| `xhigh`, `max`     | `xhigh` |
-| `none`             | 关闭思考    |
-
-          仅设置 `reasoning.effort` 时，思考长度上限默认为 `131072` Token。
-
-| 模型                                                                                 | 支持的档位                             | 其余档位的映射                                                            |
-| ---------------------------------------------------------------------------------- | --------------------------------- | ------------------------------------------------------------------ |
-| `qwen3.8-max`、`qwen3.8-max-0902`、`qwen3.8-flash`、`qwen3.8-2.4t-a95b`、`qwen3.8-27b` | `none`、`low`、`medium`、`xhigh`（默认） | `minimal` 映射为 `low`，`high` 和 `max` 映射为 `xhigh`                     |
-| `deepseek-v4-flash-0731`、`deepseek-v4-pro-0813`                                    | `none`、`low`、`high`（默认）、`max`     | `minimal` 映射为 `low`，`medium` 映射为 `high`，`xhigh` 映射为 `max`          |
-| `deepseek-v4.1-flash`                                                              | `none`、`low`、`high`（默认）、`max`     | `minimal` 映射为 `low`，`medium` 和 `xhigh` 映射为 `high`，传入 `ultra` 会返回错误 |
-| `glm-5.3`                                                                          | `low`、`high`、`max`（默认）            | `minimal` 映射为 `low`，`medium` 映射为 `high`，`xhigh` 映射为 `max`          |
-| `glm-5.2`、`deepseek-v4-pro`                                                        | `none`、`high`（默认）、`max`           | `minimal`、`low` 和 `medium` 映射为 `high`，`xhigh` 映射为 `max`            |
-
-          `glm-5.3` 推荐使用 `max` 档位。
-
-          <strong>summary</strong> `string` （可选）
-
-          思维链的返回形式。默认返回完整明文；开启摘要后，返回用于展示的摘要和用于恢复历史思考的完整密文。
-
-          `qwen4-max`：设为 `"auto"` 开启摘要。 [思维链摘要与加密](/zh/model-studio/cot-summary#responses)
-        </Accordion>
-
-        > `reasoning.effort` 的优先级高于 `enable_thinking`，建议优先使用 `reasoning.effort`，`enable_thinking` 后续将不再支持。
-
-        <strong>ocr\_options</strong> `object` （可选）
-
-        OCR 定制任务参数。仅适用于 `qwen3.5-ocr` 模型。通过此参数可调用内置的 OCR 任务（如信息抽取、文字定位等），定制任务结果通过响应中的 `ocr_result` 字段返回。
-
-        解析 PDF 文件时，`task` 的取值决定支持的页数：设置为 `document_parsing` 时最大 50 页；未设置 `task` 或设置为其他任务时，最大 10 页。
-
-        > 该参数非 OpenAI 标准参数。Python SDK 通过 `extra_body={"ocr_options": {...}}` 传递；Node.js SDK 和 curl 直接使用 `ocr_options` 作为顶层参数。
-
-        <strong>max\_output\_tokens</strong> `integer`（可选）
-
-        限制生成输出的 Token 数量。
-
-        `qwen4-max`：思考模式限制思考与回复的 Token 总数，最大值和未传入时的默认值均为 `262144`；非思考模式最大值和默认值均为 `131072`。
-
-        - Qwen3.8 系列：模型回复内容和思维链之和的最大Token数。
-        - Qwen3.7、Qwen3.6、Qwen3.5、Qwen3-Max、DeepSeek、GLM 和 Kimi：模型回复内容的最大Token数。
-
-        上述型号的最小值为16。生成的 Token 数达到所设置的上限时，生成将提前停止，状态为`incomplete`。
-
-        <strong>text</strong> `object` （可选）
-
-        文本输出配置，用于控制模型输出纯文本或结构化 JSON 数据。
-
-        <Accordion title="属性">
-          <strong>format</strong> `object` （可选）
-
-          指定模型必须输出的格式。默认值为 `{"type": "text"}`。
-
-          以下类型之一：
-
-          <strong>ResponseFormatText</strong> `{ type }`
-
-          默认值，输出文字。
-
-          <Accordion title="属性">
-            <strong>type</strong> `string` <strong>（必选）</strong>
-
-            固定为 `text`。
-          </Accordion>
-
-          <strong>ResponseFormatTextJSONSchemaConfig</strong> `{ type, json_schema }`
-
-          输出严格符合指定 JSON Schema 的 JSON 字符串，可精确控制输出结构与字段类型。适用于 qwen3.8 系列、deepseek-v4 系列、glm-5 系列等模型；deepseek-v4.1 系列即将支持。使用该类型时，提示词无需包含 JSON 关键词。
-
-          <Accordion title="属性">
-            <strong>type</strong> `string` <strong>（必选）</strong>
-
-            固定为 `json_schema`。
-
-            <strong>json\_schema</strong> `object` <strong>（必选）</strong>
-
-            JSON Schema 配置。
-
-            <Accordion title="属性">
-              <strong>name</strong> `string` <strong>（必选）</strong>
-
-              Schema 的名称。
-
-              <strong>schema</strong> `object` <strong>（必选）</strong>
-
-              描述输出结构的 JSON Schema 对象。通过 `properties` 定义字段结构，通过 `required` 声明必填字段列表，通过 `additionalProperties` 控制是否允许输出未在 Schema 中定义的字段（推荐设置为 `false`，即只输出已定义的字段）。支持的数据类型：string、number、integer、boolean、object、array、enum。相关文档：[配置指南](/zh/model-studio/qwen-structured-output#001cb6ae072tc)。
-
-              <strong>strict</strong> `boolean` （可选）
-
-              是否严格遵循 `schema` 定义的结构。推荐设置为 `true`。
-            </Accordion>
-          </Accordion>
-
-          <strong>ResponseFormatJSONObject</strong> `{ type }`
-
-          输出标准格式的 JSON 字符串。适用于 qwen3.8 系列、deepseek-v4 系列、deepseek-v4.1 系列、glm-5 系列模型及 kimi-k3.1-pro（阿里云百炼部署）。使用该类型时，需在提示词中明确指示模型输出 JSON，如：“请按照json格式输出”，否则会报错。
-
-          <Accordion title="属性">
-            <strong>type</strong> `string` <strong>（必选）</strong>
-
-            固定为 `json_object`。
-          </Accordion>
-        </Accordion>
+        建议只设置 `temperature` 或 `top_p` 中的一个。详见[概述](/zh/model-studio/text-generation)。
       </td>
 
       <td style={{  verticalAlign: "top"  }}>
@@ -2051,7 +2049,7 @@
                 response2 = client.responses.create(
                     model="qwen4-max",
                     input="它和 GBDT 有什么主要区别？",
-                    extra_body={"previous_response_id": response1.id},
+                    previous_response_id=response1.id,
                 )
                 print(f"第二轮回复: {response2.output_text}")
 
@@ -2083,15 +2081,11 @@
                     console.log(`第一轮回复: ${response1.output_text}`);
 
                     // 第二轮对话：通过 previous_response_id 关联上下文，缓存由服务端自动处理
-                    const response2 = await openai.responses.create(
-                        {
-                            model: "qwen4-max",
-                            input: "它和 GBDT 有什么主要区别？",
-                        },
-                        {
-                            body: { previous_response_id: response1.id }
-                        }
-                    );
+                    const response2 = await openai.responses.create({
+                        model: "qwen4-max",
+                        input: "它和 GBDT 有什么主要区别？",
+                        previous_response_id: response1.id
+                    });
                     console.log(`第二轮回复: ${response2.output_text}`);
 
                     // 查看缓存命中情况

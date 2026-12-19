@@ -8,8 +8,8 @@
 
 - [概览](/zh/model-studio/managed-agents-api-overview)
 - [认证](/zh/model-studio/managed-agents-api-authentication)
-- [Managed Agent API 错误码](/zh/model-studio/managed-agents-api-errors)
 - [快速开始](/zh/model-studio/managed-agents-quickstart)
+- [错误码](/zh/model-studio/managed-agents-api-errors)
 - [Agent](/zh/model-studio/agent-api)
 - [Dynamic Workflow](/zh/model-studio/dynamic-workflow-api)
 - [Environment](/zh/model-studio/environment-api)

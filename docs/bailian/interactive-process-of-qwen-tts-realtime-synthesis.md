@@ -16,27 +16,27 @@ Qwen-TTS Realtime API 基于 WebSocket 协议。Java 和 Python 推荐通过 Das
 
 ## 接口地址 <span id="qwen_ws_endpoint_h2" />
 
-WebSocket URL 固定如下，通过查询参数 `model` 指定要调用的模型名称：
+<Note>
+  将环境变量 `DASHSCOPE_API_KEY` 设为所选地域的 [API Key](https://bailian.console.aliyun.com/cn-beijing/model/settings/api-key)。 各模型支持地域请参见[实时语音合成](/zh/model-studio/realtime-tts-user-guide#4a43cc1bb7kxg)。
+</Note>
 
-<Tabs>
-  <Tab title="华北2（北京）">
-    WebSocket URL：`wss://dashscope.aliyuncs.com/api-ws/v1/realtime?model=qwen3-tts-flash-realtime`
-  </Tab>
+<div className="rkb-api">
+  <Tabs>
+    <Tab title="华北2（北京）">
+      <div className="rkb-api-endpoint" role="group"><span className="rkb-api-method">WebSocket</span>`wss://dashscope.aliyuncs.com/api-ws/v1/realtime`</div>
+    </Tab>
 
-  <Tab title="新加坡">
-    WebSocket URL：`wss://dashscope-intl.aliyuncs.com/api-ws/v1/realtime?model=qwen3-tts-flash-realtime`
-  </Tab>
-</Tabs>
-
-<Tip>
-  URL 必须使用 `wss://` 协议。Authorization 在请求头中设置（参见[请求头](/zh/model-studio/interactive-process-of-qwen-tts-realtime-synthesis#qwen_ws_header_h2)），模型通过 URL 查询参数 `model` 指定。
-</Tip>
+    <Tab title="新加坡">
+      <div className="rkb-api-endpoint" role="group"><span className="rkb-api-method">WebSocket</span>`wss://dashscope-intl.aliyuncs.com/api-ws/v1/realtime`</div>
+    </Tab>
+  </Tabs>
+</div>
 
 ## 请求头 <span id="qwen_ws_header_h2" />
 
 请求头中需添加如下信息：
 
-<table style={{ display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere" }}><colgroup><col style={{ width: "25%" }} /><col style={{ width: "8.54%" }} /><col style={{ width: "10.31%" }} /><col style={{ width: "56.15%" }} /></colgroup><thead><tr><th style={{ verticalAlign: "top" }}><p><strong>参数</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>类型</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>是否必选</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>说明</strong></p></th></tr></thead><tbody><tr><td style={{ verticalAlign: "top" }}><p>Authorization</p></td><td style={{ verticalAlign: "top" }}><p>string</p></td><td style={{ verticalAlign: "top" }}><p>是</p></td><td style={{ verticalAlign: "top" }}><p>鉴权令牌，格式为 <code>Bearer \<your\_api\_key></code>，将 <code>\<your\_api\_key></code> 替换为实际的 API Key。</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p>user-agent</p></td><td style={{ verticalAlign: "top" }}><p>string</p></td><td style={{ verticalAlign: "top" }}><p>否</p></td><td style={{ verticalAlign: "top" }}><p>客户端标识，便于服务端追踪来源。</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p>X-DashScope-WorkSpace</p></td><td style={{ verticalAlign: "top" }}><p>string</p></td><td style={{ verticalAlign: "top" }}><p>否</p></td><td style={{ verticalAlign: "top" }}><p>阿里云百炼<a href="/zh/model-studio/use-workspace">业务空间ID</a>。</p></td></tr></tbody></table>
+<table style={{ display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere" }}><colgroup><col style={{ width: "25%" }} /><col style={{ width: "8.54%" }} /><col style={{ width: "10.31%" }} /><col style={{ width: "56.15%" }} /></colgroup><thead><tr><th style={{ verticalAlign: "top" }}><p><strong>参数</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>类型</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>是否必选</strong></p></th><th style={{ verticalAlign: "top" }}><p><strong>说明</strong></p></th></tr></thead><tbody><tr><td style={{ verticalAlign: "top" }}><p>Authorization</p></td><td style={{ verticalAlign: "top" }}><p>string</p></td><td style={{ verticalAlign: "top" }}><p>是</p></td><td style={{ verticalAlign: "top" }}><p>鉴权令牌，格式为 <code>Bearer \<your\_api\_key></code>，将 <code>\<your\_api\_key></code> 替换为实际的 API Key。</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p>user-agent</p></td><td style={{ verticalAlign: "top" }}><p>string</p></td><td style={{ verticalAlign: "top" }}><p>否</p></td><td style={{ verticalAlign: "top" }}><p>客户端标识，便于服务端追踪来源。</p></td></tr><tr><td style={{ verticalAlign: "top" }}><p>X-DashScope-WorkSpace</p></td><td style={{ verticalAlign: "top" }}><p>string</p></td><td style={{ verticalAlign: "top" }}><p>否</p></td><td style={{ verticalAlign: "top" }}><p>阿里云百炼<a href="/zh/model-studio/obtain-the-app-id-and-workspace-id#732535cfc959h">业务空间ID</a>。</p></td></tr></tbody></table>
 
 <Tip>
   Authorization 鉴权在 WebSocket 握手阶段验证。如果 API Key 无效或缺失，握手将失败并返回 HTTP 401/403 错误。
@@ -90,6 +90,8 @@ WebSocket URL 固定如下，通过查询参数 `model` 指定要调用的模型
 ```
 
 ## 示例代码 <span id="ws-examples" />
+
+以下示例使用 `qwen3-tts-flash-realtime`，通过 URL 查询参数 `model` 指定模型；调用其他模型时，将该参数值替换为所选模型 ID。
 
 以下示例提供 Python、Java 客户端以及两种提交模式。先配置 `DASHSCOPE_API_KEY`，确保 API Key 与示例接口地域一致。Python 需要 `websockets`、`pyaudio`；Java 需要 Java-WebSocket、Gson，并使用 Java Sound 播放音频。每个客户端事件使用独立 UUID。
 

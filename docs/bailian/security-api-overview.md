@@ -4,7 +4,7 @@
 
 # 概览
 
-> Security API 的前提条件、Endpoint 拼装与鉴权方式，以及防护概况、策略与告警的可用接口和错误码。
+> Security API 的前提条件、Endpoint 拼装与鉴权方式。
 
 <meta property="og:title" content="概览" />
 
@@ -29,22 +29,3 @@ https://{workspace_id}.{region}.maas.aliyuncs.com/api/v1/agentstudio/security
 
 - `workspace_id`：工作空间 ID
 - `region`：地域 ID，当前仅支持 `cn-beijing`
-
-## 可用 API <span id="h-secapi-overview-list" />
-
-### 防护概况 <span id="h-secapi-overview-list-protection" />
-
-| **能力**      | **方法** | **路径**           |
-| ----------- | ------ | ---------------- |
-| 查询防护总览      | `GET`  | `/overview`      |
-| 查询 Agent 资产 | `GET`  | `/asset_summary` |
-
-### 策略与告警 <span id="h-secapi-overview-list-alert" />
-
-| **能力** | **方法** | **路径**                   |
-| ------ | ------ | ------------------------ |
-| 查询安全策略 | `GET`  | `/policies`              |
-| 查询告警列表 | `GET`  | `/agent_logs`            |
-| 查询告警详情 | `GET`  | `/agent_logs/{alert_id}` |
-| 导出告警   | `POST` | `/export_agent_logs`     |
-| 查询导出状态 | `GET`  | `/export_status`         |

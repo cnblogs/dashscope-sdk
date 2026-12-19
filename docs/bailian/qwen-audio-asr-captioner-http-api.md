@@ -6,20 +6,20 @@
 
 > 提交录音文件，异步获取按时间标注的语音、音效和背景声，以及整段录音的场景描述。
 
-<style>/\* API sections: shared markup, theme-aware presentation, no document JavaScript. \*/ .rkb-api \{   --rkb-api-accent: var(--adoc-color-primary, #1677ff);   --rkb-api-muted: var(--adoc-color-text-secondary, #667085);   --rkb-api-border: var(--adoc-color-border, #e4e7ec);   --rkb-api-surface: var(--adoc-color-bg-secondary, #f7f8fa);   --rkb-api-required: var(--adoc-badge-color-red, #b42318);   --rkb-api-required-bg: var(--adoc-badge-color-red-bg, #fef3f2);   --rkb-api-body-size: 14px;   --rkb-api-body-line-height: 1.75;   --rkb-api-top: calc(var(--topbar-height, 112px) + 16px);   container-type: inline-size;   container-name: rkb-api;   margin-block: 24px 36px;   min-width: 0;   color: inherit;   font-family: inherit; }  .rkb-api, .rkb-api \* \{ box-sizing: border-box; } .dark .rkb-api, \[data-theme="dark"] .rkb-api \{   --rkb-api-required: var(--adoc-badge-color-red, #fda29b);   --rkb-api-required-bg: var(--adoc-badge-color-red-bg, #3b1d20); } .rkb-api .rkb-api-layout \{   display: grid;   grid-template-columns: minmax(0, 1fr);   align-items: start;   gap: 28px; } .rkb-api .rkb-api-fields, .rkb-api .rkb-api-examples \{ min-width: 0; } .rkb-api .rkb-api-endpoint \{   display: flex;   align-items: flex-start;   gap: 12px;   margin: 0 0 28px;   padding: 12px 14px;   border: 1px solid var(--rkb-api-border);   border-radius: 8px;   background: var(--rkb-api-surface);   line-height: 1.6; } .rkb-api .rkb-api-method \{   flex: none;   padding: 2px 7px;   border-radius: 4px;   color: var(--rkb-api-accent);   background: var(--adoc-badge-color-blue-bg, #eaf3ff);   font-size: 12px;   font-weight: 650;   line-height: 20px; } .rkb-api .rkb-api-endpoint > code \{   padding: 2px 0;   border: 0;   background: transparent;   color: inherit;   font-size: 13px;   overflow-wrap: anywhere;   white-space: normal; } .rkb-api .rkb-api-group + .rkb-api-group \{ margin-top: 32px; } /\* Keep the host's heading levels. Only trim the start of each column/group;    empty anchor spans are not content, and later headings retain their spacing. \*/ .rkb-api :is(.rkb-api-fields, .rkb-api-examples, .rkb-api-group) > :nth-child(1 of :not(span\[id]:empty)) \{   margin-top: 0; } .rkb-api .rkb-api-field \{   margin: 0;   padding: 18px 0;   border-bottom: 1px solid var(--rkb-api-border);   overflow-wrap: anywhere; } .rkb-api .rkb-api-field:last-child \{ border-bottom: 0; } .rkb-api :is(.rkb-api-fields, .rkb-api-examples, .rkb-api-group) > .rkb-api-field:nth-child(1 of :not(span\[id]:empty)) \{   padding-top: 0; } .rkb-api .rkb-api-field-head \{   display: flex;   align-items: baseline;   flex-wrap: wrap;   gap: 6px 8px;   margin: 0 0 9px;   line-height: 1.7; } .rkb-api .rkb-api-field-head > code \{   padding: 0;   border: 0;   border-radius: 0;   background: transparent;   color: var(--rkb-api-accent);   font-size: 14px;   font-weight: 600;   white-space: normal;   overflow-wrap: anywhere; } /\* Portal inline-code spacing is unsuitable for standalone field names. \*/ .rkb-api .rkb-api-field .rkb-api-field-head > code::before, .rkb-api .rkb-api-field .rkb-api-field-head > code::after \{   content: none; } .rkb-api .rkb-api-type, .rkb-api .rkb-api-required, .rkb-api .rkb-api-optional \{   padding: 1px 6px;   border-radius: 4px;   font-size: 12px;   font-weight: 400;   line-height: 1.65;   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; } .rkb-api .rkb-api-type, .rkb-api .rkb-api-optional \{   color: var(--rkb-api-muted);   background: var(--rkb-api-surface); } .rkb-api .rkb-api-required \{   color: var(--rkb-api-required);   background: var(--rkb-api-required-bg); } .rkb-api .rkb-api-field > p, .rkb-api .rkb-api-field > \[data-as="p"], .rkb-api .rkb-api-field > ul, .rkb-api .rkb-api-field > ol \{   margin: 8px 0;   color: inherit; } /\* Include nested descriptions and lists; leave headings, badges and code alone. \*/ .rkb-api .rkb-api-field :is(p, \[data-as="p"], ul, ol, li) \{   font-size: var(--rkb-api-body-size);   line-height: var(--rkb-api-body-line-height); } .rkb-api .rkb-api-field > \[data-as="p"] \{ display: block; } .rkb-api .rkb-api-field > :last-child \{ margin-bottom: 0; } .rkb-api .rkb-api-field > .rkb-api-meta \{   color: var(--rkb-api-muted);   font-size: 13px; } .rkb-api .rkb-api-children \{   margin: 16px 0 0 4px;   padding-left: 18px;   border-left: 2px solid var(--rkb-api-border); } .rkb-api .rkb-api-children > .rkb-api-field \{ padding-block: 12px; } /\* End each nesting rail at its last field's content, without stacking tail gaps. \*/ .rkb-api .rkb-api-children > .rkb-api-field:last-child \{ padding-bottom: 0; } .rkb-api .rkb-api-children > .rkb-api-field:last-child > .rkb-api-description:last-child > :last-child \{   margin-bottom: 0; } .rkb-api .rkb-api-example-title \{   margin: 0 0 10px;   padding: 0;   color: inherit;   font-size: 14px;   font-weight: 600;   line-height: 1.6; } .rkb-api .rkb-api-examples \{   align-self: start; } .rkb-api .rkb-api-examples > :last-child \{ margin-bottom: 0; } .rkb-api .rkb-api-examples :is(.code-group, .code-block, .tabbed-codeblock-box, .help-code-block) \{   margin-top: 0;   min-width: 0; } /\* A readable fallback before the portal wraps a compiled code block. \*/ .rkb-api .rkb-api-examples > pre \{   margin: 0;   padding: 16px;   border: 1px solid var(--rkb-api-border);   border-radius: 8px;   background: var(--rkb-api-surface);   overflow: auto;   font-size: 13px;   line-height: 1.7; } /\* Budget room for two code panes plus tabs, headers and spacing. Scroll only    code content; native expandable roots retain their own height and overflow. \*/ .rkb-api .rkb-api-examples > pre, .rkb-api .rkb-api-examples .code-block-background\[data-component-part="code-block-root"]:not(.overflow-y-hidden):not(.overflow-y-auto) \{   max-height: var(--rkb-api-code-max-height, clamp(120px, calc((100dvh - var(--rkb-api-top) - 240px) / 2), 320px));   overflow-y: auto; } :where(.icms-help-docs-content) .rkb-api-examples pre \{   height: auto !important;   max-height: var(--rkb-api-code-max-height, clamp(120px, calc((100dvh - var(--rkb-api-top) - 240px) / 2), 320px)) !important;   overflow-y: auto; } /\* Opt-in code scrolling on Help Center only. Keep native expandable heights. \*/ .icms-help-docs-content .rkb-code-height pre \{   height: auto !important;   max-height: var(--rkb-code-height, 400px) !important;   overflow-y: auto; }  /\* The portal's overflow:hidden otherwise becomes sticky's scrolling ancestor. \*/ .markdown-body:has(.rkb-api) \{ overflow: clip; } .markdown-body .rkb-api \{ --rkb-api-top: 128px; }  /\* Use available article width, not the outer browser width. \*/ @container rkb-api (min-width: 720px) \{   .rkb-api .rkb-api-layout \{ grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 36px; }   .rkb-api .rkb-api-examples \{     position: sticky;     top: var(--rkb-api-top);   } } /\* Keep wide example groups sticky even when content extends below the viewport. \*/ @media print \{   .rkb-api \{ container-type: normal; }   .rkb-api .rkb-api-layout \{ display: block; }   .rkb-api .rkb-api-examples \{ position: static; max-height: none; overflow: visible; --rkb-api-code-max-height: none !important; }   .icms-help-docs-content .rkb-code-height pre \{ max-height: none !important; overflow: visible; } }</style>
-
-<style>.rkb-api-layout .rkb-api-group > :is(p, \[data-as="p"]), .rkb-api-layout .rkb-api-examples :is(p, \[data-as="p"]) \{ font-size: var(--rkb-api-body-size); line-height: var(--rkb-api-body-line-height); }</style>
-
 <Note>
-  示例使用华北2（北京）地域。将 `WORKSPACE_ID` 设为[业务空间 ID](https://bailian.console.aliyun.com/cn-beijing/settings/workspace)，将 `DASHSCOPE_API_KEY` 设为该地域的 [API Key](https://bailian.console.aliyun.com/cn-beijing/model/settings/api-key)。
+  将 `{WorkspaceId}` 替换为[业务空间 ID](https://bailian.console.aliyun.com/cn-beijing/settings/workspace)，并将环境变量 `DASHSCOPE_API_KEY` 设为该地域的 [API Key](https://bailian.console.aliyun.com/cn-beijing/model/settings/api-key)。 各模型支持地域请参见[音频打标](/zh/model-studio/audio-tagging#支持的模型)。
 </Note>
 
 ## 提交任务 <span id="submit-task" />
 
-提交一个音频或视频文件，创建异步标注任务。
+提交一个音频或视频文件，创建异步任务，进行音频标注或音轨分离。
 
 <div className="rkb-api">
-  <div className="rkb-api-endpoint" role="group"><span className="rkb-api-method">POST</span><code>https\://\{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/audio/asr/transcription</code></div>
+  <Tabs>
+    <Tab title="华北2（北京）">
+      <div className="rkb-api-endpoint" role="group"><span className="rkb-api-method">POST</span>`https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/audio/asr/transcription`</div>
+    </Tab>
+  </Tabs>
 
   <div className="rkb-api-layout">
     <div className="rkb-api-fields">
@@ -81,15 +81,21 @@
             </div>
 
             <div className="rkb-api-field">
+              <div className="rkb-api-field-head"><code>captioner\_enabled</code><span className="rkb-api-type">boolean</span><span className="rkb-api-optional">可选</span></div>
+
+              是否启用音频标注。默认为 `true`。设为 `false` 时关闭音频标注。
+            </div>
+
+            <div className="rkb-api-field">
               <div className="rkb-api-field-head"><code>audio\_separation\_enabled</code><span className="rkb-api-type">boolean</span><span className="rkb-api-optional">可选</span></div>
 
-              是否开启音轨分离。默认为 `false`，仅返回标注。设为 `true` 时，可将说话人或歌唱人声与背景音分离。
+              是否开启音轨分离。默认为 `false`。设为 `true` 时，可将说话人或歌唱人声与背景音分离。
             </div>
 
             <div className="rkb-api-field">
               <div className="rkb-api-field-head"><code>audio\_separation\_max\_spk</code><span className="rkb-api-type">integer</span><span className="rkb-api-optional">可选</span></div>
 
-              启用音轨分离时允许的最大说话人数。可按预计说话人数设置或适当调高，例如 `3`。检测到的人数超过此值时，服务跳过分离，仍返回标注结果。
+              启用音轨分离时允许的最大说话人数。可按预计说话人数设置或适当调高，例如 `3`。检测到的人数超过此值时，服务跳过分离；开启音频标注时仍返回标注结果。
             </div>
           </div>
         </div>
@@ -130,7 +136,7 @@
           **提交请求**
 
           ```bash
-          curl --request POST "https://${WORKSPACE_ID}.cn-beijing.maas.aliyuncs.com/api/v1/services/audio/asr/transcription" \
+          curl --request POST "https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/audio/asr/transcription" \
             --header "Authorization: Bearer $DASHSCOPE_API_KEY" \
             --header "Content-Type: application/json" \
             --header "X-DashScope-Async: enable" \
@@ -139,7 +145,7 @@
               "input": {
                 "file_url": "https://g-adoc.alcasset.com/media/maas_docs/sfm-cn/zh/audios/6a4b3c2d1e0f9093.wav"
               },
-              "parameters": {"channel_id": [0]}
+              "parameters": {"channel_id": [0], "captioner_enabled": true}
             }'
           ```
 
@@ -160,7 +166,7 @@
           **提交请求**
 
           ```bash
-          curl --request POST "https://${WORKSPACE_ID}.cn-beijing.maas.aliyuncs.com/api/v1/services/audio/asr/transcription" \
+          curl --request POST "https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/audio/asr/transcription" \
             --header "Authorization: Bearer $DASHSCOPE_API_KEY" \
             --header "Content-Type: application/json" \
             --header "X-DashScope-Async: enable" \
@@ -171,6 +177,7 @@
               },
               "parameters": {
                 "channel_id": [0],
+                "captioner_enabled": true,
                 "audio_separation_enabled": true,
                 "audio_separation_max_spk": 3
               }
@@ -196,10 +203,14 @@
 
 ## 查询任务 <span id="query-task" />
 
-根据任务 ID 查询处理状态。任务成功后，响应中包含标注结果的下载地址。
+根据任务 ID 查询处理状态。任务成功后，响应中包含结果文件的下载地址。
 
 <div className="rkb-api">
-  <div className="rkb-api-endpoint" role="group"><span className="rkb-api-method">GET</span><code>https\://\{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/tasks/\{task\_id}</code></div>
+  <Tabs>
+    <Tab title="华北2（北京）">
+      <div className="rkb-api-endpoint" role="group"><span className="rkb-api-method">GET</span>`https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/tasks/{task_id}`</div>
+    </Tab>
+  </Tabs>
 
   <div className="rkb-api-layout">
     <div className="rkb-api-fields">
@@ -271,7 +282,7 @@
             <div className="rkb-api-field">
               <div className="rkb-api-field-head"><code>subtask\_status</code><span className="rkb-api-type">string</span></div>
 
-              文件处理状态。`SUCCEEDED` 表示该文件已生成标注结果。
+              文件处理状态。`SUCCEEDED` 表示该文件已处理成功。
             </div>
 
             <div className="rkb-api-field">
@@ -288,7 +299,7 @@
       **查询任务状态**
 
       ```bash
-      curl "https://${WORKSPACE_ID}.cn-beijing.maas.aliyuncs.com/api/v1/tasks/${TASK_ID}" \
+      curl "https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/tasks/${TASK_ID}" \
         --header "Authorization: Bearer $DASHSCOPE_API_KEY"
       ```
 
@@ -315,7 +326,7 @@
 
 ## 下载并解析结果 <span id="download-result" />
 
-将 `TRANSCRIPTION_URL` 设为任务成功后返回的 `output.transcription_url`。以下命令将标注结果保存为 `annotation.json`，其中包含原始音频属性、各声道的标注及 Token 用量。
+将 `TRANSCRIPTION_URL` 设为任务成功后返回的 `output.transcription_url`。以下以启用音频标注的结果为例，将结果保存为 `annotation.json`，其中包含原始音频属性、各声道的标注及 Token 用量。
 
 ```bash
 curl --fail "$TRANSCRIPTION_URL" -o annotation.json
@@ -463,7 +474,7 @@ curl --fail "$TRANSCRIPTION_URL" -o annotation.json
       <div className="rkb-api-group">
         ### 标注内容
 
-        解析结果文件中的 `transcripts[].text` 后，可读取以下字段。
+        启用音频标注时，解析结果文件中的 `transcripts[].text` 后，可读取以下字段。
 
         <div className="rkb-api-field">
           <div className="rkb-api-field-head"><code>sound\_segments</code><span className="rkb-api-type">array\[object]</span></div>

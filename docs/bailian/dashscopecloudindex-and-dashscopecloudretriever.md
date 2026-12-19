@@ -11,7 +11,7 @@
 ## 前提条件 <span id="6d5f2ea3ee5vj" />
 
 - [获取与配置 API Key](/zh/model-studio/get-api-key)并[配置API Key到系统环境变量中](/zh/model-studio/configure-api-key-through-environment-variables)。
-- [获取业务空间 ID](/zh/model-studio/use-workspace)并以相同方式配置到系统环境变量中，变量名请使用`DASHSCOPE_WORKSPACE_ID`。
+- [获取业务空间 ID](/zh/model-studio/obtain-the-app-id-and-workspace-id#732535cfc959h)并以相同方式配置到系统环境变量中，变量名请使用`DASHSCOPE_WORKSPACE_ID`。
 
   <Tip>
     如果您使用了 IDE 或其他辅助开发插件，需自行将DASHSCOPE\_API\_KEY和DASHSCOPE\_WORKSPACE\_ID变量配置到相应的开发环境中。

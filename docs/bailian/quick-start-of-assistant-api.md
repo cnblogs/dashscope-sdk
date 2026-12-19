@@ -672,3 +672,5 @@
 如需深入了解 Assistant API 各组件的基本操作、生命周期、数据管理及生产环境实践，请参阅[Assistant API 组件管理](/zh/model-studio/component-management)。
 
 如需深入了解 Assistant API 各组件的参数解释，请参阅[Assistant API 开发参考](/zh/model-studio/assistantapi)。
+
+如需了解 Assistant API 的错误码，请参阅[错误码](/zh/model-studio/error-code)。

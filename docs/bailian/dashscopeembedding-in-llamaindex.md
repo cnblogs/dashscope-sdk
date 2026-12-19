@@ -23,6 +23,8 @@ pip install docx2txt
 
 ## 支持的模型 <span id="8dde9a2a902qv" />
 
+除下表中的模型外，`DashScopeEmbedding` 还支持 text-embedding-v4。请直接传入字符串 `model_name="text-embedding-v4"`，并设置 `embed_batch_size=10`。`llama-index-embeddings-dashscope` 的默认批大小为 25，而 text-embedding-v4 每次请求最多接收 10 条文本，每条最多 8,192 个 Token。
+
 > <strong>MTEB、CMTEB</strong>是 Embedding模型的通用评估指标，数值越大，模型效果越好。
 
 <table style={{ display: "table", tableLayout: "fixed", width: "100%" }}><colgroup><col style={{ width: "20%" }} /><col style={{ width: "20%" }} /><col style={{ width: "20%" }} /><col style={{ width: "20%" }} /><col style={{ width: "20%" }} /></colgroup><thead><tr><th><p><strong>模型</strong></p></th><th><p><strong>MTEB</strong></p></th><th><p><strong>MTEB（Retrieval task）</strong></p></th><th><p><strong>CMTEB</strong></p></th><th><p><strong>CMTEB (Retrieval task)</strong></p></th></tr></thead><tbody><tr><td><p>text-embedding-v1</p></td><td><p>58.30</p></td><td><p>45.47</p></td><td><p>59.84</p></td><td><p>56.59</p></td></tr><tr><td><p>text-embedding-v2</p></td><td><p>60.13</p></td><td><p>49.49</p></td><td><p>62.17</p></td><td><p>62.78</p></td></tr><tr><td><p>text-embedding-v3</p></td><td><p>63.39</p></td><td><p>55.41</p></td><td><p>68.92</p></td><td><p>73.23</p></td></tr></tbody></table>
@@ -40,6 +42,18 @@ Settings.embed_model = DashScopeEmbedding(
 ```
 
 ## 模型调用示例 <span id="c39f371ef8h3f" />
+
+使用 text-embedding-v4 批量生成文档向量和单条查询向量。构建索引和查询时，使用相同的向量模型和向量维度。
+
+```python
+from llama_index.embeddings.dashscope import DashScopeEmbedding
+
+embedder = DashScopeEmbedding(model_name="text-embedding-v4", embed_batch_size=10)
+document_vectors = embedder.get_text_embedding_batch(["春天百花盛开。", "秋天树叶变黄。"])
+query_vector = embedder.get_query_embedding("树叶在哪个季节变黄？")
+```
+
+以下示例使用 text-embedding-v2，输出每个向量的维度和前 5 个分量。
 
 ```python
 from llama_index.embeddings.dashscope import DashScopeEmbedding

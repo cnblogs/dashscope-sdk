@@ -16,20 +16,20 @@
 
 <strong>POST</strong> `/api/v1/indices/rag/app/list`
 
-分页查询指定场景下的 Agent 列表，支持按状态、名称、Agent ID、关联知识库 Pipeline ID 等条件过滤。
+支持按状态、名称、Agent ID、关联知识库 Pipeline ID 等条件过滤。
 
 ## 请求体 <span id="h-ragapi-list-req" />
 
-| 字段             | 必填 | 类型      | 说明                                                                                 |
-| -------------- | -- | ------- | ---------------------------------------------------------------------------------- |
-| `agent_scene`  | 是  | string  | Agent 场景：`chat`（知识问答）或 `search`（知识检索）。                                             |
-| `agent_status` | 否  | string  | 按状态过滤：`draft` / `deployed`（含 `edited`）/ `deleted`。                                 |
-| `agent_name`   | 否  | string  | 按名称模糊搜索。                                                                           |
-| `agent_id`     | 否  | string  | 精确匹配 Agent ID。                                                                     |
-| `pipeline_id`  | 否  | string  | 按关联知识库 Pipeline ID 过滤。                                                             |
-| `search_type`  | 否  | string  | 按检索类型过滤，仅在 `agent_scene` 为 `search` 时有意义：`chunk`（向量检索）或 `wiki`（Wiki 检索）；不传即不按类型过滤。 |
-| `page_number`  | 否  | integer | 页码，默认 1。                                                                           |
-| `page_size`    | 否  | integer | 每页条数，默认 10，上限 100。                                                                 |
+| 字段             | 必填 | 类型      | 说明                                                                                 | 示例值     |
+| -------------- | -- | ------- | ---------------------------------------------------------------------------------- | ------- |
+| `agent_scene`  | 是  | string  | Agent 场景取值：<br />1. `chat`（知识问答）<br />2. `search`（知识检索）                            | `chat`  |
+| `agent_status` | 否  | string  | 按状态过滤：`draft` / `deployed`（含 `edited`）/ `deleted`。                                 | —       |
+| `agent_name`   | 否  | string  | 按名称模糊搜索。                                                                           | —       |
+| `agent_id`     | 否  | string  | 精确匹配 Agent ID。                                                                     | —       |
+| `pipeline_id`  | 否  | string  | 按关联知识库 Pipeline ID 过滤。                                                             | —       |
+| `search_type`  | 否  | string  | 按检索类型过滤，仅在 `agent_scene` 为 `search` 时有意义：`chunk`（向量检索）或 `wiki`（Wiki 检索）；不传即不按类型过滤。 | `chunk` |
+| `page_number`  | 否  | integer | 页码，默认 1。                                                                           | `1`     |
+| `page_size`    | 否  | integer | 每页条数，默认 10，上限 100。                                                                 | `20`    |
 
 <Note>
   知识库开启 Wiki 后，系统会自动创建对应的 **Wiki 检索** 服务。用 `agent_scene=search` + `search_type=wiki`（可加 `pipeline_id`）即可筛出 Wiki 检索服务并取其 `agent_id`，供[知识检索](/zh/model-studio/knowledgesearch)的 Wiki 检索使用。关闭 Wiki 不会删除已创建的 Wiki 检索服务，重新开启后原 `agent_id` 恢复可用。详见[Wiki 与本体知识图谱](/zh/model-studio/rag-wiki)。
@@ -148,7 +148,7 @@
 | `data.total_count` | integer        | 总记录数。                      |
 | `data.rows`        | array\<object> | Agent 列表。元素字段见下表。          |
 
-<strong>data.rows\[] 元素</strong>
+<strong>`data.rows[]` 元素</strong>
 
 | 字段              | 类型             | 说明                                              |
 | --------------- | -------------- | ----------------------------------------------- |
@@ -161,7 +161,7 @@
 | `modify_time`   | string         | 修改时间（ISO 8601 格式）。                              |
 | `pipeline_list` | array\<object> | 关联的知识库列表。元素字段见下表。                               |
 
-<strong>data.rows\[].pipeline\_list\[] 元素</strong>
+<strong>`data.rows[].pipeline_list[]` 元素</strong>
 
 | 字段              | 类型     | 说明               |
 | --------------- | ------ | ---------------- |

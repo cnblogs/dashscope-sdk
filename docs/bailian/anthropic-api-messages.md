@@ -8,8 +8,6 @@
 
 <meta property="og:title" content="Anthropic兼容-Messages" />
 
-<style>@media (min-width: 1024px) \{ .markdown-body:has(#anthropic-messages-request-example) \{ overflow: clip; } .markdown-body :is(#anthropic-messages-request-example, #anthropic-messages-response-example, #anthropic-messages-stream-example) \{ position: sticky; top: 128px; max-height: calc(100vh - 160px); max-height: calc(100dvh - 160px); overflow: auto; scrollbar-gutter: stable; } }</style>
-
 通过修改以下配置，即可将原有的 Anthropic 应用迁移至阿里云百炼：
 
 - `api_key`：替换为[百炼 API Key](/zh/model-studio/get-api-key)。
@@ -98,7 +96,7 @@
 
           <strong>第三方模型</strong>
 
-          deepseek-v4.1-flash、deepseek-v4-pro、deepseek-v4-pro-0813、deepseek-v4-flash-0731、kimi-k3.1-pro、kimi-k3、kimi-k2.7-code、kimi-k2.6、kimi-k2.5、glm-5.3、glm-5.2、glm-5.1、glm-5、MiniMax-M2.5、deepseek-v4.1-flash-1017
+          deepseek-v4.1-flash、deepseek-v4-pro、deepseek-v4-pro-0813、deepseek-v4-flash-0731、kimi-k3.1-pro、kimi-k3、kimi-k2.7-code、kimi-k2.6、kimi-k2.5、glm-5.3、glm-5.2、glm-5.1、glm-5、MiniMax-M2.5、deepseek-v4.1-flash-1017、deepseek-v4.1-flash-1214
         </Accordion>
 
         <strong>max\_tokens</strong> `integer` <strong>（必选）</strong>
@@ -453,11 +451,12 @@
 
         > 使用 Anthropic SDK 或 HTTP 直接调用时，<strong>必须</strong>在 `system` 中传入客户端标识 `x-anthropic-billing-header: cc_entrypoint=cli;`，否则联网搜索不生效。面向 Claude Code 等 Anthropic 官方客户端时无需额外配置。详见 [联网搜索](/zh/model-studio/web-search)。
 
-        > 支持以下模型：`qwen4-max`、`qwen4-35b-a3b`; Qwen3.8 Max、Flash 与开源系列（不含 Omni）；Qwen3.7 Max、Plus、Flash 系列；Qwen3.6-Plus、Qwen3.6-Flash 系列；Qwen3.5-Plus、Qwen3.5-Flash 系列；deepseek-v4-pro、deepseek-v4-pro-0813、deepseek-v4-flash-0731、deepseek-v4.1-flash-1017；glm-5.2；kimi-k3；kimi-k3.1-pro。联网搜索的计费与 agent 策略相同，参见 [计费说明](/zh/model-studio/web-search#92ce83df3a599)。
+        > 支持以下模型：`qwen4-max`、`qwen4-35b-a3b`; Qwen3.8 Max、Flash 与开源系列（不含 Omni）；Qwen3.7 Max、Plus、Flash 系列；Qwen3.6-Plus、Qwen3.6-Flash 系列；Qwen3.5-Plus、Qwen3.5-Flash 系列；deepseek-v4-pro、deepseek-v4-pro-0813、deepseek-v4-flash-0731、deepseek-v4.1-flash-1017；deepseek-v4.1-flash-1214；glm-5.2；kimi-k3；kimi-k3.1-pro。联网搜索的计费与 agent 策略相同，参见 [计费说明](/zh/model-studio/web-search#92ce83df3a599)。
 
         `kimi-k3.1-pro`（阿里云百炼部署）在北京、新加坡、美国（弗吉尼亚）、德国（法兰克福）、日本（东京）和中国香港均支持 `web_search` 和 `web_fetch`。
 
-        `deepseek-v4.1-flash-1017` 还支持网页抓取工具 `web_fetch`。Anthropic 兼容的请求要求及示例请参见[网页抓取](./web-extractor)。
+        `deepseek-v4.1-flash-1017` 还支持网页抓取工具 `web_fetch`。Anthropic 兼容的请求要求及示例请参见[网页抓取](/zh/model-studio/web-extractor)。
+        `deepseek-v4.1-flash-1214` 还支持网页抓取工具 `web_fetch`。Anthropic 兼容的请求要求及示例请参见[网页抓取](/zh/model-studio/web-extractor)。
 
         `qwen4-max`、`qwen4-35b-a3b`: `web_search`, `web_fetch`.
 
@@ -529,6 +528,8 @@
             - `low`：低力度推理
 
             `max` 、`high`映射为 `xhigh`。
+
+          > 百炼网关对 `effort` 的取值有独立配置，与 DeepSeek 原厂接口及 Anthropic 官方接口不对齐。DeepSeek 系列模型不支持 `none`，无法通过 `effort` 关闭思考；支持的取值与映射关系请以上文各模型说明为准。
 
           <strong>format</strong> `object` （可选）
 

@@ -8,236 +8,34 @@
 
 <meta property="og:title" content="Qwen-TTS HTTP API" />
 
-<style>/\* The native site keeps its existing table adaptation. \*/ .markdown-body:has(.speech-api-table) \{   overflow: clip; }  .markdown-body table.speech-api-table .speech-api-example \{   position: static;   min-width: 0;   max-width: 100%; }  @media (min-width: 1024px) and (min-height: 501px) \{   .markdown-body table.speech-api-table \{     overflow: visible;   }    .markdown-body table.speech-api-table .speech-api-example \{     position: sticky;     top: calc(var(--default-head-height, 122px) + 6px);     max-height: calc(100vh - var(--default-head-height, 122px) - 30px);     max-height: calc(100dvh - var(--default-head-height, 122px) - 30px);     overflow: auto;     overscroll-behavior: contain;     scrollbar-gutter: stable;   } }  @media print \{   .markdown-body table.speech-api-table .speech-api-example \{     position: static;     max-height: none;     overflow: visible;   } }</style>
+<Note>
+  将 `{WorkspaceId}` 替换为[业务空间 ID](https://bailian.console.aliyun.com/cn-beijing/settings/workspace)，并将环境变量 `DASHSCOPE_API_KEY` 设为该地域的 [API Key](https://bailian.console.aliyun.com/cn-beijing/model/settings/api-key)。 各模型支持地域请参见[非实时语音合成](/zh/model-studio/non-realtime-tts-user-guide#4a43cc1bb7kxg)。
+</Note>
 
-<table className="speech-api-table" style={{ display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere" }}>
-  <colgroup>
-    <col style={{ width: "47.89%" }} />
+<div className="rkb-api">
+  <Tabs>
+    <Tab title="华北2（北京）">
+      <div className="rkb-api-endpoint" role="group"><span className="rkb-api-method">POST</span>`https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation`</div>
+    </Tab>
 
-    <col style={{ width: "52.11%" }} />
-  </colgroup>
+    <Tab title="新加坡">
+      <div className="rkb-api-endpoint" role="group"><span className="rkb-api-method">POST</span>`https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation`</div>
+    </Tab>
+  </Tabs>
+</div>
 
-  <tbody>
-    <tr>
-      <td style={{ verticalAlign: "top" }}>
-        ## 请求体 <span id="58f39efa90jby" />
-      </td>
+<div className="rkb-api">
+  <div className="rkb-api-layout">
+    <div className="rkb-api-fields">
+      ## 请求体 <span id="58f39efa90jby" />
 
-      <td style={{ verticalAlign: "top" }} rowSpan={3}>
-        <div className="speech-api-example stick-top">
-          <Tabs>
-            <Tab title="非流式输出">
-              <Tabs>
-                <Tab title="Python">
-                  > DashScope Python SDK 2.0 中，非实时语音合成通过`client.audio.tts.http`资源调用。
-
-                  ```python
-                  # 请安装 DashScope SDK 的最新版本
-                  import os
-                  import dashscope
-
-                  # 以下为华北2（北京）地域的配置，调用时请将"{WorkspaceId}"替换为真实的业务空间ID，各地域的配置不同。
-                  client = dashscope.Client(
-                      # 新加坡和北京地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
-                      # 若没有配置环境变量，请用阿里云百炼API Key将下行替换为：api_key="sk-xxx"
-                      api_key=os.getenv("DASHSCOPE_API_KEY"),
-                      workspace="{WorkspaceId}",
-                      region="cn-beijing",
-                  )
-
-                  text = "那我来给大家推荐一款T恤，这款呢真的是超级好看，这个颜色呢很显气质，而且呢也是搭配的绝佳单品，大家可以闭眼入，真的是非常好看，对身材的包容性也很好，不管啥身材的宝宝呢，穿上去都是很好看的。推荐宝宝们下单哦。"
-                  result = client.audio.tts.http.synthesize(
-                      text,
-                      model="qwen3-tts-flash",
-                      voice="Cherry"
-                  )
-                  print(result.audio_url, result.audio_id, result.expires_at)
-                  ```
-                </Tab>
-
-                <Tab title="Java">
-                  ```java expandable
-                  // 请安装 DashScope SDK 的最新版本
-                  import com.alibaba.dashscope.aigc.multimodalconversation.AudioParameters;
-                  import com.alibaba.dashscope.aigc.multimodalconversation.MultiModalConversation;
-                  import com.alibaba.dashscope.aigc.multimodalconversation.MultiModalConversationParam;
-                  import com.alibaba.dashscope.aigc.multimodalconversation.MultiModalConversationResult;
-                  import com.alibaba.dashscope.exception.ApiException;
-                  import com.alibaba.dashscope.exception.NoApiKeyException;
-                  import com.alibaba.dashscope.exception.UploadFileException;
-                  import com.alibaba.dashscope.utils.JsonUtils;
-                  import com.alibaba.dashscope.utils.Constants;
-
-                  public class Main {
-                      private static final String MODEL = "qwen3-tts-flash";
-                      public static void call() throws ApiException, NoApiKeyException, UploadFileException {
-                          MultiModalConversation conv = new MultiModalConversation();
-                          MultiModalConversationParam param = MultiModalConversationParam.builder()
-                                  .model(MODEL)
-                                  // 新加坡和北京地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
-                                  // 若没有配置环境变量，请用阿里云百炼API Key将下行替换为：apiKey("sk-xxx")
-                                  .apiKey(System.getenv("DASHSCOPE_API_KEY"))
-                                  .text("Today is a wonderful day to build something people love!")
-                                  .voice(AudioParameters.Voice.CHERRY)
-                                  .parameter("language_type", "English")
-                                  .build();
-                          MultiModalConversationResult result = conv.call(param);
-                          System.out.println(JsonUtils.toJson(result));
-                      }
-                      public static void main(String[] args) {
-                          // 以下为华北2（北京）地域的配置。
-                          Constants.baseHttpApiUrl = "https://dashscope.aliyuncs.com/api/v1";
-                          try {
-                              call();
-                          } catch (ApiException | NoApiKeyException | UploadFileException e) {
-                              System.out.println(e.getMessage());
-                          }
-                          System.exit(0);
-                      }
-                  }
-                  ```
-                </Tab>
-
-                <Tab title="curl">
-                  ```bash
-                  # ======= 重要提示 =======
-                  # 以下为华北2（北京）地域的配置。
-                  # 新加坡地域和北京地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
-                  # 若没有配置环境变量，请用阿里云百炼API Key将$DASHSCOPE_API_KEY替换为：sk-xxx。
-                  # === 执行时请删除该注释 ===
-
-                  curl -X POST 'https://dashscope.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation' \
-                  -H "Authorization: Bearer $DASHSCOPE_API_KEY" \
-                  -H 'Content-Type: application/json' \
-                  -d '{
-                      "model": "qwen3-tts-flash",
-                      "input": {
-                          "text": "那我来给大家推荐一款T恤，这款呢真的是超级好看，这个颜色呢很显气质，而且呢也是搭配的绝佳单品，大家可以闭眼入，真的是非常好看，对身材的包容性也很好，不管啥身材的宝宝呢，穿上去都是很好看的。推荐宝宝们下单哦。",
-                          "voice": "Cherry",
-                          "language_type": "Chinese"
-                      }
-                  }'
-                  ```
-                </Tab>
-              </Tabs>
-            </Tab>
-
-            <Tab title="流式输出">
-              <Tabs>
-                <Tab title="Python">
-                  > DashScope Python SDK 2.0 中，非实时语音合成通过`client.audio.tts.http`资源调用。
-
-                  ```python
-                  # DashScope SDK 版本不低于 2.0.1
-                  import os
-                  import dashscope
-
-                  # 以下为华北2（北京）地域的配置，调用时请将"{WorkspaceId}"替换为真实的业务空间ID，各地域的配置不同。
-                  client = dashscope.Client(
-                      # 新加坡和北京地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
-                      # 若没有配置环境变量，请用阿里云百炼API Key将下行替换为：api_key="sk-xxx"
-                      api_key=os.getenv("DASHSCOPE_API_KEY"),
-                      workspace="{WorkspaceId}",
-                      region="cn-beijing",
-                  )
-
-                  text = "那我来给大家推荐一款T恤，这款呢真的是超级好看，这个颜色呢很显气质，而且呢也是搭配的绝佳单品，大家可以闭眼入，真的是非常好看，对身材的包容性也很好，不管啥身材的宝宝呢，穿上去都是很好看的。推荐宝宝们下单哦。"
-                  for chunk in client.audio.tts.http.stream(
-                      text,
-                      model="qwen3-tts-flash",
-                      voice="Cherry",
-                  ):
-                      # chunk.audio 为已解码的音频字节（bytes），chunk.is_final 为 True 时携带整段音频 URL
-                      print(chunk)
-                  ```
-                </Tab>
-
-                <Tab title="Java">
-                  ```java expandable
-                  // DashScope SDK 版本需要不低于 2.19.0
-                  import com.alibaba.dashscope.aigc.multimodalconversation.AudioParameters;
-                  import com.alibaba.dashscope.aigc.multimodalconversation.MultiModalConversation;
-                  import com.alibaba.dashscope.aigc.multimodalconversation.MultiModalConversationParam;
-                  import com.alibaba.dashscope.aigc.multimodalconversation.MultiModalConversationResult;
-                  import com.alibaba.dashscope.exception.ApiException;
-                  import com.alibaba.dashscope.exception.NoApiKeyException;
-                  import com.alibaba.dashscope.exception.UploadFileException;
-                  import com.alibaba.dashscope.utils.JsonUtils;
-                  import com.alibaba.dashscope.utils.Constants;
-                  import io.reactivex.Flowable;
-
-                  public class Main {
-                      private static final String MODEL = "qwen3-tts-flash";
-                      public static void streamCall() throws ApiException, NoApiKeyException, UploadFileException {
-                          MultiModalConversation conv = new MultiModalConversation();
-                          MultiModalConversationParam param = MultiModalConversationParam.builder()
-                                  .model(MODEL)
-                                  // 新加坡和北京地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
-                                  // 若没有配置环境变量，请用阿里云百炼API Key将下行替换为：apiKey("sk-xxx")
-                                  .apiKey(System.getenv("DASHSCOPE_API_KEY"))
-                                  .text("Today is a wonderful day to build something people love!")
-                                  .voice(AudioParameters.Voice.CHERRY)
-                                  .parameter("language_type", "English")
-                                  .build();
-                          Flowable<MultiModalConversationResult> result = conv.streamCall(param);
-                          result.blockingForEach(r -> {System.out.println(JsonUtils.toJson(r));
-                          });
-                      }
-                      public static void main(String[] args) {
-                          // 以下为华北2（北京）地域的配置。
-                          Constants.baseHttpApiUrl = "https://dashscope.aliyuncs.com/api/v1";
-                          try {
-                              streamCall();
-                          } catch (ApiException | NoApiKeyException | UploadFileException e) {
-                              System.out.println(e.getMessage());
-                          }
-                          System.exit(0);
-                      }
-                  }
-                  ```
-                </Tab>
-
-                <Tab title="curl">
-                  ```bash
-                  # ======= 重要提示 =======
-                  # 以下为华北2（北京）地域的配置。
-                  # 新加坡地域和北京地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
-                  # 若没有配置环境变量，请用阿里云百炼API Key将$DASHSCOPE_API_KEY替换为：sk-xxx。
-                  # === 执行时请删除该注释 ===
-
-                  curl -X POST 'https://dashscope.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation' \
-                  -H "Authorization: Bearer $DASHSCOPE_API_KEY" \
-                  -H 'Content-Type: application/json' \
-                  -H 'X-DashScope-SSE: enable' \
-                  -d '{
-                      "model": "qwen3-tts-flash",
-                      "input": {
-                          "text": "那我来给大家推荐一款T恤，这款呢真的是超级好看，这个颜色呢很显气质，而且呢也是搭配的绝佳单品，大家可以闭眼入，真的是非常好看，对身材的包容性也很好，不管啥身材的宝宝呢，穿上去都是很好看的。推荐宝宝们下单哦。",
-                          "voice": "Cherry",
-                          "language_type": "Chinese"
-                      }
-                  }'
-                  ```
-                </Tab>
-              </Tabs>
-
-              实时播放 Base64 音频的方法请参见[流式播放](/zh/model-studio/qwen-tts-api#qwen-tts-streaming-playback)。
-            </Tab>
-          </Tabs>
-        </div>
-      </td>
-    </tr>
-
-    <tr>
-      <td style={{ verticalAlign: "top" }}>
+      <div className="rkb-api-field">
         <strong>model</strong>`string`<strong>（必选）</strong>
 
         模型名称，详情请参见[支持的模型](/zh/model-studio/non-realtime-tts-user-guide#4a43cc1bb7kxg)。
-      </td>
-    </tr>
+      </div>
 
-    <tr>
-      <td style={{ verticalAlign: "top" }}>
+      <div className="rkb-api-field">
         <strong>input</strong>`object`<strong>（必选）</strong>
 
         输入参数<strong>。</strong>
@@ -269,90 +67,243 @@
             - `French`
             - `Russian`
         </Accordion>
-      </td>
-    </tr>
-  </tbody>
-</table>
+      </div>
+    </div>
 
-<table className="speech-api-table" style={{ display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere" }}>
-  <colgroup>
-    <col style={{ width: "47.82%" }} />
+    <div className="rkb-api-examples">
+      <Tabs>
+        <Tab title="非流式输出">
+          <Tabs>
+            <Tab title="Python">
+              > DashScope Python SDK 2.0 中，非实时语音合成通过`client.audio.tts.http`资源调用。
 
-    <col style={{ width: "52.18%" }} />
-  </colgroup>
+              ```python
+              # 请安装 DashScope SDK 的最新版本
+              import os
+              import dashscope
 
-  <tbody>
-    <tr>
-      <td style={{ verticalAlign: "top" }}>
-        ## 返回对象（流式与非流式输出格式一致） <span id="cd3063363egdc" />
-      </td>
+              # 以下为华北2（北京）地域的配置，调用时请将"{WorkspaceId}"替换为真实的业务空间ID，各地域的配置不同。
+              client = dashscope.Client(
+                  # 新加坡和北京地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
+                  # 若没有配置环境变量，请用阿里云百炼API Key将下行替换为：api_key="sk-xxx"
+                  api_key=os.getenv("DASHSCOPE_API_KEY"),
+                  workspace="{WorkspaceId}",
+                  region="cn-beijing",
+              )
 
-      <td style={{ verticalAlign: "top" }} rowSpan={7}>
-        <div className="speech-api-example stick-top">
-          <CodeGroup>
-            ```json 千问3-TTS-Flash
-            {
-                "status_code": 200,
-                "request_id": "5c63c65c-cad8-4bf4-959d-xxxxxxxxxxxx",
-                "code": "",
-                "message": "",
-                "output": {
-                    "text": null,
-                    "finish_reason": "stop",
-                    "choices": null,
-                    "audio": {
-                        "data": "",
-                        "url": "http://dashscope-result-bj.oss-cn-beijing.aliyuncs.com/1d/ab/20251218/d2033070/39b6d8f2-c0db-4daa-9073-5d27bfb66b78.wav?Expires=1766113409&OSSAccessKeyId=YOUR_ACCESS_KEY_ID&Signature=YOUR_SIGNATURE",
-                        "id": "audio_5c63c65c-cad8-4bf4-959d-xxxxxxxxxxxx",
-                        "expires_at": 1766113409
-                    }
-                },
-                "usage": {
-                    "input_tokens": 0,
-                    "output_tokens": 0,
-                    "characters": 195
-                }
-            }
-            ```
-          </CodeGroup>
-        </div>
-      </td>
-    </tr>
+              text = "那我来给大家推荐一款T恤，这款呢真的是超级好看，这个颜色呢很显气质，而且呢也是搭配的绝佳单品，大家可以闭眼入，真的是非常好看，对身材的包容性也很好，不管啥身材的宝宝呢，穿上去都是很好看的。推荐宝宝们下单哦。"
+              result = client.audio.tts.http.synthesize(
+                  text,
+                  model="qwen3-tts-flash",
+                  voice="Cherry"
+              )
+              print(result.audio_url, result.audio_id, result.expires_at)
+              ```
+            </Tab>
 
-    <tr>
-      <td style={{ verticalAlign: "top" }}>
+            <Tab title="Java">
+              ```java expandable
+              // 请安装 DashScope SDK 的最新版本
+              import com.alibaba.dashscope.aigc.multimodalconversation.AudioParameters;
+              import com.alibaba.dashscope.aigc.multimodalconversation.MultiModalConversation;
+              import com.alibaba.dashscope.aigc.multimodalconversation.MultiModalConversationParam;
+              import com.alibaba.dashscope.aigc.multimodalconversation.MultiModalConversationResult;
+              import com.alibaba.dashscope.exception.ApiException;
+              import com.alibaba.dashscope.exception.NoApiKeyException;
+              import com.alibaba.dashscope.exception.UploadFileException;
+              import com.alibaba.dashscope.utils.JsonUtils;
+              import com.alibaba.dashscope.utils.Constants;
+
+              public class Main {
+                  private static final String MODEL = "qwen3-tts-flash";
+                  public static void call() throws ApiException, NoApiKeyException, UploadFileException {
+                      MultiModalConversation conv = new MultiModalConversation();
+                      MultiModalConversationParam param = MultiModalConversationParam.builder()
+                              .model(MODEL)
+                              // 新加坡和北京地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
+                              // 若没有配置环境变量，请用阿里云百炼API Key将下行替换为：apiKey("sk-xxx")
+                              .apiKey(System.getenv("DASHSCOPE_API_KEY"))
+                              .text("Today is a wonderful day to build something people love!")
+                              .voice(AudioParameters.Voice.CHERRY)
+                              .parameter("language_type", "English")
+                              .build();
+                      MultiModalConversationResult result = conv.call(param);
+                      System.out.println(JsonUtils.toJson(result));
+                  }
+                  public static void main(String[] args) {
+                      // 以下为华北2（北京）地域的配置。
+                      Constants.baseHttpApiUrl = "https://dashscope.aliyuncs.com/api/v1";
+                      try {
+                          call();
+                      } catch (ApiException | NoApiKeyException | UploadFileException e) {
+                          System.out.println(e.getMessage());
+                      }
+                      System.exit(0);
+                  }
+              }
+              ```
+            </Tab>
+
+            <Tab title="curl">
+              ```bash
+              # ======= 重要提示 =======
+              # 以下为华北2（北京）地域的配置。
+              # 新加坡地域和北京地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
+              # 若没有配置环境变量，请用阿里云百炼API Key将$DASHSCOPE_API_KEY替换为：sk-xxx。
+              # === 执行时请删除该注释 ===
+
+              curl -X POST 'https://dashscope.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation' \
+              -H "Authorization: Bearer $DASHSCOPE_API_KEY" \
+              -H 'Content-Type: application/json' \
+              -d '{
+                  "model": "qwen3-tts-flash",
+                  "input": {
+                      "text": "那我来给大家推荐一款T恤，这款呢真的是超级好看，这个颜色呢很显气质，而且呢也是搭配的绝佳单品，大家可以闭眼入，真的是非常好看，对身材的包容性也很好，不管啥身材的宝宝呢，穿上去都是很好看的。推荐宝宝们下单哦。",
+                      "voice": "Cherry",
+                      "language_type": "Chinese"
+                  }
+              }'
+              ```
+            </Tab>
+          </Tabs>
+        </Tab>
+
+        <Tab title="流式输出">
+          <Tabs>
+            <Tab title="Python">
+              > DashScope Python SDK 2.0 中，非实时语音合成通过`client.audio.tts.http`资源调用。
+
+              ```python
+              # DashScope SDK 版本不低于 2.0.1
+              import os
+              import dashscope
+
+              # 以下为华北2（北京）地域的配置，调用时请将"{WorkspaceId}"替换为真实的业务空间ID，各地域的配置不同。
+              client = dashscope.Client(
+                  # 新加坡和北京地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
+                  # 若没有配置环境变量，请用阿里云百炼API Key将下行替换为：api_key="sk-xxx"
+                  api_key=os.getenv("DASHSCOPE_API_KEY"),
+                  workspace="{WorkspaceId}",
+                  region="cn-beijing",
+              )
+
+              text = "那我来给大家推荐一款T恤，这款呢真的是超级好看，这个颜色呢很显气质，而且呢也是搭配的绝佳单品，大家可以闭眼入，真的是非常好看，对身材的包容性也很好，不管啥身材的宝宝呢，穿上去都是很好看的。推荐宝宝们下单哦。"
+              for chunk in client.audio.tts.http.stream(
+                  text,
+                  model="qwen3-tts-flash",
+                  voice="Cherry",
+              ):
+                  # chunk.audio 为已解码的音频字节（bytes），chunk.is_final 为 True 时携带整段音频 URL
+                  print(chunk)
+              ```
+            </Tab>
+
+            <Tab title="Java">
+              ```java expandable
+              // DashScope SDK 版本需要不低于 2.19.0
+              import com.alibaba.dashscope.aigc.multimodalconversation.AudioParameters;
+              import com.alibaba.dashscope.aigc.multimodalconversation.MultiModalConversation;
+              import com.alibaba.dashscope.aigc.multimodalconversation.MultiModalConversationParam;
+              import com.alibaba.dashscope.aigc.multimodalconversation.MultiModalConversationResult;
+              import com.alibaba.dashscope.exception.ApiException;
+              import com.alibaba.dashscope.exception.NoApiKeyException;
+              import com.alibaba.dashscope.exception.UploadFileException;
+              import com.alibaba.dashscope.utils.JsonUtils;
+              import com.alibaba.dashscope.utils.Constants;
+              import io.reactivex.Flowable;
+
+              public class Main {
+                  private static final String MODEL = "qwen3-tts-flash";
+                  public static void streamCall() throws ApiException, NoApiKeyException, UploadFileException {
+                      MultiModalConversation conv = new MultiModalConversation();
+                      MultiModalConversationParam param = MultiModalConversationParam.builder()
+                              .model(MODEL)
+                              // 新加坡和北京地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
+                              // 若没有配置环境变量，请用阿里云百炼API Key将下行替换为：apiKey("sk-xxx")
+                              .apiKey(System.getenv("DASHSCOPE_API_KEY"))
+                              .text("Today is a wonderful day to build something people love!")
+                              .voice(AudioParameters.Voice.CHERRY)
+                              .parameter("language_type", "English")
+                              .build();
+                      Flowable<MultiModalConversationResult> result = conv.streamCall(param);
+                      result.blockingForEach(r -> {System.out.println(JsonUtils.toJson(r));
+                      });
+                  }
+                  public static void main(String[] args) {
+                      // 以下为华北2（北京）地域的配置。
+                      Constants.baseHttpApiUrl = "https://dashscope.aliyuncs.com/api/v1";
+                      try {
+                          streamCall();
+                      } catch (ApiException | NoApiKeyException | UploadFileException e) {
+                          System.out.println(e.getMessage());
+                      }
+                      System.exit(0);
+                  }
+              }
+              ```
+            </Tab>
+
+            <Tab title="curl">
+              ```bash
+              # ======= 重要提示 =======
+              # 以下为华北2（北京）地域的配置。
+              # 新加坡地域和北京地域的API Key不同。获取API Key：https://help.aliyun.com/zh/model-studio/get-api-key
+              # 若没有配置环境变量，请用阿里云百炼API Key将$DASHSCOPE_API_KEY替换为：sk-xxx。
+              # === 执行时请删除该注释 ===
+
+              curl -X POST 'https://dashscope.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation' \
+              -H "Authorization: Bearer $DASHSCOPE_API_KEY" \
+              -H 'Content-Type: application/json' \
+              -H 'X-DashScope-SSE: enable' \
+              -d '{
+                  "model": "qwen3-tts-flash",
+                  "input": {
+                      "text": "那我来给大家推荐一款T恤，这款呢真的是超级好看，这个颜色呢很显气质，而且呢也是搭配的绝佳单品，大家可以闭眼入，真的是非常好看，对身材的包容性也很好，不管啥身材的宝宝呢，穿上去都是很好看的。推荐宝宝们下单哦。",
+                      "voice": "Cherry",
+                      "language_type": "Chinese"
+                  }
+              }'
+              ```
+            </Tab>
+          </Tabs>
+
+          实时播放 Base64 音频的方法请参见[流式播放](/zh/model-studio/qwen-tts-api#qwen-tts-streaming-playback)。
+        </Tab>
+      </Tabs>
+    </div>
+  </div>
+</div>
+
+<div className="rkb-api">
+  <div className="rkb-api-layout">
+    <div className="rkb-api-fields">
+      ## 返回对象（流式与非流式输出格式一致） <span id="cd3063363egdc" />
+
+      <div className="rkb-api-field">
         <strong>status\_code</strong> `integer`
 
         HTTP状态码。遵循 [RFC 9110](https://www.rfc-editor.org/rfc/rfc9110.html#name-status-codes)标准定义。例如：<br />• `200`：请求成功，正常返回结果<br />• `400`：客户端请求参数错误<br />• `401`：未授权访问<br />• `404`：资源未找到<br />• `500`：服务器内部错误。<br />
-      </td>
-    </tr>
+      </div>
 
-    <tr>
-      <td style={{ verticalAlign: "top" }}>
+      <div className="rkb-api-field">
         <strong>request\_id</strong> `string`
 
         本次请求的唯一标识，可用于问题排查。
-      </td>
-    </tr>
+      </div>
 
-    <tr>
-      <td style={{ verticalAlign: "top" }}>
+      <div className="rkb-api-field">
         <strong>code</strong> `string`
 
         请求失败时展示错误码（参见[错误码](/zh/model-studio/error-code)）。
-      </td>
-    </tr>
+      </div>
 
-    <tr>
-      <td style={{ verticalAlign: "top" }}>
+      <div className="rkb-api-field">
         <strong>message</strong> `string`
 
         请求失败时展示错误信息（参见[错误码](/zh/model-studio/error-code)）。
-      </td>
-    </tr>
+      </div>
 
-    <tr>
-      <td style={{ verticalAlign: "top" }}>
+      <div className="rkb-api-field">
         <strong>output</strong>`object`
 
         模型的输出。
@@ -399,11 +350,9 @@
             URL 过期时间的 UNIX 时间戳。
           </Accordion>
         </Accordion>
-      </td>
-    </tr>
+      </div>
 
-    <tr>
-      <td style={{ verticalAlign: "top" }}>
+      <div className="rkb-api-field">
         <strong>usage</strong> `object`
 
         本次请求的字符消耗信息。
@@ -421,20 +370,45 @@
 
           输入文本的字符数。仅千问3-TTS-Flash模型返回该字段。
         </Accordion>
-      </td>
-    </tr>
+      </div>
 
-    <tr>
-      <td style={{ verticalAlign: "top" }}>
+      <div className="rkb-api-field">
         <strong>request\_id</strong> `string`
 
         本次请求的 ID。
-      </td>
+      </div>
+    </div>
 
-      <td style={{ verticalAlign: "top" }} />
-    </tr>
-  </tbody>
-</table>
+    <div className="rkb-api-examples">
+      <CodeGroup>
+        ```json 千问3-TTS-Flash
+        {
+            "status_code": 200,
+            "request_id": "5c63c65c-cad8-4bf4-959d-xxxxxxxxxxxx",
+            "code": "",
+            "message": "",
+            "output": {
+                "text": null,
+                "finish_reason": "stop",
+                "choices": null,
+                "audio": {
+                    "data": "",
+                    "url": "http://dashscope-result-bj.oss-cn-beijing.aliyuncs.com/1d/ab/20251218/d2033070/39b6d8f2-c0db-4daa-9073-5d27bfb66b78.wav?Expires=1766113409&OSSAccessKeyId=YOUR_ACCESS_KEY_ID&Signature=YOUR_SIGNATURE",
+                    "id": "audio_5c63c65c-cad8-4bf4-959d-xxxxxxxxxxxx",
+                    "expires_at": 1766113409
+                }
+            },
+            "usage": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "characters": 195
+            }
+        }
+        ```
+      </CodeGroup>
+    </div>
+  </div>
+</div>
 
 ## 音频下载与播放 <span id="qwen-tts-audio-examples" />
 

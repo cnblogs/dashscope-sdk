@@ -16,7 +16,7 @@
 
 <strong>POST</strong> `/api/v1/indices/rag/app/delete`
 
-删除指定的 Agent。删除后 Agent 状态变为 `deleted`，无法再用于问答或检索。接口幂等：重复删除不会返回错误。
+无法再用于问答或检索。重复删除不会返回错误。
 
 <Warning>
   删除操作不可逆，删除后 Agent 无法恢复，关联的 `agent_id` 将无法用于 [`knowledge/search`](/zh/model-studio/knowledgesearch) 和 [`knowledge/chat`](/zh/model-studio/knowledgechat) 调用。
@@ -24,9 +24,9 @@
 
 ## 请求体 <span id="h-ragapi-delete-req" />
 
-| 字段         | 必填 | 类型     | 说明        |
-| ---------- | -- | ------ | --------- |
-| `agent_id` | 是  | string | Agent ID。 |
+| 字段         | 必填 | 类型     | 说明        | 示例值                    |
+| ---------- | -- | ------ | --------- | ---------------------- |
+| `agent_id` | 是  | string | Agent ID。 | `aid-8f3a1b2c4d5e6f70` |
 
 ## 请求示例 <span id="h-ragapi-delete-eg" />
 

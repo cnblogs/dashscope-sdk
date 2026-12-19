@@ -21,7 +21,11 @@ Token Plan API 用于管理 Token Plan 团队版的组织、成员、席位、�
 | 席位购买与变配          | `https://business.aliyuncs.com/`                          |
 | 其他 Token Plan 接口 | `https://modelstudio.cn-beijing.aliyuncs.com/tokenplan/*` |
 
-下单前可通过 `QueryProductList` 获取商品参数，通过 `DescribePricingModule` 和 `GetSubscriptionPrice`（版本 `2017-12-14`）查询定价。如果 `QueryProductList` 未返回席位商品，可使用 Token Plan 团队版控制台或订单中显示的商品参数。调用成功后生成订单，可通过 `GetOrders` 查询订单状态。
+下单前可通过 `QueryProductList` 获取商品参数，通过 `DescribePricingModule` 和 `GetSubscriptionPrice`（版本 `2017-12-14`）查询定价。如果 `QueryProductList` 未返回席位商品，可使用 Token Plan 团队版控制台或订单中显示的商品参数。调用成功后生成订单，可通过 `GetOrders`（版本 `2023-09-30`）查询订单状态。
+
+<Note>
+  席位购买与变配接口的示例中，`ClientToken` 仅用于演示。实际调用时需为每次请求生成唯一值。
+</Note>
 
 ## 安装 SDK
 

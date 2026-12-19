@@ -8,8 +8,6 @@
 
 <meta property="og:title" content="获取输入项列表" />
 
-<style>/\* The native site keeps its existing table adaptation. \*/ .markdown-body:has(.text-api-table) \{   overflow: clip; }  .markdown-body table.text-api-table .text-api-example \{   position: static;   min-width: 0;   max-width: 100%; }  @media (min-width: 1024px) and (min-height: 501px) \{   .markdown-body table.text-api-table \{     overflow: visible;   }    .markdown-body table.text-api-table .text-api-example \{     position: sticky;     top: calc(var(--default-head-height, 122px) + 6px);     max-height: calc(100vh - var(--default-head-height, 122px) - 30px);     max-height: calc(100dvh - var(--default-head-height, 122px) - 30px);     overflow: auto;     overscroll-behavior: contain;     scrollbar-gutter: stable;   } }  @media print \{   .markdown-body table.text-api-table .text-api-example \{     position: static;     max-height: none;     overflow: visible;   } }</style>
-
 调用时请将`{WorkspaceId}`替换为真实的[业务空间ID](/zh/model-studio/regions#h2_migrate_domain)。
 
 <Tabs>
@@ -32,21 +30,25 @@
       <td style={{ verticalAlign: "top" }}>
         ## 路径参数 <span id="list-req-path-h2" />
 
-        <strong>response\_id</strong>`string`（必选）
+        <strong>response\_id</strong> `string` <strong>（必选）</strong>
 
-        要查询输入项的 Response ID，格式为 `resp_xxx`。仅当原创建请求中 `store=true` 时，返回的 Response ID 才支持查询。
+        填写[创建响应](/zh/model-studio/qwen-api-via-openai-responses)返回的响应 ID（例如 `resp_xxx`）。非流式调用取顶层 `id`，流式调用取 `response.created` 事件中的 `response.id`。
+
+        只能查询已保存响应的输入项。创建响应时，`store` 默认为 `true`。
 
         ## 查询参数 <span id="list-query-h2" />
 
-        <strong>after</strong>`string`（可选）
+        <strong>after</strong> `string` （可选）
 
-        以指定的 item ID（格式为 `msg_xxx`）作为起点，返回排在该 ID 之后的数据，顺序由 `order` 决定。<strong>item ID 来源</strong>：[创建响应](/zh/model-studio/qwen-api-via-openai-responses)返回的 `output[].id`；或本接口返回的 `data[].id`、`first_id`、`last_id`。常用于翻页：把上一次返回的 `last_id` 作为本次的 `after` 传入，即可继续获取后续数据。
+        分页游标。若上一页的 `has_more` 为 `true`，将该页的 `last_id` 作为 `after` 传入，即可获取下一页。
 
-        <strong>limit</strong>`integer`（可选）
+        接口按 `order` 指定的顺序返回指定项之后的数据。游标为条目 ID（例如 `msg_xxx`），可取自创建响应返回的 `output[].id`，也可取自本接口返回的 `data[].id`、`first_id` 或 `last_id`。
+
+        <strong>limit</strong> `integer` （可选）
 
         返回的最大条数，取值范围 \[1, 100]，默认值为 20。
 
-        <strong>order</strong>`string`（可选）
+        <strong>order</strong> `string` （可选）
 
         排序方式，支持 `asc`（升序）和 `desc`（降序），默认值为 `desc`。
       </td>

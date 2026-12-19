@@ -16,8 +16,6 @@
 
 <strong>POST</strong> `/api/v1/indices/rag/index/delete_file`
 
-从指定知识库中删除文档及其所有关联切片。
-
 <Warning>
   此操作不可逆。此接口使用 snake\_case 参数名 `index_id`、`doc_ids`，与其他接口的 camelCase（`indexId`）不同。传 `IndexId` 或 `indexId` 都会返回 `Index.InvalidParameter`。
 
@@ -26,10 +24,10 @@
 
 ## 请求体 <span id="h-ragapi-delete-document-req" />
 
-| 字段         | 必填 | 类型             | 说明           |
-| ---------- | -- | -------------- | ------------ |
-| `index_id` | 是  | string         | 知识库 ID       |
-| `doc_ids`  | 是  | array\<string> | 要删除的文档 ID 列表 |
+| 字段         | 必填 | 类型             | 说明           | 示例值             |
+| ---------- | -- | -------------- | ------------ | --------------- |
+| `index_id` | 是  | string         | 知识库 ID       | `your_index_id` |
+| `doc_ids`  | 是  | array\<string> | 要删除的文档 ID 列表 | `["file_xxx"]`  |
 
 ## 请求示例 <span id="h-ragapi-delete-document-eg" />
 
@@ -65,15 +63,21 @@ curl -X POST "$BASE_URL/api/v1/indices/rag/index/delete_file" \
 
 ### 响应字段 <span id="h-ragapi-delete-document-dto" />
 
-| 字段            | 类型      | 说明                                              |
-| ------------- | ------- | ----------------------------------------------- |
-| `code`        | string  | 响应码，成功时为 `Success`                              |
-| `status_code` | integer | HTTP 状态码                                        |
-| `request_id`  | string  | 请求唯一标识，排查问题时请提供此 ID                             |
-| `data`        | object  | 业务数据。子字段 `deleted`（array\<string>，已删除的文档 ID 列表） |
-| `success`     | boolean | 操作是否成功                                          |
-| `message`     | string  | 响应消息，成功时为 `success`                             |
-| `status`      | string  | 请求状态：`SUCCESS` 或 `FAILED`                       |
+| 字段            | 类型      | 说明                        |
+| ------------- | ------- | ------------------------- |
+| `code`        | string  | 响应码，成功时为 `Success`        |
+| `status_code` | integer | HTTP 状态码                  |
+| `request_id`  | string  | 请求唯一标识，排查问题时请提供此 ID       |
+| `data`        | object  | 子字段见下表。                   |
+| `success`     | boolean | 操作是否成功                    |
+| `message`     | string  | 响应消息，成功时为 `success`       |
+| `status`      | string  | 请求状态：`SUCCESS` 或 `FAILED` |
+
+<strong>`data` 子字段</strong>
+
+| 字段        | 类型             | 说明           |
+| --------- | -------------- | ------------ |
+| `deleted` | array\<string> | 已删除的文档 ID 列表 |
 
 ## 错误码 <span id="h-ragapi-delete-document-errors" />
 

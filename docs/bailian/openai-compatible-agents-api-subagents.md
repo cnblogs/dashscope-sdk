@@ -14,5 +14,3 @@
 - [列出 Subagent 的 Turn](/zh/model-studio/openai-compatible-agents-api-subagent-turn-list)
 - [获取 Subagent 的 Turn](/zh/model-studio/openai-compatible-agents-api-subagent-turn-get)
 - [列出 Subagent Turn 的 Item](/zh/model-studio/openai-compatible-agents-api-subagent-turn-item-list)
-
-子 Agent 由模型协作产生，没有独立创建接口；`root` 不是可查询的子 Agent。

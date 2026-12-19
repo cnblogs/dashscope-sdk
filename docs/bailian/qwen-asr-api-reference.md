@@ -8,6 +8,10 @@
 
 <meta property="og:title" content="Qwen-ASR HTTP API" />
 
+<Note>
+  将 `{WorkspaceId}` 替换为[业务空间 ID](https://bailian.console.aliyun.com/cn-beijing/settings/workspace)，并将环境变量 `DASHSCOPE_API_KEY` 设为该地域的 [API Key](https://bailian.console.aliyun.com/cn-beijing/model/settings/api-key)。 各模型支持地域请参见[非实时语音识别](/zh/model-studio/non-realtime-speech-recognition-user-guide#4a43cc1bb7kxg)。
+</Note>
+
 ## 模型接入方式 <span id="6560a479ca3lm" />
 
 不同[模型](/zh/model-studio/non-realtime-speech-recognition-user-guide)支持的接入方式不同，请根据下表选择正确的方式进行集成。
@@ -22,30 +26,41 @@
 
 ### URL <span id="57aa8161d39we" />
 
-<Tabs>
-  <Tab title="华北2（北京）">
-    HTTP请求地址：`POST https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/chat/completions`
+<div className="rkb-api">
+  <Tabs>
+    <Tab title="华北2（北京）">
+      <ul>
+        <li>
+          <p>HTTP 调用</p>
 
-    SDK调用配置的base\_url：`https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/compatible-mode/v1`
+          <div className="rkb-api-endpoint" role="group"><span className="rkb-api-method">POST</span>`https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/chat/completions`</div>
+        </li>
 
-    调用时请将`{WorkspaceId}`替换为真实的[Workspace ID](/zh/model-studio/regions#h2_migrate_domain)。
-  </Tab>
+        <li>
+          <p>SDK 调用</p>
 
-  <Tab title="新加坡">
-    HTTP请求地址：`POST https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1/chat/completions`
+          <div className="rkb-api-endpoint" role="group"><span className="rkb-api-method">base\_url</span>`https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/compatible-mode/v1`</div>
+        </li>
+      </ul>
+    </Tab>
 
-    SDK调用配置的base\_url：`https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1`
+    <Tab title="新加坡">
+      <ul>
+        <li>
+          <p>HTTP 调用</p>
 
-    调用时请将`{WorkspaceId}`替换为真实的[Workspace ID](/zh/model-studio/regions#h2_migrate_domain)。
-  </Tab>
-</Tabs>
+          <div className="rkb-api-endpoint" role="group"><span className="rkb-api-method">POST</span>`https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1/chat/completions`</div>
+        </li>
 
-<Tip>
-  阿里云百炼为华北2（北京）、新加坡地域推出了业务空间专属域名，能够为推理请求提供卓越的性能和更高的稳定性，建议迁移至新域名：
+        <li>
+          <p>SDK 调用</p>
 
-  - 华北2（北京）地域：从 `dashscope.aliyuncs.com` 迁移至 `{WorkspaceId}.cn-beijing.maas.aliyuncs.com`
-  - 新加坡地域：从 `dashscope-intl.aliyuncs.com` 迁移至 `{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com`
-</Tip>
+          <div className="rkb-api-endpoint" role="group"><span className="rkb-api-method">base\_url</span>`https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1`</div>
+        </li>
+      </ul>
+    </Tab>
+  </Tabs>
+</div>
 
 <table bordertype="no-border" style={{ display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere" }}>
   <colgroup>
@@ -813,36 +828,57 @@
 
 ### URL <span id="fe508c8badxjg" />
 
-<Tabs>
-  <Tab title="华北2（北京）">
-    HTTP请求地址：`POST https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation`
+<div className="rkb-api">
+  <Tabs>
+    <Tab title="华北2（北京）">
+      <ul>
+        <li>
+          <p>HTTP 调用</p>
 
-    SDK调用配置的base\_url：`https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1`
+          <div className="rkb-api-endpoint" role="group"><span className="rkb-api-method">POST</span>`https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation`</div>
+        </li>
 
-    调用时请将`{WorkspaceId}`替换为真实的[Workspace ID](/zh/model-studio/regions#h2_migrate_domain)。
-  </Tab>
+        <li>
+          <p>SDK 调用</p>
 
-  <Tab title="新加坡">
-    HTTP请求地址：`POST https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation`
+          <div className="rkb-api-endpoint" role="group"><span className="rkb-api-method">base\_url</span>`https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1`</div>
+        </li>
+      </ul>
+    </Tab>
 
-    SDK调用配置的base\_url：`https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/api/v1`
+    <Tab title="新加坡">
+      <ul>
+        <li>
+          <p>HTTP 调用</p>
 
-    调用时请将`{WorkspaceId}`替换为真实的[Workspace ID](/zh/model-studio/regions#h2_migrate_domain)。
-  </Tab>
+          <div className="rkb-api-endpoint" role="group"><span className="rkb-api-method">POST</span>`https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation`</div>
+        </li>
 
-  <Tab title="美国（弗吉尼亚）">
-    HTTP请求地址：`POST https://{WorkspaceId}.us-east-1.maas.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation`
+        <li>
+          <p>SDK 调用</p>
 
-    SDK调用配置的base\_url：`https://{WorkspaceId}.us-east-1.maas.aliyuncs.com/api/v1`
-  </Tab>
-</Tabs>
+          <div className="rkb-api-endpoint" role="group"><span className="rkb-api-method">base\_url</span>`https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/api/v1`</div>
+        </li>
+      </ul>
+    </Tab>
 
-<Tip>
-  阿里云百炼为华北2（北京）、新加坡地域推出了业务空间专属域名，能够为推理请求提供卓越的性能和更高的稳定性，建议迁移至新域名：
+    <Tab title="美国（弗吉尼亚）">
+      <ul>
+        <li>
+          <p>HTTP 调用</p>
 
-  - 华北2（北京）地域：从 `dashscope.aliyuncs.com` 迁移至 `{WorkspaceId}.cn-beijing.maas.aliyuncs.com`
-  - 新加坡地域：从 `dashscope-intl.aliyuncs.com` 迁移至 `{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com`
-</Tip>
+          <div className="rkb-api-endpoint" role="group"><span className="rkb-api-method">POST</span>`https://{WorkspaceId}.us-east-1.maas.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation`</div>
+        </li>
+
+        <li>
+          <p>SDK 调用</p>
+
+          <div className="rkb-api-endpoint" role="group"><span className="rkb-api-method">base\_url</span>`https://{WorkspaceId}.us-east-1.maas.aliyuncs.com/api/v1`</div>
+        </li>
+      </ul>
+    </Tab>
+  </Tabs>
+</div>
 
 <table bordertype="no-border" style={{ display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere" }}>
   <colgroup>
@@ -2079,30 +2115,41 @@
 
 #### URL <span id="8ebdb3a43eq9j" />
 
-<Tabs>
-  <Tab title="华北2（北京）">
-    HTTP请求地址：`POST https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/audio/asr/transcription`
+<div className="rkb-api">
+  <Tabs>
+    <Tab title="华北2（北京）">
+      <ul>
+        <li>
+          <p>HTTP 调用</p>
 
-    SDK调用配置的base\_url：`https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1`
+          <div className="rkb-api-endpoint" role="group"><span className="rkb-api-method">POST</span>`https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/services/audio/asr/transcription`</div>
+        </li>
 
-    调用时请将`{WorkspaceId}`替换为真实的[Workspace ID](/zh/model-studio/regions#h2_migrate_domain)。
-  </Tab>
+        <li>
+          <p>SDK 调用</p>
 
-  <Tab title="新加坡">
-    HTTP请求地址：`POST https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/api/v1/services/audio/asr/transcription`
+          <div className="rkb-api-endpoint" role="group"><span className="rkb-api-method">base\_url</span>`https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1`</div>
+        </li>
+      </ul>
+    </Tab>
 
-    SDK调用配置的base\_url：`https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/api/v1`
+    <Tab title="新加坡">
+      <ul>
+        <li>
+          <p>HTTP 调用</p>
 
-    调用时请将`{WorkspaceId}`替换为真实的[Workspace ID](/zh/model-studio/regions#h2_migrate_domain)。
-  </Tab>
-</Tabs>
+          <div className="rkb-api-endpoint" role="group"><span className="rkb-api-method">POST</span>`https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/api/v1/services/audio/asr/transcription`</div>
+        </li>
 
-<Tip>
-  阿里云百炼为华北2（北京）、新加坡地域推出了业务空间专属域名，能够为推理请求提供卓越的性能和更高的稳定性，建议迁移至新域名：
+        <li>
+          <p>SDK 调用</p>
 
-  - 华北2（北京）地域：从 `dashscope.aliyuncs.com` 迁移至 `{WorkspaceId}.cn-beijing.maas.aliyuncs.com`
-  - 新加坡地域：从 `dashscope-intl.aliyuncs.com` 迁移至 `{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com`
-</Tip>
+          <div className="rkb-api-endpoint" role="group"><span className="rkb-api-method">base\_url</span>`https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/api/v1`</div>
+        </li>
+      </ul>
+    </Tab>
+  </Tabs>
+</div>
 
 <table bordertype="no-border" style={{ display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere" }}>
   <colgroup>
@@ -2447,30 +2494,41 @@
 
 #### URL <span id="03eb4a771btn0" />
 
-<Tabs>
-  <Tab title="华北2（北京）">
-    HTTP请求地址：`GET https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/tasks/{task_id}`
+<div className="rkb-api">
+  <Tabs>
+    <Tab title="华北2（北京）">
+      <ul>
+        <li>
+          <p>HTTP 调用</p>
 
-    SDK调用配置的base\_url：`https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1`
+          <div className="rkb-api-endpoint" role="group"><span className="rkb-api-method">GET</span>`https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/tasks/{task_id}`</div>
+        </li>
 
-    调用时请将`{WorkspaceId}`替换为真实的[Workspace ID](/zh/model-studio/regions#h2_migrate_domain)。
-  </Tab>
+        <li>
+          <p>SDK 调用</p>
 
-  <Tab title="新加坡">
-    HTTP请求地址：`GET https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/api/v1/tasks/{task_id}`
+          <div className="rkb-api-endpoint" role="group"><span className="rkb-api-method">base\_url</span>`https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com/api/v1`</div>
+        </li>
+      </ul>
+    </Tab>
 
-    SDK调用配置的base\_url：`https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/api/v1`
+    <Tab title="新加坡">
+      <ul>
+        <li>
+          <p>HTTP 调用</p>
 
-    调用时请将`{WorkspaceId}`替换为真实的[Workspace ID](/zh/model-studio/regions#h2_migrate_domain)。
-  </Tab>
-</Tabs>
+          <div className="rkb-api-endpoint" role="group"><span className="rkb-api-method">GET</span>`https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/api/v1/tasks/{task_id}`</div>
+        </li>
 
-<Tip>
-  阿里云百炼为华北2（北京）、新加坡地域推出了业务空间专属域名，能够为推理请求提供卓越的性能和更高的稳定性，建议迁移至新域名：
+        <li>
+          <p>SDK 调用</p>
 
-  - 华北2（北京）地域：从 `dashscope.aliyuncs.com` 迁移至 `{WorkspaceId}.cn-beijing.maas.aliyuncs.com`
-  - 新加坡地域：从 `dashscope-intl.aliyuncs.com` 迁移至 `{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com`
-</Tip>
+          <div className="rkb-api-endpoint" role="group"><span className="rkb-api-method">base\_url</span>`https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/api/v1`</div>
+        </li>
+      </ul>
+    </Tab>
+  </Tabs>
+</div>
 
 <table bordertype="no-border" style={{ display: "table", tableLayout: "fixed", width: "100%", overflowWrap: "anywhere" }}>
   <colgroup>

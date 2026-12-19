@@ -10,7 +10,7 @@
 
 ## 适用场景 <span id="125378f2b95xc" />
 
-- <strong>需要管控某类用户可调用的模型：</strong>默认业务空间的[API Key](/zh/model-studio/get-api-key)可调用所有模型（权限过大）。如需管控[RAM用户](/zh/model-studio/permission-management-overview)可调用的模型，可将其添加至某个子业务空间，仅授权必要模型，并要求使用该空间的 API Key 调用。
+- <strong>需要管控某类用户可调用的模型：</strong>默认业务空间的[API Key](/zh/model-studio/get-api-key)可调用该空间部署范围内的所有模型（权限过大）。如需管控[RAM用户](/zh/model-studio/permission-management-overview)可调用的模型，可将其添加至某个子业务空间，仅授权必要模型，并要求使用该空间的 API Key 调用。
 - <strong>需要对模型调用的费用进行分账：</strong>当默认业务空间包含多个业务或场景时，往往难以区分各自的模型调用费用。通过为每个业务或场景创建独立的子业务空间，每个空间可独立[生成账单](/zh/model-studio/bill-query-and-cost-management)，便于对调用费用进行分账。
 
 ## 准备工作 <span id="f528387aeb38d" />

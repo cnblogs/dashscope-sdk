@@ -16,23 +16,31 @@
 
 <strong>POST</strong> `/api/v1/connector/dash/addConnector`
 
-创建新的数据集，用于管理数据导入来源。
-
 <Note>
   当前 `connectorType` 仅支持 `FILE` 类型。`storeType` 为 `CUSTOM` 时需要额外传入 `regionId` 和 `bucketName`。
 </Note>
 
 ## 请求体 <span id="h-ragapi-add-connector-req" />
 
-| 字段                    | 必填 | 类型      | 说明                                                                                                                                                                                                 |
-| --------------------- | -- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `connectorType`       | 是  | string  | 数据集类型，当前仅支持 `FILE`。                                                                                                                                                                                |
-| `connectorName`       | 是  | string  | 数据集名称，长度 1\~20 个字符。                                                                                                                                                                                |
-| `description`         | 是  | string  | 数据集描述信息，长度 1\~200 个字符。                                                                                                                                                                             |
-| `fileConnectorConfig` | 是  | object  | 文件数据集配置。子字段 `storeType`（string，必填，存储类型：`PLATFORM`（平台托管）或 `CUSTOM`（自定义 OSS））、`regionId`（string，OSS 地域 ID，当 storeType 为 `CUSTOM` 时需要）、`bucketName`（string，OSS Bucket 名称，当 storeType 为 `CUSTOM` 时需要）。 |
-| `aclEnabled`          | 否  | boolean | 是否开启文件 ACL 权限。默认 `false`。传 `true` 时，服务端先校验当前工作空间是否具备开启 ACL 的资格。只接受 JSON 布尔值，字符串和显式 `null` 均无效。                                                                                                     |
+| 字段                    | 必填 | 类型      | 说明                                                       | 示例值                        |
+| --------------------- | -- | ------- | -------------------------------------------------------- | -------------------------- |
+| `connectorType`       | 是  | string  | 数据集类型，当前仅支持 `FILE`。                                      | `FILE`                     |
+| `connectorName`       | 是  | string  | 数据集名称，长度 1\~20 个字符。                                      | `产品文档数据集`                  |
+| `description`         | 是  | string  | 数据集描述信息，长度 1\~200 个字符。                                   | `用于导入产品文档的文件数据集`           |
+| `fileConnectorConfig` | 是  | object  | 文件数据集配置。子字段见下表。                                          | `{"storeType":"PLATFORM"}` |
+| `aclEnabled`          | 否  | boolean | 是否开启文件 ACL 权限。默认 `false`。只接受 JSON 布尔值，字符串和显式 `null` 均无效。 | —                          |
+
+<strong>`fileConnectorConfig` 子字段</strong>
+
+| 字段           | 必填 | 类型     | 说明                                       | 示例值        |
+| ------------ | -- | ------ | ---------------------------------------- | ---------- |
+| `storeType`  | 是  | string | 存储类型：`PLATFORM`（平台托管）或 `CUSTOM`（自定义 OSS） | `PLATFORM` |
+| `regionId`   | —  | string | OSS 地域 ID，当 storeType 为 `CUSTOM` 时需要     | —          |
+| `bucketName` | —  | string | OSS Bucket 名称，当 storeType 为 `CUSTOM` 时需要 | —          |
 
 ## 请求示例 <span id="h-ragapi-add-connector-eg" />
+
+### 创建普通文件连接器
 
 ```bash
 curl -X POST "$BASE_URL/api/v1/connector/dash/addConnector" \
@@ -49,6 +57,23 @@ curl -X POST "$BASE_URL/api/v1/connector/dash/addConnector" \
 ```
 
 其中 `BASE_URL` 为 `https://{workspace_id}.cn-beijing.maas.aliyuncs.com`（`{workspace_id}` 为业务空间 ID），`BAILIAN_API_KEY` 为阿里云百炼 API Key。
+
+### 创建开启 ACL 的文件连接器
+
+将 `aclEnabled` 设为布尔值 `true`。已有文件连接器可调用[更新数据集 ACL](/zh/model-studio/rag-api-update-connector)，无需重新创建。
+
+```bash
+curl -X POST "https://{workspaceId}.cn-beijing.maas.aliyuncs.com/api/v1/connector/dash/addConnector" \
+  -H "Authorization: Bearer $DASHSCOPE_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "connectorType": "FILE",
+    "connectorName": "DingTalk-ACL",
+    "description": "同步钉钉财务文档及源端权限",
+    "fileConnectorConfig": {"storeType": "PLATFORM"},
+    "aclEnabled": true
+  }'
+```
 
 ## 响应示例 <span id="h-ragapi-add-connector-resp" />
 
@@ -72,8 +97,14 @@ curl -X POST "$BASE_URL/api/v1/connector/dash/addConnector" \
 | `code`      | string  | 响应码，成功时为 `Success`。                                                        |
 | `message`   | string  | 错误或提示信息，成功时为空字符串。                                                          |
 | `requestId` | string  | 请求唯一标识，排查问题时请提供此 ID。                                                       |
-| `data`      | object  | 创建结果。子字段 `connectorId`（string，新创建的数据集 ID）。                                 |
+| `data`      | object  | 子字段见下表。                                                                    |
 | `status`    | integer | 业务状态码。成功为 `200`，参数错误等失败场景为 `400`。注意失败时 HTTP 状态码仍为 200，需根据本字段与 `code` 判断结果。 |
+
+<strong>`data` 子字段</strong>
+
+| 字段            | 类型     | 说明         |
+| ------------- | ------ | ---------- |
+| `connectorId` | string | 新创建的数据集 ID |
 
 ## 错误码 <span id="h-ragapi-add-connector-err" />
 

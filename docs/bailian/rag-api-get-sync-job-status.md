@@ -16,22 +16,20 @@
 
 <strong>GET</strong> `/api/v1/indices/rag/index_job/status`
 
-查询指定导入任务的执行状态和文档处理详情。`index_id` 和 `job_id` 必须同时传入。
-
 <Note>
-  当知识库没有进行中的导入任务时，该接口可能返回 `SystemError`。建议在[提交导入任务](/zh/model-studio/rag-api-submit-sync-job)后调用。
+  当知识库没有进行中的导入任务时，调用会失败。建议在[提交导入任务](/zh/model-studio/rag-api-submit-sync-job)后调用。
 </Note>
 
 ## 请求参数 <span id="h-ragapi-get-sync-job-status-req" />
 
 以下参数通过 query string 传递。
 
-| 参数            | 必填 | 类型      | 说明                                                                                                                                                                                                                  |
-| ------------- | -- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `index_id`    | 是  | string  | 知识库 ID，对应创建知识库时返回的 `data.pipelineId`                                                                                                                                                                                |
-| `job_id`      | 是  | string  | 导入任务 ID。[提交导入任务](/zh/model-studio/rag-api-submit-sync-job)接口的返回字段 `ingestionId`，也可在[文档列表](/zh/model-studio/rag-api-list-documents)的 `ingestion_id` 字段中找到。`index_id` 和 `job_id` 必须同时传入，仅传 `index_id` 会返回 SystemError |
-| `page_number` | 否  | integer | 页码，从 1 开始，默认 1。任务含较多文档时可分页查询                                                                                                                                                                                        |
-| `page_size`   | 否  | integer | 每页返回的文档数量，默认 10                                                                                                                                                                                                     |
+| 参数            | 必填 | 类型      | 说明                                                                                                                                                                                                | 示例值           |
+| ------------- | -- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
+| `index_id`    | 是  | string  | 知识库 ID，对应创建知识库时返回的 `data.pipelineId`                                                                                                                                                              | `your-kb-id`  |
+| `job_id`      | 是  | string  | 导入任务 ID。<br />[提交导入任务](/zh/model-studio/rag-api-submit-sync-job)接口的返回字段 `ingestionId`，也可在[文档列表](/zh/model-studio/rag-api-list-documents)的 `ingestion_id` 字段中找到。<br />`index_id` 和 `job_id` 必须同时传入 | `your-job-id` |
+| `page_number` | 否  | integer | 页码，从 1 开始，默认 1。任务含较多文档时可分页查询                                                                                                                                                                      | —             |
+| `page_size`   | 否  | integer | 每页返回的文档数量，默认 10                                                                                                                                                                                   | —             |
 
 ## 请求示例 <span id="h-ragapi-get-sync-job-status-eg" />
 
@@ -97,23 +95,23 @@ curl -G "$BASE_URL/api/v1/indices/rag/index_job/status" \
 | `success`     | boolean | 请求是否成功                    |
 | `message`     | string  | 提示信息，成功时为 `success`       |
 | `status`      | string  | 请求状态：`SUCCESS` 或 `FAILED` |
-| `data`        | object  | 任务状态与处理详情，子字段见下表          |
+| `data`        | object  | 子字段见下表。                   |
 
 ### data 字段 <span id="h-ragapi-get-sync-job-status-data" />
 
-| 字段                  | 类型      | 说明                                                                                  |
-| ------------------- | ------- | ----------------------------------------------------------------------------------- |
-| `id`                | string  | 导入任务 ID                                                                             |
-| `ingestion_status`  | string  | 任务整体状态：`PENDING`（等待中）、`RUNNING`（进行中）、`COMPLETED`（已完成）                               |
-| `ingestion_message` | string  | 任务状态描述，通常与 `ingestion_status` 一致                                                    |
-| `total_count`       | integer | 任务涉及的文档总数。任务进行中时可能为 0                                                               |
-| `rows`              | array   | 每个文档的处理详情。结构与[查询文档列表](/zh/model-studio/rag-api-list-documents)接口的 `rows` 一致。元素字段见下表 |
-| `page_number`       | integer | 当前页码                                                                                |
-| `page_size`         | integer | 每页数量                                                                                |
-| `started_at`        | integer | 任务开始时间（毫秒级 Unix 时间戳）                                                                |
-| `ended_at`          | integer | 任务结束时间（毫秒级 Unix 时间戳）。进行中时为 `null`                                                   |
-| `created_at`        | integer | 任务创建时间（毫秒级 Unix 时间戳）                                                                |
-| `updated_at`        | integer | 任务最后更新时间（毫秒级 Unix 时间戳）                                                              |
+| 字段                  | 类型      | 说明                                                                                   |
+| ------------------- | ------- | ------------------------------------------------------------------------------------ |
+| `id`                | string  | 导入任务 ID                                                                              |
+| `ingestion_status`  | string  | 任务整体状态：`PENDING`（等待中）、`RUNNING`（进行中）、`COMPLETED`（已完成）                                |
+| `ingestion_message` | string  | 任务状态描述，通常与 `ingestion_status` 一致                                                     |
+| `total_count`       | integer | 任务涉及的文档总数。任务进行中时可能为 0                                                                |
+| `rows`              | array   | 每个文档的处理详情。结构与[查询文档列表](/zh/model-studio/rag-api-list-documents)接口的 `rows` 一致。元素字段见下表。 |
+| `page_number`       | integer | 当前页码                                                                                 |
+| `page_size`         | integer | 每页数量                                                                                 |
+| `started_at`        | integer | 任务开始时间（毫秒级 Unix 时间戳）                                                                 |
+| `ended_at`          | integer | 任务结束时间（毫秒级 Unix 时间戳）。进行中时为 `null`                                                    |
+| `created_at`        | integer | 任务创建时间（毫秒级 Unix 时间戳）                                                                 |
+| `updated_at`        | integer | 任务最后更新时间（毫秒级 Unix 时间戳）                                                               |
 
 ### rows 元素字段 <span id="h-ragapi-get-sync-job-status-rows" />
 

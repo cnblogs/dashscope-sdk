@@ -8,8 +8,6 @@
 
 <meta property="og:title" content="Qwen-Audio-ASR-Streaming服务端事件" />
 
-<style>/\* API sections: shared markup, theme-aware presentation, no document JavaScript. \*/ .rkb-api \{   --rkb-api-accent: var(--adoc-color-primary, #1677ff);   --rkb-api-muted: var(--adoc-color-text-secondary, #667085);   --rkb-api-border: var(--adoc-color-border, #e4e7ec);   --rkb-api-surface: var(--adoc-color-bg-secondary, #f7f8fa);   --rkb-api-required: var(--adoc-badge-color-red, #b42318);   --rkb-api-required-bg: var(--adoc-badge-color-red-bg, #fef3f2);   --rkb-api-body-size: 14px;   --rkb-api-body-line-height: 1.75;   --rkb-api-top: calc(var(--topbar-height, 112px) + 16px);   container-type: inline-size;   container-name: rkb-api;   margin-block: 24px 36px;   min-width: 0;   color: inherit;   font-family: inherit; }  .rkb-api, .rkb-api \* \{ box-sizing: border-box; } .dark .rkb-api, \[data-theme="dark"] .rkb-api \{   --rkb-api-required: var(--adoc-badge-color-red, #fda29b);   --rkb-api-required-bg: var(--adoc-badge-color-red-bg, #3b1d20); } .rkb-api .rkb-api-layout \{   display: grid;   grid-template-columns: minmax(0, 1fr);   align-items: start;   gap: 28px; } .rkb-api .rkb-api-fields, .rkb-api .rkb-api-examples \{ min-width: 0; } .rkb-api .rkb-api-endpoint \{   display: flex;   align-items: flex-start;   gap: 12px;   margin: 0 0 28px;   padding: 12px 14px;   border: 1px solid var(--rkb-api-border);   border-radius: 8px;   background: var(--rkb-api-surface);   line-height: 1.6; } .rkb-api .rkb-api-method \{   flex: none;   padding: 2px 7px;   border-radius: 4px;   color: var(--rkb-api-accent);   background: var(--adoc-badge-color-blue-bg, #eaf3ff);   font-size: 12px;   font-weight: 650;   line-height: 20px; } .rkb-api .rkb-api-endpoint > code \{   padding: 2px 0;   border: 0;   background: transparent;   color: inherit;   font-size: 13px;   overflow-wrap: anywhere;   white-space: normal; } .rkb-api .rkb-api-group + .rkb-api-group \{ margin-top: 32px; } /\* Keep the host's heading levels. Only trim the start of each column/group;    empty anchor spans are not content, and later headings retain their spacing. \*/ .rkb-api :is(.rkb-api-fields, .rkb-api-examples, .rkb-api-group) > :nth-child(1 of :not(span\[id]:empty)) \{   margin-top: 0; } .rkb-api .rkb-api-field \{   margin: 0;   padding: 18px 0;   border-bottom: 1px solid var(--rkb-api-border);   overflow-wrap: anywhere; } .rkb-api .rkb-api-field:last-child \{ border-bottom: 0; } .rkb-api :is(.rkb-api-fields, .rkb-api-examples, .rkb-api-group) > .rkb-api-field:nth-child(1 of :not(span\[id]:empty)) \{   padding-top: 0; } .rkb-api .rkb-api-field-head \{   display: flex;   align-items: baseline;   flex-wrap: wrap;   gap: 6px 8px;   margin: 0 0 9px;   line-height: 1.7; } .rkb-api .rkb-api-field-head > code \{   padding: 0;   border: 0;   border-radius: 0;   background: transparent;   color: var(--rkb-api-accent);   font-size: 14px;   font-weight: 600;   white-space: normal;   overflow-wrap: anywhere; } /\* Portal inline-code spacing is unsuitable for standalone field names. \*/ .rkb-api .rkb-api-field .rkb-api-field-head > code::before, .rkb-api .rkb-api-field .rkb-api-field-head > code::after \{   content: none; } .rkb-api .rkb-api-type, .rkb-api .rkb-api-required, .rkb-api .rkb-api-optional \{   padding: 1px 6px;   border-radius: 4px;   font-size: 12px;   font-weight: 400;   line-height: 1.65;   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; } .rkb-api .rkb-api-type, .rkb-api .rkb-api-optional \{   color: var(--rkb-api-muted);   background: var(--rkb-api-surface); } .rkb-api .rkb-api-required \{   color: var(--rkb-api-required);   background: var(--rkb-api-required-bg); } .rkb-api .rkb-api-field > p, .rkb-api .rkb-api-field > \[data-as="p"], .rkb-api .rkb-api-field > ul, .rkb-api .rkb-api-field > ol \{   margin: 8px 0;   color: inherit; } /\* Include nested descriptions and lists; leave headings, badges and code alone. \*/ .rkb-api .rkb-api-field :is(p, \[data-as="p"], ul, ol, li) \{   font-size: var(--rkb-api-body-size);   line-height: var(--rkb-api-body-line-height); } .rkb-api .rkb-api-field > \[data-as="p"] \{ display: block; } .rkb-api .rkb-api-field > :last-child \{ margin-bottom: 0; } .rkb-api .rkb-api-field > .rkb-api-meta \{   color: var(--rkb-api-muted);   font-size: 13px; } .rkb-api .rkb-api-children \{   margin: 16px 0 0 4px;   padding-left: 18px;   border-left: 2px solid var(--rkb-api-border); } .rkb-api .rkb-api-children > .rkb-api-field \{ padding-block: 12px; } /\* End each nesting rail at its last field's content, without stacking tail gaps. \*/ .rkb-api .rkb-api-children > .rkb-api-field:last-child \{ padding-bottom: 0; } .rkb-api .rkb-api-children > .rkb-api-field:last-child > .rkb-api-description:last-child > :last-child \{   margin-bottom: 0; } .rkb-api .rkb-api-example-title \{   margin: 0 0 10px;   padding: 0;   color: inherit;   font-size: 14px;   font-weight: 600;   line-height: 1.6; } .rkb-api .rkb-api-examples \{   align-self: start; } .rkb-api .rkb-api-examples > :last-child \{ margin-bottom: 0; } .rkb-api .rkb-api-examples :is(.code-group, .code-block, .tabbed-codeblock-box, .help-code-block) \{   margin-top: 0;   min-width: 0; } /\* A readable fallback before the portal wraps a compiled code block. \*/ .rkb-api .rkb-api-examples > pre \{   margin: 0;   padding: 16px;   border: 1px solid var(--rkb-api-border);   border-radius: 8px;   background: var(--rkb-api-surface);   overflow: auto;   font-size: 13px;   line-height: 1.7; } /\* Budget room for two code panes plus tabs, headers and spacing. Scroll only    code content; native expandable roots retain their own height and overflow. \*/ .rkb-api .rkb-api-examples > pre, .rkb-api .rkb-api-examples .code-block-background\[data-component-part="code-block-root"]:not(.overflow-y-hidden):not(.overflow-y-auto) \{   max-height: var(--rkb-api-code-max-height, clamp(120px, calc((100dvh - var(--rkb-api-top) - 240px) / 2), 320px));   overflow-y: auto; } :where(.icms-help-docs-content) .rkb-api-examples pre \{   height: auto !important;   max-height: var(--rkb-api-code-max-height, clamp(120px, calc((100dvh - var(--rkb-api-top) - 240px) / 2), 320px)) !important;   overflow-y: auto; } /\* Opt-in code scrolling on Help Center only. Keep native expandable heights. \*/ .icms-help-docs-content .rkb-code-height pre \{   height: auto !important;   max-height: var(--rkb-code-height, 400px) !important;   overflow-y: auto; }  /\* The portal's overflow:hidden otherwise becomes sticky's scrolling ancestor. \*/ .markdown-body:has(.rkb-api) \{ overflow: clip; } .markdown-body .rkb-api \{ --rkb-api-top: 128px; }  /\* Use available article width, not the outer browser width. \*/ @container rkb-api (min-width: 720px) \{   .rkb-api .rkb-api-layout \{ grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 36px; }   .rkb-api .rkb-api-examples \{     position: sticky;     top: var(--rkb-api-top);   } } /\* Keep wide example groups sticky even when content extends below the viewport. \*/ @media print \{   .rkb-api \{ container-type: normal; }   .rkb-api .rkb-api-layout \{ display: block; }   .rkb-api .rkb-api-examples \{ position: static; max-height: none; overflow: visible; --rkb-api-code-max-height: none !important; }   .icms-help-docs-content .rkb-code-height pre \{ max-height: none !important; overflow: visible; } }</style>
-
 ## 事件交互流程
 
 1. 发送 [run-task](/zh/model-studio/qwen-audio-asr-streaming-client-events#run-task)，收到 [task-started](/zh/model-studio/qwen-audio-asr-streaming-server-events#task-started) 后开始发送音频。
@@ -145,6 +143,12 @@
           <div className="rkb-api-field">
             <div className="rkb-api-field-head"><code>output</code><span className="rkb-api-type">object</span></div>
 
+            <div className="rkb-api-description">
+              <Note>
+                识别正文读取 `payload.output.sentence.text`。`payload.output.text` 由字词文本和标点拼接，可能与正文不同；`payload.output.output` 为兼容结构，无需重复处理。
+              </Note>
+            </div>
+
             <div className="rkb-api-children">
               <div className="rkb-api-field">
                 <div className="rkb-api-field-head"><code>sentence</code><span className="rkb-api-type">object</span></div>
@@ -245,8 +249,78 @@
                           标点符号。
                         </div>
                       </div>
+
+                      <div className="rkb-api-field">
+                        <div className="rkb-api-field-head"><code>fixed</code><span className="rkb-api-type">boolean</span></div>
+
+                        <div className="rkb-api-description">
+                          当前字词是否已稳定。`true` 表示已稳定，`false` 表示后续仍可能调整。该字段不能代替句子结束标记 `sentence_end`。
+                        </div>
+                      </div>
                     </div>
                   </div>
+
+                  <div className="rkb-api-field">
+                    <div className="rkb-api-field-head"><code>stash</code><span className="rkb-api-type">object</span><span className="rkb-api-optional">可选</span></div>
+
+                    <div className="rkb-api-description">
+                      暂存的下一句识别结果，在当前句结束时提前返回下一句已识别的内容。可用于实时预览，但不要将 `stash.text` 直接追加到最终正文。
+
+                      收到对应 `sentence_id` 的新结果时，覆盖暂存预览；收到空的暂存内容时，清除对应预览。不需要提前展示下一句时，可忽略此字段。
+
+                      没有下一句内容时，也可能返回空的暂存结果：`text` 为 `""`，`words` 为 `[]`，`begin_time` 和 `current_time` 均为当前识别位置。
+                    </div>
+
+                    <div className="rkb-api-children">
+                      <div className="rkb-api-field">
+                        <div className="rkb-api-field-head"><code>sentence\_id</code><span className="rkb-api-type">integer</span></div>
+
+                        <div className="rkb-api-description">
+                          暂存内容所属的句子编号，通常为当前句子编号加 1。
+                        </div>
+                      </div>
+
+                      <div className="rkb-api-field">
+                        <div className="rkb-api-field-head"><code>text</code><span className="rkb-api-type">string</span></div>
+
+                        <div className="rkb-api-description">
+                          下一句已识别的临时文本。
+                        </div>
+                      </div>
+
+                      <div className="rkb-api-field">
+                        <div className="rkb-api-field-head"><code>begin\_time</code><span className="rkb-api-type">integer</span></div>
+
+                        <div className="rkb-api-description">
+                          暂存内容的开始时间，相对于音频起点，单位为毫秒。
+                        </div>
+                      </div>
+
+                      <div className="rkb-api-field">
+                        <div className="rkb-api-field-head"><code>current\_time</code><span className="rkb-api-type">integer</span></div>
+
+                        <div className="rkb-api-description">
+                          暂存内容当前识别到的位置，单位为毫秒。
+                        </div>
+                      </div>
+
+                      <div className="rkb-api-field">
+                        <div className="rkb-api-field-head"><code>words</code><span className="rkb-api-type">array\[object]</span></div>
+
+                        <div className="rkb-api-description">
+                          暂存内容对应的字词信息。未返回字词信息时为空数组。
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="rkb-api-field">
+                <div className="rkb-api-field-head"><code>request\_id</code><span className="rkb-api-type">string</span></div>
+
+                <div className="rkb-api-description">
+                  请求追踪 ID，用于日志查询和问题排查，建议保留。
                 </div>
               </div>
             </div>
@@ -258,10 +332,13 @@
             <div className="rkb-api-description">
               <span id="usage-fields" />
 
-              当前任务的累计用量。
+              `usage` 为当前任务的累计用量，部分中间结果可能不包含该字段。不要将各事件中的 `usage` 相加。
+
+              - qwen-audio-3.0-asr-flash-streaming：按音频时长计费，对应 `duration`。
+              - qwen-audio-3.1-asr-flash-streaming：按 Token 计费，对应 `input_tokens`、`output_tokens` 和 `total_tokens`。
 
               <Note>
-                `usage` 为当前任务的累计用量，部分中间结果可能不包含该字段。**不要将各事件中的 `usage` 相加。** qwen-audio-3.0-asr-flash-streaming 按时长计费，qwen-audio-3.1-asr-flash-streaming 按 Token 计费；字段适用范围见下文。
+                优先读取 `payload.usage`，不要与 `payload.output.usage` 重复计量。
               </Note>
             </div>
 
@@ -271,10 +348,6 @@
 
                 <div className="rkb-api-description">
                   累计音频时长（秒）。
-
-                  <Note>
-                    用于 qwen-audio-3.0-asr-flash-streaming 的计费。
-                  </Note>
                 </div>
               </div>
 
@@ -283,10 +356,6 @@
 
                 <div className="rkb-api-description">
                   累计输入 Token 数。
-
-                  <Note>
-                    适用于 qwen-audio-3.1-asr-flash-streaming。
-                  </Note>
                 </div>
               </div>
 
@@ -295,10 +364,6 @@
 
                 <div className="rkb-api-description">
                   累计输出 Token 数。
-
-                  <Note>
-                    适用于 qwen-audio-3.1-asr-flash-streaming。
-                  </Note>
                 </div>
               </div>
 
@@ -307,10 +372,6 @@
 
                 <div className="rkb-api-description">
                   累计 Token 总数，为输入和输出 Token 数之和。
-
-                  <Note>
-                    适用于 qwen-audio-3.1-asr-flash-streaming。
-                  </Note>
                 </div>
               </div>
             </div>

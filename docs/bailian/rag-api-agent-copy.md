@@ -20,9 +20,9 @@
 
 ## 请求体 <span id="h-ragapi-copy-req" />
 
-| 字段         | 必填 | 类型     | 说明          |
-| ---------- | -- | ------ | ----------- |
-| `agent_id` | 是  | string | 源 Agent ID。 |
+| 字段         | 必填 | 类型     | 说明          | 示例值                    |
+| ---------- | -- | ------ | ----------- | ---------------------- |
+| `agent_id` | 是  | string | 源 Agent ID。 | `aid-8f3a1b2c4d5e6f70` |
 
 ## 请求示例 <span id="h-ragapi-copy-eg" />
 

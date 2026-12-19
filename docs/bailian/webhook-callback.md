@@ -30,6 +30,12 @@
 | Vault            | `vault.created`、`vault.archived`、`vault.deleted`                                                          |
 | Vault Credential | `vault_credential.created`、`vault_credential.archived`、`vault_credential.deleted`                         |
 
+Deployment Run 的 3 个事件仅在定时触发时投递，手动触发（`POST /deployments/{deployment_id}/run`）不投递这 3 个事件，只投递该次运行产生的 Session 事件。3 个事件的 `data.id` 都是 Deployment Run ID。
+
+- `deployment_run.started`：定时运行开始。
+- `deployment_run.succeeded`：该次运行创建 Session 成功时即投递，不代表运行完成。按 `data.id` 调用[获取 Deployment Run](/zh/model-studio/deployment-get-run) 取得 `session_id`，再订阅该 Session 的事件获取运行最终结果。
+- `deployment_run.failed`：未创建 Session 时投递。按 `data.id` 调用[获取 Deployment Run](/zh/model-studio/deployment-get-run) 查看 `error`。
+
 ## 回调请求 <span id="h-callback-request" />
 
 平台向通过安全校验的 HTTP 或 HTTPS 地址发起 **POST** 请求，不跟随重定向。直接填写的公网 IP 可以投递；私网、回环、链路本地和保留地址禁止连接。
