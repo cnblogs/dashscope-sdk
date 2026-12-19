@@ -6110,7 +6110,7 @@ await foreach (var chunk in chunks)
 
 ### 决策模型（System One）
 
-通过 `OpenAiCompatibleGetSystemOneDecisionAsync` 调用决策模型（`decision-model`；也接受预览版 `decision-model-preview`，它将于 2026-12-14 下线）得到结构化的决策结果：一次前向计算即可回答请求中的所有问题，每个问题返回多选一结果、是否判断的概率或评分，并附带概率分布（多选一和评分还有置信度）。模型不生成文本，因此延迟和成本与输出长度无关。适合工单分流、内容审核、智能体路由、结果校验等高频结构化决策场景。
+通过 `OpenAiCompatibleGetSystemOneDecisionAsync` 调用决策模型（`decision-model`）得到结构化的决策结果：一次前向计算即可回答请求中的所有问题，每个问题返回多选一结果、是否判断的概率或评分，并附带概率分布（多选一和评分还有置信度）。模型不生成文本，因此延迟和成本与输出长度无关。适合工单分流、内容审核、智能体路由、结果校验等高频结构化决策场景。
 
 该接口只在 workspace 域名上提供，创建客户端时必须配置 `WorkspaceId`（见[工作空间与地域](#工作空间与地域)），否则服务端返回 404。
 
@@ -6151,7 +6151,7 @@ Console.WriteLine($"{answers["severity"].Score:F2}");                 // 概率�
 
 答案包含的字段取决于问题类型：`choice` 答案有 `Choice`、`Confidence` 和 `Probabilities`，`noul` 答案只有 `Noul`，`score` 答案有 `Score`、`Confidence`、`Legend`（等级索引到等级描述的映射）和 `Probabilities`。一次请求最多 16 个问题，`choice` 问题最多 255 个选项，`score` 问题 2-255 个等级。虽然接口位于 `/compatible-mode` 路径下，请求失败时抛出的 `DashScopeException` 带的是 DashScope 常规的错误详情。
 
-正式版 `decision-model` 支持图像输入，通过 `Image`、`Images` 或 `Assets` 传入，三者最多设置一个（显式 `null` 也算设置过）。`Image` 和 `Images` 对请求中的所有问题可见，`Assets` 中的图片按 asset ID 的引用位置决定作用域：引用是 `state`（全题共享）或某题 `instructions` / `criteria` 里恰好等于 asset ID 的完整字符串值。图片通过 `Url` 传入公网可访问的 HTTP/HTTPS 图片地址或 `data:image/...` Base64 Data URL，或通过 `DataBase64` 传入图片字节的纯 Base64（不带 Data URL 前缀），支持 JPEG / PNG / WebP：
+`decision-model` 支持图像输入，通过 `Image`、`Images` 或 `Assets` 传入，三者最多设置一个（显式 `null` 也算设置过）。`Image` 和 `Images` 对请求中的所有问题可见，`Assets` 中的图片按 asset ID 的引用位置决定作用域：引用是 `state`（全题共享）或某题 `instructions` / `criteria` 里恰好等于 asset ID 的完整字符串值。图片通过 `Url` 传入公网可访问的 HTTP/HTTPS 图片地址或 `data:image/...` Base64 Data URL，或通过 `DataBase64` 传入图片字节的纯 Base64（不带 Data URL 前缀），支持 JPEG / PNG / WebP：
 
 ```csharp
 var decision = await workspaceClient.OpenAiCompatibleGetSystemOneDecisionAsync(
