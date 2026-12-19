@@ -1,10 +1,9 @@
 namespace Cnblogs.DashScope.Core;
 
 /// <summary>
-/// The request of a decision model call (the System One protocol, models <c>decision-model</c>
-/// and <c>decision-model-preview</c>). The model answers every question with a single forward
-/// pass - a choice, a yes / no probability or a score, each with its probability distribution -
-/// and generates no text.
+/// The request of a decision model call (the System One protocol, model <c>decision-model</c>).
+/// The model answers every question with a single forward pass - a choice, a yes / no probability
+/// or a score, each with its probability distribution - and generates no text.
 /// </summary>
 /// <example>
 /// <code>
@@ -47,7 +46,7 @@ public class SystemOneDecisionInput
 
     /// <summary>
     /// A single image, visible to every question of the request. At most 4 images per question
-    /// and 16 per request, JPEG / PNG / WebP. Only the formal decision-model accepts images.
+    /// and 16 per request, JPEG / PNG / WebP.
     /// Mutually exclusive with <see cref="Images"/> and <see cref="Assets"/> - at most one of
     /// the three may be set, even an explicit null counts as set.
     /// </summary>

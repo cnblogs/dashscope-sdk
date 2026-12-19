@@ -4369,7 +4369,7 @@ await foreach (var chunk in chunks)
 
 ### Decision Model (System One)
 
-Get a structured decision from the decision model (`decision-model`; the preview `decision-model-preview` is accepted too and retires on 2026-12-14) via `OpenAiCompatibleGetSystemOneDecisionAsync`: a single forward pass answers every question of the request with a choice, a yes / no probability or a score, together with the probability distribution and, for a choice / score answer, the confidence. No text is generated, so the latency and the cost do not depend on the output length. It fits the high frequency decisions like ticket triage, content moderation, agent routing or result verification.
+Get a structured decision from the decision model (`decision-model`) via `OpenAiCompatibleGetSystemOneDecisionAsync`: a single forward pass answers every question of the request with a choice, a yes / no probability or a score, together with the probability distribution and, for a choice / score answer, the confidence. No text is generated, so the latency and the cost do not depend on the output length. It fits the high frequency decisions like ticket triage, content moderation, agent routing or result verification.
 
 The API is only served on the workspace domain, the client has to be created with a `WorkspaceId` (see [Workspace and Region](#workspace-and-region)), otherwise the server answers 404.
 
@@ -4410,7 +4410,7 @@ Console.WriteLine($"{answers["severity"].Score:F2}");                 // the pro
 
 The fields of an answer depend on the type of the question: a `choice` answer carries `Choice`, `Confidence` and `Probabilities`, a `noul` answer carries `Noul` only, a `score` answer carries `Score`, `Confidence`, `Legend` (the level index to level description map) and `Probabilities`. A request takes at most 16 questions, a `choice` question at most 255 options and a `score` question 2-255 levels. Although the endpoint lives under `/compatible-mode`, a failed request throws a `DashScopeException` with the usual DashScope error detail.
 
-The formal `decision-model` accepts one image input through `Image`, `Images` or `Assets`, at most one of the three may be set - even an explicit null counts as set. `Image` and `Images` are visible to every question of the request, an `Assets` image is only visible to the questions that reference its asset id: a reference is the asset id as a whole string value inside the `state` (shared by every question) or inside the `instructions` / `criteria` of the question. An image passes either a public HTTP / HTTPS url or a `data:image/...` Base64 data url in `Url`, or the pure Base64 of the image bytes (no data url prefix) in `DataBase64`, JPEG / PNG / WebP:
+`decision-model` accepts one image input through `Image`, `Images` or `Assets`, at most one of the three may be set - even an explicit null counts as set. `Image` and `Images` are visible to every question of the request, an `Assets` image is only visible to the questions that reference its asset id: a reference is the asset id as a whole string value inside the `state` (shared by every question) or inside the `instructions` / `criteria` of the question. An image passes either a public HTTP / HTTPS url or a `data:image/...` Base64 data url in `Url`, or the pure Base64 of the image bytes (no data url prefix) in `DataBase64`, JPEG / PNG / WebP:
 
 ```csharp
 var decision = await workspaceClient.OpenAiCompatibleGetSystemOneDecisionAsync(

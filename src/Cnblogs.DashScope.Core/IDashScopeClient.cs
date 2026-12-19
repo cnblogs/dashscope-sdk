@@ -1074,7 +1074,7 @@ public interface IDashScopeClient
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Get a decision from the decision model (decision-model, decision-model-preview) via the
+    /// Get a decision from the decision model (<c>decision-model</c>) via the
     /// System One endpoint (<c>/compatible-mode/v1/systemone</c>). A single forward pass answers
     /// every question of the request with a choice, a yes / no probability or a score, no text is
     /// generated. This API is only served on the workspace domain, configure

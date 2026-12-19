@@ -72,7 +72,6 @@ dotnet test Cnblogs.DashScope.Sdk.slnx --no-build --nologo    # Sdk.UnitTests ×
 | `MultimodalEmbeddingUsage.ImageCount` / `Duration`（multimodal-embedding-v1） | multimodal-embedding-v1、qwen2.5-vl-embedding | 2027-03-01 |
 | `DashScopeChatClient` 多模态白名单里的 `qwen3-vl`、`qwen3-omni`、`qwen-vl`、`qwen-audio-turbo`、`kimi-k2.5` 前缀（`qwen3.5` 仍是 qwen3.5-ocr 等现行模型的前缀，只能收窄） | 对应模型 | 2027-03-01（qwen3.5-plus 为 2027-01-19） |
 | 应用调用夹具里的 `model_id: qwen-plus` | `application-*` 夹具 | 2027-03-01（到期前用 `qwen3.7-plus` 重抓） |
-| `decision-model-preview` 的兼容说明 | decision-model-preview | 2026-12-14 |
 
 ### 4. Core 改动规则
 
